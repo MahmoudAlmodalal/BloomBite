@@ -393,7 +393,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                           ),
                           Text(
                             detail,
-                            textDirection: interactive && ar && isArabic
+                            textDirection: ar && isArabic
                                 ? TextDirection.ltr
                                 : null,
                             style: bbText(12, p.muted, line: 16),

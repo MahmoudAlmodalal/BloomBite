@@ -2182,6 +2182,18 @@ void main() {
               dark || !english,
               !dark && english,
             ]);
+            if (dark) {
+              if (!english) {
+                final subtitle = tester.widget<Text>(
+                  find.text('Arabic · من اليمين لليسار'),
+                );
+                expect(subtitle.textDirection, TextDirection.ltr);
+              }
+              await tester.tap(find.text(english ? 'العربية' : 'English'));
+              await tester.pumpAndSettle();
+              expect(find.byType(LanguageScreen), findsOneWidget);
+              expect(find.text(english ? 'Apply' : 'تطبيق'), findsOneWidget);
+            }
             await tester.tap(find.text(english ? 'Apply' : 'تطبيق'));
             await tester.pumpAndSettle();
             expect(
