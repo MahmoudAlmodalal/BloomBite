@@ -71,3 +71,12 @@
 .screen[data-theme="dark"] .hero[data-filter-open="true"] :is(.back,.favorite) path[stroke] { stroke: var(--bb-icon-primary); }
 .screen[data-theme="dark"] .hero[data-filter-open="true"] .status path[fill] { fill: var(--bb-background-default); }
 .screen[data-theme="dark"] .hero[data-filter-open="true"] .status path[stroke] { stroke: var(--bb-background-default); }
+
+/* Figma Dark AR Pizza 365:1104. */
+.screen[lang="ar"][data-theme="dark"] .chips button[aria-pressed="true"] { color: #fff; }
+.screen[lang="ar"][data-theme="dark"] .chips li:nth-child(1) button { width: 52px; }
+.screen[lang="ar"][data-theme="dark"] .chips li:nth-child(2) button { width: 103px; }
+.screen[lang="ar"][data-theme="dark"] .chips li:nth-child(3) button { width: 94px; }
+.screen[lang="ar"][data-theme="dark"] .chips li:nth-child(4) button { width: 85px; }
+.screen[lang="ar"][data-theme="dark"] .chips li:nth-child(5) button { width: 68px; }
+.screen[lang="ar"][data-theme="dark"] .card[data-kind="margherita"] .logo { color: #ecedef; }

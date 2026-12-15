@@ -18,7 +18,7 @@ type Theme = "light" | "dark";
 function CategoriesLayout({ fromEmpty = false, locale, theme }: { fromEmpty?: boolean; locale: Locale; theme: Theme }) {
   const en = locale === "en";
   const dark = theme === "dark";
-  const prefix = en ? (dark ? "/en/dark" : "/en") : "";
+  const prefix = en ? (dark ? "/en/dark" : "/en") : dark ? "/ar/dark" : "";
   const result = `${prefix}/search/results?from=${fromEmpty ? "categories-empty" : "categories"}`;
   const restaurant = `${prefix}/restaurant?from=${fromEmpty ? "categories-empty" : "categories"}`;
   return (
@@ -36,7 +36,7 @@ function CategoriesLayout({ fromEmpty = false, locale, theme }: { fromEmpty?: bo
           <CategorySources locale={locale} resultsHref={dark ? undefined : result} />
           <ul className={styles.chips} aria-label={en ? "Filters" : "الفلترة"} tabIndex={0}>{(en ? englishChips : chips).map(([title, glyph], index) => <li key={title}><button type="button" disabled aria-pressed={index === 0}><CategoriesGlyph name={glyph} />{title}</button></li>)}</ul>
           <CategoryBanner locale={locale} restaurantHref={dark ? undefined : restaurant} />
-          <CategoryCards locale={locale} onlyPizza={dark} resultsHref={result} />
+          <CategoryCards locale={locale} onlyPizza={dark} resultsHref={dark && !en ? undefined : result} />
         </div>
       </main>
     </div>

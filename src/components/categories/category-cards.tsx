@@ -44,7 +44,7 @@ export function CategoryBanner({ restaurantHref, locale = "ar" }: { restaurantHr
   </>;
 }
 
-export function CategoryCards({ resultsHref, locale = "ar", onlyPizza = false }: { resultsHref: string; locale?: Locale; onlyPizza?: boolean }) {
+export function CategoryCards({ resultsHref, locale = "ar", onlyPizza = false }: { resultsHref?: string; locale?: Locale; onlyPizza?: boolean }) {
   const en = locale === "en";
   const cards = en ? enCategoryOrder.map(([index, title]) => {
     const [, count, photo, icon, top] = categories[index]; return [title, count, photo, icon, top] as const;

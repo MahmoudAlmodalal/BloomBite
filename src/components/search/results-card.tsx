@@ -15,10 +15,10 @@ export const resultCardsEnglish = [
   { ...resultCards[2], name: "Homemade Veggie Pizza", maker: "Home Kitchen", description: "Mixed veggies, cheese and special sauce." },
 ] as const;
 
-export function ResultsCard({ card, fromSearch, locale = "ar", englishProductHref }: { card: (typeof resultCards)[number] | (typeof resultCardsEnglish)[number]; fromSearch?: boolean; locale?: "ar" | "en"; englishProductHref?: string }) {
+export function ResultsCard({ card, fromSearch, locale = "ar", englishProductHref, staticCard }: { card: (typeof resultCards)[number] | (typeof resultCardsEnglish)[number]; fromSearch?: boolean; locale?: "ar" | "en"; englishProductHref?: string; staticCard?: boolean }) {
   const { kind, name, maker, time, rating, price, photo, description } = card;
   const en = locale === "en";
-  const href = en ? englishProductHref : fromSearch ? "/product?from=category-search" : "/product?from=category";
+  const href = staticCard ? undefined : en ? englishProductHref : fromSearch ? "/product?from=category-search" : "/product?from=category";
   const content = <>
       <div className={styles.cardCopy}>
         <div className={styles.maker}>
