@@ -558,6 +558,7 @@ class EditProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final arLight = _arabicLight(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     final fields = [
       (
         bbCopy(context, 'الاسم الكامل', 'Full name'),
@@ -582,7 +583,7 @@ class EditProfileScreen extends StatelessWidget {
                 preview: preview,
                 backGlyph: p.dark ? 'coupons-back' : 'cart-back',
                 buttonShadow: p.dark ? const [] : bbShadow,
-                flipBack: Directionality.of(context) == TextDirection.rtl,
+                flipBack: rtl,
                 height: 64,
                 titleSize: 20,
                 buttonSize: 44,
@@ -622,8 +623,8 @@ class EditProfileScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Positioned(
-                                  left: arLight ? 4 : 68,
-                                  top: arLight ? 75 : 72,
+                                  left: rtl ? 4 : 68,
+                                  top: rtl ? 75 : 72,
                                   child: Container(
                                     width: 36,
                                     height: 36,
@@ -668,9 +669,7 @@ class EditProfileScreen extends StatelessWidget {
                           Container(
                             height: 52,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            alignment: ltr && !arLight
-                                ? Alignment.centerLeft
-                                : AlignmentDirectional.centerStart,
+                            alignment: AlignmentDirectional.centerStart,
                             decoration: BoxDecoration(
                               color: p.background,
                               border: Border.all(
