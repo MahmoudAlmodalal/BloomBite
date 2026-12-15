@@ -98,15 +98,17 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
+          Widget deliveryAddresses(BuildContext _) =>
+              AddressesScreen(preview: preview, confirmToEntry: !dark);
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
-            onCoupons: !english && !dark ? coupons : null,
+            onCoupons: !dark ? coupons : null,
             onCheckout: (_) => CheckoutScreen(
               preview: preview,
               cart: _cart,
               onPaymentMethods: dark || !english ? payments : null,
-              onAddresses: !english && !dark ? addresses : null,
+              onAddresses: !dark ? deliveryAddresses : null,
             ),
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
@@ -350,11 +352,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onNotifications: () => showBloomPage(context, notifications),
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),
-              onDeals: !english ? () => showBloomPage(context, coupons) : null,
-              onRestaurant: () => showBloomPage(context, restaurant),
-              onAddress: dark || !english
-                  ? () => showBloomPage(context, addresses)
+              onDeals: !english || !dark
+                  ? () => showBloomPage(context, coupons)
                   : null,
+              onRestaurant: () => showBloomPage(context, restaurant),
+              onAddress: () => showBloomPage(context, deliveryAddresses),
               onProduct: () => showBloomPage(context, product),
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,

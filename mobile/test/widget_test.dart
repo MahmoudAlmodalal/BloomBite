@@ -1094,6 +1094,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('English Light Home opens the source address and deals boards', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true, english: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final address = find.text('Home – Al Rimal, Al Shuhada St.');
+    final back = find.bySemanticsLabel('Back');
+    for (final exit in [back, find.text('Confirm address')]) {
+      await tap(address);
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      expect(find.text('Work'), findsOneWidget);
+      await tap(find.text('Work'));
+      await tap(exit);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(address, findsOneWidget);
+    }
+    await tap(find.bySemanticsLabel("Today's Deals"));
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    expect(find.text('BLOOM15'), findsOneWidget);
+    await tap(find.text('Apply'));
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    await tap(back);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tap(find.bySemanticsLabel('Cart (2)'));
+    expect(find.byType(CartScreen), findsOneWidget);
+    DemoCart cart() => tester.widget<CartScreen>(find.byType(CartScreen)).cart;
+    final total = cart().total;
+    final count = cart().count;
+    await tap(find.text('Have a coupon?'));
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    await tap(find.text('Apply'));
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    await tap(back);
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.text('Margherita Pizza'), findsOneWidget);
+    expect(find.text('Classic Burger'), findsOneWidget);
+    expect(cart().total, total);
+    expect(cart().count, count);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light Home dish routes preserve the fixture cart', (
     tester,
   ) async {
@@ -2015,9 +2064,11 @@ void main() {
           tester.getSemantics(cash).flagsCollection.isSelected.name,
           'isTrue',
         );
-        if (!english && !dark) {
+        if (!dark) {
           final address = find.bySemanticsLabel(
-            'البيت - حي الرمال، شارع الشهداء',
+            english
+                ? 'Home - Al Rimal, Al Shuhada St.'
+                : 'البيت - حي الرمال، شارع الشهداء',
           );
           for (final confirm in [false, true]) {
             await tester.tap(address);
@@ -2026,8 +2077,8 @@ void main() {
             expect(find.byType(EditableText), findsNothing);
             await tester.tap(
               confirm
-                  ? find.text('تأكيد العنوان')
-                  : find.bySemanticsLabel('رجوع'),
+                  ? find.text(english ? 'Confirm address' : 'تأكيد العنوان')
+                  : find.bySemanticsLabel(english ? 'Back' : 'رجوع'),
             );
             await tester.pumpAndSettle();
             expect(find.byType(CheckoutScreen), findsOneWidget);
