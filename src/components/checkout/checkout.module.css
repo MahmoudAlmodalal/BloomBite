@@ -41,3 +41,10 @@
 :global([data-theme="dark"]) .method input:checked { border-color: var(--bb-brand-primary); }
 :global([data-theme="dark"]) .cardMarks { color: var(--bb-text-primary); flex-direction: row-reverse; }
 @media (max-width:375px) { :global([data-theme="dark"]) .times small { white-space: normal; } }
+
+/* Arabic Dark Checkout 365:1427. */
+:global([lang="ar"][data-theme="dark"]) .addressRow > svg:last-child { transform: none; }
+:global([lang="ar"][data-theme="dark"]) .times > button { gap: 10px; }
+:global([lang="ar"][data-theme="dark"]) .times > button > svg { width: 22px; }
+:global([lang="ar"][data-theme="dark"]) .cardMarks { flex-direction: row; }
+:global([lang="ar"][data-theme="dark"]) .method[data-method="apple"] strong { text-align: right; }

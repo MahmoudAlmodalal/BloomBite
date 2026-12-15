@@ -14,7 +14,7 @@ export function CheckoutStepper({ step, arDark, locale = "ar" }: { step: 1 | 2 |
     <ol className={styles.stepper} data-step={step} aria-label={locale === "en" ? "Order steps" : "مراحل الطلب"} dir={arDark ? "rtl" : "ltr"}>
       {steps.map((label, index) => (
         <li key={label} data-complete={index + 1 <= step} aria-current={index + 1 === step ? "step" : undefined}>
-          <span>{index + 1 < step ? <CheckoutGlyph name="stepCheck" /> : index + 1}</span><strong>{label}</strong>
+          <span>{index + 1 < step ? <CheckoutGlyph arDark={arDark} name="stepCheck" /> : index + 1}</span><strong>{label}</strong>
         </li>
       ))}
     </ol>

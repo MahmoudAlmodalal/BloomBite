@@ -62,3 +62,12 @@
 .screen[data-theme="dark"] .note { background: #2a1517; }
 .screen[data-theme="dark"] .actions > :first-child { background: var(--bb-brand-primary); }
 @media (max-width:350px) { .screen[data-theme="dark"] .undo { padding-inline: 8px; gap: 3px; }.screen[data-theme="dark"] .statusCard header p { white-space: normal; } }
+
+/* Arabic Dark Order confirmed 365:1562. */
+.screen[lang="ar"][data-theme="dark"] .close { left: 20px; right: auto; }
+.screen[lang="ar"][data-theme="dark"] .share { left: auto; right: 20px; }
+.screen[lang="ar"][data-theme="dark"] .ring { left: 154px; }
+.screen[lang="ar"][data-theme="dark"] .undo { left: 50%; transform: translateX(-50%); width: min(255px,calc(100% - 30px)); padding: 0 11px; }
+.screen[lang="ar"][data-theme="dark"] .eta { text-align: left; }
+.screen[lang="ar"][data-theme="dark"] .eta strong { flex-direction: row-reverse; }
+.screen[lang="ar"][data-theme="dark"] .progress::after { left: auto; right: 0; }

@@ -1,3 +1,4 @@
+import { CheckoutDarkArGlyph } from "./checkout-dark-ar-glyph";
 // Vector paths and paints from the Figma Arabic Checkout 261:403.
 const glyphs = {
   // Figma 261:441
@@ -48,7 +49,8 @@ const glyphs = {
 
 export type CheckoutGlyphName = keyof typeof glyphs;
 
-export function CheckoutGlyph({ name }: { name: CheckoutGlyphName }) {
+export function CheckoutGlyph({ name, arDark }: { arDark?: boolean; name: CheckoutGlyphName }) {
+  if (arDark) return <CheckoutDarkArGlyph name={name} />;
   const [width, height, paths] = glyphs[name];
   return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">{paths}</svg>;
 }

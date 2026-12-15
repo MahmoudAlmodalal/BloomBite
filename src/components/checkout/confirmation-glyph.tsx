@@ -1,3 +1,4 @@
+import { ConfirmationDarkArGlyph } from "./confirmation-dark-ar-glyph";
 import { darkConfirmationGlyphs } from "./confirmation-dark-glyphs";
 
 // Vector paths and paints from Figma Arabic Order confirmed 261:543.
@@ -54,7 +55,8 @@ const glyphs = {
 
 export type ConfirmationGlyphName = keyof typeof glyphs;
 
-export function ConfirmationGlyph({ name, dark = false }: { name: ConfirmationGlyphName; dark?: boolean }) {
+export function ConfirmationGlyph({ name, dark = false, arDark }: { arDark?: boolean; name: ConfirmationGlyphName; dark?: boolean }) {
+  if (arDark) return <ConfirmationDarkArGlyph name={name} />;
   const [width, height, paths] = (dark ? darkConfirmationGlyphs : glyphs)[name];
   return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">{paths}</svg>;
 }
