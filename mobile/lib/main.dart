@@ -116,7 +116,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget signIn(BuildContext _) => DemoAuthScreen(
             scene: DemoAuthScene.signIn,
             preview: preview,
-            signInLoading: !english && !dark ? arabicLightLoading : null,
+            arabicLightAuthLoading: !english && !dark
+                ? arabicLightLoading
+                : null,
           );
           Widget location(BuildContext _) => WelcomeLocation(
             preview: preview,
@@ -271,24 +273,27 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   ) => const WelcomeHomeLoading(),
                   'home-loading' => arabicLightLoading,
                   'sign-in' => signIn,
-                  'register' when english || dark => (
-                    _,
-                  ) => const DemoAuthScreen(scene: DemoAuthScene.register),
+                  'register' => (_) => DemoAuthScreen(
+                    scene: DemoAuthScene.register,
+                    arabicLightAuthLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
                   'forgot-password' => (_) => DemoAuthScreen(
                     scene: DemoAuthScene.forgot,
-                    signInLoading: !english && !dark
+                    arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
                         : null,
                   ),
                   'otp' => (_) => DemoAuthScreen(
                     scene: DemoAuthScene.otp,
-                    signInLoading: !english && !dark
+                    arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
                         : null,
                   ),
                   'new-password' => (_) => DemoAuthScreen(
                     scene: DemoAuthScene.newPassword,
-                    signInLoading: !english && !dark
+                    arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
                         : null,
                   ),

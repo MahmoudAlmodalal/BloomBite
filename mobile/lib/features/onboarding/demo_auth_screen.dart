@@ -95,16 +95,17 @@ class DemoAuthScreen extends StatefulWidget {
     super.key,
     required this.scene,
     this.preview = true,
-    this.signInLoading,
+    this.arabicLightAuthLoading,
     this.recoveryOrigin,
+    this.registerHasPrevious = false,
     this.recoveryOriginIsSignIn = false,
     this.recoveryHasPrevious = false,
   });
   final DemoAuthScene scene;
   final bool preview;
-  final WidgetBuilder? signInLoading;
+  final WidgetBuilder? arabicLightAuthLoading;
   final Route<void>? recoveryOrigin;
-  final bool recoveryHasPrevious, recoveryOriginIsSignIn;
+  final bool recoveryHasPrevious, recoveryOriginIsSignIn, registerHasPrevious;
 
   @override
   State<DemoAuthScreen> createState() => _DemoAuthScreenState();
@@ -123,8 +124,11 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
     return (_) => DemoAuthScreen(
       scene: scene,
       preview: widget.preview,
-      signInLoading: widget.signInLoading,
+      arabicLightAuthLoading: widget.arabicLightAuthLoading,
       recoveryOrigin: origin,
+      registerHasPrevious:
+          widget.scene == DemoAuthScene.signIn &&
+          scene == DemoAuthScene.register,
       recoveryOriginIsSignIn: recoveryStep && originIsSignIn,
       recoveryHasPrevious: recoveryStep,
     );
@@ -153,15 +157,17 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
           }
         : null;
     final arLightSignIn = arLight && scene == DemoAuthScene.signIn;
+    final arLightRegister = arLight && register;
+    final arLightWithProviders = arLightSignIn || arLightRegister;
     final arLightRecovery = arLight && !withProviders;
-    final heroHeight = arLightSignIn || arLightRecovery
+    final heroHeight = arLightWithProviders || arLightRecovery
         ? 557.0
         : withProviders
         ? 316.0
         : scene == DemoAuthScene.forgot
         ? 380.0
         : 401.0;
-    final heroY = arLightSignIn
+    final heroY = arLightWithProviders
         ? -17.0
         : arLightRecovery
         ? (scene == DemoAuthScene.forgot ? 0.0 : -8.0)
@@ -184,8 +190,8 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
       ),
       DemoAuthScene.newPassword => _page(DemoAuthScene.signIn),
     };
-    final primaryPage = arLightSignIn
-        ? widget.signInLoading
+    final primaryPage = arLightWithProviders
+        ? widget.arabicLightAuthLoading
         : !ar || arLightRecovery
         ? localAction
         : null;
@@ -252,7 +258,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               height: enDark ? 558 : heroHeight,
               child: Image.asset(
                 'assets/figma/onboarding/restaurants.jpg',
-                fit: enDark || arLightSignIn || arLightRecovery
+                fit: enDark || arLightWithProviders || arLightRecovery
                     ? BoxFit.fill
                     : BoxFit.cover,
                 excludeFromSemantics: true,
@@ -315,19 +321,24 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 height: 42,
                 child: BloomAction(
                   label: bbCopy(context, 'رجوع', 'Back'),
-                  radius: p.dark || arLightRecovery ? 21 : 14,
+                  radius: p.dark || arLightRecovery || arLightRegister
+                      ? 21
+                      : 14,
                   color: p.background,
-                  onTap: () {
-                    if (arLightRecovery && widget.recoveryHasPrevious) {
-                      Navigator.of(context).maybePop();
-                    } else if (ar && arBack != null) {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute<void>(builder: _page(arBack)),
-                      );
-                    } else {
-                      Navigator.of(context).maybePop();
-                    }
-                  },
+                  onTap: arLightRegister && !widget.registerHasPrevious
+                      ? null
+                      : () {
+                          if (arLightRegister ||
+                              (arLightRecovery && widget.recoveryHasPrevious)) {
+                            Navigator.of(context).maybePop();
+                          } else if (ar && arBack != null) {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute<void>(builder: _page(arBack)),
+                            );
+                          } else {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
                   child: Center(
                     child: BloomGlyph(
                       ar ? 'auth-ar-dark-back' : 'auth-back',
@@ -408,11 +419,11 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
             if (register) ...[
               emailAt(386),
               passwordAt(468, password),
-              const _AuthPlaced(
-                top: 556,
+              _AuthPlaced(
+                top: arLightRegister ? 558 : 556,
                 height: 20,
-                inset: 20,
-                child: _AuthTerms(),
+                inset: arLightRegister ? 16 : 20,
+                child: const _AuthTerms(),
               ),
             ],
             if (withProviders) ...[
@@ -429,8 +440,13 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               _AuthPlaced(
                 top: 770,
                 height: 32,
-                child: arLight && !register
-                    ? const _ArabicLightCreateAccount()
+                child: arLight
+                    ? _ArabicLightAuthFooter(
+                        register: register,
+                        onCreateAccount: register
+                            ? null
+                            : () => open(DemoAuthScene.register),
+                      )
                     : _AuthTextAction(
                         text: register
                             ? bbCopy(
@@ -556,25 +572,35 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
   }
 }
 
-class _ArabicLightCreateAccount extends StatelessWidget {
-  const _ArabicLightCreateAccount();
+class _ArabicLightAuthFooter extends StatelessWidget {
+  const _ArabicLightAuthFooter({required this.register, this.onCreateAccount});
+  final bool register;
+  final VoidCallback? onCreateAccount;
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    return Center(
-      child: Text.rich(
-        TextSpan(
-          text: 'جديد على \u2066BloomBite\u2069؟ ',
-          children: [
-            TextSpan(
-              text: 'أنشئ حسابًا',
-              style: TextStyle(color: p.brand),
-            ),
-          ],
-        ),
-        style: bbText(14, const Color(0xff050404), weight: 700, line: 19),
+    final text = Text.rich(
+      TextSpan(
+        text: register ? 'عندك حساب؟ ' : 'جديد على \u2066BloomBite\u2069؟ ',
+        children: [
+          TextSpan(
+            text: register ? 'سجّل الدخول' : 'أنشئ حسابًا',
+            style: TextStyle(color: p.brand),
+          ),
+        ],
       ),
+      style: bbText(14, const Color(0xff050404), weight: 700, line: 19),
+    );
+    return Center(
+      child: onCreateAccount == null
+          ? text
+          : BloomAction(
+              label: 'أنشئ حسابًا',
+              radius: 8,
+              onTap: onCreateAccount,
+              child: Center(child: text),
+            ),
     );
   }
 }
@@ -704,6 +730,7 @@ class _AuthTerms extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
     return Row(
       children: [
         Semantics(
@@ -723,14 +750,30 @@ class _AuthTerms extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
-            bbCopy(
-              context,
-              'أوافق على الشروط والأحكام وسياسة الخصوصية',
-              'I agree to the Terms & Conditions and Privacy Policy',
-            ),
-            style: bbText(13, p.secondary, line: 15),
-          ),
+          child: arLight
+              ? Text.rich(
+                  TextSpan(
+                    text: 'أوافق على ',
+                    children: [
+                      TextSpan(
+                        text: 'الشروط والأحكام وسياسة الخصوصية',
+                        style: TextStyle(
+                          color: p.brand,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: bbText(13, p.secondary, line: 15),
+                )
+              : Text(
+                  bbCopy(
+                    context,
+                    'أوافق على الشروط والأحكام وسياسة الخصوصية',
+                    'I agree to the Terms & Conditions and Privacy Policy',
+                  ),
+                  style: bbText(13, p.secondary, line: 15),
+                ),
         ),
       ],
     );

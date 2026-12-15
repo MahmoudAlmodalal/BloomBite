@@ -877,6 +877,57 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Arabic Light Register preserves the source Back and terms pose',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(preview: true, previewBoard: 'sign-in'),
+      );
+      await tester.pumpAndSettle();
+      final signIn = tester.state(find.byType(DemoAuthScreen));
+      Future<void> openRegister() async {
+        await tester.tap(find.bySemanticsLabel('أنشئ حسابًا'));
+        await tester.pumpAndSettle();
+        expect(find.text('حساب جديد، أكل أطيب!'), findsOneWidget);
+        expect(find.byType(EditableText), findsNothing);
+      }
+
+      await openRegister();
+      await tester.tap(find.text('عندك حساب؟ سجّل الدخول', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('حساب جديد، أكل أطيب!'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(DemoAuthScreen)), same(signIn));
+      await openRegister();
+      await tester.tap(find.text('إنشاء حساب'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Arabic Light direct Register has no in-flow Back', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(preview: true, previewBoard: 'register'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('رجوع'));
+    await tester.pumpAndSettle();
+    expect(find.text('حساب جديد، أكل أطيب!'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.text('إنشاء حساب'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light intro Skip goes to the Location fixture', (
     tester,
   ) async {
