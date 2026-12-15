@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
@@ -8,9 +9,10 @@ type HomeHeaderProps = {
   onNotifications?: () => void;
   onFilters?: () => void;
   onSearch?: () => void;
+  searchHref?: string;
 };
 
-export function HomeHeader({ address, hasNotifications, onAddress, onNotifications, onFilters, onSearch }: HomeHeaderProps) {
+export function HomeHeader({ address, hasNotifications, onAddress, onNotifications, onFilters, onSearch, searchHref }: HomeHeaderProps) {
   return (
     <header className={styles.header} lang="ar" dir="rtl">
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
@@ -24,9 +26,13 @@ export function HomeHeader({ address, hasNotifications, onAddress, onNotificatio
         </button>
       </div>
       <div className={styles.searchRow}>
-        <button className={styles.search} type="button" onClick={onSearch} disabled={!onSearch}>
-          <HomeGlyph name="search" />ابحث عن مطعم أو وجبة...
-        </button>
+        {searchHref ? (
+          <Link className={styles.search} href={searchHref}><HomeGlyph name="search" />ابحث عن مطعم أو وجبة...</Link>
+        ) : (
+          <button className={styles.search} type="button" onClick={onSearch} disabled={!onSearch}>
+            <HomeGlyph name="search" />ابحث عن مطعم أو وجبة...
+          </button>
+        )}
         <button className={styles.filters} type="button" aria-label="الفلترة والترتيب" onClick={onFilters} disabled={!onFilters}>
           <HomeGlyph name="filter" />
         </button>

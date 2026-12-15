@@ -12,7 +12,7 @@ export default function Home() {
     <div className={styles.screen} lang="ar" dir="rtl" data-theme="light">
       <div className={styles.blob} aria-hidden="true" />
       <div className={styles.top}>
-        <HomeHeader address="البيت – حي الرمال، شارع الشهداء" hasNotifications />
+        <HomeHeader address="البيت – حي الرمال، شارع الشهداء" hasNotifications searchHref="/search" />
       </div>
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
