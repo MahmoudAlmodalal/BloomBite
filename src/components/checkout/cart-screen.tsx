@@ -10,13 +10,19 @@ import { CheckoutShell } from "./checkout-shell";
 import styles from "./cart.module.css";
 
 const restaurantInfo = {
-  pizza: { title: "مطعم إيطاليانو", logo: "Italiano", glyph: "chef", name: "بيتزا مارغريتا", url: "/bloombite/search/napoli.jpg" },
-  burger: { title: "برجر هب", logo: "Burger Hub", glyph: "burger", name: "برجر كلاسيك", url: "/bloombite/home/popular-burger.jpg" },
+  ar: {
+    pizza: { title: "مطعم إيطاليانو", logo: "Italiano", glyph: "chef", name: "بيتزا مارغريتا", url: "/bloombite/search/napoli.jpg" },
+    burger: { title: "برجر هب", logo: "Burger Hub", glyph: "burger", name: "برجر كلاسيك", url: "/bloombite/home/popular-burger.jpg" },
+  },
+  en: {
+    pizza: { title: "Italiano Restaurant", logo: "Italiano", glyph: "chef", name: "Margherita Pizza", url: "/bloombite/search/napoli.jpg" },
+    burger: { title: "Burger Hub", logo: "Burger Hub", glyph: "burger", name: "Classic Burger", url: "/bloombite/home/popular-burger.jpg" },
+  },
 } as const;
 
-function CartGroup({ kind, items }: { kind: CartItem["kind"]; items: readonly CartItem[] }) {
+function CartGroup({ kind, items, info, en }: { kind: CartItem["kind"]; items: readonly CartItem[]; en: boolean; info: (typeof restaurantInfo)[keyof typeof restaurantInfo] }) {
   if (!items.length) return null;
-  const { title, logo, glyph, name, url } = restaurantInfo[kind];
+  const { title, logo, glyph, name, url } = info[kind];
   return (
     <section className={styles.group} aria-label={title}>
       <h2>
@@ -27,10 +33,10 @@ function CartGroup({ kind, items }: { kind: CartItem["kind"]; items: readonly Ca
         <article className={styles.item} key={item.id}>
           <span className={styles.photo}><Image src={url} sizes="76px" fill alt="" /></span>
           <div className={styles.itemCopy}><h3>{name}</h3><p>{item.description}</p><Amount amount={item.unitPrice * item.quantity} /></div>
-          <div className={styles.qty} aria-label={`كمية ${name}`}>
-            <button type="button" aria-label={`زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1)}><CartGlyph name="plus" /></button>
+          <div className={styles.qty} aria-label={en ? `Quantity of ${name}` : `كمية ${name}`}>
+            <button type="button" aria-label={en ? `Increase quantity of ${name}` : `زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1)}><CartGlyph name="plus" /></button>
             <output>{item.quantity}</output>
-            <button type="button" aria-label={`تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1)}><CartGlyph name="minus" /></button>
+            <button type="button" aria-label={en ? `Decrease quantity of ${name}` : `تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1)}><CartGlyph name="minus" /></button>
           </div>
         </article>
       ))}
@@ -38,20 +44,21 @@ function CartGroup({ kind, items }: { kind: CartItem["kind"]; items: readonly Ca
   );
 }
 
-export function CartScreen({ checkoutHref }: { checkoutHref?: string }) {
+export function CartScreen({ checkoutHref, locale = "ar" }: { checkoutHref?: string; locale?: "ar" | "en" }) {
+  const en = locale === "en";
   const items = useDemoCart();
-  if (!items.length) return <EmptyCartScreen />;
-  const action = <>متابعة الدفع<CartGlyph name="next" /></>;
+  if (!items.length) return <EmptyCartScreen locale={locale} />;
+  const action = <>{en ? "Continue to payment" : "متابعة الدفع"}<CartGlyph name="next" /></>;
   return (
-    <CheckoutShell title="السلة" step={1} backHref="/" action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
-      <CartGroup kind="pizza" items={items.filter((item) => item.kind === "pizza")} />
-      <CartGroup kind="burger" items={items.filter((item) => item.kind === "burger")} />
-      <Link className={styles.coupon} href="/cart/coupons">
+    <CheckoutShell title={en ? "Cart" : "السلة"} step={1} backHref={en ? "/en" : "/"} lang={locale} action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
+      <CartGroup kind="pizza" en={en} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "pizza")} />
+      <CartGroup kind="burger" en={en} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "burger")} />
+      <Link className={styles.coupon} href={en ? "/en/cart" : "/cart/coupons"}>
         <span className={styles.couponIcon}><CartGlyph name="coupon" /></span>
-        <strong>لديك كوبون خصم؟</strong>
+        <strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong>
         <CartGlyph name="chevron" />
       </Link>
-      <CartSummary {...cartTotals(items)} />
+      <CartSummary locale={locale} {...cartTotals(items)} />
     </CheckoutShell>
   );
 }

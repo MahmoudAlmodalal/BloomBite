@@ -13,7 +13,7 @@ type ProductDough = (typeof productDoughs)[number]["id"];
 
 export function ProductScreen({ locale = "ar", englishCartHref }: { locale?: "ar" | "en"; englishCartHref?: string }) {
   const en = locale === "en";
-  const cartHref = en ? englishCartHref : "/cart";
+  const cartHref = en ? englishCartHref ?? "/en/cart" : "/cart";
   const sizes = en ? englishSizes : productSizes;
   const doughs = en ? englishDoughs : productDoughs;
   const addOns = en ? englishExtras : productExtras;

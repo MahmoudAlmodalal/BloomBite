@@ -55,3 +55,9 @@
 .stepper[data-step="2"]::before { background: linear-gradient(90deg,#e5e7eb 50%,#ec0800 50%); }
 .stepper[data-step="2"] li[data-complete="true"] > strong { color: #111827; }
 .stepper[data-step="3"]::before { background: #ec0800; }
+
+/* English Cart 368:1553 and Checkout 368:1690: LTR header and coupon layout. */
+.screen[lang="en"] .back { right: auto; left: 23px; }
+.screen[lang="en"] .back svg { transform: none; }
+.screen[lang="en"] .coupon svg:last-child { transform: scaleX(-1); }
+.screen[lang="en"] .summary { direction: ltr; }

@@ -5,15 +5,21 @@ export function Amount({ amount, discount = false }: { amount: number; discount?
   return <bdi dir="ltr" className={styles.amount}><small>₪</small><strong>{amount.toFixed(2)}{discount && "-"}</strong></bdi>;
 }
 
-export function CartSummary({ subtotal, fee, discount, total }: { subtotal: number; fee: number; discount: number; total: number }) {
+const labels = {
+  ar: { label: "ملخص الطلب", subtotal: "مجموع الطلبات", fee: "رسوم التوصيل", discount: "الخصم", total: "الإجمالي", tax: "شامل ضريبة القيمة المضافة" },
+  en: { label: "Order summary", subtotal: "Subtotal", fee: "Delivery fee", discount: "Discount", total: "Total", tax: "VAT included" },
+} as const;
+
+export function CartSummary({ subtotal, fee, discount, total, locale = "ar" }: { subtotal: number; fee: number; discount: number; total: number; locale?: "ar" | "en" }) {
+  const text = labels[locale];
   return (
-    <section className={styles.summary} aria-label="ملخص الطلب">
-      <h2><CartGlyph name="summary" />ملخص الطلب</h2>
-      <div className={styles.summaryLine}><span>مجموع الطلبات</span><Amount amount={subtotal} /></div>
-      <div className={styles.summaryLine}><span>رسوم التوصيل<CartGlyph name="info" /></span><Amount amount={fee} /></div>
-      <div className={`${styles.summaryLine} ${styles.discount}`}><span>الخصم</span><Amount amount={discount} discount /></div>
+    <section className={styles.summary} aria-label={text.label}>
+      <h2><CartGlyph name="summary" />{text.label}</h2>
+      <div className={styles.summaryLine}><span>{text.subtotal}</span><Amount amount={subtotal} /></div>
+      <div className={styles.summaryLine}><span>{text.fee}<CartGlyph name="info" /></span><Amount amount={fee} /></div>
+      <div className={`${styles.summaryLine} ${styles.discount}`}><span>{text.discount}</span><Amount amount={discount} discount /></div>
       <hr />
-      <div className={styles.total}><span><strong>الإجمالي</strong><small>شامل ضريبة القيمة المضافة</small></span><Amount amount={total} /></div>
+      <div className={styles.total}><span><strong>{text.total}</strong><small>{text.tax}</small></span><Amount amount={total} /></div>
     </section>
   );
 }

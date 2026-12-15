@@ -5,20 +5,22 @@ import { StatusScreen } from "../status/status-screen";
 import styles from "../status/status.module.css";
 import { EmptyCartGlyph } from "./empty-cart-glyph";
 
-function EmptyCartNav() {
+function EmptyCartNav({ locale = "ar" }: { locale?: "ar" | "en" }) {
+  const en = locale === "en";
   return <div className={nav.navFade}>
-    <nav className={nav.nav} dir="ltr" aria-label="التنقل الرئيسي">
-      <button className={nav.tab} type="button" disabled><HomeGlyph name="account" /><span dir="rtl">حسابي</span></button>
-      <button className={nav.tab} type="button" disabled><HomeGlyph name="orders" /><span dir="rtl">الطلبات</span></button>
-      <span className={`${nav.currentTab} ${styles.activeCart}`} aria-current="page" dir="rtl"><EmptyCartGlyph name="cartActive" />السلة</span>
-      <Link className={nav.tab} href="/"><EmptyCartGlyph name="homeInactive" /><span dir="rtl">الرئيسية</span></Link>
+    <nav className={nav.nav} dir="ltr" aria-label={en ? "Main navigation" : "التنقل الرئيسي"}>
+      <button className={nav.tab} type="button" disabled><HomeGlyph name="account" /><span dir={en ? "ltr" : "rtl"}>{en ? "Account" : "حسابي"}</span></button>
+      <button className={nav.tab} type="button" disabled><HomeGlyph name="orders" /><span dir={en ? "ltr" : "rtl"}>{en ? "Orders" : "الطلبات"}</span></button>
+      <span className={`${nav.currentTab} ${styles.activeCart}`} aria-current="page" dir={en ? "ltr" : "rtl"}><EmptyCartGlyph name="cartActive" />{en ? "Cart" : "السلة"}</span>
+      <Link className={nav.tab} href={en ? "/en" : "/"}><EmptyCartGlyph name="homeInactive" /><span dir={en ? "ltr" : "rtl"}>{en ? "Home" : "الرئيسية"}</span></Link>
     </nav><span className={nav.homeIndicator} aria-hidden="true" />
   </div>;
 }
 
-export function EmptyCartScreen() {
-  return <StatusScreen variant="empty-cart" title="السلة" backHref="/" backIcon={<EmptyCartGlyph name="back" />} visual={<EmptyCartGlyph name="bag" />}
-    heading="سلتك فاضية" description="شكلك لسا ما اخترت أكلك. تصفّح المطاعم وأضف وجباتك المفضلة للسلة." contentId="empty-cart" footer={<EmptyCartNav />}>
-    <Link className={styles.emptyCta} href="/">تصفّح المطاعم</Link>
+export function EmptyCartScreen({ locale = "ar" }: { locale?: "ar" | "en" }) {
+  const en = locale === "en";
+  return <StatusScreen variant="empty-cart" title={en ? "Cart" : "السلة"} locale={locale} backHref={en ? "/en" : "/"} backIcon={<EmptyCartGlyph name="back" />} visual={<EmptyCartGlyph name="bag" />}
+    heading={en ? "Your cart is empty" : "سلتك فاضية"} description={en ? "Looks like you haven't picked anything yet. Browse restaurants and add your favorite meals." : "شكلك لسا ما اخترت أكلك. تصفّح المطاعم وأضف وجباتك المفضلة للسلة."} contentId="empty-cart" footer={<EmptyCartNav locale={locale} />}>
+    <Link className={styles.emptyCta} href={en ? "/en" : "/"}>{en ? "Browse restaurants" : "تصفّح المطاعم"}</Link>
   </StatusScreen>;
 }
