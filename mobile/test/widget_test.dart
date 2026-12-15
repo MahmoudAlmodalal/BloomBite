@@ -2212,6 +2212,28 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('0:59'), findsOneWidget);
+        if (english && !dark) {
+          expect(
+            tester.getCenter(find.text('25 - 35')).dx,
+            lessThan(tester.getCenter(find.text('min')).dx),
+          );
+          expect(
+            tester.getCenter(find.bySemanticsLabel('Close')).dx,
+            greaterThan(tester.getCenter(find.bySemanticsLabel('Share')).dx),
+          );
+          await tester.tap(find.bySemanticsLabel('Cancel'));
+          await tester.pumpAndSettle();
+          expect(find.byType(OrderCancelledScreen), findsOneWidget);
+          await tester.tap(find.text('Contact support'));
+          await tester.pumpAndSettle();
+          expect(find.byType(HelpScreen), findsOneWidget);
+          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.pumpAndSettle();
+          expect(find.byType(OrderCancelledScreen), findsOneWidget);
+          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.pumpAndSettle();
+          expect(find.text('Order confirmed!'), findsOneWidget);
+        }
         await tester.tap(find.bySemanticsLabel(english ? 'Close' : 'إغلاق'));
         await tester.pumpAndSettle();
         expect(find.byType(HomeScreen), findsOneWidget);

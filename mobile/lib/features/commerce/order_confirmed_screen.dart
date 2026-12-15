@@ -5,15 +5,20 @@ import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 
 class OrderConfirmedScreen extends StatelessWidget {
-  const OrderConfirmedScreen({super.key, required this.preview});
+  const OrderConfirmedScreen({
+    super.key,
+    required this.preview,
+    this.onCancelled,
+  });
   final bool preview;
+  final WidgetBuilder? onCancelled;
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
     void home() => Navigator.of(context).popUntil((route) => route.isFirst);
-    final controlsOnRight = p.dark && en;
+    final controlsOnRight = en;
     return BloomPage(
       child: SingleChildScrollView(
         child: SizedBox(
@@ -91,8 +96,14 @@ class OrderConfirmedScreen extends StatelessWidget {
               ),
               Positioned(
                 top: preview ? 398 : 358,
-                left: p.dark && en ? 4.5 : null,
-                child: _CancelPose(p: p, en: en),
+                left: en ? (p.dark ? 4.5 : 8) : null,
+                child: _CancelPose(
+                  p: p,
+                  en: en,
+                  onCancel: onCancelled == null
+                      ? null
+                      : () => showBloomPage(context, onCancelled!),
+                ),
               ),
               Positioned(
                 left: 20,
@@ -181,7 +192,7 @@ class OrderConfirmedScreen extends StatelessWidget {
                               bbCopy(
                                 context,
                                 'العودة إلى الرئيسية',
-                                p.dark ? 'Back to Home' : 'Back to home',
+                                'Back to Home',
                               ),
                               style: bbText(14, p.text, weight: 700, line: 20),
                             ),
@@ -272,7 +283,7 @@ class _Celebration extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: p.dark && en ? 104 : 154,
+                left: en ? 104 : 154,
                 top: 127,
                 child: Container(
                   width: 132,
@@ -314,12 +325,13 @@ class _Celebration extends StatelessWidget {
 }
 
 class _CancelPose extends StatelessWidget {
-  const _CancelPose({required this.p, required this.en});
+  const _CancelPose({required this.p, required this.en, this.onCancel});
   final BloomColors p;
   final bool en;
+  final VoidCallback? onCancel;
   @override
   Widget build(BuildContext context) => Container(
-    width: en ? (p.dark ? 318 : 292) : 255,
+    width: en ? (p.dark ? 318 : 312) : 255,
     height: 40,
     padding: const EdgeInsets.symmetric(horizontal: 11),
     decoration: BoxDecoration(
@@ -373,10 +385,24 @@ class _CancelPose extends StatelessWidget {
           textDirection: TextDirection.ltr,
           style: bbText(14, p.text, weight: 700, line: 17),
         ),
-        Text(
-          bbCopy(context, 'إلغاء', 'Cancel'),
-          style: bbText(12, p.brandText, weight: 700, line: 16),
-        ),
+        if (onCancel == null)
+          Text(
+            bbCopy(context, 'إلغاء', 'Cancel'),
+            style: bbText(12, p.brandText, weight: 700, line: 16),
+          )
+        else
+          BloomAction(
+            label: bbCopy(context, 'إلغاء', 'Cancel'),
+            onTap: onCancel,
+            child: Align(
+              widthFactor: 1,
+              alignment: Alignment.center,
+              child: Text(
+                bbCopy(context, 'إلغاء', 'Cancel'),
+                style: bbText(12, p.brandText, weight: 700, line: 16),
+              ),
+            ),
+          ),
       ],
     ),
   );
@@ -479,9 +505,7 @@ class _StatusCard extends StatelessWidget {
                   ),
                   Row(
                     spacing: 4,
-                    textDirection: en && p.dark
-                        ? TextDirection.ltr
-                        : TextDirection.rtl,
+                    textDirection: en ? TextDirection.ltr : TextDirection.rtl,
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
@@ -507,9 +531,7 @@ class _StatusCard extends StatelessWidget {
               child: ColoredBox(
                 color: p.border,
                 child: Align(
-                  alignment: en && p.dark
-                      ? Alignment.centerLeft
-                      : Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerStart,
                   child: FractionallySizedBox(
                     widthFactor: .3045,
                     child: SizedBox(
