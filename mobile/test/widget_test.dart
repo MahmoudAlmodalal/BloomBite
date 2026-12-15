@@ -1,3 +1,5 @@
+import 'package:bloombite/features/orders/notifications_screen.dart';
+import 'package:bloombite/features/orders/rate_order_screen.dart';
 import 'package:bloombite/features/orders/order_details_screen.dart';
 import 'package:bloombite/features/orders/tracking_screen.dart';
 import 'package:bloombite/features/orders/orders_screen.dart';
@@ -24,6 +26,56 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final english in [false, true]) {
+    testWidgets('Dark notifications and source rating flow $english', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(english: english, dark: true, preview: true),
+      );
+      await tester.pumpAndSettle();
+      final notices = english ? 'Notifications' : 'الإشعارات';
+      final orders = english ? 'Orders' : 'الطلبات';
+      await tester.tap(find.bySemanticsLabel(notices));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      expect(
+        find.text(english ? 'Your order is on the way' : 'طلبك في الطريق'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(english ? 'Track order' : 'تتبع الطلب'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackingScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TrackingScreen))).pop();
+      await tester.pumpAndSettle();
+      final rate = find.bySemanticsLabel(
+        RegExp(english ? 'Rate order' : 'قيّم الطلب'),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -280));
+      await tester.pumpAndSettle();
+      await tester.tap(rate);
+      await tester.pumpAndSettle();
+      expect(find.byType(RateOrderScreen), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(english ? '4 out of 5 stars' : '٤ من ٥ نجوم'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(english ? 'Submit review' : 'إرسال التقييم'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(orders));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(notices));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets(
       'Source orders, navigation and fixture filters $english / $dark',

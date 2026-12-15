@@ -22,6 +22,8 @@ import 'features/home/home_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/orders/order_details_screen.dart';
 import 'features/orders/tracking_screen.dart';
+import 'features/orders/notifications_screen.dart';
+import 'features/orders/rate_order_screen.dart';
 
 void main() {
   // Local Flutter web preview controls; the native app starts in Arabic Light.
@@ -96,6 +98,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget tracking(BuildContext _) =>
               TrackingScreen(preview: preview, onDetails: details);
+          Widget notifications(BuildContext _) => NotificationsScreen(
+            preview: preview,
+            onTracking: tracking,
+            onRating: (_) => RateOrderScreen(preview: preview),
+          );
           Widget orders({bool fromAccount = false}) => OrdersScreen(
             preview: preview,
             cart: _cart,
@@ -103,6 +110,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onAccount: account,
             onDetails: details,
             onTracking: tracking,
+            onNotifications: dark ? notifications : null,
             fromAccount: fromAccount,
           );
           account = (_) => AccountScreen(
@@ -110,6 +118,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             cart: _cart,
             cartPage: cart,
             destinations: {
+              if (dark) AccountSection.notifications: notifications,
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
               AccountSection.addresses: addresses,
@@ -158,6 +167,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             listenable: _cart,
             builder: (context, _) => HomeScreen(
               preview: preview,
+              onNotifications: dark
+                  ? () => showBloomPage(context, notifications)
+                  : null,
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),
               onDeals: !english && dark

@@ -1,0 +1,366 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import '../../design/bloom_page.dart';
+
+String feedbackGlyph(BuildContext context, String name) =>
+    'order-feedback-${bbCopy(context, 'ar', 'en')}-dark-$name';
+
+/// Figma 338:4718 / 342:5663. Submitting returns Home without writing a review.
+class RateOrderScreen extends StatelessWidget {
+  const RateOrderScreen({super.key, required this.preview});
+  final bool preview;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final chips = ar
+        ? [
+            ('تغليف ممتاز', false),
+            ('توصيل سريع', true),
+            ('طعم لذيذ', true),
+            ('سعر مناسب', true),
+            ('الكمية مناسبة', false),
+            ('ساخن وطازج', false),
+          ]
+        : [
+            ('Hot & fresh', false),
+            ('Fair price', true),
+            ('Good portion', false),
+            ('Great packaging', false),
+            ('Fast delivery', true),
+            ('Great taste', true),
+          ];
+    return BloomPage(
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              BloomPageTitle(
+                title: bbCopy(context, 'تقييم الطلب', 'Rate order'),
+                preview: preview,
+                backGlyph: ar
+                    ? feedbackGlyph(context, 'rateBack')
+                    : 'orders-en-dark-back',
+                height: 64,
+                backRadius: 16,
+                titleSize: 20,
+                buttonSize: 44,
+                buttonShadow: bbShadow,
+              ),
+              Expanded(
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(scrollbars: false),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 29, 20, 114),
+                    children: [
+                      _Panel(
+                        child: Column(
+                          spacing: 12,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: 12,
+                              children: [
+                                _Badge('rated', size: 52, fill: p.brand),
+                                Flexible(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 4,
+                                    children: [
+                                      Text(
+                                        bbCopy(
+                                          context,
+                                          'مطعم إيطاليانو',
+                                          'Italiano Restaurant',
+                                        ),
+                                        style: bbText(
+                                          17,
+                                          p.text,
+                                          weight: 700,
+                                          line: 24,
+                                        ),
+                                      ),
+                                      Text(
+                                        bbCopy(
+                                          context,
+                                          'طلب #258741 · 2 صنف · 52.00 ₪',
+                                          'Order #258741 · 2 items · ₪52.00',
+                                        ),
+                                        style: bbText(
+                                          12,
+                                          p.secondary,
+                                          line: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              bbCopy(
+                                context,
+                                'كيف كان طلبك؟',
+                                'How was your order?',
+                              ),
+                              style: bbText(20, p.text, weight: 700, line: 28),
+                            ),
+                            const _Stars(driver: false),
+                            Text(
+                              bbCopy(
+                                context,
+                                'ممتاز! 4 من 5',
+                                'Excellent! 4 out of 5',
+                              ),
+                              style: bbText(14, p.brand, weight: 700, line: 20),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        bbCopy(
+                          context,
+                          'شو عجبك أكثر؟',
+                          'What did you like most?',
+                        ),
+                        style: bbText(17, p.text, weight: 700, line: 24),
+                      ),
+                      const SizedBox(height: 16),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 134),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (int i = 0; i < chips.length; i++)
+                              Semantics(
+                                selected: chips[i].$2,
+                                enabled: false,
+                                button: true,
+                                child: Container(
+                                  height: 40,
+                                  width: ar
+                                      ? [
+                                          107.0,
+                                          112.0,
+                                          90.0,
+                                          112.0,
+                                          120.0,
+                                          115.0,
+                                        ][i]
+                                      : null,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: ar ? 6 : 16,
+                                  ),
+                                  alignment: ar ? Alignment.center : null,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(99),
+                                    color: chips[i].$2 ? p.brand : p.background,
+                                    border: Border.all(
+                                      color: chips[i].$2 ? p.brand : p.border,
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      chips[i].$1,
+                                      style: bbText(
+                                        14,
+                                        chips[i].$2 ? p.background : p.text,
+                                        weight: 700,
+                                        line: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        bbCopy(
+                          context,
+                          'أضف ملاحظة (اختياري)',
+                          'Add a note (optional)',
+                        ),
+                        style: bbText(14, p.text, weight: 700, line: 20),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 52,
+                        alignment: AlignmentDirectional.centerStart,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: p.border),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          bbCopy(
+                            context,
+                            'الأكل كان رائع والمندوب لطيف جدًا 👌',
+                            'The food was amazing and the driver was very kind 👌',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: bbText(14, p.muted, line: 20),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _Panel(
+                        child: Row(
+                          spacing: 10,
+                          children: [
+                            const _Badge(
+                              'bike',
+                              size: 40,
+                              fill: Color(0xFF2A1517),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 2,
+                                children: [
+                                  Text(
+                                    bbCopy(
+                                      context,
+                                      'قيّم المندوب',
+                                      'Rate the driver',
+                                    ),
+                                    style: bbText(
+                                      14,
+                                      p.text,
+                                      weight: 700,
+                                      line: 20,
+                                    ),
+                                  ),
+                                  Text(
+                                    bbCopy(
+                                      context,
+                                      'أحمد · دراجة نارية',
+                                      'Ahmad · Motorbike',
+                                    ),
+                                    style: bbText(12, p.secondary, line: 16),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const _Stars(driver: true),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.white, Colors.white],
+                  stops: [0, .3, 1],
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 12, 20, preview ? 30 : 12),
+                child: SizedBox(
+                  height: 54,
+                  child: BloomAction(
+                    color: p.brand,
+                    radius: 20,
+                    shadow: bbBrandShadow,
+                    onTap: () =>
+                        Navigator.of(context).popUntil((r) => r.isFirst),
+                    child: Center(
+                      child: Text(
+                        bbCopy(context, 'إرسال التقييم', 'Submit review'),
+                        style: bbText(16, Colors.white, weight: 700),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: p.background,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.glyph, {required this.size, required this.fill});
+  final String glyph;
+  final double size;
+  final Color fill;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(size == 52 ? 16 : 12),
+    ),
+    child: BloomGlyph(feedbackGlyph(context, glyph), size: 22),
+  );
+}
+
+class _Stars extends StatelessWidget {
+  const _Stars({required this.driver});
+  final bool driver;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: driver
+        ? bbCopy(context, '٥ من ٥ نجوم', '5 out of 5 stars')
+        : bbCopy(context, '٤ من ٥ نجوم', '4 out of 5 stars'),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: driver ? 4 : 10,
+      children: [
+        for (int i = 0; i < 5; i++)
+          BloomGlyph(
+            feedbackGlyph(
+              context,
+              driver
+                  ? 'smallStar'
+                  : i == 4
+                  ? 'emptyStar'
+                  : 'star',
+            ),
+            size: driver ? 17 : 32,
+          ),
+      ],
+    ),
+  );
+}
