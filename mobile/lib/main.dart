@@ -215,9 +215,10 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 preview: preview,
                 onSignOut: dark
                     ? signIn
-                    : !english
-                    ? splash
-                    : null,
+                    : english
+                    ? (_) =>
+                          WelcomeSplash(preview: preview, englishLogout: true)
+                    : splash,
                 onApplyLanguage: dark
                     ? null
                     : (value) => setState(() => _english = value),

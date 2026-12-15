@@ -68,30 +68,33 @@ class WelcomeIndicator extends StatelessWidget {
 class WelcomeSplash extends StatefulWidget {
   const WelcomeSplash({
     super.key,
-    required this.next,
+    this.next,
+    this.englishLogout = false,
     this.arabicLight = false,
     this.preview = true,
   });
-  final WidgetBuilder next;
-  final bool arabicLight, preview;
+  final WidgetBuilder? next;
+  final bool arabicLight, preview, englishLogout;
 
   @override
   State<WelcomeSplash> createState() => _WelcomeSplashState();
 }
 
 class _WelcomeSplashState extends State<WelcomeSplash> {
-  late final Timer _timer;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
+    final next = widget.next;
+    if (next == null) return;
     _timer = Timer(Duration(milliseconds: widget.arabicLight ? 800 : 2600), () {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         final nav = Navigator.of(context);
         if (widget.arabicLight) {
           nav.pushReplacement(
             PageRouteBuilder<void>(
-              pageBuilder: (context, _, _) => widget.next(context),
+              pageBuilder: (context, _, _) => next(context),
               transitionDuration: const Duration(milliseconds: 350),
               transitionsBuilder: (_, animation, _, child) => FadeTransition(
                 opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
@@ -100,7 +103,7 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
             ),
           );
         } else {
-          nav.pushReplacement(MaterialPageRoute<void>(builder: widget.next));
+          nav.pushReplacement(MaterialPageRoute<void>(builder: next));
         }
       }
     });
@@ -108,7 +111,7 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 
@@ -137,9 +140,9 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
               semanticLabel: 'BloomBite',
             ),
           ),
-          if (p.dark || widget.arabicLight)
+          if (p.dark || widget.arabicLight || widget.englishLogout)
             Positioned(
-              top: 326,
+              top: widget.englishLogout ? 319 : 326,
               left: ar ? 158 : 186,
               child: Opacity(
                 opacity: .6,
@@ -175,12 +178,15 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
                 children: [
                   for (var i = 0; i < 3; i++) ...[
                     if (i > 0) const SizedBox(width: 6),
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: p.brand,
-                        shape: BoxShape.circle,
+                    Transform.translate(
+                      offset: Offset(0, widget.englishLogout ? -3.5 * i : 0),
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: p.brand,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                   ],
@@ -188,7 +194,7 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
               ),
             ),
           ),
-          if (widget.preview && !p.dark)
+          if (widget.preview && !p.dark && !widget.englishLogout)
             const WelcomeIndicator(color: Colors.black),
         ],
       ),

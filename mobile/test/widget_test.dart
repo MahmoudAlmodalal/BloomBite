@@ -207,6 +207,36 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('English Light Log out opens the local splash only', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Account'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete account'));
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byType(WelcomeSplash), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Cart (2)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Home Loading enters Home after 1.6 seconds $english $dark', (
       tester,

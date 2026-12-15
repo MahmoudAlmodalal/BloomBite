@@ -2,14 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
-import 'account_screen.dart';
 import 'account_shell.dart';
 
-bool _arabicLight(BuildContext context) =>
-    !BloomColors.of(context).dark &&
-    Directionality.of(context) == TextDirection.rtl;
-
-/// Arabic Light settings 279:576. Account and notification controls are fixtures.
+/// Light Settings 279:576 / 357:6452. Account and notification controls are fixtures.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -23,21 +18,20 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final styled = p.dark || arLight;
+    final light = !p.dark;
     final language = bbCopy(context, 'العربية', 'English');
     final groups = [
       (
         bbCopy(context, 'الحساب', 'Account'),
         [
           (
-            styled ? 'person' : 'user',
+            'person',
             bbCopy(context, 'المعلومات الشخصية', 'Personal information'),
             null,
             false,
           ),
           (
-            styled ? 'security' : 'settings',
+            'security',
             bbCopy(context, 'كلمة المرور والأمان', 'Password & security'),
             null,
             false,
@@ -55,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
         bbCopy(context, 'الإشعارات', 'Notifications'),
         [
           (
-            styled ? 'bell' : 'bellOutline',
+            'bell',
             bbCopy(context, 'تحديثات الطلبات', 'Order updates'),
             true,
             false,
@@ -72,12 +66,7 @@ class SettingsScreen extends StatelessWidget {
       (
         '',
         [
-          (
-            styled ? 'logOut' : 'logout',
-            bbCopy(context, 'تسجيل الخروج', 'Log out'),
-            null,
-            true,
-          ),
+          ('logOut', bbCopy(context, 'تسجيل الخروج', 'Log out'), null, true),
           (
             'trash',
             bbCopy(context, 'حذف الحساب', 'Delete account'),
@@ -90,13 +79,13 @@ class SettingsScreen extends StatelessWidget {
     return AccountShell(
       preview: preview,
       title: bbCopy(context, 'الإعدادات', 'Settings'),
-      lightTopWashAtStart: arLight,
+      lightTopWashAtStart: light,
       children: [
         for (final (title, rows) in groups) ...[
           if (title.isNotEmpty) ...[
             Text(title, style: bbText(12, p.muted, weight: 700, line: 16)),
             const SizedBox(height: 8),
-          ] else if (styled)
+          ] else
             const SizedBox(height: 16),
           _SettingsGroup(
             items: [
@@ -125,7 +114,7 @@ class SettingsScreen extends StatelessWidget {
         ],
         Text(
           bbCopy(context, 'الإصدار 1.0.0', 'Version 1.0.0'),
-          textAlign: styled ? TextAlign.center : TextAlign.start,
+          textAlign: TextAlign.center,
           style: bbText(12, p.muted, line: 16),
         ),
       ],
@@ -140,19 +129,16 @@ class _SettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final line = p.dark || arLight ? p.border : const Color(0xFFF3F4F6);
+    final light = !p.dark;
+    final line = p.border;
     return Container(
       decoration: BoxDecoration(
-        color: arLight ? p.background : null,
-        border: Border.all(color: bare || arLight ? Colors.transparent : line),
-        boxShadow: arLight ? bbShadow : null,
+        color: light ? p.background : null,
+        border: Border.all(color: bare || light ? Colors.transparent : line),
+        boxShadow: light ? bbShadow : null,
         borderRadius: BorderRadius.circular(22),
       ),
-      padding: EdgeInsets.symmetric(
-        horizontal: 15,
-        vertical: (p.dark || arLight) && !bare ? 3 : 0,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 15, vertical: bare ? 0 : 3),
       child: Column(
         children: [
           for (final (i, item) in items.indexed) ...[
@@ -166,9 +152,7 @@ class _SettingsGroup extends StatelessWidget {
 }
 
 String _icon(BuildContext context, String icon) =>
-    BloomColors.of(context).dark || _arabicLight(context)
-    ? 'settings-${bbCopy(context, 'ar', 'en')}-dark-$icon'
-    : accountIcon(context, icon);
+    'settings-${bbCopy(context, 'ar', 'en')}-dark-$icon';
 
 class _SettingRow extends StatelessWidget {
   const _SettingRow({
@@ -185,7 +169,7 @@ class _SettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
+    final light = !p.dark;
     return SizedBox(
       height: 66,
       child: BloomAction(
@@ -208,7 +192,7 @@ class _SettingRow extends StatelessWidget {
               child: BloomGlyph(
                 _icon(context, icon),
                 size: 19,
-                color: arLight ? (danger ? p.brand : p.text) : null,
+                color: light ? (danger ? p.brand : p.text) : null,
               ),
             ),
             Expanded(
@@ -238,16 +222,9 @@ class _SettingRow extends StatelessWidget {
                       style: bbText(12, p.muted, weight: 700, line: 16),
                     ),
                   BloomGlyph(
-                    _icon(
-                      context,
-                      value != null && (p.dark || arLight)
-                          ? 'chevronSmall'
-                          : 'chevron',
-                    ),
+                    _icon(context, value != null ? 'chevronSmall' : 'chevron'),
                     size: 14,
-                    flip:
-                        p.dark &&
-                        Directionality.of(context) == TextDirection.ltr,
+                    flip: Directionality.of(context) == TextDirection.ltr,
                   ),
                 ],
               ),
