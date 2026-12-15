@@ -40,3 +40,32 @@
 .track { color: #fff; background: #ec0800; }
 .reorder { color: #ec0800; background: #fff; border: 1px solid #f3f4f6; }
 .details { color: #111827; background: #f3f4f6; }
+
+/* Figma Dark EN Orders 342:5096. */
+.darkOrders,.darkOrders :is(.header,.order) { background: #0e1014; color: #ecedef; }
+.darkOrders .header { height:115px; }
+.darkOrders .header h1 { margin:20px 0 0; }
+.darkOrders .status path[fill] { fill:#ecedef; }.darkOrders .status path[stroke] { stroke:#ecedef; }
+.bell { position:absolute;right:16px;top:54px;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;box-shadow:0 6px 18px rgb(18 23 38 / .08); }
+.bell::before { content:"";position:absolute;top:12px;left:13px;width:9px;height:9px;background:#e5342a;border-radius:50%; }
+.darkOrders .filters { position:absolute;z-index:1;top:122px;left:6px;right:0;display:flex;align-items:center;gap:6px;height:58px;margin:0;padding:0 8px;background:#0e1014;overflow:auto;scrollbar-width:none; }
+.darkOrders .filters button { display:flex;flex:none;align-items:center;gap:4px;height:42px;border:1px solid #2a2e37;background:#0e1014;color:#ecedef;padding:0 10px;white-space:nowrap; }
+.darkOrders .filters button[aria-pressed="true"] { height:40px;border-color:#e5342a;background:#e5342a;color:white; }
+.darkOrders .filters button path[stroke] { stroke:currentColor; }
+.darkOrders .scroll { position:absolute;inset:198px 0 0;height:auto;padding:0 20px 116px; }
+.darkOrders .order { border-color:#2a2e37;padding:14px; }.darkOrders .order header > div:nth-child(2) { align-self:center; }
+.darkOrders :is(.order > header p,.items p,.total > span) { color:#a6abb5; }
+.darkOrders .order hr { margin-top:12px;background:#2a2e37; }
+.darkOrders .pill { background:#0f2a1c;color:#6ee7a0;gap:6px;white-space:nowrap; }
+.darkOrders .pill[data-kind="preparing"] { background:#2b2210;color:#f5c46b; }
+.darkOrders :is(.total bdi,.reorder) { color:#ff6b61; }
+.darkOrders .actions button { display:flex;align-items:center;justify-content:center;gap:8px;flex:1;height:44px;border-radius:14px;font-size:14px;line-height:20px;font-weight:700; }
+.darkOrders .details { background:#22262e;color:#ecedef; }
+.darkOrders .track { background:#e5342a; }.darkOrders .reorder { background:#0e1014;border-color:#2a2e37;height:46px; }.darkOrders .actions { align-items:center; }
+.navPosition { position:absolute;bottom:0;left:0;right:0; }
+.navPosition nav [aria-current="page"] { width:108px; }.navPosition nav [aria-current="page"] svg { width:22px;height:22px; }.navPosition nav [aria-current="page"] path[stroke] { stroke:#fff; }
+@media(max-width:374px) { .darkOrders .order header { flex-wrap:wrap; }.darkOrders .statusCol p { white-space:normal; }.darkOrders .thumbs span { width:42px; } }
+.darkOrders .order { grid-template-columns:minmax(0,1fr); }
+.darkOrders .order > header > div:nth-child(2) { min-width:0; }
+.darkOrders .order > header > div:nth-child(2) p { white-space:nowrap; }
+.darkOrders .track path[stroke] { stroke:white; }
