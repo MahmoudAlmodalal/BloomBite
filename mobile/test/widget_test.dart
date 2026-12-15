@@ -443,17 +443,18 @@ void main() {
       final add = find.text(english ? 'Add new card' : 'إضافة بطاقة جديدة');
       await tester.tap(add);
       await tester.pumpAndSettle();
+      expect(find.byType(AddCardScreen), findsOneWidget);
+      expect(find.text('4821  ••••  ••••  1290'), findsNWidgets(2));
+      expect(find.text('•••'), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(find.text(english ? 'Save card' : 'حفظ البطاقة'));
+      await tester.pumpAndSettle();
       if (dark) {
-        expect(find.byType(AddCardScreen), findsOneWidget);
-        expect(find.text('4821  ••••  ••••  1290'), findsNWidgets(2));
-        expect(find.text('•••'), findsOneWidget);
-        expect(find.byType(EditableText), findsNothing);
-        await tester.tap(find.text(english ? 'Save card' : 'حفظ البطاقة'));
-        await tester.pumpAndSettle();
         expect(find.byType(AddCardScreen), findsOneWidget);
         await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
         await tester.pumpAndSettle();
       }
+      expect(find.text('Visa •••• 4821'), findsOneWidget);
       expect(find.byType(PaymentMethodsScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
       await tester.pumpAndSettle();
@@ -2144,20 +2145,28 @@ void main() {
           find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
           findsOneWidget,
         );
-        if (dark || !english) {
-          await tester.tap(
-            find.text(english ? 'Change payment method' : 'تغيير طريقة الدفع'),
-          );
+        await tester.tap(
+          find.text(english ? 'Change payment method' : 'تغيير طريقة الدفع'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+        expect(find.byType(EditableText), findsNothing);
+        if (english && !dark) {
+          await tester.tap(find.text('Add new card'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AddCardScreen), findsOneWidget);
+          expect(find.byType(EditableText), findsNothing);
+          await tester.tap(find.text('Save card'));
           await tester.pumpAndSettle();
           expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-          expect(find.byType(EditableText), findsNothing);
-          await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-          await tester.pumpAndSettle();
-          expect(
-            find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
-            findsOneWidget,
-          );
+          expect(find.text('Visa •••• 4821'), findsOneWidget);
         }
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
+          findsOneWidget,
+        );
         await tester.tap(find.text(english ? 'Try again' : 'حاول مرة أخرى'));
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);

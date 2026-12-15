@@ -9,10 +9,6 @@ import 'account_shell.dart';
 String _glyph(BuildContext context, String key) =>
     'payment-${bbCopy(context, 'ar', 'en')}-dark-$key';
 
-bool _arabicLight(BuildContext context) =>
-    !BloomColors.of(context).dark &&
-    Directionality.of(context) == TextDirection.rtl;
-
 /// Masked wallet examples; no selection, top-up, wallet setup or payment requests.
 class PaymentMethodsScreen extends StatelessWidget {
   const PaymentMethodsScreen({super.key, required this.preview});
@@ -20,8 +16,7 @@ class PaymentMethodsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final styled = p.dark || arLight;
+    final light = !p.dark;
     final methods = [
       (
         'visa',
@@ -48,13 +43,13 @@ class PaymentMethodsScreen extends StatelessWidget {
     return AccountShell(
       preview: preview,
       title: bbCopy(context, 'طرق الدفع', 'Payment methods'),
-      lightTopWashAtStart: arLight,
+      lightTopWashAtStart: light,
       backGlyph: p.dark
           ? bbCopy(context, _glyph(context, 'methodsBack'), 'coupons-back')
           : 'coupons-back',
       children: [
         const _Wallet(),
-        if (styled) const SizedBox(height: 14),
+        const SizedBox(height: 14),
         _MethodsTitle(bbCopy(context, 'بطاقاتي', 'My cards')),
         for (final (i, method) in methods.take(2).indexed) ...[
           const SizedBox(height: 14),
@@ -65,19 +60,17 @@ class PaymentMethodsScreen extends StatelessWidget {
             selected: i == 0,
           ),
         ],
-        if (styled) const SizedBox(height: 14),
+        const SizedBox(height: 14),
         SizedBox(
           height: 50,
           child: CustomPaint(
-            foregroundPainter: styled ? _DashedOutline(p.brand) : null,
+            foregroundPainter: _DashedOutline(p.brand),
             child: BloomAction(
               radius: 16,
-              onTap: styled
-                  ? () => showBloomPage(
-                      context,
-                      (_) => AddCardScreen(preview: preview),
-                    )
-                  : null,
+              onTap: () => showBloomPage(
+                context,
+                (_) => AddCardScreen(preview: preview),
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: 8,
@@ -86,18 +79,17 @@ class PaymentMethodsScreen extends StatelessWidget {
                     add,
                     style: bbText(14, p.brandText, weight: 700, line: 20),
                   ),
-                  if (styled)
-                    BloomGlyph(
-                      _glyph(context, 'add'),
-                      size: 18,
-                      color: arLight ? p.brand : null,
-                    ),
+                  BloomGlyph(
+                    _glyph(context, 'add'),
+                    size: 18,
+                    color: light ? p.brand : null,
+                  ),
                 ],
               ),
             ),
           ),
         ),
-        if (styled) const SizedBox(height: 14),
+        const SizedBox(height: 14),
         _MethodsTitle(bbCopy(context, 'طرق أخرى', 'Other methods')),
         for (final (kind, title, detail) in methods.skip(2)) ...[
           const SizedBox(height: 14),
@@ -127,21 +119,19 @@ class _Wallet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
-    final arLight = _arabicLight(context);
+    final light = !p.dark;
     return Container(
       height: 92,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: p.brand,
         borderRadius: BorderRadius.circular(22),
-        boxShadow: arLight ? bbBrandShadow : null,
-        gradient: p.dark || arLight
-            ? const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFF24D4D), Color(0xFFB80D14)],
-              )
-            : null,
+        boxShadow: light ? bbBrandShadow : null,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF24D4D), Color(0xFFB80D14)],
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -191,12 +181,11 @@ class _Wallet extends StatelessWidget {
                     bbCopy(context, 'شحن', 'Top up'),
                     style: bbText(12, p.brandText, weight: 700, line: 16),
                   ),
-                  if (p.dark || arLight)
-                    BloomGlyph(
-                      _glyph(context, 'plus'),
-                      size: 14,
-                      color: arLight ? p.brand : null,
-                    ),
+                  BloomGlyph(
+                    _glyph(context, 'plus'),
+                    size: 14,
+                    color: light ? p.brand : null,
+                  ),
                 ],
               ),
             ),
@@ -219,7 +208,6 @@ class _MethodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
     return Semantics(
       selected: selected,
       enabled: false,
@@ -232,9 +220,7 @@ class _MethodRow extends StatelessWidget {
               : p.background,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: (p.dark || arLight) && selected
-                ? const Color(0xFFFFBCB7)
-                : p.border,
+            color: selected ? const Color(0xFFFFBCB7) : p.border,
             width: p.dark && selected ? 1.5 : 1,
           ),
         ),
@@ -308,16 +294,14 @@ class _Mark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
+    final light = !p.dark;
+    final enLight = light && Directionality.of(context) == TextDirection.ltr;
     final label = switch (kind) {
       'visa' => 'VISA',
       'apple' => 'Pay',
       'cash' => '₪',
       _ => '●●',
     };
-    if (!p.dark && !arLight) {
-      return Text(label, style: bbText(13, p.text, weight: 700));
-    }
     return ExcludeSemantics(
       child: Container(
         width: 52,
@@ -330,7 +314,7 @@ class _Mark extends StatelessWidget {
               : Border.all(color: p.border),
           color: switch (kind) {
             'apple' => p.text,
-            'cash' => Color(arLight ? 0xFFEDF9F0 : 0xFF0F2A1C),
+            'cash' => Color(light ? 0xFFEDF9F0 : 0xFF0F2A1C),
             _ => p.background,
           },
         ),
@@ -338,7 +322,7 @@ class _Mark extends StatelessWidget {
           'cash' => BloomGlyph(
             _glyph(context, 'cash'),
             size: 18,
-            color: arLight ? const Color(0xFF15803D) : null,
+            color: light ? const Color(0xFF15803D) : null,
           ),
           'mastercard' => Stack(
             children: [
@@ -350,7 +334,9 @@ class _Mark extends StatelessWidget {
                     width: 16,
                     height: 16,
                     decoration: BoxDecoration(
-                      color: Color(i == 0 ? 0xFFF79E1A : 0xFFEB001C),
+                      color: Color(
+                        (i == 0) != enLight ? 0xFFF79E1A : 0xFFEB001C,
+                      ),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -363,7 +349,7 @@ class _Mark extends StatelessWidget {
               13,
               kind == 'apple'
                   ? p.background
-                  : arLight
+                  : light
                   ? const Color(0xFF181A61)
                   : p.text,
               weight: 700,
@@ -401,7 +387,7 @@ class _DashedOutline extends CustomPainter {
   bool shouldRepaint(_DashedOutline oldDelegate) => oldDelegate.color != color;
 }
 
-/// Source boards 337:677, 338:5436 and 342:6505. No editable card fields.
+/// Source boards 337:677, 357:6317, 338:5436 and 342:6505. No editable fields.
 class AddCardScreen extends StatelessWidget {
   const AddCardScreen({super.key, required this.preview});
   final bool preview;
@@ -410,14 +396,14 @@ class AddCardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
+    final light = !p.dark;
     return AccountShell(
       preview: preview,
-      topPadding: arLight ? 29 : 14,
-      lightTopWashAtStart: arLight,
-      onFooter: arLight ? () => Navigator.of(context).maybePop() : null,
+      topPadding: light ? 29 : 14,
+      lightTopWashAtStart: light,
+      onFooter: light ? () => Navigator.of(context).maybePop() : null,
       title: bbCopy(context, 'إضافة بطاقة', 'Add card'),
-      backGlyph: arLight
+      backGlyph: light
           ? 'coupons-back'
           : bbCopy(context, _glyph(context, 'addBack'), 'coupons-back'),
       footer: bbCopy(context, 'حفظ البطاقة', 'Save card'),
@@ -481,8 +467,12 @@ class AddCardScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          arLight
-              ? 'عرض تجريبي. لا يمكن إدخال بيانات البطاقة أو حفظها.'
+          light
+              ? bbCopy(
+                  context,
+                  'عرض تجريبي. لا يمكن إدخال بيانات البطاقة أو حفظها.',
+                  'Demo only. No card data can be entered or saved.',
+                )
               : bbCopy(
                   context,
                   '🔒 بياناتك مشفّرة ولا نحفظ رمز CVV',
@@ -500,13 +490,13 @@ class _CardPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const ink = Colors.white;
-    final arLight = _arabicLight(context);
+    final light = !BloomColors.of(context).dark;
     return ExcludeSemantics(
       child: Container(
         height: 200,
         clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
-          boxShadow: arLight ? bbBrandShadow : null,
+          boxShadow: light ? bbBrandShadow : null,
           borderRadius: BorderRadius.circular(24),
           gradient: const LinearGradient(
             colors: [Color(0xFF8C0000), Color(0xFFED1A0F)],
@@ -522,7 +512,7 @@ class _CardPreview extends StatelessWidget {
                 height: 220,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Color(arLight ? 0x17FFFFFF : 0x2E0E1014),
+                  color: Color(light ? 0x17FFFFFF : 0x2E0E1014),
                 ),
               ),
             ),

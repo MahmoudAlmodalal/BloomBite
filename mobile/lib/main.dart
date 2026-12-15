@@ -107,7 +107,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onCheckout: (_) => CheckoutScreen(
               preview: preview,
               cart: _cart,
-              onPaymentMethods: dark || !english ? payments : null,
+              onPaymentMethods: payments,
               onAddresses: !dark ? deliveryAddresses : null,
             ),
           );
