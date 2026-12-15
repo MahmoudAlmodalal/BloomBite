@@ -89,7 +89,7 @@ export function LocationPermissionScreen({ theme = "light" }: { theme?: Location
       <h1>Where should we deliver?</h1>
       <p>Allow location access so we can show nearby restaurants and accurate delivery times.</p>
       {dark ? <button className={styles.ghost} type="button" disabled>Enter address manually</button> : <Link className={styles.ghost} href="/en/account/addresses">Enter address manually</Link>}
-      <footer>{dark ? <button className={styles.primary} type="button" disabled>Use my current location<HomeGlyph name="pin" /></button> : <Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link>}</footer>
+      <footer>{dark ? <Link className={styles.primary} href="/en/dark/sign-in">Use my current location<HomeGlyph name="pin" /></Link> : <Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link>}</footer>
     </main>
   );
 }
