@@ -24,12 +24,100 @@ import "package:bloombite/features/discovery/categories_screen.dart";
 import "package:bloombite/features/discovery/no_results_screen.dart";
 import "package:bloombite/features/discovery/search_screen.dart";
 import 'package:bloombite/features/home/home_screen.dart';
+import 'package:bloombite/features/onboarding/onboarding.dart';
+import 'package:bloombite/features/onboarding/location_screen.dart';
 import 'package:bloombite/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'Welcome advances after the source delay, and Next follows English boards',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(
+          english: true,
+          preview: true,
+          previewBoard: 'welcome',
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.byType(WelcomeSplash), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.text('All your restaurants in one place'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your meal, your way'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delicious food, delivered with ease'), findsOneWidget);
+      await tester.tap(find.text("Let's start"));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeLocation), findsOneWidget);
+      await tester.tap(find.text('Enter address manually'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeLocation), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Arabic Dark intro keeps the captured inactive controls', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        dark: true,
+        preview: true,
+        previewBoard: 'onboarding-customize',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('وجبتك المفضلة على كيفك'), findsOneWidget);
+    await tester.tap(find.text('التالي'));
+    await tester.tap(find.text('تخطي'));
+    await tester.pumpAndSettle();
+    expect(find.text('وجبتك المفضلة على كيفك'), findsOneWidget);
+    expect(find.byType(WelcomeLocation), findsNothing);
+  });
+
+  testWidgets(
+    'Coverage only changes to local addresses or returns to Location',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(
+          english: true,
+          dark: true,
+          preview: true,
+          previewBoard: 'location-out-of-coverage',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Notify me when available'));
+      await tester.pumpAndSettle();
+      expect(find.text("We're not in your area yet"), findsOneWidget);
+      await tester.tap(find.text('Change location'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Where should we deliver?'), findsOneWidget);
+    },
+  );
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Source favorites link to shared fixtures $english $dark', (
       tester,

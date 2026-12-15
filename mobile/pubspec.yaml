@@ -28,6 +28,7 @@ flutter:
     - assets/figma/results/
     - assets/figma/product/
     - assets/figma/account/
+    - assets/figma/onboarding/
   fonts:
     - family: Almarai
       fonts:

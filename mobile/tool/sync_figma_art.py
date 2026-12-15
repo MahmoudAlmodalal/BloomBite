@@ -68,6 +68,8 @@ for group, prefix, count in [
     ('account/dark-support', 'coupons-dark-en', 12),
     ('account/dark-support', 'help-en-dark', 12),
     ('account/dark-ar-help', 'help-ar-dark', 7),
+    ('onboarding/onboarding', 'onboarding-en', 2),
+    ('onboarding/dark-ar-onboarding', 'onboarding-ar-dark', 5),
     ('account/dark-favorites', 'favorites-en-dark', 12),
     ('account/dark-ar-favorites', 'favorites-ar-dark', 15),
     ('account/dark-payment', 'payment-en-dark', 3),
@@ -142,3 +144,8 @@ for file in ['pasta-alfredo.jpg', 'french-fries.jpg', 'crispy-chicken-burger.jpg
 for locale in ('ar', 'en'):
     filename = 'dark-ar-tracking-map.svg' if locale == 'ar' else 'dark-tracking-map.svg'
     shutil.copyfile(repo / 'public/bloombite/orders' / filename, icons / f'tracking-{locale}-dark-map.svg')
+
+onboarding = assets / 'onboarding'
+onboarding.mkdir(exist_ok=True)
+for file in ('splash-logo.png', 'restaurants.jpg', 'customize.jpg', 'delivery.jpg'):
+    shutil.copyfile(repo / 'public/bloombite/onboarding' / file, onboarding / file)

@@ -22,6 +22,8 @@ import 'features/discovery/no_results_screen.dart';
 import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/onboarding/onboarding.dart';
+import 'features/onboarding/location_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/orders/order_details_screen.dart';
 import 'features/orders/tracking_screen.dart';
@@ -194,32 +196,68 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onPizza: pizza,
             onRestaurant: english || dark ? restaurant : null,
           );
-          final WidgetBuilder? previewBoard = !preview || !dark
+          Widget location(BuildContext _) =>
+              WelcomeLocation(addresses: addresses);
+          Widget slide(WelcomeStep step) {
+            final last = step == WelcomeStep.delivery;
+            return WelcomeSlide(
+              step: step,
+              onNext: last
+                  ? location
+                  : english
+                  ? (_) => slide(WelcomeStep.values[step.index + 1])
+                  : null,
+              onSkip: (last || english) ? location : null,
+            );
+          }
+
+          final WidgetBuilder? welcomeBoard = !preview || !(english || dark)
               ? null
               : switch (widget.previewBoard) {
-                  'favorites-empty' => (_) => EmptyFavoritesScreen(
-                    preview: preview,
-                    cart: _cart,
-                    cartPage: cart,
-                    ordersPage: (_) => orders(),
-                    accountPage: account,
-                    favoritesPage: (_) => favorites(direct: true),
-                    categoriesPage: categories,
+                  'welcome' => (_) => WelcomeSplash(
+                    next: (_) => slide(WelcomeStep.restaurants),
                   ),
-                  'orders-empty' => (_) => EmptyOrdersScreen(
-                    preview: preview,
-                    cart: _cart,
-                    cartPage: cart,
-                    ordersPage: (_) => orders(),
-                    accountPage: account,
+                  'onboarding-restaurants' => (_) => slide(
+                    WelcomeStep.restaurants,
                   ),
-                  'order-cancelled' => (_) => OrderCancelledScreen(
-                    onHelp: help,
-                    preview: preview,
-                    ordersPage: (_) => orders(),
+                  'onboarding-customize' => (_) => slide(WelcomeStep.customize),
+                  'onboarding-delivery' => (_) => slide(WelcomeStep.delivery),
+                  'location' => location,
+                  'location-out-of-coverage' => (_) => WelcomeLocation(
+                    outside: true,
+                    location: location,
+                    addresses: addresses,
                   ),
                   _ => null,
                 };
+          final WidgetBuilder? previewBoard =
+              welcomeBoard ??
+              (!preview || !dark
+                  ? null
+                  : switch (widget.previewBoard) {
+                      'favorites-empty' => (_) => EmptyFavoritesScreen(
+                        preview: preview,
+                        cart: _cart,
+                        cartPage: cart,
+                        ordersPage: (_) => orders(),
+                        accountPage: account,
+                        favoritesPage: (_) => favorites(direct: true),
+                        categoriesPage: categories,
+                      ),
+                      'orders-empty' => (_) => EmptyOrdersScreen(
+                        preview: preview,
+                        cart: _cart,
+                        cartPage: cart,
+                        ordersPage: (_) => orders(),
+                        accountPage: account,
+                      ),
+                      'order-cancelled' => (_) => OrderCancelledScreen(
+                        onHelp: help,
+                        preview: preview,
+                        ordersPage: (_) => orders(),
+                      ),
+                      _ => null,
+                    });
           if (previewBoard != null && !_launchedPreviewBoard) {
             _launchedPreviewBoard = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
