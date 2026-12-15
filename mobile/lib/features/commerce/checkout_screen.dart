@@ -26,10 +26,11 @@ class CheckoutScreen extends StatefulWidget {
     required this.preview,
     required this.cart,
     this.onPaymentMethods,
+    this.onAddresses,
   });
   final bool preview;
   final DemoCart cart;
-  final WidgetBuilder? onPaymentMethods;
+  final WidgetBuilder? onPaymentMethods, onAddresses;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -56,7 +57,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 (_) => OrderConfirmedScreen(preview: widget.preview),
               ),
         children: [
-          _Address(p: p),
+          _Address(
+            p: p,
+            onTap: widget.onAddresses == null
+                ? null
+                : () => showBloomPage(context, widget.onAddresses!),
+          ),
           _DeliveryTime(p: p),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,55 +115,71 @@ class _Heading extends StatelessWidget {
 }
 
 class _Address extends StatelessWidget {
-  const _Address({required this.p});
+  const _Address({required this.p, this.onTap});
   final BloomColors p;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(14),
-    child: Column(
-      spacing: 12,
-      children: [
-        _Heading(
-          glyph: 'pin',
-          text: bbCopy(context, 'عنوان التوصيل', 'Delivery address'),
-        ),
-        Container(
-          height: 50,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: p.dark ? p.border : const Color(0xFFF3F4F6),
-            ),
-            borderRadius: BorderRadius.circular(20),
+  Widget build(BuildContext context) {
+    final address = bbCopy(
+      context,
+      'البيت - حي الرمال، شارع الشهداء',
+      'Home - Al Rimal, Al Shuhada St.',
+    );
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        spacing: 12,
+        children: [
+          _Heading(
+            glyph: 'pin',
+            text: bbCopy(context, 'عنوان التوصيل', 'Delivery address'),
           ),
-          child: Row(
-            spacing: 10,
-            children: [
-              _glyph(context, 'address', 18, p.dark ? p.text : null),
-              Expanded(
-                child: Text(
-                  bbCopy(
-                    context,
-                    'البيت - حي الرمال، شارع الشهداء',
-                    'Home - Al Rimal, Al Shuhada St.',
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: bbText(14, p.text, weight: 700, line: 20),
+          _link(
+            address,
+            Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: p.dark ? p.border : const Color(0xFFF3F4F6),
                 ),
+                borderRadius: BorderRadius.circular(20),
               ),
-              BloomGlyph(
-                cartGlyph(context, 'chevron'),
-                size: 18,
-                color: p.text,
-                flip: p.dark && Directionality.of(context) == TextDirection.ltr,
+              child: Row(
+                spacing: 10,
+                children: [
+                  _glyph(context, 'address', 18, p.dark ? p.text : null),
+                  Expanded(
+                    child: Text(
+                      address,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: bbText(14, p.text, weight: 700, line: 20),
+                    ),
+                  ),
+                  BloomGlyph(
+                    cartGlyph(context, 'chevron'),
+                    size: 18,
+                    color: p.text,
+                    flip:
+                        p.dark &&
+                        Directionality.of(context) == TextDirection.ltr,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
+
+  Widget _link(String label, Widget child) => onTap == null
+      ? child
+      : Semantics(
+          container: true,
+          child: BloomAction(onTap: onTap, label: label, child: child),
+        );
 }
 
 class _DeliveryTime extends StatelessWidget {

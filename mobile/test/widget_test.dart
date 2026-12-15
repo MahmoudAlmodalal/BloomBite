@@ -1094,6 +1094,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Arabic Light Home dish routes preserve the fixture cart', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.drag(find.byType(ListView), const Offset(0, -325));
+    await tester.pumpAndSettle();
+    final back = find.bySemanticsLabel('رجوع');
+    final scrollable = find
+        .descendant(
+          of: find.byType(HomeScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    for (final dish in ['برجر كلاسيك', 'باستا بولونيز']) {
+      await tap(find.bySemanticsLabel(dish));
+      expect(find.byType(ProductScreen), findsOneWidget);
+      expect(find.text('بيتزا مارغريتا'), findsOneWidget);
+      await tap(back);
+      expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
+    }
+    for (var i = 0; i < 2; i++) {
+      await tap(find.text('أضف إلى السلة').at(i));
+      expect(find.byType(CartScreen), findsOneWidget);
+      expect(find.text('باستا بولونيز'), findsNothing);
+      await tap(back);
+      expect(find.bySemanticsLabel('السلة (2)'), findsOneWidget);
+      expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light address fixtures do not save or change data', (
     tester,
   ) async {
@@ -1975,6 +2015,29 @@ void main() {
           tester.getSemantics(cash).flagsCollection.isSelected.name,
           'isTrue',
         );
+        if (!english && !dark) {
+          final address = find.bySemanticsLabel(
+            'البيت - حي الرمال، شارع الشهداء',
+          );
+          for (final confirm in [false, true]) {
+            await tester.tap(address);
+            await tester.pumpAndSettle();
+            expect(find.byType(AddressesScreen), findsOneWidget);
+            expect(find.byType(EditableText), findsNothing);
+            await tester.tap(
+              confirm
+                  ? find.text('تأكيد العنوان')
+                  : find.bySemanticsLabel('رجوع'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(CheckoutScreen), findsOneWidget);
+            expect(address, findsOneWidget);
+            expect(
+              tester.getSemantics(cash).flagsCollection.isSelected.name,
+              'isTrue',
+            );
+          }
+        }
         await tester.tap(find.bySemanticsLabel('Apple Pay'));
         await tester.pumpAndSettle();
         expect(

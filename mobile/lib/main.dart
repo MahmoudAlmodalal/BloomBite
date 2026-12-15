@@ -97,6 +97,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
+          Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
@@ -105,9 +106,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               preview: preview,
               cart: _cart,
               onPaymentMethods: dark || !english ? payments : null,
+              onAddresses: !english && !dark ? addresses : null,
             ),
           );
-          Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
             routeToHome: false,
@@ -354,9 +355,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onAddress: dark || !english
                   ? () => showBloomPage(context, addresses)
                   : null,
-              onProduct: english || dark
-                  ? () => showBloomPage(context, product)
-                  : null,
+              onProduct: () => showBloomPage(context, product),
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,
               enabledTabs: {BloomTab.cart, BloomTab.orders, BloomTab.account},
@@ -365,7 +364,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 BloomTab.orders => (_) => orders(),
                 _ => cart,
               }),
-              onCartAdd: dark ? (_) => showBloomPage(context, cart) : null,
+              onCartAdd: dark || !english
+                  ? (_) => showBloomPage(context, cart)
+                  : null,
             ),
           );
         },
