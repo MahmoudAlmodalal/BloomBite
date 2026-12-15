@@ -13,7 +13,7 @@ const initial: Cart = [
   { id: "pizza:medium:classic:", kind: "pizza", description: "وسط • عجينة تقليدية", unitPrice: 22, quantity: 1 },
   { id: "burger", kind: "burger", description: "لحم بقر • بطاطا", unitPrice: 25, quantity: 1 },
 ];
-type Scope = "default" | "en-dark";
+type Scope = "default" | "en-dark" | "ar-dark";
 
 function createStore(seed: Cart, storageKey: string) {
   const listeners = new Set<() => void>();
@@ -49,6 +49,7 @@ function createStore(seed: Cart, storageKey: string) {
 
 const stores = {
   default: createStore(initial, "bloombite-demo-cart"),
+  "ar-dark": createStore(initial, "bloombite-demo-cart-ar-dark"),
   "en-dark": createStore([
     { ...initial[0], description: "Medium • Classic crust" }, { ...initial[1], description: "Beef • Fries" },
   ], "bloombite-demo-cart-en-dark"),

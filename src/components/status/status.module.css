@@ -97,3 +97,5 @@
 .screen[data-variant="dark-ar-location"] .changeMethod { color:#e5342a; }
 .screen[data-variant="dark-ar-location"] .bottom { background:linear-gradient(180deg,transparent,#fff 30%); }
 .screen[data-variant="dark-ar-location"] .bottomAction { display:flex;align-items:center;justify-content:center;gap:8px; }
+.screen[lang="ar"][data-theme="dark"][data-variant="no-results"] .chips button { color:#ecedef; }
+.screen[lang="ar"][data-theme="dark"][data-variant="no-results"] .chips li:first-child button { color:#0e1014; }

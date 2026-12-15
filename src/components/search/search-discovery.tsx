@@ -48,16 +48,19 @@ function ResultItem({ href, className, children }: { href?: string; className: s
   return href ? <Link className={className} href={href}>{children}</Link> : <span className={className}>{children}</span>;
 }
 
-export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRestaurantHref, theme = "light" }: {
+export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRestaurantHref, arabicResultsHref, arabicRestaurantHref, theme = "light" }: {
   locale?: "ar" | "en";
   theme?: "light" | "dark";
   englishResultsHref?: string;
   englishRestaurantHref?: string;
+  arabicResultsHref?: string;
+  arabicRestaurantHref?: string;
 }) {
   const en = locale === "en";
-  const root = theme === "dark" ? "/en/dark" : "/en";
+  const root = en ? (theme === "dark" ? "/en/dark" : "/en") : (theme === "dark" ? "/ar/dark" : "");
   const prompt = en ? "What are you craving?" : "شو نفسك تاكل؟";
-  const resultsHref = en ? englishResultsHref : "/search/results?from=search";
+  const resultsHref = en ? englishResultsHref : (theme === "dark" ? arabicResultsHref : "/search/results?from=search");
+  const restaurantHref = en ? englishRestaurantHref : arabicRestaurantHref;
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState(en ? enRecent : recentSearches);
@@ -72,12 +75,12 @@ export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRest
         <div className={styles.titleBar}>
           <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
           <div className={styles.titleRow}>
-            <Link href={en ? root : "/"} className={styles.back} aria-label={en ? "Back" : "رجوع"}><SearchGlyph name="back" /></Link>
+            <Link href={root || "/"} className={styles.back} aria-label={en ? "Back" : "رجوع"}><SearchGlyph name="back" /></Link>
             <h1>{en ? "Search" : "بحث"}</h1>
           </div>
         </div>
         <div className={styles.searchBar}>
-          <form className={styles.field} role="search" data-empty={!query} onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push(en ? `${root}/search/no-results` : "/search/no-results"); }}>
+          <form className={styles.field} role="search" data-empty={!query} onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push(`${root}/search/no-results`); }}>
             <SearchGlyph name="magnifier" />
             <input ref={input} type="search" aria-label={prompt} placeholder={prompt} value={query} onChange={(e) => setQuery(e.target.value)} />
             <SearchGlyph name="mic" />
@@ -134,7 +137,7 @@ export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRest
                 </>;
                 return (
                 <li key={title}>
-                  {en && englishRestaurantHref ? <Link className={styles.viewedCard} href={englishRestaurantHref}>{content}</Link> :
+                  {restaurantHref ? <Link className={styles.viewedCard} href={restaurantHref}>{content}</Link> :
                     <div className={styles.viewedCard}>{content}</div>}
                 </li>);
               })}

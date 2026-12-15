@@ -280,3 +280,5 @@
 :global([data-theme="dark"]) .address path[stroke="#EC0800"] { stroke: var(--bb-brand-primary); }
 :global([data-theme="dark"]) .seeAll path[stroke],
 :global([data-theme="dark"]) .offerButton path[stroke] { stroke: var(--bb-text-brand); }
+/* Dark AR source Home 338:1612. */
+:global([lang="ar"][data-theme="dark"]) .offerButton { line-height:24px; }
