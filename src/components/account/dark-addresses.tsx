@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { DarkAccountShell, FixtureField, FixtureSwitch, accountRoot, arAccountRoot } from "./dark-account-shell";
 import { DarkArAddressGlyph } from "./dark-ar-address-glyph";
 import { DarkEnAddressGlyph } from "./dark-en-address-glyph";
@@ -33,14 +33,23 @@ const copy = {
 } as const;
 
 type Locale = keyof typeof copy;
+const originPaths = { home: "", location: "/location", coverage: "/location/out-of-coverage" } as const;
+type Origin = keyof typeof originPaths;
+type Query = Promise<{ from?: string | string[] }>;
+function parseOrigin(from: string | string[] | undefined): Origin | undefined {
+  if (from === "home" || from === "location" || from === "coverage") return from;
+}
+function query(origin?: Origin) { return origin ? `?from=${origin}` : ""; }
+
 function layout(locale: Locale) {
   const root = locale === "ar" ? arAccountRoot : accountRoot;
   return { text: copy[locale], Glyph: locale === "ar" ? DarkArAddressGlyph : DarkEnAddressGlyph, savedHref: `${root}/addresses` };
 }
 
-export function DarkSavedAddresses({ locale }: { locale: Locale }) {
+function DarkSavedAddresses({ locale, origin }: { locale: Locale; origin?: Origin }) {
   const { text, Glyph, savedHref } = layout(locale);
-  return <DarkAccountShell title={text.saved} locale={locale} rtlBack={<Glyph name="back" />} variant="saved-addresses"
+  const back = origin ? `/${locale}/dark${originPaths[origin]}` : undefined;
+  return <DarkAccountShell back={back} title={text.saved} locale={locale} rtlBack={<Glyph name="back" />} variant="saved-addresses"
     footer={<button className={`${shell.primary} ${styles.footerIcon}`} type="button" disabled>{text.confirm}<Glyph name="confirm" /></button>}>
     <div className={styles.saved} aria-describedby="fixture-addresses-note">
       <p className="sr-only" id="fixture-addresses-note">{text.notice}</p>
@@ -49,14 +58,14 @@ export function DarkSavedAddresses({ locale }: { locale: Locale }) {
         <div className={styles.copy}><h2>{title}{index === 0 && <span className={styles.badge}>{text.default}</span>}</h2><p>{detail}</p><small>{note}</small></div>
         <div className={styles.iconStack}><span className={styles.kind}><Glyph name={kind} /></span><button className={styles.edit} type="button" disabled aria-label={`${text.edit} ${title}`}><Glyph name="edit" /></button></div>
       </article>)}
-      <Link className={styles.add} href={`${savedHref}/add`}>{text.addNew}<Glyph name="plus" /></Link>
+      <Link className={styles.add} href={`${savedHref}/add${query(origin)}`}>{text.addNew}<Glyph name="plus" /></Link>
     </div>
   </DarkAccountShell>;
 }
 
-export function DarkAddAddress({ locale }: { locale: Locale }) {
+function DarkAddAddress({ locale, origin }: { locale: Locale; origin?: Origin }) {
   const { text, Glyph, savedHref } = layout(locale);
-  return <DarkAccountShell title={text.add} locale={locale} back={savedHref} rtlBack={<Glyph name="back" />} variant="add-address"
+  return <DarkAccountShell title={text.add} locale={locale} back={`${savedHref}${query(origin)}`} rtlBack={<Glyph name="back" />} variant="add-address"
     footer={<button className={shell.primary} type="button" disabled>{text.save}</button>}>
     <div className={styles.addForm} aria-describedby="fixture-add-address-note">
       <p className="sr-only" id="fixture-add-address-note">{text.notice}</p>
@@ -73,4 +82,14 @@ export function DarkAddAddress({ locale }: { locale: Locale }) {
       <div className={styles.toggle}><span>{text.setDefault}</span><FixtureSwitch label={text.setDefault} checked /></div>
     </div>
   </DarkAccountShell>;
+}
+
+async function AddressEntryWithOrigin({ locale, add, searchParams }: { locale: Locale; add: boolean; searchParams: Query }) {
+  const origin = parseOrigin((await searchParams).from);
+  return add ? <DarkAddAddress locale={locale} origin={origin} /> : <DarkSavedAddresses locale={locale} origin={origin} />;
+}
+
+export function DarkAddressEntry({ locale, add = false, searchParams }: { locale: Locale; add?: boolean; searchParams: Query }) {
+  const fallback = add ? <DarkAddAddress locale={locale} /> : <DarkSavedAddresses locale={locale} />;
+  return <Suspense fallback={fallback}><AddressEntryWithOrigin locale={locale} add={add} searchParams={searchParams} /></Suspense>;
 }

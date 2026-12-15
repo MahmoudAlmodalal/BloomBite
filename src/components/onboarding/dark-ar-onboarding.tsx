@@ -41,11 +41,13 @@ export function DarkArIntro({ slide }: { slide: keyof typeof slides }) {
 
 export function DarkArLocation({ outside = false, signInHref }: { outside?: boolean; signInHref?: string }) {
   const action = outside ? <>تغيير الموقع</> : <>استخدم موقعي الحالي<Glyph name="pinAction"/></>;
+  const addresses = `${root}/account/addresses?from=${outside ? "coverage" : "location"}`;
+  const actionHref = outside ? addresses : signInHref;
   return <StatusScreen locale="ar" theme="dark" variant="dark-ar-location" title={outside ? "الموقع" : undefined} backHref={outside ? `${root}/location` : undefined} backIcon={<Glyph name="back"/>} visual={<Glyph name={outside?"map":"pin"}/>}
     heading={outside ? "لسا ما وصلنا لمنطقتك" : "وين بدك نوصّلك؟"}
     description={outside ? "نعمل على توسيع التغطية قريبًا. جرّب عنوانًا آخر أو خلّينا نبلغك أول ما نوصل." : "اسمح بالوصول لموقعك عشان نعرض لك المطاعم القريبة ووقت التوصيل الدقيق."}
-    footer={!outside && signInHref ? <Link className={status.bottomAction} href={signInHref} aria-describedby="demo-dark-ar-location">{action}</Link> : <button className={status.bottomAction} type="button" disabled>{action}</button>}>
+    footer={actionHref ? <Link className={status.bottomAction} href={actionHref} aria-describedby="demo-dark-ar-location">{action}</Link> : <button className={status.bottomAction} type="button" disabled>{action}</button>}>
     <span className="sr-only" id="demo-dark-ar-location">هذا عرض تجريبي ولا يطلب إذن الموقع.</span>
-    <button className={status.changeMethod} disabled>{outside ? "أعلمني عند التوفر" : "أدخل العنوان يدويًا"}</button>
+    {outside ? <button className={status.changeMethod} disabled>أعلمني عند التوفر</button> : <Link className={status.changeMethod} href={addresses}>أدخل العنوان يدويًا</Link>}
   </StatusScreen>;
 }

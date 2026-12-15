@@ -89,7 +89,7 @@ export function LocationPermissionScreen({ theme = "light" }: { theme?: Location
       <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="pin" /></span><i /><i /><i /><i /></div>
       <h1>Where should we deliver?</h1>
       <p>Allow location access so we can show nearby restaurants and accurate delivery times.</p>
-      {dark ? <button className={styles.ghost} type="button" disabled>Enter address manually</button> : <Link className={styles.ghost} href="/en/account/addresses">Enter address manually</Link>}
+      <Link className={styles.ghost} href={dark ? "/en/dark/account/addresses?from=location" : "/en/account/addresses"}>Enter address manually</Link>
       <footer>{dark ? <Link className={styles.primary} href="/en/dark/sign-in">Use my current location<HomeGlyph name="pin" /></Link> : <Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link>}</footer>
     </main>
   );
@@ -105,7 +105,7 @@ export function OutOfCoverageScreen({ theme = "light" }: { theme?: LocationTheme
       <h1>We&apos;re not in your area yet</h1>
       <p>We&apos;re expanding our coverage soon. Try another address or let us notify you when we arrive.</p>
       <button className={styles.ghost} type="button" disabled>Notify me when available</button>
-      <footer>{dark ? <button className={styles.primary} type="button" disabled>Change location</button> : <Link className={styles.primary} href="/en/account/addresses">Change location</Link>}</footer>
+      <footer><Link className={styles.primary} href={dark ? "/en/dark/account/addresses?from=coverage" : "/en/account/addresses"}>Change location</Link></footer>
     </main>
   );
 }

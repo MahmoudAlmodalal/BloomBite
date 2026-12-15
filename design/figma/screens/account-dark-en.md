@@ -10,4 +10,4 @@ Offers & Coupons `342:6559` has three Figma code fixtures. Copy can copy the vis
 
 Settings `342:6640` and Language `342:6743` keep the exact visible selection and switch poses, including the off Dark mode switch in the Dark source board. Language's Apply returns to Settings as Figma's Back interaction does. Log out only opens the source Dark sign-in screen; no account session is touched. Delete account and unlinked settings do not act.
 
-Saved Addresses `342:6289` and Add Address `342:6365` use the source layout and static vector map with fictional address text. Edit, choice, map controls, confirmation and save are display-only. No address action makes a service call or persists anything.
+Saved Addresses `342:6289` and Add Address `342:6365` use the source layout and static vector map with fictional address text. Edit, choice, map controls, confirmation and save are display-only. No address action makes a service call or persists anything. Home, manual location and out of coverage open the local fixture, and Back preserves the entry.
