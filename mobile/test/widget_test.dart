@@ -1,3 +1,5 @@
+import 'package:bloombite/features/orders/order_details_screen.dart';
+import 'package:bloombite/features/orders/tracking_screen.dart';
 import 'package:bloombite/features/orders/orders_screen.dart';
 import 'package:bloombite/features/commerce/checkout_screen.dart';
 import 'package:bloombite/features/commerce/cart_screen.dart';
@@ -39,6 +41,35 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(OrdersScreen), findsOneWidget);
         expect(find.text('#258741'), findsOneWidget);
+        await tester.tap(
+          find.text(english ? 'Track order' : 'تتبع الطلب').first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(TrackingScreen), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            english
+                ? 'Static demo map, no live location'
+                : 'خريطة ثابتة للعرض فقط',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrderDetailsScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Payment summary' : 'ملخص الدفع'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text(english ? 'Track' : 'تتبع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TrackingScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrderDetailsScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrdersScreen), findsOneWidget);
         if (dark) {
           await tester.tap(
             find.bySemanticsLabel(english ? 'Preparing' : 'قيد التحضير'),

@@ -61,4 +61,6 @@ Settings / Language (`357:6452`, `357:6555`, `338:5558`, `338:5661`, `342:6640`,
 
 Saved Addresses / Add Address (`357:6101`, `357:6177`, `338:5233`, `338:5309`, `342:6289`, `342:6365`) link from the relevant Profile rows and Dark Home. Back preserves the entry. The forms are static, maps are bundled art, and no address selection, edit, save, or device location permission is triggered.
 
-Orders List (`357:4888`, `338:4210`, `342:5096`) opens from Home and Account in English Light and both Dark variants. The Dark filters switch among four fixed example orders. English Light preserves the source filter poses. Reorder only opens Cart; it does not add items or create another order. Details, tracking, and notifications await their separate boards.
+Orders List (`357:4888`, `338:4210`, `342:5096`) opens from Home and Account in English Light and both Dark variants. The Dark filters switch among four fixed example orders. English Light preserves the source filter poses. Reorder only opens Cart; it does not add items or create another order. Notifications await their separate board.
+
+Order Details (`357:5365`, `338:4608`, `342:5553`) and Tracking (`357:5220`, `338:4483`, `342:5428`) open the shared `#258741` example. Tracking uses static artwork, with no maps service, geolocation, live delivery or driver contact. Reorder opens the unchanged Cart. Help and Chat stay inactive until the local Help screen lands.

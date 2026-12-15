@@ -20,6 +20,8 @@ import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/orders/orders_screen.dart';
+import 'features/orders/order_details_screen.dart';
+import 'features/orders/tracking_screen.dart';
 
 void main() {
   // Local Flutter web preview controls; the native app starts in Arabic Light.
@@ -87,11 +89,20 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
           late final WidgetBuilder account;
+          Widget details(BuildContext _) => OrderDetailsScreen(
+            preview: preview,
+            cartPage: cart,
+            onTracking: (_) => TrackingScreen(preview: preview),
+          );
+          Widget tracking(BuildContext _) =>
+              TrackingScreen(preview: preview, onDetails: details);
           Widget orders({bool fromAccount = false}) => OrdersScreen(
             preview: preview,
             cart: _cart,
             cartPage: cart,
             onAccount: account,
+            onDetails: details,
+            onTracking: tracking,
             fromAccount: fromAccount,
           );
           account = (_) => AccountScreen(

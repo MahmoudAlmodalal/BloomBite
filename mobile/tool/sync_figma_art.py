@@ -76,6 +76,8 @@ for group, prefix, count in [
     ('orders/orders', 'orders-en-light', 7),
     ('orders/dark-orders', 'orders-en-dark', 18),
     ('orders/dark-ar-orders', 'orders-ar-dark', 18),
+    ('orders/dark-order-detail', 'order-details-en-dark', 20),
+    ('orders/dark-ar-order-detail', 'order-details-ar-dark', 21),
     ('checkout/payment-failed', 'payment-failed', 2),
     ('checkout/confirmation', 'confirmation', 10),
     ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
@@ -124,3 +126,7 @@ commerce = assets / 'account'
 commerce.mkdir(exist_ok=True)
 for file in ['pasta-alfredo.jpg', 'french-fries.jpg']:
     shutil.copyfile(repo / 'public/bloombite/account' / file, commerce / file)
+
+for locale in ('ar', 'en'):
+    filename = 'dark-ar-tracking-map.svg' if locale == 'ar' else 'dark-tracking-map.svg'
+    shutil.copyfile(repo / 'public/bloombite/orders' / filename, icons / f'tracking-{locale}-dark-map.svg')

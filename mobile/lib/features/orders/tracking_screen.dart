@@ -1,0 +1,538 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import '../../design/bloom_page.dart';
+import 'order_details_screen.dart';
+
+/// Local demo board 357:5220, 338:4483 and 342:5428. Never resolves location.
+class TrackingScreen extends StatelessWidget {
+  const TrackingScreen({
+    super.key,
+    required this.preview,
+    this.onDetails,
+    this.onHelp,
+  });
+  final bool preview;
+  final WidgetBuilder? onDetails, onHelp;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final start = preview ? 0.0 : -30.0;
+    final label = bbCopy(context, 'تتبع الطلب', 'Track order');
+    return BloomPage(
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: SingleChildScrollView(
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: start,
+                height: 520,
+                child: const _Map(),
+              ),
+              if (preview)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: BloomPreviewStatus(),
+                ),
+              PositionedDirectional(
+                start: 20,
+                top: 56 + start,
+                child: DetailIcon(
+                  label: bbCopy(context, 'رجوع', 'Back'),
+                  glyph: detailBack(context),
+                  onTap: () => _openDetails(context, onDetails),
+                ),
+              ),
+              if (p.dark)
+                PositionedDirectional(
+                  end: 20,
+                  top: 56 + start,
+                  child: DetailIcon(
+                    label: bbCopy(context, 'مشاركة', 'Share'),
+                    glyph: detailGlyph(context, 'share'),
+                  ),
+                ),
+              if (p.dark)
+                PositionedDirectional(
+                  start: 20,
+                  top: 420 + start,
+                  child: DetailIcon(
+                    label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
+                    glyph: detailGlyph(context, 'recenter'),
+                  ),
+                ),
+              Positioned(
+                left: 68,
+                right: 68,
+                top: 58 + start,
+                child: Center(
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: p.background,
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: bbShadow,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            label,
+                            style: bbText(17, p.text, weight: 700, line: 24),
+                          ),
+                        ),
+                        Text(
+                          '#258741',
+                          textDirection: TextDirection.ltr,
+                          style: bbText(13, p.muted, line: 16),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.only(top: 465 + start),
+                child: _Sheet(onDetails: onDetails, onHelp: onHelp),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _openDetails(BuildContext context, WidgetBuilder? details) {
+  final nav = Navigator.of(context);
+  if (details == null) {
+    nav.maybePop();
+  } else {
+    nav.pushReplacement(MaterialPageRoute<void>(builder: details));
+  }
+}
+
+class _Map extends StatelessWidget {
+  const _Map();
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    return Semantics(
+      image: true,
+      label: bbCopy(
+        context,
+        'خريطة ثابتة للعرض فقط',
+        'Static demo map, no live location',
+      ),
+      child: ColoredBox(
+        color: Color(p.dark ? 0xFF15181E : 0xFFEDEBE5),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 390),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (p.dark)
+                  Center(
+                    child: BloomGlyph(
+                      'tracking-${ar ? 'ar' : 'en'}-dark-map',
+                      size: 520,
+                    ),
+                  )
+                else ...[
+                  const Positioned(
+                    top: 180,
+                    left: 0,
+                    right: 0,
+                    height: 14,
+                    child: ColoredBox(color: Colors.white),
+                  ),
+                  const Positioned(
+                    top: 0,
+                    bottom: 0,
+                    left: 216,
+                    width: 14,
+                    child: ColoredBox(color: Colors.white),
+                  ),
+                  const Positioned(
+                    top: 400,
+                    left: 0,
+                    right: 0,
+                    height: 10,
+                    child: ColoredBox(color: Colors.white),
+                  ),
+                ],
+                PositionedDirectional(
+                  start: 40,
+                  top: 66,
+                  child: _MapDot(size: 40, fill: p.brand, glyph: 'mapChef'),
+                ),
+                PositionedDirectional(
+                  start: 87,
+                  top: 287,
+                  child: _MapDot(
+                    size: p.dark ? 46 : 40,
+                    fill: p.background,
+                    glyph: 'rider',
+                    rider: true,
+                  ),
+                ),
+                Positioned(
+                  left: ar ? 140 : 210,
+                  top: 430,
+                  child: _MapDot(size: 40, fill: p.text, glyph: 'mapHome'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapDot extends StatelessWidget {
+  const _MapDot({
+    required this.size,
+    required this.fill,
+    required this.glyph,
+    this.rider = false,
+  });
+  final double size;
+  final Color fill;
+  final String glyph;
+  final bool rider;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: fill,
+        border: rider && p.dark ? Border.all(color: p.brand, width: 3) : null,
+        boxShadow: rider
+            ? [const BoxShadow(color: Color(0x44E33B45), spreadRadius: 11)]
+            : null,
+      ),
+      child: p.dark ? BloomGlyph(detailGlyph(context, glyph), size: 20) : null,
+    );
+  }
+}
+
+class _Sheet extends StatelessWidget {
+  const _Sheet({this.onDetails, this.onHelp});
+  final WidgetBuilder? onDetails, onHelp;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final wash = Color(p.dark ? 0xFF2A1517 : 0xFFFFF1F0);
+    final steps = [
+      bbCopy(context, 'تم الطلب', 'Ordered'),
+      bbCopy(context, 'التحضير', 'Preparing'),
+      bbCopy(context, 'في الطريق', 'On the way'),
+      bbCopy(context, 'التوصيل', 'Delivery'),
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.background,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: p.border,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        bbCopy(
+                          context,
+                          'المندوب في الطريق إليك',
+                          'Your driver is on the way',
+                        ),
+                        style: bbText(20, p.text, weight: 700, line: 28),
+                      ),
+                      Text(
+                        bbCopy(
+                          context,
+                          'وصل المطعم واستلم طلبك قبل 4 دقائق',
+                          'Picked up your order from the restaurant 4 min ago',
+                        ),
+                        style: bbText(12, p.secondary, line: 16),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 83,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: wash,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '12-18',
+                        textDirection: TextDirection.ltr,
+                        style: bbText(20, p.brandText, weight: 700, line: 24),
+                      ),
+                      Text(
+                        bbCopy(context, 'دقيقة', 'min'),
+                        style: bbText(12, p.brandText, line: 16),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 65,
+                    child: ColoredBox(
+                      color: p.brand,
+                      child: SizedBox(height: 6),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 35,
+                    child: ColoredBox(
+                      color: p.border,
+                      child: SizedBox(height: 6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (int i = 0; i < steps.length; i++)
+                  Column(
+                    spacing: 4,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: i < 3 ? p.brand : p.border),
+                          color: (p.dark ? i < 2 : i < 3)
+                              ? p.brand
+                              : i == 2
+                              ? wash
+                              : p.background,
+                        ),
+                        child: p.dark
+                            ? BloomGlyph(
+                                detailGlyph(
+                                  context,
+                                  [
+                                    'done',
+                                    'done',
+                                    'activeBike',
+                                    'stageHome',
+                                  ][i],
+                                ),
+                                size: 17,
+                              )
+                            : null,
+                      ),
+                      Text(
+                        steps[i],
+                        style: bbText(12, i == 3 ? p.muted : p.text, line: 16),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: wash,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: p.dark ? wash : p.background,
+                    ),
+                    child: Text(
+                      bbCopy(context, 'أ', 'A'),
+                      style: bbText(24, p.brandText, weight: 700),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          bbCopy(
+                            context,
+                            'أحمد - مندوب التوصيل',
+                            'Ahmad - Delivery driver',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: bbText(17, p.text, weight: 700, line: 24),
+                        ),
+                        Row(
+                          spacing: 4,
+                          children: [
+                            if (p.dark)
+                              BloomGlyph(
+                                detailGlyph(context, 'driverStar'),
+                                size: 12,
+                              ),
+                            Expanded(
+                              child: Text(
+                                bbCopy(
+                                  context,
+                                  '4.9 • دراجة نارية 4-1287',
+                                  '4.9 • Motorbike 4-1287',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: bbText(12, p.secondary, line: 16),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  _DriverAction(
+                    label: bbCopy(context, 'دردشة', 'Chat'),
+                    glyph: 'chat',
+                    color: p.brand,
+                    onTap: onHelp == null
+                        ? null
+                        : () => showBloomPage(context, onHelp!),
+                  ),
+                  _DriverAction(
+                    label: bbCopy(context, 'اتصال', 'Call'),
+                    glyph: 'phone',
+                    color: wash,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 62,
+              child: BloomAction(
+                radius: 18,
+                color: p.background,
+                border: p.border,
+                onTap: () => _openDetails(context, onDetails),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      if (p.dark)
+                        BloomGlyph(detailGlyph(context, 'receipt'), size: 20),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              bbCopy(context, 'تفاصيل الطلب', 'Order details'),
+                              style: bbText(14, p.text, weight: 700, line: 20),
+                            ),
+                            Text(
+                              bbCopy(
+                                context,
+                                '2 صنف • 52.00 ₪ • بطاقة بنكية',
+                                '2 items • ₪52.00 • Bank card',
+                              ),
+                              style: bbText(12, p.secondary, line: 16),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (p.dark)
+                        BloomGlyph(detailGlyph(context, 'chevron'), size: 16),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DriverAction extends StatelessWidget {
+  const _DriverAction({
+    required this.label,
+    required this.glyph,
+    required this.color,
+    this.onTap,
+  });
+  final String label, glyph;
+  final Color color;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: BloomAction(
+      label: label,
+      onTap: onTap,
+      color: color,
+      radius: 99,
+      child: BloomColors.of(context).dark
+          ? Center(child: BloomGlyph(detailGlyph(context, glyph), size: 20))
+          : const SizedBox.expand(),
+    ),
+  );
+}
