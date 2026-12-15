@@ -4,3 +4,10 @@
 .version { margin-top:14px;text-align:center;color:#7d838e;font-size:12px;line-height:16px; }
 .languageGroup { padding-top:8px; }.languageGroup h2 { font-size:20px;line-height:28px;font-weight:700; }.languageGroup > p { margin:16px 0;color:#a6abb5;font-size:14px;line-height:20px; }.languageGroup > div { display:grid;gap:16px; }.language { display:flex;align-items:center;gap:12px;height:78px;padding:16px;border:1px solid #2a2e37;border-radius:22px; }.language[data-selected="true"] { height:79px;border:1.5px solid #ffbcb7;background:#2a1517; }.language > span { display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#e5342a;color:#0e1014;font:700 16px/19px var(--font-inter),sans-serif; }.language[data-selected="true"] > span { color:#ecedef;background:#15181e; }.language > div { flex:1; }.language strong { display:block;font-size:17px;line-height:24px; }.language small { display:block;margin-top:2px;color:#a6abb5;font-size:12px;line-height:16px; }.language input { appearance:none;flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #2a2e37;background:#0e1014; }.language input:checked { border:6px solid #e5342a; }
 @media(min-width:390px) { .languageGroup > p { width:calc(100% + 18px);white-space:nowrap; } }
+
+/* Figma Arabic Dark Settings 338:5558 and Language 338:5661. */
+.tail:lang(ar) svg { transform: none; }
+.row:lang(ar) [role="switch"]::after { left: 23px; }
+.row:lang(ar) [role="switch"][aria-checked="true"]::after { left: 3px; }
+.language:lang(ar) > span { background: #15181e; color: #ecedef; }
+.language:lang(ar)[data-selected="true"] > span { background: #e5342a; color: #0e1014; }
