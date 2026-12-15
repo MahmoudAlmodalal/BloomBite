@@ -34,7 +34,10 @@ function Cards({ fromSearch, locale, englishProductHref }: { fromSearch?: boolea
 }
 
 function CardsWithOrigin({ locale, englishProductHref }: { locale: Locale; englishProductHref?: string }) {
-  return <Cards locale={locale} englishProductHref={englishProductHref} fromSearch={useSearchParams().get("from") === "search"} />;
+  const from = useSearchParams().get("from");
+  const productOrigin = from === "search" ? "category-search" :
+    from === "categories-empty" ? "category-categories-empty" : from === "categories" ? "category-categories" : "category";
+  return <Cards locale={locale} englishProductHref={englishProductHref ? `${englishProductHref}?from=${productOrigin}` : undefined} fromSearch={from === "search"} />;
 }
 
 export function CategoryResults({ locale = "ar", englishProductHref }: { locale?: Locale; englishProductHref?: string }) {

@@ -74,3 +74,16 @@
 .quantity { justify-content: space-between; gap: 2px; height: 56px; margin-top: 1.5px; padding: 0 12px; border-radius: 20px; background: #fff1f0; }
 .quantity button { display: grid; flex: none; place-items: center; width: 36px; height: 36px; }
 .quantity output { min-width: 0; font: 700 18px / 22px var(--font-inter), sans-serif; }
+
+/* English light Product 357:3775. The source back icon visibly points right. */
+.screen[lang="en"] .back { right: auto; left: 20px; }
+.screen[lang="en"] .back svg, .screen[lang="en"] .restaurant > svg:last-child, .screen[lang="en"] .info > svg:last-child, .screen[lang="en"] .reviews button svg { transform: scaleX(-1); }
+.screen[lang="en"] .favorite, .screen[lang="en"] .share { left: auto; right: 20px; }
+.screen[lang="en"] .pager { left: auto; right: 20px; flex-direction: row-reverse; }
+.screen[lang="en"] .title { gap: 0; }
+.screen[lang="en"] .title > span { flex: none; width: 117px; padding-inline: 10px; }
+.screen[lang="en"] .description { overflow: hidden; white-space: nowrap; }
+.screen[lang="en"] .check { left: auto; right: 0; }
+.screen[lang="en"] .options[data-size="true"] .option { gap: 6px; }
+.screen[lang="en"] .extras { overflow: hidden; }
+.screen[lang="en"] .title h1 { min-width: 0; flex: 1; white-space: nowrap; }

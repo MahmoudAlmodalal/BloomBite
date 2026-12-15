@@ -12,12 +12,22 @@ export const productExtras = [
   { id: "cheese", label: "جبنة إضافية", price: 4 }, { id: "pepperoni", label: "بيبروني", price: 5 },
   { id: "mushroom", label: "فطر", price: 3 }, { id: "olive", label: "زيتون", price: 2 },
 ] as const;
+export const englishSizes = [
+  { id: "small", label: "Small", caption: "24 cm" }, { id: "medium", label: "Medium", caption: "30 cm" }, { id: "large", label: "Large", caption: "36 cm" },
+] as const;
+export const englishDoughs = [
+  { id: "crispy", label: "Crispy" }, { id: "classic", label: "Classic" }, { id: "thin", label: "Thin" },
+] as const;
+export const englishExtras = [
+  { ...productExtras[0], label: "Extra cheese" }, { ...productExtras[1], label: "Pepperoni" },
+  { ...productExtras[2], label: "Mushroom" }, { ...productExtras[3], label: "Olives" },
+] as const;
 export type ExtraId = (typeof productExtras)[number]["id"];
 
-type Choice = { id: ProductGlyphName; label: string; caption?: string };
+type Choice<Id extends ProductGlyphName> = { id: Id; label: string; caption?: string };
 
-export function ProductChoices<T extends Choice>({ label, options, active, onPick, size }: {
-  label: string; options: readonly T[]; active: T["id"]; onPick: (id: T["id"]) => void; size?: boolean;
+export function ProductChoices<Id extends ProductGlyphName>({ label, options, active, onPick, size }: {
+  label: string; options: readonly Choice<Id>[]; active: Id; onPick: (id: Id) => void; size?: boolean;
 }) {
   return (
     <section className={styles.grouped} aria-label={label}>
@@ -35,16 +45,18 @@ export function ProductChoices<T extends Choice>({ label, options, active, onPic
   );
 }
 
-export function ProductExtras({ selected, onToggle }: { selected: readonly ExtraId[]; onToggle: (id: ExtraId) => void }) {
+export function ProductExtras({ selected, onToggle, locale = "ar" }: { locale?: "ar" | "en"; selected: readonly ExtraId[]; onToggle: (id: ExtraId) => void }) {
+  const en = locale === "en";
+  const label = en ? "Add-ons" : "إضافات";
   return (
-    <section className={styles.grouped} aria-label="إضافات">
-      <h2>إضافات <small>(اختياري)</small></h2>
+    <section className={styles.grouped} aria-label={label}>
+      <h2>{label} <small>{en ? "(optional)" : "(اختياري)"}</small></h2>
       <ul className={styles.extras}>
-        {productExtras.map((extra) => (
+        {(en ? englishExtras : productExtras).map((extra) => (
           <li key={extra.id} className={styles.extra}>
             <span className={styles.extraImage}><Image src={`/bloombite/product/${extra.id}.jpg`} alt="" fill sizes="64px" /></span>
             <strong>{extra.label}</strong>
-            <span dir="ltr">+ {extra.price.toFixed(2)} ₪</span>
+            <span dir="ltr">{en ? `+ ₪${extra.price.toFixed(2)}` : `+ ${extra.price.toFixed(2)} ₪`}</span>
             <button type="button" aria-label={extra.label} aria-pressed={selected.includes(extra.id)} onClick={() => onToggle(extra.id)}>
               <ProductGlyph name={selected.includes(extra.id) ? "check" : "extra"} />
             </button>

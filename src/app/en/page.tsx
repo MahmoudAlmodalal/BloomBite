@@ -20,7 +20,7 @@ export default function EnglishHome() {
       <div className={styles.content}>
         <HomeDeals locale="en" remaining={["02", "14", "36"]} orderHref="/en/search/results" />
         <CategoryStrip locale="en" categoryHref="/en/search/results" seeAllHref="/en/categories" />
-        <PopularDishes locale="en" seeAllHref="/en/categories" />
+        <PopularDishes locale="en" dishHref="/en/product?from=home" seeAllHref="/en/categories" />
         <DecideForMe locale="en" decideHref="/en/search/results" />
         <HomeKitchens locale="en" kitchenHref="/en/restaurant" />
         <HomeRestaurants locale="en" restaurantHref="/en/restaurant" />
