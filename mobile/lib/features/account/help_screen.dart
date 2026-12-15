@@ -108,7 +108,7 @@ class _HelpScreenState extends State<HelpScreen> {
           ),
           decoration: BoxDecoration(
             color: p.background,
-            border: Border.all(color: p.border),
+            border: p.dark ? null : Border.all(color: p.border),
             borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
@@ -120,7 +120,7 @@ class _HelpScreenState extends State<HelpScreen> {
                   label: questions[i],
                   selected: i == 0 ? _expanded : null,
                   radius: 10,
-                  onTap: i == 0
+                  onTap: i == 0 && !p.dark
                       ? () => setState(() => _expanded = !_expanded)
                       : null,
                   child: ConstrainedBox(
@@ -136,7 +136,11 @@ class _HelpScreenState extends State<HelpScreen> {
                             style: bbText(14, p.text, weight: 700, line: 20),
                           ),
                         ),
-                        const _HelpGlyph('down', size: 18),
+                        _HelpGlyph(
+                          'down',
+                          size: 18,
+                          mutedDark: i != 0 || !_expanded,
+                        ),
                       ],
                     ),
                   ),
@@ -146,7 +150,7 @@ class _HelpScreenState extends State<HelpScreen> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
                       answer,
-                      style: bbText(12, p.secondary, line: 16),
+                      style: bbText(p.dark ? 11 : 12, p.secondary, line: 16),
                       semanticsLabel:
                           '${bbCopy(context, 'مثال توضيحي فقط، لا توجد خدمة أو تعويض فعلي.', 'Demo answer only, no live service or compensation.')} $answer',
                     ),
@@ -158,7 +162,6 @@ class _HelpScreenState extends State<HelpScreen> {
         const SizedBox(height: 14),
         BloomAction(
           color: Color(p.dark ? 0xFF2A1517 : 0xFFFFF1F0),
-          border: p.dark ? p.border : null,
           radius: p.dark ? 20 : 22,
           child: Container(
             constraints: const BoxConstraints(minHeight: 70),
@@ -213,7 +216,7 @@ class _Contact extends StatelessWidget {
     final p = BloomColors.of(context);
     return BloomAction(
       color: p.background,
-      border: p.border,
+      border: p.dark ? null : p.border,
       radius: p.dark ? 20 : 22,
       child: SizedBox(
         height: 118,
@@ -268,9 +271,10 @@ class _Badge extends StatelessWidget {
 }
 
 class _HelpGlyph extends StatelessWidget {
-  const _HelpGlyph(this.kind, {this.size = 20});
+  const _HelpGlyph(this.kind, {this.size = 20, this.mutedDark = false});
   final String kind;
   final double size;
+  final bool mutedDark;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -278,6 +282,10 @@ class _HelpGlyph extends StatelessWidget {
       return BloomGlyph(
         'help-${bbCopy(context, 'ar', 'en')}-dark-$kind',
         size: size,
+        color: mutedDark ? p.muted : null,
+        flip:
+            kind == 'chevron' &&
+            Directionality.of(context) == TextDirection.ltr,
       );
     }
     if (Directionality.of(context) == TextDirection.rtl) {
