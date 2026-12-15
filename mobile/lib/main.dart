@@ -19,6 +19,7 @@ import 'features/discovery/no_results_screen.dart';
 import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/orders/orders_screen.dart';
 
 void main() {
   // Local Flutter web preview controls; the native app starts in Arabic Light.
@@ -85,11 +86,20 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onCheckout: (_) => CheckoutScreen(preview: preview, cart: _cart),
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
-          Widget account(BuildContext _) => AccountScreen(
+          late final WidgetBuilder account;
+          Widget orders({bool fromAccount = false}) => OrdersScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            onAccount: account,
+            fromAccount: fromAccount,
+          );
+          account = (_) => AccountScreen(
             preview: preview,
             cart: _cart,
             cartPage: cart,
             destinations: {
+              AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
               AccountSection.addresses: addresses,
               AccountSection.settings: (_) => SettingsScreen(preview: preview),
@@ -151,12 +161,13 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               count: _cart.count,
               enabledTabs: {
                 BloomTab.cart,
-                if (english || dark) BloomTab.account,
+                if (english || dark) ...{BloomTab.orders, BloomTab.account},
               },
-              onTab: (tab) => showBloomPage(
-                context,
-                tab == BloomTab.account ? account : cart,
-              ),
+              onTab: (tab) => showBloomPage(context, switch (tab) {
+                BloomTab.account => account,
+                BloomTab.orders => (_) => orders(),
+                _ => cart,
+              }),
               onCartAdd: dark ? (_) => showBloomPage(context, cart) : null,
             ),
           );

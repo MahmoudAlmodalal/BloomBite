@@ -73,6 +73,9 @@ for group, prefix, count in [
     ('account/dark-ar-settings', 'settings-ar-dark', 11),
     ('account/dark-en-address', 'addresses-en-dark', 9),
     ('account/dark-ar-address', 'addresses-ar-dark', 9),
+    ('orders/orders', 'orders-en-light', 7),
+    ('orders/dark-orders', 'orders-en-dark', 18),
+    ('orders/dark-ar-orders', 'orders-ar-dark', 18),
     ('checkout/payment-failed', 'payment-failed', 2),
     ('checkout/confirmation', 'confirmation', 10),
     ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
@@ -82,12 +85,12 @@ for group, prefix, count in [
     source = repo / f'src/components/{group}-{suffix}.tsx'
     text = source.read_text()
     glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', text, re.S)
-    if prefix == 'profile-en-light':
+    if prefix in {'profile-en-light', 'orders-en-light'}:
         glyphs += re.findall(r'(\w+): \[(\d+), (\d+), (<path [^>]+/>)\]', text)
     if len(glyphs) != count:
         raise SystemExit(f'Expected {count} vector instances in {group}; found {len(glyphs)}.')
     for name, width, height, paths in glyphs:
-        if prefix == 'profile-en-light':
+        if prefix in {'profile-en-light', 'orders-en-light'}:
             paths = re.sub(r' key="[^"]+"', '', paths)
         if prefix == 'coupons-dark-en' and name not in {'promo', 'copy', 'ticket', 'deliveryTicket', 'pizzaTicket'}:
             continue
@@ -116,3 +119,8 @@ paths = map_paths[1].replace('strokeWidth', 'stroke-width').replace('strokeLinec
 
 for locale in ['ar', 'en']:
     shutil.copyfile(repo / f'public/bloombite/account/address-map-dark-{locale}.svg', icons / f'addresses-{locale}-dark-map.svg')
+
+commerce = assets / 'account'
+commerce.mkdir(exist_ok=True)
+for file in ['pasta-alfredo.jpg', 'french-fries.jpg']:
+    shutil.copyfile(repo / 'public/bloombite/account' / file, commerce / file)

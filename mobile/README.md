@@ -60,3 +60,5 @@ An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was no
 Settings / Language (`357:6452`, `357:6555`, `338:5558`, `338:5661`, `342:6640`, `342:6743`) preserve the source selection and switch poses. Apply follows the source route; it does not change system, account or language settings. Dark sign-out remains inactive until the demo sign-in board is available.
 
 Saved Addresses / Add Address (`357:6101`, `357:6177`, `338:5233`, `338:5309`, `342:6289`, `342:6365`) link from the relevant Profile rows and Dark Home. Back preserves the entry. The forms are static, maps are bundled art, and no address selection, edit, save, or device location permission is triggered.
+
+Orders List (`357:4888`, `338:4210`, `342:5096`) opens from Home and Account in English Light and both Dark variants. The Dark filters switch among four fixed example orders. English Light preserves the source filter poses. Reorder only opens Cart; it does not add items or create another order. Details, tracking, and notifications await their separate boards.

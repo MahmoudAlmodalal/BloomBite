@@ -286,7 +286,7 @@ class BloomNav extends StatelessWidget {
                               BloomGlyph(
                                 tab.name,
                                 size: 22,
-                                color: colors.dark
+                                color: colors.dark && tab != BloomTab.orders
                                     ? colors.border
                                     : Colors.white,
                               ),

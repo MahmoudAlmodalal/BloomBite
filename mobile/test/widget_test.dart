@@ -1,3 +1,4 @@
+import 'package:bloombite/features/orders/orders_screen.dart';
 import 'package:bloombite/features/commerce/checkout_screen.dart';
 import 'package:bloombite/features/commerce/cart_screen.dart';
 import 'package:bloombite/features/commerce/demo_cart.dart';
@@ -21,6 +22,54 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
+    testWidgets(
+      'Source orders, navigation and fixture filters $english / $dark',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        final ordersName = english ? 'Orders' : 'الطلبات';
+        final homeName = english ? 'Home' : 'الرئيسية';
+        final accountName = english ? 'Account' : 'حسابي';
+        await tester.tap(find.bySemanticsLabel(ordersName));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrdersScreen), findsOneWidget);
+        expect(find.text('#258741'), findsOneWidget);
+        if (dark) {
+          await tester.tap(
+            find.bySemanticsLabel(english ? 'Preparing' : 'قيد التحضير'),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('#258741'), findsNothing);
+          expect(find.text('#258630'), findsOneWidget);
+          expect(find.text('#257980'), findsNothing);
+        } else {
+          expect(find.text('#258630'), findsOneWidget);
+          await tester.tap(find.bySemanticsLabel('Preparing'));
+          await tester.pumpAndSettle();
+          expect(find.text('#258741'), findsOneWidget);
+        }
+        await tester.tap(find.bySemanticsLabel(accountName));
+        await tester.pumpAndSettle();
+        expect(find.byType(AccountScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(ordersName));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrdersScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(accountName));
+        await tester.pumpAndSettle();
+        expect(find.byType(AccountScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(homeName));
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   for (final dark in [false, true]) {
     testWidgets('Arabic coupon source and local clipboard $dark', (
       tester,
