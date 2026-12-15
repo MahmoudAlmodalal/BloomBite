@@ -4,7 +4,8 @@ import { HomeGlyph } from "../home/home-glyph";
 import cart from "../checkout/cart.module.css";
 import styles from "./status.module.css";
 
-export function StatusScreen({ variant, title, backHref, backIcon, visual, heading, description, children, footer, descriptionId, contentId }: {
+export function StatusScreen({ variant, title, backHref, backIcon, visual, heading, description, children, footer, descriptionId, contentId, locale = "ar" }: {
+  locale?: "ar" | "en";
   variant: "no-results" | "empty-cart" | "payment-failed";
   title: string;
   backHref: string;
@@ -17,12 +18,12 @@ export function StatusScreen({ variant, title, backHref, backIcon, visual, headi
   descriptionId?: string;
   contentId?: string;
 }) {
-  return <div className={styles.screen} lang="ar" dir="rtl" data-theme="light" data-variant={variant}>
+  return <div className={styles.screen} lang={locale} dir={locale === "en" ? "ltr" : "rtl"} data-theme="light" data-variant={variant}>
     <div className={styles.frame}>
       <span aria-hidden="true" className={styles.blob} />
       <header className={styles.header}>
         <div className={cart.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
-        <h1>{title}</h1><Link className={styles.back} href={backHref} aria-label="رجوع">{backIcon}</Link>
+        <h1>{title}</h1><Link className={styles.back} href={backHref} aria-label={locale === "en" ? "Back" : "رجوع"}>{backIcon}</Link>
       </header>
       <main id={contentId} className={styles.content} aria-describedby={descriptionId}>
         <div className={styles.illustration} aria-hidden="true">

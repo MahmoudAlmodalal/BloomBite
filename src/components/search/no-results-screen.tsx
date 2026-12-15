@@ -3,12 +3,15 @@ import { StatusScreen } from "../status/status-screen";
 import styles from "../status/status.module.css";
 import { NoResultsGlyph } from "./no-results-glyph";
 
-export function NoResultsScreen() {
-  return <StatusScreen variant="no-results" title="البحث" backHref="/search" backIcon={<NoResultsGlyph name="back" />} visual={<NoResultsGlyph name="empty" />}
-    heading={<>ما لقينا نتائج لـ &quot;سوشي نباتي&quot;</>} description="جرّب كلمات ثانية أو اختر من الأصناف الأكثر طلبًا." contentId="no-results"
-    footer={<Link className={styles.bottomAction} href="/categories?from=no-results">تصفّح كل الأصناف</Link>}>
-    <ul className={styles.chips} aria-label="الأصناف المقترحة">
-      {["بيتزا", "برجر", "شاورما"].map((label) => <li key={label}><button type="button" disabled>{label}</button></li>)}
+export function NoResultsScreen({ locale = "ar", englishCategoriesHref }: { locale?: "ar" | "en"; englishCategoriesHref?: string }) {
+  const en = locale === "en";
+  const label = en ? "Browse all categories" : "تصفّح كل الأصناف";
+  const href = en ? englishCategoriesHref : "/categories?from=no-results";
+  return <StatusScreen locale={locale} variant="no-results" title={en ? "Search" : "البحث"} backHref={en ? "/en/search" : "/search"} backIcon={<NoResultsGlyph name="back" />} visual={<NoResultsGlyph name="empty" />}
+    heading={en ? 'No results for "vegan sushi"' : <>ما لقينا نتائج لـ &quot;سوشي نباتي&quot;</>} description={en ? "Try different words or pick from popular categories." : "جرّب كلمات ثانية أو اختر من الأصناف الأكثر طلبًا."} contentId="no-results"
+    footer={href ? <Link className={styles.bottomAction} href={href}>{label}</Link> : <button type="button" className={styles.bottomAction} disabled>{label}</button>}>
+    <ul className={styles.chips} aria-label={en ? "Suggested categories" : "الأصناف المقترحة"}>
+      {(en ? ["Pizza", "Burger", "Shawarma"] : ["بيتزا", "برجر", "شاورما"]).map((label) => <li key={label}><button type="button" disabled>{label}</button></li>)}
     </ul>
   </StatusScreen>;
 }

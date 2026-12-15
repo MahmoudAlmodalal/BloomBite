@@ -41,3 +41,8 @@
 .viewedCopy { flex: 0 1 auto; min-width: 0; }
 .viewedCopy > span { display: flex; align-items: center; gap: 4px; }
 .indicator { position: absolute; bottom: 9px; left: calc(50% - 67px); pointer-events: none; width: 134px; height: 5px; border-radius: 3px; background: #111827; }
+
+/* English light Search 357:2256. */
+.screen[lang="en"] .titleRow h1 { transform: translateX(-20.5px); }
+.screen[lang="en"] .back svg { transform: scaleX(-1); }
+.screen[lang="en"] .field input { padding-inline-start: 9.5px; }

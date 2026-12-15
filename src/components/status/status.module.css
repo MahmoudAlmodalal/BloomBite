@@ -24,3 +24,15 @@
 .screen[data-variant="payment-failed"] .content p { max-width: 320px; min-height: 40px; }
 .screen[data-variant="payment-failed"] .illustration { background: rgb(254 242 242 / .5); }.screen[data-variant="payment-failed"] .ring { background: #fef2f2; }.screen[data-variant="payment-failed"] .illustration > span { background: #b91c1c; }
 .changeMethod { display: grid; place-items: center; width: min(240px,100%); height: 52px; margin-top: 16px; color: #ec0800; font-size: 16px; line-height: 22px; font-weight: 700; }
+
+/* English light Search no-results 357:2407. */
+.screen[lang="en"] .blob { left: -70px; right: auto; }
+.screen[lang="en"] .back { left: 23px; right: auto; }
+.screen[lang="en"] .back svg { transform: none; }
+.screen[lang="en"] .illustration > span:nth-of-type(1) { left: 158px; }
+.screen[lang="en"] .illustration > span:nth-of-type(2) { left: 22px; }
+.screen[lang="en"] .illustration > span:nth-of-type(3) { left: 28px; }
+.screen[lang="en"] .illustration > span:nth-of-type(4) { left: 153px; }
+.screen[lang="en"] .chips li:nth-child(1) button { width: 67px; }
+.screen[lang="en"] .chips li:nth-child(2) button { width: 80px; }
+.screen[lang="en"] .chips li:nth-child(3) button { width: 103px; }
