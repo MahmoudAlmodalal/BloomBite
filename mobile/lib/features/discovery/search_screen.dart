@@ -34,6 +34,7 @@ const _viewed = [
     '4.8 • ٢٥ د',
     '4.8 • 25 min',
     '${homeArt}restaurant-ramen.png',
+    true, // Arabic Light prototype links this tile.
   ),
   (
     'بيتزا نابولي',
@@ -41,6 +42,7 @@ const _viewed = [
     '4.6 • ٣٠ د',
     '4.6 • 30 min',
     'assets/figma/search/napoli.jpg',
+    false,
   ),
 ];
 
@@ -394,7 +396,9 @@ class _SearchScreenState extends State<SearchScreen> {
                         for (final item in _viewed)
                           Expanded(
                             child: BloomAction(
-                              onTap: openRestaurant,
+                              onTap: en || p.dark || item.$6
+                                  ? openRestaurant
+                                  : null,
                               color: p.elevated,
                               child: Padding(
                                 padding: const EdgeInsets.all(8),

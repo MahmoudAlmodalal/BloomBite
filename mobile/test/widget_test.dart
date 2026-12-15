@@ -973,6 +973,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Arabic Light Search links only the verified recent restaurant', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ابحث عن مطعم أو وجبة...'));
+    await tester.pumpAndSettle();
+    final search = tester.state(find.byType(SearchScreen));
+    final list = find
+        .descendant(
+          of: find.byType(SearchScreen),
+          matching: find.byType(ListView),
+        )
+        .first;
+    await tester.drag(list, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بيتزا نابولي'));
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(SearchScreen)), same(search));
+    await tester.tap(find.text('رامن هاوس'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RestaurantScreen), findsOneWidget);
+    expect(find.text('سامبورو رامن'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('رجوع'));
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(SearchScreen)), same(search));
+    expect(find.text('رامن هاوس').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light intro Skip goes to the Location fixture', (
     tester,
   ) async {
@@ -1911,12 +1943,13 @@ void main() {
           find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
           findsOneWidget,
         );
-        if (dark) {
+        if (dark || !english) {
           await tester.tap(
             find.text(english ? 'Change payment method' : 'تغيير طريقة الدفع'),
           );
           await tester.pumpAndSettle();
           expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+          expect(find.byType(EditableText), findsNothing);
           await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
           await tester.pumpAndSettle();
           expect(

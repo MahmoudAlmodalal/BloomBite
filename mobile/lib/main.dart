@@ -104,7 +104,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onCheckout: (_) => CheckoutScreen(
               preview: preview,
               cart: _cart,
-              onPaymentMethods: dark ? payments : null,
+              onPaymentMethods: dark || !english ? payments : null,
             ),
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
@@ -251,7 +251,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onEmpty: empty,
             onPizza: pizza,
-            onRestaurant: english || dark ? restaurant : null,
+            onRestaurant: restaurant,
           );
           emptyFavorites = ({bool direct = false}) => EmptyFavoritesScreen(
             preview: preview,
