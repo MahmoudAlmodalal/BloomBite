@@ -17,6 +17,7 @@ class HomeScreen extends StatelessWidget {
     this.onProduct,
     this.onRestaurant,
     this.onCartAdd,
+    this.onDeals,
     this.onAddress,
     this.onNotifications,
     this.onTab,
@@ -31,6 +32,7 @@ class HomeScreen extends StatelessWidget {
       onProduct,
       onRestaurant,
       onAddress,
+      onDeals,
       onNotifications;
   final ValueChanged<String>? onCartAdd;
   final ValueChanged<BloomTab>? onTab;
@@ -86,7 +88,7 @@ class HomeScreen extends StatelessWidget {
                             preview ? 120 : 102,
                           ),
                           children: [
-                            HomeDeals(onOrder: onResults),
+                            HomeDeals(onOrder: onResults, onTitle: onDeals),
                             const SizedBox(height: 16),
                             HomeCategories(
                               onCategory: onResults == null

@@ -61,6 +61,9 @@ for group, prefix, count in [
     ('checkout/empty-cart', 'empty-cart', 4),
     ('checkout/checkout', 'checkout', 9),
     ('checkout/checkout-dark-ar', 'checkout-dark-ar', 12),
+    ('checkout/coupons', 'coupons', 4),
+    ('account/dark-ar-coupons', 'coupons-dark-ar', 5),
+    ('account/dark-support', 'coupons-dark-en', 12),
     ('checkout/payment-failed', 'payment-failed', 2),
     ('checkout/confirmation', 'confirmation', 10),
     ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
@@ -72,6 +75,8 @@ for group, prefix, count in [
     if len(glyphs) != count:
         raise SystemExit(f'Expected {count} vector instances in {group}; found {len(glyphs)}.')
     for name, width, height, paths in glyphs:
+        if prefix == 'coupons-dark-en' and name not in {'promo', 'copy', 'ticket', 'deliveryTicket', 'pizzaTicket'}:
+            continue
         for jsx, svg in [('strokeWidth', 'stroke-width'), ('strokeLinecap', 'stroke-linecap'), ('strokeLinejoin', 'stroke-linejoin')]:
             paths = paths.replace(jsx, svg)
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n{paths}\n</svg>\n'

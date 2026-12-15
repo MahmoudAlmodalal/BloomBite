@@ -6,6 +6,7 @@ import 'design/bloom_page.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/cart_screen.dart';
 import 'features/commerce/checkout_screen.dart';
+import 'features/commerce/coupons_screen.dart';
 import 'features/commerce/demo_cart.dart';
 import 'features/home/home_header.dart';
 import 'features/commerce/product_screen.dart';
@@ -72,9 +73,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       home: Builder(
         builder: (context) {
           late final WidgetBuilder product;
+          Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
+            onCoupons: !english && !dark ? coupons : null,
             onCheckout: (_) => CheckoutScreen(preview: preview, cart: _cart),
           );
           Widget restaurant(BuildContext _) => RestaurantScreen(
@@ -115,6 +118,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               preview: preview,
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),
+              onDeals: !english && dark
+                  ? () => showBloomPage(context, coupons)
+                  : null,
               onRestaurant: () => showBloomPage(context, restaurant),
               onProduct: english || dark
                   ? () => showBloomPage(context, product)

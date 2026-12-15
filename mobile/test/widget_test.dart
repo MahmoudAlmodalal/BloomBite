@@ -16,6 +16,49 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final dark in [false, true]) {
+    testWidgets('Arabic coupon source and local clipboard $dark', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      String? clipboard;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.pumpWidget(BloomBiteApp(dark: dark, preview: true));
+      await tester.pumpAndSettle();
+      if (dark) {
+        await tester.tap(find.text('عروض اليوم'));
+      } else {
+        await tester.tap(find.bySemanticsLabel('السلة (2)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('لديك كوبون خصم؟'));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('العروض والكوبونات'), findsOneWidget);
+      await tester.tap(find.text('نسخ').first);
+      await tester.pumpAndSettle();
+      expect(clipboard, 'BLOOM15');
+      expect(find.bySemanticsLabel(RegExp('تم نسخ BLOOM15')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(
+        dark ? find.byType(HomeScreen) : find.byType(CartScreen),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('Demo cart merges identical configurations, adds distinct lines and removes only the chosen items', () {
     final cart = DemoCart(english: true);
     addTearDown(cart.dispose);
