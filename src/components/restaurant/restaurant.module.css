@@ -65,3 +65,23 @@
 .screen[lang="en"] .cartDock { padding-inline: 14px 17px; }
 .screen[lang="en"] .cartBar { padding-inline: 16px; }
 .screen[lang="en"] .cartIcon { background: #fff; }
+
+/* Figma English Dark Restaurant 342:3875. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] :is(.sheet,.action,.cartDock,.cartIcon) { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .status { color: var(--bb-background-default); }
+.screen[data-theme="dark"] .status [fill] { fill: var(--bb-background-default); }.screen[data-theme="dark"] .status [stroke] { stroke: var(--bb-background-default); }
+.screen[data-theme="dark"] :is(.actions > .action,.reviews,.offer) svg[data-source-dark] { transform: none; }
+.screen[data-theme="dark"] :is(.stats,.categoryList button) { background: #15181e; }
+.screen[data-theme="dark"] :is(.stat,.heading p,.tabs > *,.menuCopy p) { color: #7d838e; }
+.screen[data-theme="dark"] .stat strong { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .divider { background: #2a2e37; }
+.screen[data-theme="dark"] .openStatus { background: #0f2a1c; color: #6ee7a0; }
+.screen[data-theme="dark"] .offer { gap: 10px; background: #2a1517; }.screen[data-theme="dark"] .offer p { color: #a6abb5; }
+.screen[data-theme="dark"] :is(.reviews,.offer strong,.tabs > [aria-current],.priceRow) { color: #ff6b61; }
+.screen[data-theme="dark"] :is(.tabs > *,.categoryList button,.menuCard) { border-color: #20242b; }
+.screen[data-theme="dark"] .tabs > [aria-current], .screen[data-theme="dark"] .categoryList button[aria-pressed="true"] { border-color: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .categoryList button { color: #a6abb5; }
+.screen[data-theme="dark"] :is(.offerIcon,.categoryList button[aria-pressed="true"],.add,.menuBadge,.cartBar) { background: var(--bb-brand-primary); color: var(--bb-background-default); }
+.screen[data-theme="dark"] .menuCard { background: #1a1d24; }
+.screen[data-theme="dark"] .cartBar { width: min(calc(100% + 9px),359px); }
+.screen[data-theme="dark"] .indicator { background: var(--bb-text-primary); }

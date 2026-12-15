@@ -10,24 +10,25 @@ export function RestaurantCover() {
   return <div className={styles.hero} aria-hidden="true"><Image src="/bloombite/home/restaurant-ramen.png" alt="" fill preload sizes="390px" /><span className={styles.scrim} /></div>;
 }
 
-export function RestaurantChrome({ backHref, locale = "ar" }: { backHref: string; locale?: "ar" | "en" }) {
+export function RestaurantChrome({ backHref, dark = false, locale = "ar" }: { backHref: string; dark?: boolean; locale?: "ar" | "en" }) {
   const en = locale === "en";
   const actions: ReadonlyArray<[RestaurantGlyphName, string]> = en ? [["favorite", "Favorite"], ["share", "Share"], ["search", "Search menu"]] : [["favorite", "المفضلة"], ["share", "مشاركة"], ["search", "بحث في القائمة"]];
   return (
     <header className={styles.chrome}>
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
       <div className={styles.actions}>
-        <Suspense fallback={<Link className={styles.action} href={backHref} aria-label={en ? "Back" : "رجوع"}><RestaurantGlyph name="back" /></Link>}><RestaurantBack fallback={backHref} locale={locale} /></Suspense>
+        <Suspense fallback={<Link className={styles.action} href={backHref} aria-label={en ? "Back" : "رجوع"}><RestaurantGlyph dark={dark} name="back" /></Link>}><RestaurantBack fallback={backHref} locale={locale} dark={dark} /></Suspense>
         <div className={styles.actionGroup} dir="ltr">
-          {actions.map(([icon, label]) => <button key={icon} className={styles.action} type="button" aria-label={label} disabled><RestaurantGlyph name={icon} /></button>)}
+          {actions.map(([icon, label]) => <button key={icon} className={styles.action} type="button" aria-label={label} disabled><RestaurantGlyph dark={dark} name={icon} /></button>)}
         </div>
       </div>
     </header>
   );
 }
 
-export function RestaurantOverview({ locale = "ar" }: { locale?: "ar" | "en" }) {
+export function RestaurantOverview({ dark = false, reviewsHref, locale = "ar" }: { dark?: boolean; reviewsHref?: string; locale?: "ar" | "en" }) {
   const en = locale === "en";
+  const rating = <><strong><RestaurantGlyph dark={dark} name="star" /><bdi>4,7</bdi></strong><span className={styles.reviews}>{en ? "3.2K reviews" : "٣٫٢ ألف تقييم"}<RestaurantGlyph dark={dark} name="reviewArrow" /></span></>;
   return (
     <>
       <div className={styles.heading}>
@@ -35,25 +36,25 @@ export function RestaurantOverview({ locale = "ar" }: { locale?: "ar" | "en" }) 
         <p>{en ? "Japanese • Ramen • Noodles  ·  1.2 km" : "ياباني • رامن • نودلز . 1,2 كم"}</p>
       </div>
       <div className={styles.stats}>
-        <div className={styles.stat}><strong><RestaurantGlyph name="star" /><bdi>4,7</bdi></strong><span className={styles.reviews}>{en ? "3.2K reviews" : "٣٫٢ ألف تقييم"}<RestaurantGlyph name="reviewArrow" /></span></div>
+        {reviewsHref ? <Link href={reviewsHref} className={styles.stat}>{rating}</Link> : <div className={styles.stat}>{rating}</div>}
         <span className={styles.divider} aria-hidden="true" />
-        <div className={styles.stat}><strong><RestaurantGlyph name="clock" /><bdi>30-20</bdi></strong><span>{en ? "min" : "دقيقة"}</span></div>
+        <div className={styles.stat}><strong><RestaurantGlyph dark={dark} name="clock" /><bdi>30-20</bdi></strong><span>{en ? "min" : "دقيقة"}</span></div>
         <span className={styles.divider} aria-hidden="true" />
-        <div className={styles.stat}><strong><RestaurantGlyph name="delivery" />{en ? "Free" : "مجاني"}</strong><span>{en ? "Delivery" : "التوصيل"}</span></div>
+        <div className={styles.stat}><strong><RestaurantGlyph dark={dark} name="delivery" />{en ? "Free" : "مجاني"}</strong><span>{en ? "Delivery" : "التوصيل"}</span></div>
       </div>
       <div className={styles.offer}>
-        <span className={styles.offerIcon}><RestaurantGlyph name="percent" /></span>
+        <span className={styles.offerIcon}><RestaurantGlyph dark={dark} name="percent" /></span>
         <div><strong>{en ? "40% off your order" : "خصم 40٪ على طلبك"}</strong><p>{en ? "Up to ₪30 • Use code " : "حتى 30 ₪ • استخدم كود "}<bdi>BLOOM40</bdi></p></div>
-        <RestaurantGlyph name="offerArrow" />
+        <RestaurantGlyph dark={dark} name="offerArrow" />
       </div>
     </>
   );
 }
 
-export function RestaurantCartBar({ cartHref, locale = "ar" }: { cartHref?: string; locale?: "ar" | "en" }) {
+export function RestaurantCartBar({ cartHref, dark = false, locale = "ar" }: { cartHref?: string; dark?: boolean; locale?: "ar" | "en" }) {
   const en = locale === "en";
   const content = <>
-    <span className={styles.cartIcon}><RestaurantGlyph name="bag" /></span>
+    <span className={styles.cartIcon}><RestaurantGlyph dark={dark} name="bag" /></span>
     <span className={styles.cartCopy}><strong>{en ? "View cart" : "عرض السلة"}</strong><span>{en ? "3 items • Free delivery" : "3 أصناف • توصيل مجاني"}</span></span>
     <strong className={styles.cartAmount} dir="ltr">{en ? "₪114" : "114 ₪"}</strong>
   </>;

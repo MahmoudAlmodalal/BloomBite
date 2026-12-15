@@ -20,10 +20,10 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
       <div className={styles.content}>
         <HomeDeals locale="en" remaining={["02", "14", "36"]} orderHref={dark ? "/en/dark/search/results" : "/en/search/results"} />
         <CategoryStrip locale="en" categoryHref={dark ? "/en/dark/search/results" : "/en/search/results"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
-        <PopularDishes locale="en" dishHref={dark ? undefined : "/en/product?from=home"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
+        <PopularDishes locale="en" dishHref={dark ? "/en/dark/product?from=home" : "/en/product?from=home"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
         <DecideForMe locale="en" decideHref={dark ? "/en/dark/search/results" : "/en/search/results"} />
-        <HomeKitchens locale="en" kitchenHref={dark ? undefined : "/en/restaurant"} />
-        <HomeRestaurants locale="en" restaurantHref={dark ? undefined : "/en/restaurant"} />
+        <HomeKitchens locale="en" kitchenHref={dark ? "/en/dark/restaurant" : "/en/restaurant"} />
+        <HomeRestaurants locale="en" restaurantHref={dark ? "/en/dark/restaurant" : "/en/restaurant"} />
       </div>
     </main>
     <div className={styles.bottom}>{dark ? <HomeNav locale="en" cartCount={2} /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>

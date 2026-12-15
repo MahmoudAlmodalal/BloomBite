@@ -11,9 +11,10 @@ import styles from "./product.module.css";
 type ProductSize = (typeof productSizes)[number]["id"];
 type ProductDough = (typeof productDoughs)[number]["id"];
 
-export function ProductScreen({ locale = "ar", englishCartHref }: { locale?: "ar" | "en"; englishCartHref?: string }) {
+export function ProductScreen({ locale = "ar", englishCartHref, theme = "light" }: { locale?: "ar" | "en"; englishCartHref?: string; theme?: "light" | "dark" }) {
+  const dark = theme === "dark";
   const en = locale === "en";
-  const cartHref = en ? englishCartHref ?? "/en/cart" : "/cart";
+  const cartHref = en ? englishCartHref ?? (dark ? undefined : "/en/cart") : "/cart";
   const sizes = en ? englishSizes : productSizes;
   const doughs = en ? englishDoughs : productDoughs;
   const addOns = en ? englishExtras : productExtras;
@@ -41,35 +42,35 @@ export function ProductScreen({ locale = "ar", englishCartHref }: { locale?: "ar
   }
 
   return (
-    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme="light">
+    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme={theme}>
       <main className={styles.scroll} tabIndex={0}>
-        <ProductHero backHref={en ? "/en/restaurant" : "/restaurant"} locale={locale} />
+        <ProductHero backHref={en ? (dark ? "/en/dark/restaurant" : "/en/restaurant") : "/restaurant"} locale={locale} dark={dark} />
         <div className={styles.content}>
-          <ProductOverview locale={locale} />
-          <ProductChoices label={en ? "Size" : "الحجم"} options={sizes} active={size} onPick={setSize} size />
-          <ProductChoices label={en ? "Crust type" : "نوع العجينة"} options={doughs} active={dough} onPick={setDough} />
-          <ProductExtras locale={locale} selected={extras} onToggle={toggleExtra} />
+          <ProductOverview locale={locale} dark={dark} />
+          <ProductChoices label={en ? "Size" : "الحجم"} options={sizes} active={size} onPick={setSize} dark={dark} size />
+          <ProductChoices label={en ? "Crust type" : "نوع العجينة"} options={doughs} active={dough} onPick={setDough} dark={dark} />
+          <ProductExtras locale={locale} dark={dark} selected={extras} onToggle={toggleExtra} />
           <div className={styles.info}>
-            <strong><ProductGlyph name="info" />{en ? "More info" : "معلومات إضافية"}</strong>
+            <strong><ProductGlyph dark={dark} name="info" />{en ? "More info" : "معلومات إضافية"}</strong>
             <span className={styles.rule} aria-hidden="true" />
-            <span className={styles.calories}><ProductGlyph name="calories" /><span><strong>{en ? "Calories" : "السعرات الحرارية"}</strong><small>{en ? "285 kcal" : "285 كالوري"}</small></span></span>
-            <ProductGlyph name="more" />
+            <span className={styles.calories}><ProductGlyph dark={dark} name="calories" /><span><strong>{en ? "Calories" : "السعرات الحرارية"}</strong><small>{en ? "285 kcal" : "285 كالوري"}</small></span></span>
+            <ProductGlyph dark={dark} name="more" />
           </div>
           <div className={styles.reviews}>
             <h2>{en ? "Customer reviews" : "آراء العملاء"} <bdi>(342)</bdi></h2>
-            <button type="button" disabled>{en ? "See all" : "عرض الكل"}<ProductGlyph name="reviews" /></button>
+            <button type="button" disabled>{en ? "See all" : "عرض الكل"}<ProductGlyph dark={dark} name="reviews" /></button>
           </div>
         </div>
       </main>
       <footer className={styles.dock}>
         <button className={styles.cta} onClick={addToCart} type="button" disabled={!cartHref}>
           <span><strong>{en ? "Add to cart" : "أضف إلى السلة"}</strong><span className={styles.ctaPrice} dir="ltr">{en ? <>{total}<small>₪</small></> : <><small>₪</small>{total}</>}</span></span>
-          <ProductGlyph name="cart" />
+          <ProductGlyph dark={dark} name="cart" />
         </button>
         <div className={styles.quantity} aria-label={quantity}>
-          <button aria-label={en ? "Increase quantity" : "زيادة الكمية"} type="button" onClick={() => setCount((value) => value + 1)}><ProductGlyph name="plus" /></button>
+          <button aria-label={en ? "Increase quantity" : "زيادة الكمية"} type="button" onClick={() => setCount((value) => value + 1)}><ProductGlyph dark={dark} name="plus" /></button>
           <output aria-label={quantity}>{count}</output>
-          <button aria-label={en ? "Decrease quantity" : "تقليل الكمية"} disabled={count <= 1} type="button" onClick={() => setCount((value) => Math.max(1, value - 1))}><ProductGlyph name="minus" /></button>
+          <button aria-label={en ? "Decrease quantity" : "تقليل الكمية"} disabled={count <= 1} type="button" onClick={() => setCount((value) => Math.max(1, value - 1))}><ProductGlyph dark={dark} name="minus" /></button>
         </div>
       </footer>
     </div>

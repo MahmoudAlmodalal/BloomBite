@@ -87,3 +87,21 @@
 .screen[lang="en"] .options[data-size="true"] .option { gap: 6px; }
 .screen[lang="en"] .extras { overflow: hidden; }
 .screen[lang="en"] .title h1 { min-width: 0; flex: 1; white-space: nowrap; }
+
+/* Figma English Dark Product details 342:4395. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] :is(.content,.action,.pager span,.restaurant,.option,.extra button,.dock) { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .status path[fill] { fill: var(--bb-background-default); }.screen[data-theme="dark"] .status path[stroke] { stroke: var(--bb-background-default); }
+.screen[data-theme="dark"] :is(.back,.restaurant,.info,.reviews button) svg[data-source-dark] { transform: none; }
+.screen[data-theme="dark"] :is(.pager span:first-child,.check,.extra button[aria-pressed="true"],.cta) { background: var(--bb-brand-primary); }
+.screen[data-theme="dark"] :is(.title > span,.quantity,.option[aria-pressed="true"]) { background: #2a1517; }
+.screen[data-theme="dark"] :is(.title > span,.price,.required,.reviews button) { color: #ff6b61; }
+.screen[data-theme="dark"] :is(.description,.delivery,.restaurantCopy small,.extra > span:not(.extraImage),.calories small,.reviews bdi) { color: #a6abb5; }
+.screen[data-theme="dark"] :is(.rating,.grouped h2 small,.option small) { color: #7d838e; }
+.screen[data-theme="dark"] .rating strong { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .option:not([aria-pressed="true"]) { border-color: #2a2e37; }
+.screen[data-theme="dark"] :is(.extra,.info) { background: #15181e; }
+.screen[data-theme="dark"] .rule { background: #2a2e37; }.screen[data-theme="dark"] .separator { color: #2a2e37; }
+.screen[data-theme="dark"] .options[data-size="true"] .option { justify-content: flex-start; }
+.screen[data-theme="dark"] .options[data-size="true"] .option:nth-child(1) { padding-left: 15px; gap: 8px; }
+.screen[data-theme="dark"] .options[data-size="true"] .option:nth-child(2) { padding-left: 3px; gap: 8px; }
+.screen[data-theme="dark"] .options[data-size="true"] .option:nth-child(3) { padding-left: 8px; gap: 8px; }

@@ -26,7 +26,8 @@ export type ExtraId = (typeof productExtras)[number]["id"];
 
 type Choice<Id extends ProductGlyphName> = { id: Id; label: string; caption?: string };
 
-export function ProductChoices<Id extends ProductGlyphName>({ label, options, active, onPick, size }: {
+export function ProductChoices<Id extends ProductGlyphName>({ label, options, active, onPick, size, dark = false }: {
+  dark?: boolean;
   label: string; options: readonly Choice<Id>[]; active: Id; onPick: (id: Id) => void; size?: boolean;
 }) {
   return (
@@ -35,9 +36,9 @@ export function ProductChoices<Id extends ProductGlyphName>({ label, options, ac
       <div className={styles.options} data-size={Boolean(size)}>
         {options.map((option) => (
           <button key={option.id} className={styles.option} type="button" aria-pressed={active === option.id} onClick={() => onPick(option.id)}>
-            <ProductGlyph name={option.id} />
+            <ProductGlyph dark={dark} name={option.id} />
             <span><strong>{option.label}</strong>{option.caption && <small>{option.caption}</small>}</span>
-            {active === option.id && <span className={styles.check}><ProductGlyph name="check" /></span>}
+            {active === option.id && <span className={styles.check}><ProductGlyph dark={dark} name="check" /></span>}
           </button>
         ))}
       </div>
@@ -45,7 +46,7 @@ export function ProductChoices<Id extends ProductGlyphName>({ label, options, ac
   );
 }
 
-export function ProductExtras({ selected, onToggle, locale = "ar" }: { locale?: "ar" | "en"; selected: readonly ExtraId[]; onToggle: (id: ExtraId) => void }) {
+export function ProductExtras({ selected, onToggle, locale = "ar", dark = false }: { dark?: boolean; locale?: "ar" | "en"; selected: readonly ExtraId[]; onToggle: (id: ExtraId) => void }) {
   const en = locale === "en";
   const label = en ? "Add-ons" : "إضافات";
   return (
@@ -58,7 +59,7 @@ export function ProductExtras({ selected, onToggle, locale = "ar" }: { locale?: 
             <strong>{extra.label}</strong>
             <span dir="ltr">{en ? `+ ₪${extra.price.toFixed(2)}` : `+ ${extra.price.toFixed(2)} ₪`}</span>
             <button type="button" aria-label={extra.label} aria-pressed={selected.includes(extra.id)} onClick={() => onToggle(extra.id)}>
-              <ProductGlyph name={selected.includes(extra.id) ? "check" : "extra"} />
+              <ProductGlyph dark={dark} name={selected.includes(extra.id) ? "check" : "extra"} />
             </button>
           </li>
         ))}
