@@ -23,6 +23,7 @@ import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding.dart';
+import 'features/onboarding/home_loading.dart';
 import 'features/onboarding/location_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/orders/order_details_screen.dart';
@@ -214,6 +215,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           final WidgetBuilder? welcomeBoard = !preview || !(english || dark)
               ? null
               : switch (widget.previewBoard) {
+                  'home-loading' => (_) => const WelcomeHomeLoading(),
                   'welcome' => (_) => WelcomeSplash(
                     next: (_) => slide(WelcomeStep.restaurants),
                   ),

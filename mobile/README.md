@@ -78,3 +78,5 @@ Favorites opens from Profile in English Light and both Dark variants. Both resta
 ### Welcome and location previews
 
 English Light and both Dark modes have `screen=welcome`, `screen=onboarding-restaurants`, `screen=onboarding-customize`, `screen=onboarding-delivery`, `screen=location`, and `screen=location-out-of-coverage`. The splash advances to Restaurants after 2.6 seconds. English intro controls follow the captured destinations; Arabic Dark only links the last intro, because the earlier controls have no captured destinations. Location and coverage link to the matching read-only Saved Addresses. Notify and current-location controls are inactive; the latter will open the local Sign-in fixture once it is available. No device permissions are requested. The default preview and native launch still open Home.
+
+`screen=home-loading` shows the source Home Loading skeleton in English Light and both Dark modes, then returns to the matching Home after 1.6 seconds. It does not wait for a network response or simulate account login.

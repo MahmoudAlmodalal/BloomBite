@@ -25,6 +25,7 @@ import "package:bloombite/features/discovery/no_results_screen.dart";
 import "package:bloombite/features/discovery/search_screen.dart";
 import 'package:bloombite/features/home/home_screen.dart';
 import 'package:bloombite/features/onboarding/onboarding.dart';
+import 'package:bloombite/features/onboarding/home_loading.dart';
 import 'package:bloombite/features/onboarding/location_screen.dart';
 import 'package:bloombite/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
+    testWidgets('Home Loading enters Home after 1.6 seconds $english $dark', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(
+          english: english,
+          dark: dark,
+          preview: true,
+          previewBoard: 'home-loading',
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeHomeLoading), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
     'Welcome advances after the source delay, and Next follows English boards',
     (tester) async {
