@@ -261,8 +261,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   'home-loading' when english || dark => (
                     _,
                   ) => const WelcomeHomeLoading(),
-                  'home-loading' => (_) => const WelcomeHomeLoading(
+                  'home-loading' => (_) => WelcomeHomeLoading(
                     routeToHome: false,
+                    offlinePage: (_) => const OfflineScreen(preview: true),
                   ),
                   'sign-in' => signIn,
                   'register' when english || dark => (

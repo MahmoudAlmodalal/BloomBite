@@ -783,22 +783,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic Light Home Loading keeps the source skeleton static', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      const BloomBiteApp(preview: true, previewBoard: 'home-loading'),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(WelcomeHomeLoading), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    expect(find.byType(WelcomeHomeLoading), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Arabic Light Loading waits for a tap, then Offline retries to Home',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(preview: true, previewBoard: 'home-loading'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      expect(find.byType(OfflineScreen), findsNothing);
+      await tester.tapAt(const Offset(195, 310));
+      await tester.pumpAndSettle();
+      expect(find.text('لا يوجد اتصال بالإنترنت'), findsOneWidget);
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OfflineScreen), findsNothing);
+      expect(find.byType(WelcomeHomeLoading), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Arabic Light intro Skip goes to the Location fixture', (
     tester,
