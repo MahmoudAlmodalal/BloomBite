@@ -1129,11 +1129,14 @@ void main() {
             final save = find.text(english ? 'Save address' : 'حفظ العنوان');
             await tester.tap(save);
             await tester.pumpAndSettle();
-            expect(find.byType(AddAddressScreen), findsOneWidget);
             final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
-            await tester.tap(back);
-            await tester.pumpAndSettle();
+            if (dark) {
+              expect(find.byType(AddAddressScreen), findsOneWidget);
+              await tester.tap(back);
+              await tester.pumpAndSettle();
+            }
             expect(find.byType(AddressesScreen), findsOneWidget);
+            if (!dark) expect(find.text('Work'), findsOneWidget);
             await tester.tap(back);
             await tester.pumpAndSettle();
             final settings = find.text(english ? 'Settings' : 'الإعدادات');

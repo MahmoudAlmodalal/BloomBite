@@ -321,6 +321,8 @@ class AddAddressScreen extends StatelessWidget {
       title: bbCopy(context, 'إضافة عنوان', 'Add address'),
       topPadding: p.dark ? 29 : 14,
       footer: bbCopy(context, 'حفظ العنوان', 'Save address'),
+      // The English Light prototype returns to the list without saving data.
+      onFooter: !p.dark && !ar ? () => Navigator.of(context).maybePop() : null,
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
