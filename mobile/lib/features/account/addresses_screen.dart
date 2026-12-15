@@ -9,14 +9,40 @@ import 'account_shell.dart';
 String _darkIcon(BuildContext context, String name) =>
     'addresses-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-/// V4 Saved Addresses 357:6101, 338:5233, 342:6289. Read-only fixture.
+bool _arabicLight(BuildContext context) =>
+    !BloomColors.of(context).dark &&
+    Directionality.of(context) == TextDirection.rtl;
+
+/// V4 Saved Addresses 279:347, 357:6101, 338:5233, 342:6289. Read-only fixture.
 class AddressesScreen extends StatelessWidget {
   const AddressesScreen({super.key, required this.preview});
   final bool preview;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final addresses = p.dark
+    final arLight = _arabicLight(context);
+    final addresses = arLight
+        ? const [
+            (
+              'home',
+              'البيت',
+              'حي الرمال، شارع الشهداء، عمارة 12',
+              'الطابق 3 • مقابل صيدلية الشفاء',
+            ),
+            (
+              'work',
+              'العمل',
+              'الرمال الجنوبي، برج الأمل، الطابق 7',
+              'مكتب 703',
+            ),
+            (
+              'family',
+              'بيت الأهل',
+              'تل الهوا، شارع الجامعة، عمارة 4',
+              'جنب مسجد الهدى',
+            ),
+          ]
+        : p.dark
         ? [
             (
               'home',
@@ -81,9 +107,13 @@ class AddressesScreen extends StatelessWidget {
       preview: preview,
       title: bbCopy(context, 'العناوين المحفوظة', 'Saved addresses'),
       topPadding: 21,
+      lightTopWashAtStart: arLight,
+      onFooter: arLight ? () => Navigator.of(context).maybePop() : null,
       footer: bbCopy(context, 'تأكيد العنوان', 'Confirm address'),
       footerIcon: BloomGlyph(
-        p.dark ? _darkIcon(context, 'confirm') : accountIcon(context, 'pin'),
+        p.dark || arLight
+            ? _darkIcon(context, 'confirm')
+            : accountIcon(context, 'pin'),
         size: 20,
         color: Colors.white,
       ),
@@ -104,7 +134,8 @@ class AddressesScreen extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (p.dark) CustomPaint(painter: _DashedBorder(p.brand)),
+              if (p.dark || arLight)
+                CustomPaint(painter: _DashedBorder(p.brand)),
               BloomAction(
                 onTap: () => showBloomPage(
                   context,
@@ -119,10 +150,11 @@ class AddressesScreen extends StatelessWidget {
                       style: bbText(14, p.brandText, weight: 700, line: 20),
                     ),
                     BloomGlyph(
-                      p.dark
+                      p.dark || arLight
                           ? _darkIcon(context, 'plus')
                           : accountIcon(context, 'orders'),
                       size: 18,
+                      color: arLight ? p.brand : null,
                     ),
                   ],
                 ),
@@ -148,10 +180,11 @@ class _AddressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final iconName = p.dark
+    final arLight = _arabicLight(context);
+    final iconName = p.dark || arLight
         ? _darkIcon(context, icon)
         : accountIcon(context, icon);
-    final editName = p.dark
+    final editName = p.dark || arLight
         ? _darkIcon(context, 'edit')
         : accountIcon(context, 'edit');
     final edit = Container(
@@ -161,9 +194,10 @@ class _AddressCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.background,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: bbShadow,
+        border: arLight ? Border.all(color: p.border) : null,
+        boxShadow: arLight ? null : bbShadow,
       ),
-      child: BloomGlyph(editName, size: 16),
+      child: BloomGlyph(editName, size: 16, color: arLight ? p.text : null),
     );
     return Container(
       constraints: const BoxConstraints(minHeight: 114),
@@ -174,7 +208,7 @@ class _AddressCard extends StatelessWidget {
           color: selected ? const Color(0xFFFFBCB7) : p.border,
           width: selected && p.dark ? 1.5 : 1,
         ),
-        borderRadius: BorderRadius.circular(p.dark ? 20 : 22),
+        borderRadius: BorderRadius.circular(p.dark || arLight ? 20 : 22),
       ),
       child: Stack(
         children: [
@@ -237,15 +271,20 @@ class _AddressCard extends StatelessWidget {
                       color: p.wash,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: BloomGlyph(iconName, size: 20),
+                    child: BloomGlyph(
+                      iconName,
+                      size: 20,
+                      color: arLight ? p.brand : null,
+                    ),
                   ),
-                  if (p.dark) edit,
+                  if (p.dark || arLight) edit,
                 ],
               ),
-              if (!p.dark) const SizedBox(width: 34),
+              if (!p.dark && !arLight) const SizedBox(width: 34),
             ],
           ),
-          if (!p.dark) PositionedDirectional(bottom: 0, end: 0, child: edit),
+          if (!p.dark && !arLight)
+            PositionedDirectional(bottom: 0, end: 0, child: edit),
         ],
       ),
     );
@@ -288,7 +327,14 @@ class AddAddressScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
-    final fields = p.dark
+    final arLight = _arabicLight(context);
+    final fields = arLight
+        ? const [
+            ('الحي والشارع', 'حي الرمال، شارع الشهداء'),
+            ('رقم المبنى والطابق', 'عمارة 12، الطابق 3'),
+            ('علامة مميزة (اختياري)', 'مقابل صيدلية الشفاء'),
+          ]
+        : p.dark
         ? [
             (
               bbCopy(context, 'الحي والشارع', 'Area & street'),
@@ -319,10 +365,11 @@ class AddAddressScreen extends StatelessWidget {
     return AccountShell(
       preview: preview,
       title: bbCopy(context, 'إضافة عنوان', 'Add address'),
-      topPadding: p.dark ? 29 : 14,
+      topPadding: p.dark || arLight ? 29 : 14,
+      lightTopWashAtStart: arLight,
       footer: bbCopy(context, 'حفظ العنوان', 'Save address'),
-      // The English Light prototype returns to the list without saving data.
-      onFooter: !p.dark && !ar ? () => Navigator.of(context).maybePop() : null,
+      // The Light prototypes return to the list without saving data.
+      onFooter: !p.dark ? () => Navigator.of(context).maybePop() : null,
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
@@ -334,9 +381,11 @@ class AddAddressScreen extends StatelessWidget {
                 Positioned.fill(
                   child: ColoredBox(
                     color: const Color(0xFFEDEBE5),
-                    child: p.dark
+                    child: p.dark || arLight
                         ? SvgPicture.asset(
-                            'assets/figma/home-icons/${_darkIcon(context, 'map')}.svg',
+                            arLight
+                                ? 'assets/figma/home-icons/addresses-ar-light-map.svg'
+                                : 'assets/figma/home-icons/${_darkIcon(context, 'map')}.svg',
                             fit: BoxFit.cover,
                             semanticsLabel: bbCopy(
                               context,
@@ -373,8 +422,12 @@ class AddAddressScreen extends StatelessWidget {
                 ),
                 Positioned(
                   top: p.dark ? 56 : 60,
-                  child: p.dark
-                      ? BloomGlyph(_darkIcon(context, 'mapPin'), size: 44)
+                  child: p.dark || arLight
+                      ? BloomGlyph(
+                          _darkIcon(context, 'mapPin'),
+                          size: 44,
+                          color: arLight ? p.brand : null,
+                        )
                       : Container(
                           width: 70,
                           height: 70,
@@ -384,7 +437,7 @@ class AddAddressScreen extends StatelessWidget {
                           ),
                         ),
                 ),
-                if (p.dark)
+                if (p.dark || arLight)
                   PositionedDirectional(
                     start: 12,
                     bottom: 10,
@@ -396,7 +449,11 @@ class AddAddressScreen extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: p.background,
                       ),
-                      child: BloomGlyph(_darkIcon(context, 'globe'), size: 20),
+                      child: BloomGlyph(
+                        _darkIcon(context, 'globe'),
+                        size: 20,
+                        color: arLight ? p.text : null,
+                      ),
                     ),
                   ),
               ],
@@ -447,7 +504,8 @@ class AddAddressScreen extends StatelessWidget {
           AccountFixtureField(
             label: label,
             value: value,
-            dim: !p.dark || i != 1,
+            dim: arLight ? i != 1 : !p.dark || i != 1,
+            borderColor: arLight && i == 1 ? p.brand : null,
           ),
         ],
         const SizedBox(height: 16),

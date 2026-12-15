@@ -14,8 +14,9 @@ class AccountShell extends StatelessWidget {
     this.footerIcon,
     this.onFooter,
     this.backGlyph = 'coupons-back',
+    this.lightTopWashAtStart = false,
   });
-  final bool preview;
+  final bool preview, lightTopWashAtStart;
   final String title, backGlyph;
   final List<Widget> children;
   final double topPadding;
@@ -45,14 +46,21 @@ class AccountShell extends StatelessWidget {
                   buttonShadow: bbShadow,
                 ),
                 Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      topPadding,
-                      20,
-                      footer == null ? 32 : 115,
-                    ),
-                    children: children,
+                  child: Builder(
+                    builder: (context) {
+                      final list = ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          topPadding,
+                          20,
+                          footer == null ? 32 : 115,
+                        ),
+                        children: children,
+                      );
+                      return lightTopWashAtStart
+                          ? BloomLightTopWash(atStart: true, child: list)
+                          : list;
+                    },
                   ),
                 ),
               ],
@@ -66,14 +74,16 @@ class AccountShell extends StatelessWidget {
                   height: preview ? 96 : 76,
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   decoration: BoxDecoration(
-                    color: p.dark ? null : Colors.white,
-                    gradient: p.dark
+                    color: p.dark || lightTopWashAtStart ? null : Colors.white,
+                    gradient: p.dark || lightTopWashAtStart
                         ? LinearGradient(
                             colors: [
                               Colors.white.withValues(alpha: 0),
                               Colors.white,
                             ],
-                            stops: const [0, .3],
+                            stops: lightTopWashAtStart
+                                ? const [.12, .19]
+                                : const [0, .3],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                           )

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 190">
+<rect x="0" y="0" width="350" height="190" rx="22" fill="#edebe6" fill-opacity="1"/>
+<rect x="0" y="60" width="350" height="14" rx="0" fill="#ffffff" fill-opacity="1"/>
+<rect x="120" y="0" width="14" height="190" rx="0" fill="#ffffff" fill-opacity="1"/>
+<rect x="250" y="0" width="12" height="190" rx="0" fill="#ffffff" fill-opacity="1"/>
+<rect x="0" y="140" width="350" height="10" rx="0" fill="#f0eeea" fill-opacity="1"/>
+<rect x="10" y="10" width="100" height="44" rx="6" fill="#e0ded9" fill-opacity="1"/>
+<rect x="140" y="10" width="100" height="44" rx="6" fill="#ccedd1" fill-opacity="1"/>
+<rect x="270" y="80" width="70" height="52" rx="6" fill="#e0ded9" fill-opacity="1"/>
+<rect x="10" y="80" width="100" height="54" rx="6" fill="#e0ded9" fill-opacity="1"/>
+<rect x="140" y="80" width="100" height="54" rx="6" fill="#e0ded9" fill-opacity="1"/>
+<rect x="10" y="154" width="100" height="36" rx="6" fill="#ccedd1" fill-opacity="1"/>
+<ellipse cx="175" cy="95" rx="35" ry="35" fill="#ed0800" fill-opacity="0.15"/>
+</svg>

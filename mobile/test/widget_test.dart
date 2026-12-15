@@ -641,6 +641,36 @@ void main() {
     });
   }
 
+  testWidgets('Arabic Light address fixtures do not save or change data', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.bySemanticsLabel('حسابي'));
+    await tap(find.text('العناوين'));
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    expect(find.text('بيت الأهل'), findsOneWidget);
+    await tap(find.text('إضافة عنوان جديد'));
+    expect(find.byType(AddAddressScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tap(find.text('حفظ العنوان'));
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    expect(find.text('البيت'), findsOneWidget);
+    expect(find.text('الافتراضي'), findsOneWidget);
+    await tap(find.text('تأكيد العنوان'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tap(find.text('العناوين المحفوظة'));
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light Profile uses prototype-only navigation', (
     tester,
   ) async {
