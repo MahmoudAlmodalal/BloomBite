@@ -1,0 +1,55 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { cartTotals, setCartQuantity, useDemoCart, type CartItem } from "@/lib/demo-cart";
+import { CartGlyph } from "./cart-glyph";
+import { Amount, CartSummary } from "./cart-summary";
+import { CheckoutShell } from "./checkout-shell";
+import styles from "./cart.module.css";
+
+const restaurantInfo = {
+  pizza: { title: "مطعم إيطاليانو", logo: "Italiano", glyph: "chef", name: "بيتزا مارغريتا", url: "/bloombite/search/napoli.jpg" },
+  burger: { title: "برجر هب", logo: "Burger Hub", glyph: "burger", name: "برجر كلاسيك", url: "/bloombite/home/popular-burger.jpg" },
+} as const;
+
+function CartGroup({ kind, items }: { kind: CartItem["kind"]; items: readonly CartItem[] }) {
+  if (!items.length) return null;
+  const { title, logo, glyph, name, url } = restaurantInfo[kind];
+  return (
+    <section className={styles.group} aria-label={title}>
+      <h2>
+        <span className={styles.logo} data-kind={kind}><CartGlyph name={glyph} />{logo}</span>
+        {title}<span className={styles.verified}><CartGlyph name="verified" /></span>
+      </h2>
+      {items.map((item) => (
+        <article className={styles.item} key={item.id}>
+          <span className={styles.photo}><Image src={url} sizes="76px" fill alt="" /></span>
+          <div className={styles.itemCopy}><h3>{name}</h3><p>{item.description}</p><Amount amount={item.unitPrice * item.quantity} /></div>
+          <div className={styles.qty} aria-label={`كمية ${name}`}>
+            <button type="button" aria-label={`زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1)}><CartGlyph name="plus" /></button>
+            <output>{item.quantity}</output>
+            <button type="button" disabled={item.quantity <= 1} aria-label={`تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1)}><CartGlyph name="minus" /></button>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+export function CartScreen({ checkoutHref }: { checkoutHref?: string }) {
+  const items = useDemoCart();
+  const action = <>متابعة الدفع<CartGlyph name="next" /></>;
+  return (
+    <CheckoutShell title="السلة" step={1} backHref="/" action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
+      <CartGroup kind="pizza" items={items.filter((item) => item.kind === "pizza")} />
+      <CartGroup kind="burger" items={items.filter((item) => item.kind === "burger")} />
+      <button className={styles.coupon} type="button" disabled>
+        <span className={styles.couponIcon}><CartGlyph name="coupon" /></span>
+        <strong>لديك كوبون خصم؟</strong>
+        <CartGlyph name="chevron" />
+      </button>
+      <CartSummary {...cartTotals(items)} />
+    </CheckoutShell>
+  );
+}

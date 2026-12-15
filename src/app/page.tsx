@@ -2,7 +2,7 @@ import { CategoryStrip } from "@/components/home/category-strip";
 import { HomeDeals } from "@/components/home/home-deals";
 import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
-import { HomeNav } from "@/components/home/home-nav";
+import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
 import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
 import styles from "./home-screen.module.css";
@@ -24,7 +24,7 @@ export default function Home() {
           <HomeRestaurants restaurantHref="/restaurant" />
         </div>
       </main>
-      <div className={styles.bottom}><HomeNav cartCount={2} /></div>
+      <div className={styles.bottom}><CartAwareHomeNav /></div>
     </div>
   );
 }

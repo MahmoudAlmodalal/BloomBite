@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
@@ -9,22 +10,26 @@ const tabs = [
 
 type HomeNavProps = {
   cartCount: number;
+  cartHref?: string;
   onTab?: (tab: (typeof tabs)[number]["key"]) => void;
 };
 
-export function HomeNav({ cartCount, onTab }: HomeNavProps) {
+export function HomeNav({ cartCount, cartHref, onTab }: HomeNavProps) {
   return (
     <div className={styles.navFade} lang="ar">
       <nav className={styles.nav} aria-label="التنقل الرئيسي" dir="ltr">
-        {tabs.map(({ key, label }) => (
-          <button key={key} type="button" onClick={onTab && (() => onTab(key))} disabled={!onTab} className={styles.tab} aria-label={key === "cart" && cartCount > 0 ? `${label} (${cartCount})` : label}>
+        {tabs.map(({ key, label }) => {
+          const accessibleName = key === "cart" && cartCount > 0 ? `${label} (${cartCount})` : label;
+          const content = <>
             <span className={styles.tabIcon}>
               <HomeGlyph name={key} />
               {key === "cart" && cartCount > 0 && <span className={styles.badge} aria-hidden="true">{cartCount}</span>}
             </span>
             <span dir="rtl">{label}</span>
-          </button>
-        ))}
+          </>;
+          return key === "cart" && cartHref ? <Link key={key} href={cartHref} className={styles.tab} aria-label={accessibleName}>{content}</Link> :
+            <button key={key} type="button" onClick={onTab && (() => onTab(key))} disabled={!onTab} className={styles.tab} aria-label={accessibleName}>{content}</button>;
+        })}
         <span aria-current="page" className={styles.currentTab} dir="rtl"><HomeGlyph name="home" />الرئيسية</span>
       </nav>
       <span className={styles.homeIndicator} aria-hidden="true" />

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { addDemoPizza } from "@/lib/demo-cart";
 import { ProductGlyph } from "./product-glyph";
 import { ProductChoices, ProductExtras, productDoughs, productExtras, productSizes, type ExtraId } from "./product-options";
 import { ProductHero, ProductOverview } from "./product-overview";
@@ -10,6 +12,7 @@ type ProductSize = (typeof productSizes)[number]["id"];
 type ProductDough = (typeof productDoughs)[number]["id"];
 
 export function ProductScreen() {
+  const router = useRouter();
   const [size, setSize] = useState<ProductSize>("medium");
   const [dough, setDough] = useState<ProductDough>("classic");
   const [extras, setExtras] = useState<ExtraId[]>([]);
@@ -19,6 +22,15 @@ export function ProductScreen() {
 
   function toggleExtra(id: ExtraId) {
     setExtras((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  }
+
+  function addToCart() {
+    const sizeLabel = productSizes.find((item) => item.id === size)?.label;
+    const doughLabel = productDoughs.find((item) => item.id === dough)?.label;
+    const extraLabels = productExtras.filter((item) => extras.includes(item.id)).map((item) => item.label);
+    const description = [sizeLabel, `عجينة ${doughLabel}`, ...extraLabels].filter(Boolean).join(" • ");
+    addDemoPizza({ id: `pizza:${size}:${dough}:${[...extras].sort().join(",")}`, description, unitPrice, quantity: count });
+    router.push("/cart");
   }
 
   return (
@@ -43,7 +55,7 @@ export function ProductScreen() {
         </div>
       </main>
       <footer className={styles.dock}>
-        <button className={styles.cta} disabled type="button">
+        <button className={styles.cta} onClick={addToCart} type="button">
           <span><strong>أضف إلى السلة</strong><span className={styles.ctaPrice} dir="ltr"><small>₪</small>{total}</span></span>
           <ProductGlyph name="cart" />
         </button>
