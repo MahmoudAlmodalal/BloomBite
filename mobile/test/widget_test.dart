@@ -27,6 +27,7 @@ import 'package:bloombite/features/home/home_screen.dart';
 import 'package:bloombite/features/onboarding/onboarding.dart';
 import 'package:bloombite/features/onboarding/home_loading.dart';
 import 'package:bloombite/features/onboarding/demo_auth_screen.dart';
+import 'package:bloombite/features/discovery/offline_screen.dart';
 import 'package:bloombite/features/onboarding/location_screen.dart';
 import 'package:bloombite/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,35 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final english in [true, false]) {
+    testWidgets('Offline preview only retries to source Home $english', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(
+          english: english,
+          dark: true,
+          preview: true,
+          previewBoard: 'offline',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(OfflineScreen), findsOneWidget);
+      expect(
+        find.text(
+          english ? 'No internet connection' : 'لا يوجد اتصال بالإنترنت',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(english ? 'Try again' : 'إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OfflineScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final dark in [false, true]) {
     testWidgets(
       'English demo recovery navigates without accepting any credentials $dark',

@@ -84,3 +84,5 @@ English Light and both Dark modes have `screen=welcome`, `screen=onboarding-rest
 ### Read-only authentication previews
 
 English Light and both Dark modes have `screen=sign-in`, `screen=register`, `screen=forgot-password`, `screen=otp`, and `screen=new-password`. Location and Dark Settings open Sign-in. English demo actions follow the local recovery and Home Loading routes without authenticating or transmitting anything. Arabic Dark preserves the captured inactive primary actions, with the source Back and Edit email links. All field and code poses are read-only, including English Light. Social providers and legal controls have no action, and nothing is saved or sent.
+
+`screen=offline` shows the English Dark `342:3835` or Arabic Dark `338:3017` fixture. Try again returns to Home without checking or changing the device connection.

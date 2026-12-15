@@ -7,26 +7,28 @@ class BloomStatusPage extends StatelessWidget {
   const BloomStatusPage({
     super.key,
     required this.preview,
-    required this.title,
+    this.title,
     required this.heading,
     required this.caption,
     required this.glyph,
-    required this.backGlyph,
+    this.backGlyph,
     required this.footer,
     this.extra,
     this.indicatorColor,
     this.illustrationWash,
     this.onBack,
     this.captionWidth,
+    this.captionMinHeight,
     this.accessibleCaption,
   });
 
   final bool preview;
-  final String title, heading, caption, glyph, backGlyph;
+  final String heading, caption, glyph;
+  final String? title, backGlyph;
   final Widget footer;
   final Widget? extra;
   final VoidCallback? onBack;
-  final double? captionWidth;
+  final double? captionWidth, captionMinHeight;
   final String? accessibleCaption;
   final Color? indicatorColor, illustrationWash;
 
@@ -37,18 +39,29 @@ class BloomStatusPage extends StatelessWidget {
     return BloomPage(
       child: Column(
         children: [
-          BloomPageTitle(
-            title: title,
-            onBack: onBack,
-            preview: preview,
-            backGlyph: backGlyph,
-            flipBack: !en,
-            height: 64,
-            buttonSize: 44,
-            backRadius: 16,
-            titleSize: 20,
-            buttonShadow: bbShadow,
-          ),
+          if (title == null)
+            SizedBox(
+              height: preview ? 110 : 64,
+              child: preview
+                  ? const Align(
+                      alignment: Alignment.topCenter,
+                      child: BloomPreviewStatus(),
+                    )
+                  : null,
+            )
+          else
+            BloomPageTitle(
+              title: title!,
+              onBack: onBack,
+              preview: preview,
+              backGlyph: backGlyph!,
+              flipBack: !en,
+              height: 64,
+              buttonSize: 44,
+              backRadius: 16,
+              titleSize: 20,
+              buttonShadow: bbShadow,
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
@@ -82,6 +95,7 @@ class BloomStatusPage extends StatelessWidget {
                         ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth: captionWidth ?? double.infinity,
+                            minHeight: captionMinHeight ?? 0,
                           ),
                           child: Text(
                             caption,

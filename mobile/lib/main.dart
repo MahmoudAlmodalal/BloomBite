@@ -19,6 +19,7 @@ import 'features/home/home_header.dart';
 import 'features/commerce/product_screen.dart';
 import 'features/discovery/categories_screen.dart';
 import 'features/discovery/no_results_screen.dart';
+import 'features/discovery/offline_screen.dart';
 import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
@@ -256,6 +257,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               (!preview || !dark
                   ? null
                   : switch (widget.previewBoard) {
+                      'offline' => (_) => OfflineScreen(preview: preview),
                       'favorites-empty' => (_) => EmptyFavoritesScreen(
                         preview: preview,
                         cart: _cart,
