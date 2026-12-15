@@ -46,3 +46,22 @@
 .screen[lang="en"] .titleRow h1 { transform: translateX(-20.5px); }
 .screen[lang="en"] .back svg { transform: scaleX(-1); }
 .screen[lang="en"] .field input { padding-inline-start: 9.5px; }
+
+/* Figma Dark EN Search 342:2876. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] :is(.back,.header) { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] :is(.titleBar,.back,.field) { border-color: var(--bb-border-default); }
+.screen[data-theme="dark"] :is(.field,.recent li,.rank,.categoryPhoto[data-inset="true"],.viewedCard) { background: var(--bb-background-secondary); }
+.screen[data-theme="dark"] .field input { color: var(--bb-text-primary); caret-color: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .field::after { background: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .field input::placeholder,
+.screen[data-theme="dark"] :is(.trendLabel,.viewedCopy) > span { color: var(--bb-text-muted); }
+.screen[data-theme="dark"] .rank { color: var(--bb-text-secondary); }
+.screen[data-theme="dark"] .rank[data-highlight="true"] { color: var(--bb-text-brand); background: var(--bb-background-brand); }
+.screen[data-theme="dark"] .sectionTitle button { color: var(--bb-text-brand); }
+.screen[data-theme="dark"] .indicator { background: var(--bb-text-primary); }
+.screen[data-theme="dark"] .status path[fill] { fill: var(--bb-text-primary); }
+.screen[data-theme="dark"] :is(.status,.back) path[stroke] { stroke: var(--bb-icon-primary); }
+.screen[data-theme="dark"] .field svg:first-child path[stroke] { stroke: var(--bb-icon-brand); }
+.screen[data-theme="dark"] :is(.recent,.field svg:last-child,.trend) path[stroke="#6B7280" i] { stroke: var(--bb-icon-secondary); }
+
+.screen[data-theme="dark"] .trend > svg path[stroke] { stroke: var(--bb-status-success-text); }

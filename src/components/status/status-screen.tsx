@@ -4,8 +4,9 @@ import { HomeGlyph } from "../home/home-glyph";
 import cart from "../checkout/cart.module.css";
 import styles from "./status.module.css";
 
-export function StatusScreen({ variant, title, backHref, backIcon, visual, heading, description, children, footer, descriptionId, contentId, locale = "ar" }: {
+export function StatusScreen({ variant, title, backHref, backIcon, visual, heading, description, children, footer, descriptionId, contentId, locale = "ar", theme = "light" }: {
   locale?: "ar" | "en";
+  theme?: "light" | "dark";
   variant: "no-results" | "empty-cart" | "payment-failed";
   title: string;
   backHref: string;
@@ -18,7 +19,7 @@ export function StatusScreen({ variant, title, backHref, backIcon, visual, headi
   descriptionId?: string;
   contentId?: string;
 }) {
-  return <div className={styles.screen} lang={locale} dir={locale === "en" ? "ltr" : "rtl"} data-theme="light" data-variant={variant}>
+  return <div className={styles.screen} lang={locale} dir={locale === "en" ? "ltr" : "rtl"} data-theme={theme} data-variant={variant}>
     <div className={styles.frame}>
       <span aria-hidden="true" className={styles.blob} />
       <header className={styles.header}>

@@ -48,12 +48,14 @@ function ResultItem({ href, className, children }: { href?: string; className: s
   return href ? <Link className={className} href={href}>{children}</Link> : <span className={className}>{children}</span>;
 }
 
-export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRestaurantHref }: {
+export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRestaurantHref, theme = "light" }: {
   locale?: "ar" | "en";
+  theme?: "light" | "dark";
   englishResultsHref?: string;
   englishRestaurantHref?: string;
 }) {
   const en = locale === "en";
+  const root = theme === "dark" ? "/en/dark" : "/en";
   const prompt = en ? "What are you craving?" : "شو نفسك تاكل؟";
   const resultsHref = en ? englishResultsHref : "/search/results?from=search";
   const router = useRouter();
@@ -65,17 +67,17 @@ export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRest
     input.current?.focus();
   }
   return (
-    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme="light">
+    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme={theme}>
       <header className={styles.header}>
         <div className={styles.titleBar}>
           <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
           <div className={styles.titleRow}>
-            <Link href={en ? "/en" : "/"} className={styles.back} aria-label={en ? "Back" : "رجوع"}><SearchGlyph name="back" /></Link>
+            <Link href={en ? root : "/"} className={styles.back} aria-label={en ? "Back" : "رجوع"}><SearchGlyph name="back" /></Link>
             <h1>{en ? "Search" : "بحث"}</h1>
           </div>
         </div>
         <div className={styles.searchBar}>
-          <form className={styles.field} role="search" data-empty={!query} onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push(en ? "/en/search/no-results" : "/search/no-results"); }}>
+          <form className={styles.field} role="search" data-empty={!query} onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push(en ? `${root}/search/no-results` : "/search/no-results"); }}>
             <SearchGlyph name="magnifier" />
             <input ref={input} type="search" aria-label={prompt} placeholder={prompt} value={query} onChange={(e) => setQuery(e.target.value)} />
             <SearchGlyph name="mic" />

@@ -36,3 +36,18 @@
 .screen[lang="en"] .chips li:nth-child(1) button { width: 67px; }
 .screen[lang="en"] .chips li:nth-child(2) button { width: 80px; }
 .screen[lang="en"] .chips li:nth-child(3) button { width: 103px; }
+
+/* Figma Dark EN Search no results 342:3027. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] :is(.header,.back,.ring > div) { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .header > div { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .header > div svg path[fill] { fill: var(--bb-text-primary); }
+.screen[data-theme="dark"] .header svg path[stroke] { stroke: var(--bb-icon-primary); }
+.screen[data-theme="dark"] .blob, .screen[data-theme="dark"] .ring { background: var(--bb-background-brand); }
+.screen[data-theme="dark"] .illustration { background: rgb(42 21 23 / .5); }
+.screen[data-theme="dark"] .illustration > span { background: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .illustration svg path[stroke] { stroke: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .content p { color: var(--bb-text-secondary); }
+.screen[data-theme="dark"] .chips button { background: var(--bb-background-default); border-color: var(--bb-border-default); }
+.screen[data-theme="dark"] .chips li:first-child button { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); color: var(--bb-text-inverse); }
+.screen[data-theme="dark"][data-variant="no-results"] .bottom { background: linear-gradient(180deg, rgb(255 255 255 / 0), #fff 30%); }
+.screen[data-theme="dark"] .bottomAction { background: var(--bb-brand-primary); }
