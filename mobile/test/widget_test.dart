@@ -437,6 +437,51 @@ void main() {
     });
   }
 
+  for (final (board, heading, action) in [
+    ('orders-empty', 'لا توجد طلبات بعد', 'اطلب الآن'),
+    ('order-cancelled', 'تم إلغاء طلبك', 'العودة إلى الرئيسية'),
+    ('rate-order', 'كيف كان طلبك؟', 'إرسال التقييم'),
+  ]) {
+    testWidgets('Direct Arabic light order fixture $board', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(BloomBiteApp(preview: true, previewBoard: board));
+      await tester.pumpAndSettle();
+      expect(find.text(heading), findsOneWidget);
+      if (board == 'orders-empty') {
+        await tester.tap(find.bySemanticsLabel('السلة (2)'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CartScreen), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(EmptyOrdersScreen), findsOneWidget);
+      } else if (board == 'order-cancelled') {
+        expect(
+          find.bySemanticsLabel(
+            'هذه شاشة تجريبية. لم يُلغَ أي طلب ولا يوجد مبلغ مسترد.',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('تواصل مع الدعم'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HelpScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrderCancelledScreen), findsOneWidget);
+      } else {
+        expect(find.text('ممتاز! 4 من 5'), findsOneWidget);
+        expect(find.text('قيّم المندوب'), findsOneWidget);
+      }
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('الطلبات'));
+      await tester.pumpAndSettle();
+      expect(find.text('#258741'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('English light Empty Orders stays separate from order history', (
     tester,
   ) async {

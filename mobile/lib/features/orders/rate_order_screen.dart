@@ -6,7 +6,7 @@ import '../../design/bloom_page.dart';
 String feedbackGlyph(BuildContext context, String name) =>
     'order-feedback-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-/// Figma 357:5475, 338:4718 and 342:5663. Submitting returns Home without writing a review.
+/// Figma 337:438, 357:5475, 338:4718 and 342:5663. Submitting returns Home without writing a review.
 class RateOrderScreen extends StatelessWidget {
   const RateOrderScreen({super.key, required this.preview});
   final bool preview;
@@ -35,15 +35,15 @@ class RateOrderScreen extends StatelessWidget {
       child: Stack(
         children: [
           if (!p.dark)
-            Positioned(
+            PositionedDirectional(
               top: preview ? 110 : 64,
-              left: 0,
+              start: 0,
               width: 160,
               height: 40,
               child: const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
-                    center: Alignment.topLeft,
+                    center: AlignmentDirectional.topStart,
                     radius: 1,
                     colors: [Color(0xb3fff1f0), Color(0x00fff1f0)],
                   ),
@@ -56,8 +56,11 @@ class RateOrderScreen extends StatelessWidget {
                 title: bbCopy(context, 'تقييم الطلب', 'Rate order'),
                 preview: preview,
                 backGlyph: ar
-                    ? feedbackGlyph(context, 'rateBack')
+                    ? p.dark
+                          ? feedbackGlyph(context, 'rateBack')
+                          : 'cart-back'
                     : 'orders-en-dark-back',
+                flipBack: ar && !p.dark,
                 height: 64,
                 backRadius: 16,
                 titleSize: 20,
@@ -385,7 +388,12 @@ class _Stars extends StatelessWidget {
                   ? 'emptyStar'
                   : 'star',
             ),
-            size: driver ? 17 : 32,
+            size: driver
+                ? 17
+                : !BloomColors.of(context).dark &&
+                      Directionality.of(context) == TextDirection.rtl
+                ? 38
+                : 32,
             color: !BloomColors.of(context).dark && !driver && i == 4
                 ? BloomColors.of(context).border
                 : null,

@@ -15,7 +15,14 @@ const _lightDots = [
   (153.0, 149.0, 7.0),
 ];
 
-/// Direct Figma pose 357:5153 / 338:4447 / 342:5361, not an action on order history.
+const _arabicLightDots = [
+  (158.0, 40.0, 10.0),
+  (22.0, 58.0, 8.0),
+  (28.0, 150.0, 12.0),
+  (153.0, 150.0, 7.0),
+];
+
+/// Direct Figma pose 336:462 / 357:5153 / 338:4447 / 342:5361, not an action on order history.
 class EmptyOrdersScreen extends StatelessWidget {
   const EmptyOrdersScreen({
     super.key,
@@ -32,6 +39,7 @@ class EmptyOrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final nav = Navigator.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
     void back() {
       if (p.dark) {
         nav.pushReplacement(MaterialPageRoute<void>(builder: ordersPage));
@@ -51,12 +59,17 @@ class EmptyOrdersScreen extends StatelessWidget {
         'Your first order is waiting! Order now and track it step by step here.',
       ),
       captionWidth: 320,
-      glyph: p.dark
+      glyph: p.dark || arLight
           ? ordersGlyph(context, 'receipt')
           : 'orders-en-dark-receipt',
       backGlyph: p.dark ? ordersGlyph(context, 'back') : 'cart-back',
       bodyWash: !p.dark,
-      illustrationDots: p.dark ? null : _lightDots,
+      illustrationDots: p.dark
+          ? null
+          : arLight
+          ? _arabicLightDots
+          : _lightDots,
+      washAtStart: arLight,
       onBack: back,
       extra: Padding(
         padding: const EdgeInsets.only(top: 24),
@@ -84,7 +97,9 @@ class EmptyOrdersScreen extends StatelessWidget {
           count: cart.count,
           preview: preview,
           onActive: p.dark ? back : null,
-          enabledTabs: p.dark ? null : const {BloomTab.home},
+          enabledTabs: p.dark
+              ? null
+              : {BloomTab.home, if (arLight) BloomTab.cart},
           onTab: (tab) {
             switch (tab) {
               case BloomTab.home:
@@ -103,7 +118,7 @@ class EmptyOrdersScreen extends StatelessWidget {
   }
 }
 
-/// Direct Figma pose 357:5561 / 338:4795 / 342:5749. No cancellation or refund runs.
+/// Direct Figma pose 336:995 / 357:5561 / 338:4795 / 342:5749. No cancellation or refund runs.
 class OrderCancelledScreen extends StatelessWidget {
   const OrderCancelledScreen({
     super.key,
@@ -118,13 +133,20 @@ class OrderCancelledScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final nav = Navigator.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
     return BloomStatusPage(
       preview: preview,
-      title: bbCopy(context, 'الطلب \u2066#258741\u2069', 'Order #258741'),
+      title: bbCopy(
+        context,
+        arLight ? 'الطلب \u2066258741#\u2069' : 'الطلب \u2066#258741\u2069',
+        'Order #258741',
+      ),
       heading: bbCopy(context, 'تم إلغاء طلبك', 'Your order was cancelled'),
       caption: bbCopy(
         context,
-        'رح نرجّع مبلغ \u206652.00 ₪\u2069 لبطاقتك خلال \u20663–5\u2069 أيام عمل. نعتذر عن الإزعاج.',
+        arLight
+            ? 'رح نرجّع مبلغ \u2066₪ 52.00\u2069 لبطاقتك خلال \u20663–5\u2069 أيام عمل. نعتذر عن الإزعاج.'
+            : 'رح نرجّع مبلغ \u206652.00 ₪\u2069 لبطاقتك خلال \u20663–5\u2069 أيام عمل. نعتذر عن الإزعاج.',
         "We'll refund ₪52.00 to your card within 3–5 business days. Sorry for the inconvenience.",
       ),
       accessibleCaption: bbCopy(
@@ -134,13 +156,20 @@ class OrderCancelledScreen extends StatelessWidget {
       ),
       captionWidth: 320,
       glyph: feedbackGlyph(context, 'cancelled'),
-      backGlyph: bbCopy(
-        context,
-        feedbackGlyph(context, 'cancelBack'),
-        p.dark ? 'orders-en-dark-back' : 'cart-back',
-      ),
+      backGlyph: p.dark
+          ? bbCopy(
+              context,
+              feedbackGlyph(context, 'cancelBack'),
+              'orders-en-dark-back',
+            )
+          : 'cart-back',
       bodyWash: !p.dark,
-      illustrationDots: p.dark ? null : _lightDots,
+      illustrationDots: p.dark
+          ? null
+          : arLight
+          ? _arabicLightDots
+          : _lightDots,
+      washAtStart: arLight,
       indicatorColor: Color(p.dark ? 0xFFFF8A80 : 0xFFC9130C),
       illustrationWash: Color(p.dark ? 0xFF2E1517 : 0xFFFDF0F0),
       onBack: () {

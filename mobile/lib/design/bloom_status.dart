@@ -18,6 +18,7 @@ class BloomStatusPage extends StatelessWidget {
     this.illustrationWash,
     this.illustrationDots,
     this.bodyWash = false,
+    this.washAtStart = false,
     this.onBack,
     this.captionWidth,
     this.captionMinHeight,
@@ -34,7 +35,7 @@ class BloomStatusPage extends StatelessWidget {
   final String? accessibleCaption;
   final Color? indicatorColor, illustrationWash;
   final List<(double, double, double)>? illustrationDots;
-  final bool bodyWash;
+  final bool bodyWash, washAtStart;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +127,9 @@ class BloomStatusPage extends StatelessWidget {
                     ),
                   ),
                 );
-                return bodyWash ? BloomLightTopWash(child: content) : content;
+                return bodyWash
+                    ? BloomLightTopWash(atStart: washAtStart, child: content)
+                    : content;
               },
             ),
           ),

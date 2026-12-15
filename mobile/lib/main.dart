@@ -254,7 +254,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 };
           final WidgetBuilder? previewBoard =
               welcomeBoard ??
-              (!preview || !(english || dark)
+              (!preview
                   ? null
                   : switch (widget.previewBoard) {
                       'offline' when dark => (_) => OfflineScreen(
@@ -270,6 +270,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                           favoritesPage: (_) => favorites(direct: true),
                           categoriesPage: categories,
                         ),
+                      'rate-order' when !english && !dark => (
+                        _,
+                      ) => RateOrderScreen(preview: preview),
                       'orders-empty' => (_) => EmptyOrdersScreen(
                         preview: preview,
                         cart: _cart,

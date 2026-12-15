@@ -23,16 +23,23 @@ class BloomPage extends StatelessWidget {
 
 /// Subtle pink spill directly below the header on Light V4 boards.
 class BloomLightTopWash extends StatelessWidget {
-  const BloomLightTopWash({super.key, required this.child});
+  const BloomLightTopWash({
+    super.key,
+    required this.child,
+    this.atStart = false,
+  });
   final Widget child;
+  final bool atStart;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       gradient: RadialGradient(
-        center: Alignment(-.73, -1.13),
+        center: atStart
+            ? const AlignmentDirectional(-.73, -1.13)
+            : const Alignment(-.73, -1.13),
         radius: .45,
-        colors: [Color(0xFFFFEAEA), Color(0x00FFFFFF)],
+        colors: const [Color(0xFFFFEAEA), Color(0x00FFFFFF)],
       ),
     ),
     child: child,
