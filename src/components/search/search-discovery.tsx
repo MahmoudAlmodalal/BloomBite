@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { HomeGlyph } from "../home/home-glyph";
 import { SearchGlyph } from "./search-glyph";
@@ -29,6 +30,7 @@ const recentlyViewed = [
 ];
 
 export function SearchDiscovery() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState(recentSearches);
   const input = useRef<HTMLInputElement>(null);
@@ -47,11 +49,11 @@ export function SearchDiscovery() {
           </div>
         </div>
         <div className={styles.searchBar}>
-          <div className={styles.field} role="search" data-empty={!query}>
+          <form className={styles.field} role="search" data-empty={!query} onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push("/search/no-results"); }}>
             <SearchGlyph name="magnifier" />
             <input ref={input} type="search" aria-label="شو نفسك تاكل؟" placeholder="شو نفسك تاكل؟" value={query} onChange={(e) => setQuery(e.target.value)} />
             <SearchGlyph name="mic" />
-          </div>
+          </form>
         </div>
       </header>
       <main className={styles.scroll} tabIndex={0}>
