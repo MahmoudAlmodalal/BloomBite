@@ -30,7 +30,7 @@ After an intentional change to shared Home art, run `python3 mobile/tool/sync_fi
 
 ### Discovery
 
-The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza is the shared Figma results fixture, not a live catalog. Sort, price, rating and delivery choices in the sheet are local and do not change that fixture. The Restaurant and Product boards use the same shared destinations as Figma, without substituting product names or photos. Size, crust, extras and quantity are local and update the price shown. The Cart is a session-only demo seeded with the same Figma fixtures. Product Add to cart opens it with the chosen options, quantities update totals, and removing the final item reaches Empty Cart. Restaurant Reviews and About are not linked until their slices land. No search text leaves the app or is persisted to disk.
+The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza is the shared Figma results fixture, not a live catalog. Sort, price, rating and delivery choices in the sheet are local and do not change that fixture. The Restaurant and Product boards use the same shared destinations as Figma, without substituting product names or photos. Size, crust, extras and quantity are local and update the price shown. The Cart is a session-only demo seeded with the same Figma fixtures. Product Add to cart opens it with the chosen options, quantities update totals, and removing the final item reaches Empty Cart. No search text leaves the app or is persisted to disk.
 
 
 ### Checkout fixtures
@@ -43,3 +43,8 @@ The Home search field opens the Search board, where sample recents can be select
 ### Coupons
 
 Arabic Light Cart opens the `279:495` coupon fixture. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` and English Dark `342:6559` are Account fixtures and are not linked from Cart or Home. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
+
+
+### Restaurant information
+
+The Dark Restaurant rating and tabs open the source Reviews and About boards (Arabic `338:3302` and `338:3174`, English `342:4156` and `342:4028`). Reviews include the original fixture photos, customer notes and restaurant reply. About uses local Figma illustration paths, not a map service or location. Contact, report, helpful votes, filters and sharing are inactive. Light Restaurant tabs remain inactive because the matching light boards are not implemented.

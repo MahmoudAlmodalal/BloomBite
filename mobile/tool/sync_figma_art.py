@@ -53,6 +53,8 @@ for group, prefix, count in [
     ('restaurant/restaurant', 'restaurant', 13),
     ('restaurant/restaurant-dark', 'restaurant-dark-en', 13),
     ('restaurant/restaurant-dark-ar', 'restaurant-dark-ar', 12),
+    ('restaurant/restaurant-info', 'restaurant-info-en', 27),
+    ('restaurant/restaurant-info-dark-ar', 'restaurant-info-ar', 29),
     ('product/product', 'product', 24),
     ('product/product-dark', 'product-dark-en', 24),
     ('product/product-dark-ar', 'product-dark-ar', 24),
@@ -69,7 +71,7 @@ for group, prefix, count in [
     ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
     ('checkout/confirmation-dark-ar', 'confirmation-dark-ar', 10),
 ]:
-    suffix = 'glyphs' if ('-dark' in group and group.split('/')[0] in {'restaurant', 'product'}) or group == 'checkout/confirmation-dark' else 'glyph'
+    suffix = 'glyphs' if group in {'restaurant/restaurant-dark', 'restaurant/restaurant-dark-ar', 'product/product-dark', 'product/product-dark-ar', 'checkout/confirmation-dark'} else 'glyph'
     source = repo / f'src/components/{group}-{suffix}.tsx'
     glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
     if len(glyphs) != count:
@@ -92,3 +94,10 @@ for mode in ['CONFETTI', 'DARK_CONFETTI', 'DARK_AR_CONFETTI']:
         rects.append(f'  <rect width="{width}" height="{height}" rx="{min(width, height) / 2}" transform="matrix({a} {b} {c} {d} {x} {y})" fill="{color}" opacity="{opacity}"/>')
     svg = '<svg xmlns="http://www.w3.org/2000/svg" width="390" height="310" viewBox="0 0 390 310">\n' + '\n'.join(rects) + '\n</svg>\n'
     (icons / f'confirmation-{mode.lower().replace("_", "-")}.svg').write_text(svg)
+
+source = repo / 'src/components/restaurant/restaurant-info-glyph.tsx'
+map_paths = re.search(r'<svg viewBox="0 0 318 110"[^>]*>(.*?)</svg>', source.read_text(), re.S)
+if map_paths is None:
+    raise SystemExit('Missing English Dark Figma map illustration.')
+paths = map_paths[1].replace('strokeWidth', 'stroke-width').replace('strokeLinecap', 'stroke-linecap').replace('strokeLinejoin', 'stroke-linejoin')
+(icons / 'restaurant-info-en-map.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="318" height="110" viewBox="0 0 318 110">{paths}</svg>\n')

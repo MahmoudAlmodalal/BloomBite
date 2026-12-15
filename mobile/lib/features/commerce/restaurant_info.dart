@@ -1,0 +1,1122 @@
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import '../../design/bloom_page.dart';
+import '../home/home_feed.dart';
+
+const _surface = Color(0xFF15181E), _edge = Color(0xFF20242B);
+const _green = Color(0xFF6EE7A0), _greenWash = Color(0xFF0F2A1C);
+const _gold = Color(0xFFF5C46B), _blue = Color(0xFF8AB4FF);
+const _gallery = [
+  'restaurant-wings.jpg',
+  'kitchen-souad.jpg',
+  'offer-pizza.jpg',
+  'kitchen-mohammad.jpg',
+  'restaurant-ramen.png',
+];
+
+Widget _glyph(BuildContext context, String key, double size, [Color? color]) =>
+    BloomGlyph(
+      'restaurant-info-${bbCopy(context, 'ar', 'en')}-$key',
+      size: size,
+      color: color,
+    );
+
+Widget _photo(String file, {double radius = 16}) => ClipRRect(
+  borderRadius: BorderRadius.circular(radius),
+  child: Image.asset(
+    '$homeArt$file',
+    width: 64,
+    height: 64,
+    fit: BoxFit.cover,
+    excludeFromSemantics: true,
+  ),
+);
+
+Text _text(
+  BuildContext context,
+  String text, {
+  double size = 14,
+  Color? color,
+  int weight = 400,
+  TextDirection? direction,
+}) => Text(
+  text,
+  style: bbText(
+    size,
+    color ?? BloomColors.of(context).text,
+    weight: weight,
+    line: size + (size >= 14 ? 6 : 4),
+  ),
+  textDirection: direction,
+);
+
+/// Dark Figma About (338:3174 / 342:4028) and Reviews (338:3302 / 342:4156).
+class RestaurantInfoScreen extends StatelessWidget {
+  const RestaurantInfoScreen({
+    super.key,
+    required this.preview,
+    this.reviews = false,
+  });
+  final bool preview, reviews;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    void menu() => Navigator.of(context).maybePop();
+    void reviewTab() => Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => RestaurantInfoScreen(preview: preview, reviews: true),
+      ),
+    );
+    return BloomPage(
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                if (preview) const BloomPreviewStatus(),
+                SizedBox(height: reviews ? 16 : 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final back in [ar, !ar])
+                        SizedBox.square(
+                          dimension: 42,
+                          child: BloomAction(
+                            radius: 99,
+                            border: _edge,
+                            label: back
+                                ? bbCopy(context, 'رجوع', 'Back')
+                                : reviews
+                                ? bbCopy(context, 'مشاركة', 'Share')
+                                : bbCopy(context, 'المفضلة', 'Favorite'),
+                            onTap: back ? menu : null,
+                            child: Center(
+                              child: _glyph(
+                                context,
+                                back
+                                    ? (reviews ? 'reviewBack' : 'aboutBack')
+                                    : (reviews ? 'share' : 'heart'),
+                                20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Flexible(
+                        child: Semantics(
+                          header: true,
+                          child: _text(
+                            context,
+                            reviews
+                                ? bbCopy(
+                                    context,
+                                    'تقييمات العملاء',
+                                    'Customer reviews',
+                                  )
+                                : bbCopy(context, 'عن المطعم', 'About'),
+                            size: 17,
+                            weight: 700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: reviews ? 8 : 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    spacing: 4,
+                    children: [
+                      for (final (i, title) in [
+                        bbCopy(context, 'قائمة الطعام', 'Menu'),
+                        bbCopy(context, 'التقييمات', 'Reviews'),
+                        bbCopy(context, 'عن المطعم', 'About'),
+                      ].indexed)
+                        Expanded(
+                          child: _InfoTab(
+                            title: title,
+                            selected: i == (reviews ? 1 : 2),
+                            onTap: i == 0 && !ar
+                                ? menu
+                                : i == 1 && !reviews
+                                ? reviewTab
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1, thickness: 1, color: _edge),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(20, reviews ? 4 : 22, 20, 48),
+                    children: reviews
+                        ? const [
+                            _RatingSummary(),
+                            _ReviewHighlights(),
+                            _ReviewGallery(),
+                            _ReviewFeed(),
+                          ]
+                        : const [_AboutDetails()],
+                  ),
+                ),
+              ],
+            ),
+            if (preview) const BloomHomeIndicator(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTab extends StatelessWidget {
+  const _InfoTab({required this.title, required this.selected, this.onTap});
+  final String title;
+  final bool selected;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Container(
+      height: 33,
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: selected ? p.brand : _edge,
+            width: selected ? 3 : 2,
+          ),
+        ),
+      ),
+      child: BloomAction(
+        onTap: onTap,
+        selected: selected,
+        radius: 6,
+        child: Center(
+          child: _text(
+            context,
+            title,
+            color: selected ? p.brandText : p.muted,
+            weight: selected ? 700 : 400,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutDetails extends StatelessWidget {
+  const _AboutDetails();
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final facts = [
+      (
+        'clock',
+        bbCopy(context, 'ساعات العمل', 'Opening hours'),
+        bbCopy(
+          context,
+          'يومياً ١٢:٠٠ م – ١١:٣٠ م',
+          'Daily 12:00 PM – 11:30 PM',
+        ),
+      ),
+      (
+        'box',
+        bbCopy(context, 'الحد الأدنى للطلب', 'Minimum order'),
+        bbCopy(context, '٢٥ ₪', '₪25'),
+      ),
+      (
+        'bike',
+        bbCopy(context, 'التوصيل', 'Delivery'),
+        bbCopy(
+          context,
+          'مجاني فوق ٥٠ ₪  •  ٢٠–٣٠ دقيقة',
+          'Free over ₪50  •  20–30 min',
+        ),
+      ),
+      (
+        'wallet',
+        bbCopy(context, 'طرق الدفع', 'Payment methods'),
+        bbCopy(context, 'كاش عند الاستلام، بطاقة', 'Cash on delivery, card'),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            _photo('restaurant-ramen.png', radius: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        _text(
+                          context,
+                          bbCopy(context, 'سامبورو رامن', 'Samboro Ramen'),
+                          size: 20,
+                          weight: 700,
+                        ),
+                        _pill(
+                          context,
+                          bbCopy(context, 'مفتوح الآن', 'Open now'),
+                          paint: _greenWash,
+                          ink: _green,
+                        ),
+                      ],
+                    ),
+                  ),
+                  _text(
+                    context,
+                    bbCopy(
+                      context,
+                      'ياباني • رامن • نودلز',
+                      'Japanese • Ramen • Noodles',
+                    ),
+                    size: 12,
+                    color: p.muted,
+                  ),
+                  Row(
+                    spacing: 5,
+                    children: [
+                      _glyph(context, ar ? 'identityStar' : 'summaryStar', 13),
+                      _text(
+                        context,
+                        bbCopy(
+                          context,
+                          '٤٫٧ (٣٫٢ ألف تقييم)',
+                          '4.7 (3.2K reviews)',
+                        ),
+                        size: 12,
+                        color: p.secondary,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        _text(
+          context,
+          bbCopy(
+            context,
+            'مطبخ ياباني عائلي بيقدّم رامن طازة بمرق مطهو على نار هادية ١٢ ساعة، وجيوزا بتنحضّر باليد كل يوم.',
+            'A family Japanese kitchen serving fresh ramen in broth slow-cooked for 12 hours, and gyoza handmade daily.',
+          ),
+          color: p.secondary,
+        ),
+        _InfoPanel(
+          child: Column(
+            spacing: 14,
+            children: [
+              for (final (icon, label, value) in facts)
+                Row(
+                  spacing: 12,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: p.background,
+                      ),
+                      child: _glyph(context, icon, 18),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _text(context, label, size: 12, color: p.muted),
+                          _text(context, value, weight: 700),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        _InfoPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  _text(
+                    context,
+                    bbCopy(context, 'الموقع', 'Location'),
+                    size: 17,
+                    weight: 700,
+                  ),
+                  _glyph(context, 'pin', 18),
+                ],
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  height: 110,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: const Color(0xFF22262E),
+                          child: SvgPicture.asset(
+                            'assets/figma/home-icons/restaurant-info-${ar ? 'ar' : 'en'}-map.svg',
+                            fit: BoxFit.cover,
+                            semanticsLabel: bbCopy(
+                              context,
+                              'رسم توضيحي لموقع المطعم',
+                              'Illustration of the restaurant location',
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 30,
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: p.brand,
+                            border: Border.all(color: p.background, width: 2),
+                          ),
+                          child: _glyph(context, 'mapPin', 18),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _text(
+                context,
+                bbCopy(
+                  context,
+                  'حي الرمال، شارع عمر المختار، مقابل حديقة الجندي',
+                  'Al Rimal, Omar Al Mukhtar St., opposite Al Jundi Park',
+                ),
+                color: p.secondary,
+              ),
+              Row(
+                spacing: 10,
+                children: [
+                  _text(
+                    context,
+                    bbCopy(context, '١٫٢ كم عنك', '1.2 km away'),
+                    color: p.brandText,
+                    size: 12,
+                    weight: 700,
+                  ),
+                  _text(context, '•', color: p.muted, size: 12),
+                  _text(
+                    context,
+                    bbCopy(context, 'افتح بالخرائط', 'Open in Maps'),
+                    color: p.brandText,
+                    size: 12,
+                    weight: 700,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Row(
+          spacing: 8,
+          children: [
+            for (final (title, icon, paint, ink) in [
+              (
+                bbCopy(context, 'طلبات موثّقة', 'Verified orders'),
+                'verified',
+                _greenWash,
+                _green,
+              ),
+              (
+                bbCopy(context, 'نظافة ممتازة', 'Excellent hygiene'),
+                'hygiene',
+                const Color(0xFF142036),
+                _blue,
+              ),
+              (
+                bbCopy(context, 'تغليف آمن', 'Safe packaging'),
+                'safe',
+                const Color(0xFF2B2210),
+                _gold,
+              ),
+            ])
+              Expanded(
+                child: Container(
+                  height: 68,
+                  padding: const EdgeInsets.fromLTRB(3, 12, 3, 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: paint,
+                  ),
+                  child: Column(
+                    spacing: 6,
+                    children: [
+                      _glyph(context, icon, 22),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _text(
+                          context,
+                          title,
+                          color: ink,
+                          size: 12,
+                          weight: 700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        _disabledCTA(
+          context,
+          bbCopy(context, 'اتصل بالمطعم', 'Call restaurant'),
+          'phone',
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            _glyph(context, 'flag', 14),
+            _text(
+              context,
+              bbCopy(
+                context,
+                'الإبلاغ عن مشكلة بالمطعم',
+                'Report an issue with the restaurant',
+              ),
+              size: 12,
+              weight: 700,
+              color: p.muted,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoPanel extends StatelessWidget {
+  const _InfoPanel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(17),
+    decoration: BoxDecoration(
+      color: _surface,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: child,
+  );
+}
+
+Widget _pill(
+  BuildContext context,
+  String label, {
+  required Color paint,
+  required Color ink,
+  String? icon,
+  String? count,
+  double height = 24,
+}) => Container(
+  height: height,
+  padding: const EdgeInsets.symmetric(horizontal: 8),
+  decoration: BoxDecoration(
+    color: paint,
+    borderRadius: BorderRadius.circular(99),
+  ),
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 5,
+    children: [
+      if (icon != null) _glyph(context, icon, 14),
+      _text(context, label, color: ink, size: 12, weight: 700),
+      if (count != null)
+        _text(context, count, color: BloomColors.of(context).muted, size: 12),
+    ],
+  ),
+);
+
+Widget _disabledCTA(BuildContext context, String label, [String? icon]) {
+  final p = BloomColors.of(context);
+  return SizedBox(
+    height: 54,
+    child: BloomAction(
+      color: p.brand,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 8,
+        children: [
+          if (icon != null) _glyph(context, icon, 20),
+          _text(context, label, color: p.background, size: 16, weight: 700),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _stars(BuildContext context, {int count = 5, bool small = false}) =>
+    Semantics(
+      label: bbCopy(context, '$count من 5 نجوم', '$count out of 5 stars'),
+      image: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 3,
+        children: [
+          for (var i = 0; i < 5; i++)
+            _glyph(
+              context,
+              small ? 'smallStar' : 'star',
+              small ? 13 : 16,
+              i < count ? null : const Color(0xFF2A2E37),
+            ),
+        ],
+      ),
+    );
+
+class _RatingSummary extends StatelessWidget {
+  const _RatingSummary();
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return _InfoPanel(
+      child: Row(
+        spacing: 16,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Column(
+              spacing: 2,
+              children: [
+                _text(
+                  context,
+                  '4,7',
+                  size: 28,
+                  weight: 800,
+                  direction: TextDirection.ltr,
+                ),
+                _stars(context),
+                _text(
+                  context,
+                  bbCopy(context, '3,2 ألف تقييم', '3.2K reviews'),
+                  color: p.muted,
+                  size: 12,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              spacing: 6,
+              children: [
+                for (final (number, percent, width) in [
+                  (5, 82, 123.0),
+                  (4, 10, 15.0),
+                  (3, 5, 7.5),
+                  (2, 2, 5.0),
+                  (1, 1, 5.0),
+                ])
+                  Row(
+                    spacing: 6,
+                    children: [
+                      _text(
+                        context,
+                        '$number',
+                        color: p.secondary,
+                        size: 12,
+                        weight: 700,
+                      ),
+                      _glyph(context, 'summaryStar', 12),
+                      Expanded(
+                        child: Container(
+                          height: 8,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF22262E),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: FractionallySizedBox(
+                              widthFactor: width / 144,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF59E0B),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        child: _text(
+                          context,
+                          '$percent${bbCopy(context, '٪', '%')}',
+                          color: p.muted,
+                          size: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewHighlights extends StatelessWidget {
+  const _ReviewHighlights();
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
+      children: [
+        _text(
+          context,
+          bbCopy(context, 'شو عجب الزبائن؟', 'What customers loved'),
+          size: 17,
+          weight: 700,
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 10,
+          children: [
+            for (final (title, count) in [
+              (
+                bbCopy(context, 'طعام لذيذ', 'Delicious food'),
+                bbCopy(context, '1,2 ألف', '1.2K'),
+              ),
+              (bbCopy(context, 'تغليف ممتاز', 'Great packaging'), '435'),
+              (bbCopy(context, 'توصيل سريع', 'Fast delivery'), '754'),
+              (bbCopy(context, 'جودة عالية', 'High quality'), '234'),
+            ])
+              _pill(
+                context,
+                title,
+                count: count,
+                icon: 'check',
+                paint: _greenWash,
+                ink: _green,
+                height: 28,
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _ReviewGallery extends StatelessWidget {
+  const _ReviewGallery();
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _text(
+                context,
+                bbCopy(context, 'صور الزبائن', 'Customer photos'),
+                size: 17,
+                weight: 700,
+              ),
+              _text(
+                context,
+                bbCopy(context, 'عرض الكل', 'See all'),
+                color: p.brandText,
+                weight: 700,
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 64,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _gallery.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => i < _gallery.length - 1
+                  ? _photo(_gallery[i])
+                  : Container(
+                      width: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: p.text,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: _text(
+                        context,
+                        '+44',
+                        size: 17,
+                        weight: 700,
+                        color: p.background,
+                        direction: TextDirection.ltr,
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewFeed extends StatelessWidget {
+  const _ReviewFeed();
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 20,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 5,
+            children: [
+              Flexible(
+                child: _text(
+                  context,
+                  bbCopy(context, 'آراء العملاء', 'Customer reviews'),
+                  size: 20,
+                  weight: 700,
+                ),
+              ),
+              Container(
+                height: 24,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                decoration: BoxDecoration(
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    _glyph(context, 'sort', 14),
+                    _text(
+                      context,
+                      bbCopy(context, 'الأحدث أولاً', 'Newest first'),
+                      size: 12,
+                      color: p.secondary,
+                    ),
+                    _glyph(context, 'down', 12),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 30,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final (i, (title, glyph)) in [
+                      (bbCopy(context, 'الكل', 'All'), null),
+                      (bbCopy(context, 'مع صور', 'With photos'), 'image'),
+                      (bbCopy(context, '5 نجوم', '5 stars'), 'chipStar'),
+                      (bbCopy(context, '4 نجوم', '4 stars'), 'chipStar'),
+                      (bbCopy(context, 'الأقل تقييماً', 'Lowest rated'), null),
+                    ].indexed)
+                      Container(
+                        height: i == 0 ? 28 : 30,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: i == 0 ? p.brand : _surface,
+                          border: i == 0 ? null : Border.all(color: _edge),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Row(
+                          spacing: 4,
+                          children: [
+                            if (glyph != null) _glyph(context, glyph, 14),
+                            _text(
+                              context,
+                              title,
+                              size: 12,
+                              weight: 700,
+                              color: i == 0 ? p.background : p.secondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const _ReviewCard(),
+          const _ReviewCard(reply: true),
+          _disabledCTA(
+            context,
+            bbCopy(context, 'عرض جميع التقييمات', 'See all reviews'),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF142036),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              spacing: 8,
+              children: [
+                _glyph(context, 'trust', 18),
+                Expanded(
+                  child: _text(
+                    context,
+                    bbCopy(
+                      context,
+                      'التقييم متاح فقط للزبائن اللي استلموا طلبهم، عشان تكون كل التقييمات حقيقية.',
+                      'Only customers who received their order can review, so all reviews are real.',
+                    ),
+                    size: 12,
+                    color: _blue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({this.reply = false});
+  final bool reply;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final name = reply
+        ? bbCopy(context, 'سارة ع.', 'Sara A.')
+        : bbCopy(context, 'أحمد م.', 'Ahmad M.');
+    final body = reply
+        ? bbCopy(
+            context,
+            'النكهة رائعة والكمية مناسبة، بتمنى تضيفوا خيارات أكثر للصوص.',
+            "Great flavor and good portion, wish you'd add more sauce options.",
+          )
+        : bbCopy(
+            context,
+            'الرامن لذيذ جداً، وصل سخن والتغليف ممتاز. أكيد رح أطلب مرة ثانية.',
+            'The ramen was delicious, arrived hot and the packaging was great. Will definitely order again.',
+          );
+    final meal = reply
+        ? bbCopy(context, 'رامن ميسو الحار', 'Spicy Miso Ramen')
+        : bbCopy(context, 'رامن الدجاج المشوي', 'Grilled Chicken Ramen');
+    return Container(
+      constraints: BoxConstraints(minHeight: reply ? 218 : 228),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        border: Border.all(color: _edge),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          Row(
+            spacing: 10,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: reply ? _greenWash : p.wash,
+                ),
+                child: _text(
+                  context,
+                  name[0],
+                  color: reply ? _green : p.brandText,
+                  weight: 700,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Row(
+                      spacing: 6,
+                      children: [
+                        _text(context, name, weight: 700),
+                        _pill(
+                          context,
+                          bbCopy(context, 'طلب موثّق', 'Verified order'),
+                          paint: _greenWash,
+                          ink: _green,
+                          icon: 'verifiedSmall',
+                          height: 18,
+                        ),
+                      ],
+                    ),
+                    Row(
+                      spacing: 6,
+                      children: [
+                        _stars(context, count: reply ? 4 : 5, small: true),
+                        _text(
+                          context,
+                          reply
+                              ? bbCopy(context, 'منذ 3 أيام', '3 days ago')
+                              : bbCopy(context, 'منذ يومين', '2 days ago'),
+                          color: p.muted,
+                          size: 12,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: _text(context, body, color: p.secondary),
+          ),
+          if (!reply)
+            Row(
+              spacing: 8,
+              children: [
+                for (final file in [
+                  'kitchen-mohammad.jpg',
+                  'kitchen-souad.jpg',
+                ])
+                  _photo(file, radius: 12),
+              ],
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              decoration: BoxDecoration(
+                color: _surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Row(
+                    spacing: 6,
+                    children: [
+                      _glyph(context, 'store', 14),
+                      _text(
+                        context,
+                        bbCopy(context, 'رد المطعم', 'Restaurant reply'),
+                        color: p.brandText,
+                        size: 12,
+                        weight: 700,
+                      ),
+                    ],
+                  ),
+                  _text(
+                    context,
+                    bbCopy(
+                      context,
+                      'شكراً سارة! رح نضيف صوصات جديدة الأسبوع الجاي.',
+                      "Thanks Sara! We're adding new sauces next week.",
+                    ),
+                    color: p.secondary,
+                    size: 12,
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 4,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 3,
+                    horizontal: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _surface,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text.rich(
+                    TextSpan(
+                      text: bbCopy(context, 'الوجبة: ', 'Meal: '),
+                      children: [
+                        TextSpan(
+                          text: meal,
+                          style: bbText(12, p.secondary, weight: 700),
+                        ),
+                      ],
+                    ),
+                    style: bbText(12, p.muted, line: 16),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: _edge),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    _glyph(context, 'thumb', 14),
+                    _text(
+                      context,
+                      '${bbCopy(context, 'مفيد', 'Helpful')} (${reply ? 22 : 24})',
+                      color: p.secondary,
+                      size: 12,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

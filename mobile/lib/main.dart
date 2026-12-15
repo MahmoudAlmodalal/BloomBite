@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
 import 'features/commerce/restaurant_screen.dart';
+import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
 import 'features/commerce/checkout_screen.dart';
 import 'features/commerce/coupons_screen.dart';
@@ -84,6 +85,12 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onProduct: product,
             onCart: cart,
+            onReviews: dark
+                ? (_) => RestaurantInfoScreen(preview: preview, reviews: true)
+                : null,
+            onAbout: dark
+                ? (_) => RestaurantInfoScreen(preview: preview)
+                : null,
           );
           product = (pageContext) => ProductScreen(
             preview: preview,
