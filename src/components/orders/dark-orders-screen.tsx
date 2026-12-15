@@ -37,6 +37,6 @@ export function DarkOrdersScreen({ detailsReady = false }: { detailsReady?: bool
     <header className={styles.header}><div className={styles.status}><span>9:41</span><HomeGlyph name="signal"/></div><h1>Orders</h1><Link className={styles.bell} href="/en/dark/notifications" aria-label="Notifications"><Glyph name="bell"/></Link></header>
     <div className={styles.filters} role="group" aria-label="Order filters">{filters.map(([label,icon],i)=><button key={label} type="button" onClick={()=>setSelected(i)} aria-pressed={i===selected}><Glyph name={icon}/>{label}</button>)}</div>
     <main className={styles.scroll} aria-label="Orders" tabIndex={0}>{orders.filter(order=>selected===0 || order.status===selected).map(order=><OrderCard key={order.id} order={order} detailsReady={detailsReady}/>)}</main>
-    <div className={styles.navPosition}><CartAwareHomeNav locale="en" theme="dark" active="orders" homeHref="/en/dark" cartHref="/en/dark/cart" /></div>
+    <div className={styles.navPosition}><CartAwareHomeNav locale="en" theme="dark" active="orders" accountHref="/en/dark/account" homeHref="/en/dark" cartHref="/en/dark/cart" /></div>
   </div>;
 }

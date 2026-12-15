@@ -24,6 +24,6 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
         <HomeRestaurants locale="en" restaurantHref={dark ? "/en/dark/restaurant" : "/en/restaurant"} />
       </div>
     </main>
-    <div className={styles.bottom}>{dark ? <CartAwareHomeNav locale="en" theme="dark" ordersHref="/en/dark/orders" homeHref="/en/dark" cartHref="/en/dark/cart" /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>
+    <div className={styles.bottom}>{dark ? <CartAwareHomeNav locale="en" theme="dark" ordersHref="/en/dark/orders" accountHref="/en/dark/account" homeHref="/en/dark" cartHref="/en/dark/cart" /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>
   </div>;
 }
