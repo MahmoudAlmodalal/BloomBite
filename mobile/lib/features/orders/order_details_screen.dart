@@ -11,6 +11,10 @@ String detailBack(BuildContext context) => !BloomColors.of(context).dark
 String detailGlyph(BuildContext context, String name) =>
     'order-details-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
+bool _englishLight(BuildContext context) =>
+    !BloomColors.of(context).dark &&
+    Directionality.of(context) == TextDirection.ltr;
+
 /// Shared reference order, Figma 357:5365, 338:4608 and 342:5553.
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({
@@ -28,6 +32,7 @@ class OrderDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final title = bbCopy(context, 'تفاصيل الطلب', 'Order details');
+    final englishLight = _englishLight(context);
     final help = bbCopy(context, 'المساعدة', 'Help');
     return BloomPage(
       child: Column(
@@ -60,9 +65,18 @@ class OrderDetailsScreen extends StatelessWidget {
                 PositionedDirectional(
                   start: 20,
                   child: DetailIcon(
-                    label: bbCopy(context, 'رجوع', 'Back'),
-                    glyph: detailBack(context),
-                    onTap: () => Navigator.of(context).maybePop(),
+                    label: englishLight
+                        ? help
+                        : bbCopy(context, 'رجوع', 'Back'),
+                    glyph: englishLight
+                        ? detailGlyph(context, 'help')
+                        : detailBack(context),
+                    ink: englishLight ? p.text : null,
+                    onTap: englishLight
+                        ? (onHelp == null
+                              ? null
+                              : () => showBloomPage(context, onHelp!))
+                        : () => Navigator.of(context).maybePop(),
                   ),
                 ),
                 if (p.dark)
@@ -141,10 +155,11 @@ class DetailIcon extends StatelessWidget {
     required this.glyph,
     this.onTap,
     this.fill,
+    this.ink,
   });
   final String label, glyph;
   final VoidCallback? onTap;
-  final Color? fill;
+  final Color? fill, ink;
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 44,
@@ -154,7 +169,7 @@ class DetailIcon extends StatelessWidget {
       color: fill ?? BloomColors.of(context).background,
       radius: 16,
       shadow: bbShadow,
-      child: Center(child: BloomGlyph(glyph, size: 20)),
+      child: Center(child: BloomGlyph(glyph, size: 20, color: ink)),
     ),
   );
 }
@@ -274,8 +289,12 @@ class _Link extends StatelessWidget {
                   line: 20,
                 ),
               ),
-              if (BloomColors.of(context).dark)
-                BloomGlyph(detailGlyph(context, glyph), size: 16, color: ink),
+              if (BloomColors.of(context).dark || _englishLight(context))
+                BloomGlyph(
+                  detailGlyph(context, glyph),
+                  size: _englishLight(context) ? (height == 32 ? 14 : 18) : 16,
+                  color: ink,
+                ),
             ],
           ),
         ),
@@ -295,7 +314,7 @@ class _Items extends StatelessWidget {
         bbCopy(
           context,
           'بيتزا مارغريتا - مطعم إيطاليانو',
-          'Margherita Pizza - Italiano Restaurant',
+          'Margherita Pizza \u2013 Italiano Restaurant',
         ),
         bbCopy(context, 'وسط • عجينة تقليدية', 'Medium • Classic crust'),
         22,
@@ -305,7 +324,7 @@ class _Items extends StatelessWidget {
         bbCopy(
           context,
           'باستا ألفريدو - مطعم إيطاليانو',
-          'Pasta Alfredo - Italiano Restaurant',
+          'Pasta Alfredo \u2013 Italiano Restaurant',
         ),
         bbCopy(context, 'حجم عادي', 'Regular size'),
         25,
@@ -352,7 +371,7 @@ class _Items extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (p.dark)
+                    if (p.dark || _englishLight(context))
                       Text(
                         price.toStringAsFixed(2),
                         style: bbText(14, p.text, weight: 700, line: 17),
@@ -393,13 +412,7 @@ class _Payment extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(label, style: bbText(14, p.secondary, line: 20)),
-                CartAmount(
-                  amount,
-                  discount: amount == 5,
-                  color: amount == 5
-                      ? Color(p.dark ? 0xFF6EE7A0 : 0xFF15803D)
-                      : p.text,
-                ),
+                _SummaryAmount(amount, discount: amount == 5),
               ],
             ),
           Divider(height: 1, thickness: 1, color: p.border),
@@ -410,11 +423,55 @@ class _Payment extends StatelessWidget {
                 bbCopy(context, 'الإجمالي', 'Total'),
                 style: bbText(17, p.text, weight: 700, line: 24),
               ),
-              CartAmount(52, color: p.brandText, size: 20),
+              const _SummaryAmount(52, total: true),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SummaryAmount extends StatelessWidget {
+  const _SummaryAmount(
+    this.amount, {
+    this.discount = false,
+    this.total = false,
+  });
+  final int amount;
+  final bool discount, total;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final ink = total
+        ? p.brandText
+        : discount
+        ? Color(p.dark ? 0xFF6EE7A0 : 0xFF15803D)
+        : p.text;
+    final size = total ? 20.0 : 14.0;
+    if (!_englishLight(context)) {
+      return CartAmount(amount, color: ink, size: size, discount: discount);
+    }
+    return Row(
+      spacing: 3,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          '${amount.toStringAsFixed(2)}${discount ? '-' : ''}',
+          style: bbText(size, ink, weight: 700, line: size + 4),
+        ),
+        Text(
+          '₪',
+          style: bbText(
+            total ? 14 : 12,
+            ink,
+            weight: total ? 700 : 400,
+            line: total ? 20 : 16,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -434,7 +491,7 @@ class _Info extends StatelessWidget {
               bbCopy(
                 context,
                 'البيت - حي الرمال، شارع الشهداء',
-                'Home - Al Rimal, Al Shuhada St.',
+                'Home \u2013 Al Rimal, Al Shuhada St.',
               ),
               'address',
             ),
@@ -460,8 +517,12 @@ class _Info extends StatelessWidget {
                     color: Color(p.dark ? 0xFF2A1517 : 0xFFFFF1F0),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: p.dark
-                      ? BloomGlyph(detailGlyph(context, glyph), size: 18)
+                  child: p.dark || _englishLight(context)
+                      ? BloomGlyph(
+                          detailGlyph(context, glyph),
+                          size: 18,
+                          color: p.dark ? null : p.brandText,
+                        )
                       : null,
                 ),
                 Expanded(

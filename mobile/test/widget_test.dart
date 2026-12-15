@@ -639,7 +639,24 @@ void main() {
         await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
         await tester.pumpAndSettle();
         expect(find.byType(OrderDetailsScreen), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        if (english && !dark) {
+          expect(find.text('22.00'), findsOneWidget);
+          expect(find.text('52.00'), findsOneWidget);
+          for (final control in [
+            find.bySemanticsLabel('Help'),
+            find.text('Get help with order'),
+          ]) {
+            await tester.tap(control);
+            await tester.pumpAndSettle();
+            expect(find.byType(HelpScreen), findsOneWidget);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.byType(OrderDetailsScreen), findsOneWidget);
+          }
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        }
         await tester.pumpAndSettle();
         expect(find.byType(OrdersScreen), findsOneWidget);
         if (dark) {
