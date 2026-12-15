@@ -22,7 +22,7 @@ class WelcomeHomeLoading extends StatefulWidget {
 }
 
 class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
-  // English left, top, width, height and Dark corner radius. Arabic mirrors x.
+  // English left, top, width, height and source corner radius. Arabic mirrors x.
   static const _blocks = <(double, double, double, double, double)>[
     (322, 60, 48, 48, 16),
     (20, 62, 148, 14, 7),
@@ -41,6 +41,10 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
     (201, 656, 172, 150, 22),
     (17, 656, 172, 150, 22),
   ];
+  // The Arabic Light board (338:704) has a static highlight, not an animation.
+  static const _arabicLightFill = LinearGradient(
+    colors: [Color(0xfff8f8f9), Color(0xfffdfdfd), Color(0xfff8f8f9)],
+  );
   Timer? _timer;
 
   @override
@@ -113,7 +117,7 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   height: h,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: p.dark ? null : const Color(0xfff3f4f6),
+                      color: p.dark || arLight ? null : const Color(0xfff3f4f6),
                       gradient: p.dark
                           ? const LinearGradient(
                               colors: [
@@ -122,8 +126,12 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                                 Color(0xff24262e),
                               ],
                             )
+                          : arLight
+                          ? _arabicLightFill
                           : null,
-                      borderRadius: BorderRadius.circular(p.dark ? r : 12),
+                      borderRadius: BorderRadius.circular(
+                        p.dark || arLight ? r : 12,
+                      ),
                     ),
                   ),
                 ),
