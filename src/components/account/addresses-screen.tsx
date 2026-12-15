@@ -27,7 +27,7 @@ export function AddressesScreen() {
             <button className={styles.edit} type="button" disabled aria-label={`Edit ${label}`}><AccountGlyph name="edit" /></button>
           </article>
         ))}
-        <button className={styles.add} type="button" disabled>Add new address<AccountGlyph name="orders" /></button>
+        <Link className={styles.add} href="/en/account/addresses/add">Add new address<AccountGlyph name="orders" /></Link>
       </main>
       <footer className={styles.footer}><button className={styles.primary} type="button" disabled>Confirm address<AccountGlyph name="pin" /></button></footer>
     </div>

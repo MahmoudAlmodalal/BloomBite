@@ -1,0 +1,3 @@
+# English Account and Order Detail Screens
+
+Implemented from the exact authenticated Figma V4 App boards `357:5365`, `357:5220`, `357:6177`, `368:2354`, `357:6245`, `357:2453`, and `357:6555`. Payment methods use source fixture/masked text only; no card input, wallet, top-up or payment call. Live tracking is a static source reproduction; no geolocation, map service, driver messaging or tracking backend. Add Address preserves the source form fields; its map panel is static and no geolocation service runs. Edit Address has no separate source board target in the captured tree, so its control stays inactive. Order Details uses the shared source `#258741` fixture from `357:5365`; Live Tracking uses the same source order through `357:5220`.

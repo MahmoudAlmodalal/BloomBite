@@ -24,13 +24,14 @@ export function SettingsScreen() {
           <section className={styles.group} aria-label={title || "Account actions"} key={title || index}>
             {title && <h2>{title}</h2>}
             <div className={styles.card}>
-              {rows.map(([icon, label, value]) => (
-                <button className={styles.row} data-danger={["Log out", "Delete account"].includes(label) || undefined} key={label} type="button" disabled>
+              {rows.map(([icon, label, value]) => {
+                const content = <>
                   <span className={styles.icon}><AccountGlyph name={icon} /></span>
                   <strong>{label}</strong>
                   {value === "switch-on" || value === "switch-off" ? <span className={styles.switch} data-on={value === "switch-on"}><span /></span> : value ? <small>{value}<AccountGlyph name="chevron" /></small> : <AccountGlyph name="chevron" />}
-                </button>
-              ))}
+                </>;
+                return label === "Language" ? <Link className={styles.row} href="/en/account/settings/language" key={label}>{content}</Link> : <button className={styles.row} type="button" disabled key={label}>{content}</button>;
+              })}
             </div>
           </section>
         ))}

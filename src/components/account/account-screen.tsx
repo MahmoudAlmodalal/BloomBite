@@ -14,9 +14,9 @@ const stats: ReadonlyArray<readonly [AccountGlyphName, string, string, string]> 
 const menu: ReadonlyArray<readonly [AccountGlyphName, string, string, string | undefined]> = [
   ["bag", "My orders", "Track and manage your orders", "/en/orders"],
   ["pin", "Addresses", "Manage delivery addresses", "/en/account/addresses"],
-  ["card", "Payment methods", "Cards & digital wallets", undefined],
+  ["card", "Payment methods", "Cards & digital wallets", "/en/account/payment-methods"],
   ["ticket", "Offers & coupons", "Discover the latest offers", "/en/cart/coupons"],
-  ["bellOutline", "Notifications", "Manage order and offer alerts", undefined],
+  ["bellOutline", "Notifications", "Manage order and offer alerts", "/en/notifications"],
   ["settings", "Settings", "Language, appearance, more", "/en/account/settings"],
   ["headset", "Help & support", "We're here to help", "/en/account/help"],
 ];
@@ -30,7 +30,7 @@ export function AccountScreen() {
           <span className={styles.overlay} aria-hidden="true" />
           <div className={styles.status} aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
           <button className={styles.edit} type="button" disabled aria-label="Edit profile"><AccountGlyph name="edit" /></button>
-          <button className={styles.bell} type="button" disabled aria-label="Notifications"><span /><AccountGlyph name="bell" /></button>
+          <Link className={styles.bell} href="/en/notifications" aria-label="Notifications"><span /><AccountGlyph name="bell" /></Link>
         </header>
         <div className={styles.avatar} aria-hidden="true">Z</div>
         <div className={styles.content}>
