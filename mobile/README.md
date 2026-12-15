@@ -42,7 +42,7 @@ The Home search field opens the Search board, where sample recents can be select
 
 ### Coupons
 
-Arabic Light Cart opens the `279:495` coupon fixture. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` and English Dark `342:6559` open from their verified Account rows, not Cart or Home. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
+Arabic Light Home (Today’s offers title) and Cart open the `279:495` coupon fixture. Back returns to the entry screen. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` and English Dark `342:6559` open from their verified Account rows, not Cart or Home. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
 
 
 ### Restaurant information
@@ -71,7 +71,7 @@ Empty Orders (Arabic Light `336:462`, English Light `357:5153`, Dark `338:4447` 
 
 Help & support (`279:679`, `357:6598`, `338:5704`, `342:6786`) is available from Profile, Order Details, Tracking Chat and the Cancelled fixture. The first source FAQ opens and closes locally. Search, call, chat and report controls inside Help do not perform external actions; the shown contact and compensation copy are demo fixtures.
 
-Arabic Light Saved Addresses (`279:347`) opens from the Profile address row or stat. Confirm returns to Profile; Add Address (`337:783`) uses a static Figma map illustration, and Save returns to the list without changing it. The displayed addresses are fixtures; nothing is entered, stored or sent.
+Arabic Light Saved Addresses (`279:347`) opens from the Home delivery address or the Profile address row or stat. Back and Confirm return to the entry screen; Add Address (`337:783`) uses a static Figma map illustration, and Save returns to the list without changing it. The displayed addresses are fixtures; nothing is entered, stored or sent.
 
 Payment Methods shows only source wallet and masked payment fixtures. The Arabic and English Dark boards (`338:5364`, `342:6433`) open from Profile or the simulated Payment Failed board; Back returns to the entry screen. Dark Add Card (`338:5436`, `342:6505`) contains only masked, read-only example fields and an inactive Save. English Light has the matching Payment Methods board and no Add Card route. Arabic Light Payment Methods (`279:423`) opens from Profile. Add Card (`337:677`) stays masked and read-only; Save follows the prototype back to Payment Methods without changing the list. Top up, wallet setup and method selection are inactive. No payment information can be entered or saved.
 

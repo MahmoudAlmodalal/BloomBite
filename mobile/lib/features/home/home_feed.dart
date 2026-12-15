@@ -50,6 +50,9 @@ class HomeDeals extends StatelessWidget {
                 top: 10,
                 child: BloomAction(
                   onTap: onTitle,
+                  label: onTitle == null
+                      ? null
+                      : bbCopy(context, 'عروض اليوم', "Today's Deals"),
                   radius: 12,
                   child: Row(
                     children: [

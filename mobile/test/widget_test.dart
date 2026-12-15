@@ -1056,6 +1056,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Arabic Light Home opens the source address and offers boards', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final address = find.text('البيت – حي الرمال، شارع الشهداء');
+    final back = find.bySemanticsLabel('رجوع');
+    await tap(address);
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tap(back);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tap(address);
+    await tap(find.text('تأكيد العنوان'));
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(address, findsOneWidget);
+    await tap(find.bySemanticsLabel('عروض اليوم'));
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    expect(find.text('BLOOM15'), findsOneWidget);
+    await tap(find.text('تطبيق'));
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    await tap(back);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.bySemanticsLabel('السلة (2)'), findsOneWidget);
+    await tap(find.bySemanticsLabel('الفلترة والترتيب'));
+    expect(find.byType(CategoriesScreen), findsOneWidget);
+    await tap(back);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light address fixtures do not save or change data', (
     tester,
   ) async {
