@@ -69,3 +69,15 @@
 .darkOrders .order > header > div:nth-child(2) { min-width:0; }
 .darkOrders .order > header > div:nth-child(2) p { white-space:nowrap; }
 .darkOrders .track path[stroke] { stroke:white; }
+
+/* Arabic Dark Orders 338:4210. */
+.darkOrders[lang="ar"] .bell { right: auto; left: 16px; }
+.darkOrders[lang="ar"] .header h1 { margin: 20px 9px 0 0; }
+.darkOrders[lang="ar"] .filters { left: 0; right: 6px; }
+.darkOrders[lang="ar"] .filters button:nth-child(1) { width: 70px; }
+.darkOrders[lang="ar"] .filters button:nth-child(2) { width: 113px; }
+.darkOrders[lang="ar"] .filters button:nth-child(3) { width: 126px; }
+.darkOrders[lang="ar"] .filters button:nth-child(4) { width: 86px; }
+.darkOrders[lang="ar"] .order > header > div:nth-child(2) { margin-left: 0; margin-right: 10px; }
+.darkOrders[lang="ar"] .statusCol { align-self: flex-start; }
+.darkOrders[lang="ar"] .total bdi { direction: rtl; }
