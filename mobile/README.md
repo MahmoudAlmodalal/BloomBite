@@ -47,7 +47,7 @@ Arabic Light Cart opens the `279:495` coupon fixture. Arabic Dark Home's deals t
 
 ### Restaurant information
 
-The Dark Restaurant rating and tabs open the source Reviews and About boards (Arabic `338:3302` and `338:3174`, English `342:4156` and `342:4028`). Reviews include the original fixture photos, customer notes and restaurant reply. About uses local Figma illustration paths, not a map service or location. Contact, report, helpful votes, filters and sharing are inactive. Light Restaurant tabs remain inactive because the matching light boards are not implemented.
+Restaurant tabs open source Reviews and About boards (English Light `357:3536` / `357:3408`, Arabic Dark `338:3302` / `338:3174`, English Dark `342:4156` / `342:4028`). Reviews show the original fixture photos, customer notes, and restaurant reply. About uses a bundled Figma illustration, not a map service or device location. Contact, reporting, helpful votes, filters, and sharing are inactive. The unverified Arabic Light Restaurant tabs stay inactive.
 
 
 ### Profile and initial Android build

@@ -971,14 +971,14 @@ void main() {
         expect(find.byType(RestaurantScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
-      if (dark) {
+      if (dark || english) {
         testWidgets(
-          'Restaurant About and Reviews preserve menu navigation $english',
+          'Restaurant About and Reviews preserve menu navigation $english / $dark',
           (tester) async {
             await tester.binding.setSurfaceSize(const Size(390, 844));
             addTearDown(() => tester.binding.setSurfaceSize(null));
             await tester.pumpWidget(
-              BloomBiteApp(english: english, dark: true, preview: true),
+              BloomBiteApp(english: english, dark: dark, preview: true),
             );
             await tester.pumpAndSettle();
             final homeScroll = find
@@ -1026,6 +1026,11 @@ void main() {
             );
             await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
             await tester.pumpAndSettle();
+            if (!dark) {
+              expect(find.text('Opening hours'), findsOneWidget);
+              await tester.tap(find.bySemanticsLabel('Back'));
+              await tester.pumpAndSettle();
+            }
             expect(find.byType(RestaurantScreen), findsOneWidget);
             expect(find.byType(RestaurantInfoScreen), findsNothing);
             await tester.tap(

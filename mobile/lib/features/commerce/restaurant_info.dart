@@ -5,9 +5,15 @@ import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../home/home_feed.dart';
 
-const _surface = Color(0xFF15181E), _edge = Color(0xFF20242B);
-const _green = Color(0xFF6EE7A0), _greenWash = Color(0xFF0F2A1C);
-const _gold = Color(0xFFF5C46B), _blue = Color(0xFF8AB4FF);
+Color _mode(BuildContext c, int light, int dark) =>
+    Color(BloomColors.of(c).dark ? dark : light);
+Color _surface(BuildContext c) => _mode(c, 0xFFF6F7F8, 0xFF15181E);
+Color _edge(BuildContext c) => _mode(c, 0xFFECEEF1, 0xFF20242B);
+Color _green(BuildContext c) => _mode(c, 0xFF008536, 0xFF6EE7A0);
+Color _greenWash(BuildContext c) => _mode(c, 0xFFECFBF2, 0xFF0F2A1C);
+Color _gold(BuildContext c) => _mode(c, 0xFFA34700, 0xFFF5C46B);
+Color _blue(BuildContext c) => _mode(c, 0xFF154DFF, 0xFF8AB4FF);
+Color _blueWash(BuildContext c) => _mode(c, 0xFFEDF4FE, 0xFF142036);
 const _gallery = [
   'restaurant-wings.jpg',
   'kitchen-souad.jpg',
@@ -20,7 +26,32 @@ Widget _glyph(BuildContext context, String key, double size, [Color? color]) =>
     BloomGlyph(
       'restaurant-info-${bbCopy(context, 'ar', 'en')}-$key',
       size: size,
-      color: color,
+      color:
+          color ??
+          (BloomColors.of(context).dark
+              ? null
+              : switch (key) {
+                  'aboutBack' ||
+                  'reviewBack' ||
+                  'share' => BloomColors.of(context).text,
+                  'heart' ||
+                  'clock' ||
+                  'box' ||
+                  'bike' ||
+                  'wallet' ||
+                  'pin' ||
+                  'store' => BloomColors.of(context).brand,
+                  'check' || 'verified' || 'verifiedSmall' => _green(context),
+                  'hygiene' || 'trust' => _blue(context),
+                  'safe' => _gold(context),
+                  'sort' ||
+                  'flag' ||
+                  'thumb' ||
+                  'image' ||
+                  'chipStar' ||
+                  'down' => BloomColors.of(context).muted,
+                  _ => null,
+                }),
     );
 
 Widget _photo(String file, {double radius = 16}) => ClipRRect(
@@ -52,7 +83,7 @@ Text _text(
   textDirection: direction,
 );
 
-/// Dark Figma About (338:3174 / 342:4028) and Reviews (338:3302 / 342:4156).
+/// Light EN About 357:3408 and Reviews 357:3536; Dark About 338:3174 / 342:4028 and Reviews 338:3302 / 342:4156.
 class RestaurantInfoScreen extends StatelessWidget {
   const RestaurantInfoScreen({
     super.key,
@@ -64,12 +95,20 @@ class RestaurantInfoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ar = Directionality.of(context) == TextDirection.rtl;
+    final dark = BloomColors.of(context).dark;
     void menu() => Navigator.of(context).maybePop();
-    void reviewTab() => Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
+    void reviewTab() {
+      final nav = Navigator.of(context);
+      final route = MaterialPageRoute<void>(
         builder: (_) => RestaurantInfoScreen(preview: preview, reviews: true),
-      ),
-    );
+      );
+      if (dark) {
+        nav.pushReplacement(route);
+      } else {
+        nav.push(route);
+      }
+    }
+
     return BloomPage(
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
@@ -89,7 +128,7 @@ class RestaurantInfoScreen extends StatelessWidget {
                           dimension: 42,
                           child: BloomAction(
                             radius: 99,
-                            border: _edge,
+                            border: _edge(context),
                             label: back
                                 ? bbCopy(context, 'رجوع', 'Back')
                                 : reviews
@@ -142,7 +181,7 @@ class RestaurantInfoScreen extends StatelessWidget {
                           child: _InfoTab(
                             title: title,
                             selected: i == (reviews ? 1 : 2),
-                            onTap: i == 0 && !ar
+                            onTap: i == 0 && !ar && dark
                                 ? menu
                                 : i == 1 && !reviews
                                 ? reviewTab
@@ -153,7 +192,7 @@ class RestaurantInfoScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Divider(height: 1, thickness: 1, color: _edge),
+                Divider(height: 1, thickness: 1, color: _edge(context)),
                 Expanded(
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(20, reviews ? 4 : 22, 20, 48),
@@ -190,7 +229,7 @@ class _InfoTab extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: selected ? p.brand : _edge,
+            color: selected ? p.brand : _edge(context),
             width: selected ? 3 : 2,
           ),
         ),
@@ -277,8 +316,8 @@ class _AboutDetails extends StatelessWidget {
                         _pill(
                           context,
                           bbCopy(context, 'مفتوح الآن', 'Open now'),
-                          paint: _greenWash,
-                          ink: _green,
+                          paint: _greenWash(context),
+                          ink: _green(context),
                         ),
                       ],
                     ),
@@ -381,9 +420,9 @@ class _AboutDetails extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: ColoredBox(
-                          color: const Color(0xFF22262E),
+                          color: _mode(context, 0xFFF0F1F3, 0xFF22262E),
                           child: SvgPicture.asset(
-                            'assets/figma/home-icons/restaurant-info-${ar ? 'ar' : 'en'}-map.svg',
+                            'assets/figma/home-icons/restaurant-info-${ar ? 'ar' : 'en'}-${p.dark ? 'map' : 'light-map'}.svg',
                             fit: BoxFit.cover,
                             semanticsLabel: bbCopy(
                               context,
@@ -404,7 +443,12 @@ class _AboutDetails extends StatelessWidget {
                             color: p.brand,
                             border: Border.all(color: p.background, width: 2),
                           ),
-                          child: _glyph(context, 'mapPin', 18),
+                          child: _glyph(
+                            context,
+                            'mapPin',
+                            18,
+                            p.dark ? null : Colors.white,
+                          ),
                         ),
                       ),
                     ],
@@ -419,6 +463,7 @@ class _AboutDetails extends StatelessWidget {
                   'Al Rimal, Omar Al Mukhtar St., opposite Al Jundi Park',
                 ),
                 color: p.secondary,
+                size: p.dark ? 14 : 13,
               ),
               Row(
                 spacing: 10,
@@ -450,20 +495,20 @@ class _AboutDetails extends StatelessWidget {
               (
                 bbCopy(context, 'طلبات موثّقة', 'Verified orders'),
                 'verified',
-                _greenWash,
-                _green,
+                _greenWash(context),
+                _green(context),
               ),
               (
                 bbCopy(context, 'نظافة ممتازة', 'Excellent hygiene'),
                 'hygiene',
-                const Color(0xFF142036),
-                _blue,
+                _blueWash(context),
+                _blue(context),
               ),
               (
                 bbCopy(context, 'تغليف آمن', 'Safe packaging'),
                 'safe',
-                const Color(0xFF2B2210),
-                _gold,
+                _mode(context, 0xFFFFF9E9, 0xFF2B2210),
+                _gold(context),
               ),
             ])
               Expanded(
@@ -529,7 +574,7 @@ class _InfoPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(17),
     decoration: BoxDecoration(
-      color: _surface,
+      color: _surface(context),
       borderRadius: BorderRadius.circular(24),
     ),
     child: child,
@@ -573,7 +618,8 @@ Widget _disabledCTA(BuildContext context, String label, [String? icon]) {
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 8,
         children: [
-          if (icon != null) _glyph(context, icon, 20),
+          if (icon != null)
+            _glyph(context, icon, 20, p.dark ? null : Colors.white),
           _text(context, label, color: p.background, size: 16, weight: 700),
         ],
       ),
@@ -594,7 +640,7 @@ Widget _stars(BuildContext context, {int count = 5, bool small = false}) =>
               context,
               small ? 'smallStar' : 'star',
               small ? 13 : 16,
-              i < count ? null : const Color(0xFF2A2E37),
+              i < count ? null : _mode(context, 0xFFE5E7EB, 0xFF2A2E37),
             ),
         ],
       ),
@@ -658,7 +704,7 @@ class _RatingSummary extends StatelessWidget {
                           height: 8,
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF22262E),
+                            color: _mode(context, 0xFFF0F1F3, 0xFF22262E),
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Align(
@@ -728,8 +774,8 @@ class _ReviewHighlights extends StatelessWidget {
                 title,
                 count: count,
                 icon: 'check',
-                paint: _greenWash,
-                ink: _green,
+                paint: _greenWash(context),
+                ink: _green(context),
                 height: 28,
               ),
           ],
@@ -826,7 +872,7 @@ class _ReviewFeed extends StatelessWidget {
                 height: 24,
                 padding: const EdgeInsets.symmetric(horizontal: 7),
                 decoration: BoxDecoration(
-                  color: _surface,
+                  color: _surface(context),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Row(
@@ -862,10 +908,14 @@ class _ReviewFeed extends StatelessWidget {
                     ].indexed)
                       Container(
                         height: i == 0 ? 28 : 30,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: p.dark ? 14 : 11,
+                        ),
                         decoration: BoxDecoration(
-                          color: i == 0 ? p.brand : _surface,
-                          border: i == 0 ? null : Border.all(color: _edge),
+                          color: i == 0 ? p.brand : _surface(context),
+                          border: i == 0
+                              ? null
+                              : Border.all(color: _edge(context)),
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Row(
@@ -896,7 +946,7 @@ class _ReviewFeed extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFF142036),
+              color: _blueWash(context),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -912,7 +962,7 @@ class _ReviewFeed extends StatelessWidget {
                       'Only customers who received their order can review, so all reviews are real.',
                     ),
                     size: 12,
-                    color: _blue,
+                    color: _blue(context),
                   ),
                 ),
               ],
@@ -951,7 +1001,7 @@ class _ReviewCard extends StatelessWidget {
       constraints: BoxConstraints(minHeight: reply ? 218 : 228),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        border: Border.all(color: _edge),
+        border: Border.all(color: _edge(context)),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -967,12 +1017,12 @@ class _ReviewCard extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: reply ? _greenWash : p.wash,
+                  color: reply ? _greenWash(context) : p.wash,
                 ),
                 child: _text(
                   context,
                   name[0],
-                  color: reply ? _green : p.brandText,
+                  color: reply ? _green(context) : p.brandText,
                   weight: 700,
                 ),
               ),
@@ -988,8 +1038,8 @@ class _ReviewCard extends StatelessWidget {
                         _pill(
                           context,
                           bbCopy(context, 'طلب موثّق', 'Verified order'),
-                          paint: _greenWash,
-                          ink: _green,
+                          paint: _greenWash(context),
+                          ink: _green(context),
                           icon: 'verifiedSmall',
                           height: 18,
                         ),
@@ -1033,7 +1083,7 @@ class _ReviewCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
               decoration: BoxDecoration(
-                color: _surface,
+                color: _surface(context),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -1077,7 +1127,7 @@ class _ReviewCard extends StatelessWidget {
                     horizontal: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: _surface,
+                    color: _surface(context),
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text.rich(
@@ -1097,7 +1147,7 @@ class _ReviewCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                 decoration: BoxDecoration(
-                  border: Border.all(color: _edge),
+                  border: Border.all(color: _edge(context)),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Row(

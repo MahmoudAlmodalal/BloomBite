@@ -170,10 +170,10 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onProduct: product,
             onCart: cart,
-            onReviews: dark
+            onReviews: english || dark
                 ? (_) => RestaurantInfoScreen(preview: preview, reviews: true)
                 : null,
-            onAbout: dark
+            onAbout: english || dark
                 ? (_) => RestaurantInfoScreen(preview: preview)
                 : null,
           );
