@@ -1,0 +1,1561 @@
+/* Button/Outline
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+position: relative;
+width: 1328px;
+height: 248px;
+
+background: #FFFFFF;
+
+
+/* Size=SM, State=Default
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 16px;
+gap: 8px;
+
+position: absolute;
+width: 160px;
+height: 40px;
+left: 24px;
+top: 24px;
+
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 71px;
+height: 20px;
+
+/* Typography/EN/Label/Medium */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=SM, State=Hover
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 16px;
+gap: 8px;
+
+position: absolute;
+width: 160px;
+height: 40px;
+left: 240px;
+top: 24px;
+
+background: #FFF1F0;
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 71px;
+height: 20px;
+
+/* Typography/EN/Label/Medium */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=SM, State=Pressed
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 16px;
+gap: 8px;
+
+position: absolute;
+width: 160px;
+height: 40px;
+left: 456px;
+top: 24px;
+
+background: #FFDEDB;
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 71px;
+height: 20px;
+
+/* Typography/EN/Label/Medium */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=SM, State=Focused
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 16px;
+gap: 8px;
+
+position: absolute;
+width: 160px;
+height: 40px;
+left: 672px;
+top: 24px;
+
+border: 2px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 71px;
+height: 20px;
+
+/* Typography/EN/Label/Medium */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=SM, State=Disabled
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 16px;
+gap: 8px;
+
+position: absolute;
+width: 160px;
+height: 40px;
+left: 888px;
+top: 24px;
+
+background: #E5E7EB;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 71px;
+height: 20px;
+
+/* Typography/EN/Label/Medium */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=SM, State=Loading
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 16px;
+gap: 8px;
+
+position: absolute;
+width: 160px;
+height: 40px;
+left: 1104px;
+top: 24px;
+
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 71px;
+height: 20px;
+
+/* Typography/EN/Label/Medium */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use
+ semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD, State=Default
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 8px;
+
+position: absolute;
+width: 180px;
+height: 48px;
+left: 24px;
+top: 96px;
+
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD, State=Hover
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 8px;
+
+position: absolute;
+width: 180px;
+height: 48px;
+left: 240px;
+top: 96px;
+
+background: #FFF1F0;
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD, State=Pressed
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 8px;
+
+position: absolute;
+width: 180px;
+height: 48px;
+left: 456px;
+top: 96px;
+
+background: #FFDEDB;
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD, State=Focused
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 8px;
+
+position: absolute;
+width: 180px;
+height: 48px;
+left: 672px;
+top: 96px;
+
+border: 2px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD, State=Disabled
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 8px;
+
+position: absolute;
+width: 180px;
+height: 48px;
+left: 888px;
+top: 96px;
+
+background: #E5E7EB;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD, State=Loading
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 20px;
+gap: 8px;
+
+position: absolute;
+width: 180px;
+height: 48px;
+left: 1104px;
+top: 96px;
+
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Insi
+de auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=LG, State=Default
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+position: absolute;
+width: 200px;
+height: 56px;
+left: 24px;
+top: 168px;
+
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=LG, State=Hover
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+position: absolute;
+width: 200px;
+height: 56px;
+left: 240px;
+top: 168px;
+
+background: #FFF1F0;
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=LG, State=Pressed
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+position: absolute;
+width: 200px;
+height: 56px;
+left: 456px;
+top: 168px;
+
+background: #FFDEDB;
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=LG, State=Focused
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+position: absolute;
+width: 200px;
+height: 56px;
+left: 672px;
+top: 168px;
+
+border: 2px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=LG, State=Disabled
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+position: absolute;
+width: 200px;
+height: 56px;
+left: 888px;
+top: 168px;
+
+background: #E5E7EB;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=LG, State=Loading
+
+Button Outline. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+*/
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+position: absolute;
+width: 200px;
+height: 56px;
+left: 1104px;
+top: 168px;
+
+border: 1px solid #EC0800;
+border-radius: 12px;
+
+
+/* Leading icon
+
+Reusable 24px icon. Iconly. Use semantic Icon/Primary and swap within components.
+*/
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 81px;
+height: 24px;
+
+/* Typography/EN/Label/Large */
+font-family: 'Inter';
+font-style: normal;
+font-weight: 500;
+font-size: 16px;
+line-height: 24px;
+/* identical to box height, or 150% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Trailing icon
+
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
+*/
+
+display: none;
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+

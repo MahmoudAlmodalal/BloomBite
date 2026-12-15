@@ -1,0 +1,5065 @@
+/* BloomBite V4 — Component Library */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 72px;
+gap: 64px;
+
+position: relative;
+width: 1700px;
+height: 2289px;
+
+background: #FFFFFF;
+border-radius: 40px;
+
+
+/* Title */
+
+width: 518px;
+height: 40px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 40px;
+line-height: 40px;
+/* identical to box height, or 100% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Group · الأزرار */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 20px;
+
+width: 1556px;
+height: 422px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* الأزرار */
+
+width: 60px;
+height: 32px;
+
+/* BloomBite Almarai/H1 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 24px;
+line-height: 32px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* أربعة أنواع بحالتين، ارتفاع 52 ونصف قطر كامل، مع خاصية إخفاء الأيقونة وتعديل النص. */
+
+width: 480px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sets */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+justify-content: flex-end;
+align-items: flex-start;
+align-content: flex-start;
+padding: 0px;
+gap: 32px;
+
+width: 1556px;
+height: 330px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Button */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 564px;
+height: 330px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Type=Primary, State=Default */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+background: #EC0800;
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Primary, State=Disabled */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+background: #F9FAFB;
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #6B7280;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Secondary, State=Default */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+background: #FFF1F0;
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #EC0800;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Secondary, State=Disabled */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+background: #F9FAFB;
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #6B7280;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Outline, State=Default */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+background: #FFFFFF;
+border: 1.5px solid #EC0800;
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #EC0800;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Outline, State=Disabled */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+background: #F9FAFB;
+border: 1.5px solid #E5E7EB;
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #6B7280;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Ghost, State=Default */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+gap: 8px;
+
+width: 240px;
+height: 52px;
+
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #EC0800;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Ghost, State=Disabled */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 24px;
+g
+ap: 8px;
+
+width: 240px;
+height: 52px;
+
+border-radius: 26px;
+
+/* Inside auto layout */
+flex: none;
+order: 7;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #6B7280;
+
+
+/* Label */
+
+width: 71px;
+height: 22px;
+
+/* BloomBite Almarai/Button */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Icon Button */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 230px;
+height: 94px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Style=Brand */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 44px;
+height: 44px;
+
+background: #EC0800;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Style=Soft */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 44px;
+height: 44px;
+
+background: #FFF1F0;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #EC0800;
+
+
+/* Style=Light */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 44px;
+height: 44px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #111827;
+
+
+/* Group · الإدخال والبحث */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 20px;
+
+width: 1556px;
+height: 246px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* الإدخال والبحث */
+
+width: 159px;
+height: 32px;
+
+/* BloomBite Almarai/H1 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 24px;
+line-height: 32px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* حقول بحالات افتراضي / تركيز / خطأ، وشريط بحث موحّد. */
+
+width: 311px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sets */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+justify-content: flex-end;
+align-items: flex-start;
+align-content: flex-start;
+padding: 0px;
+gap: 32px;
+
+width: 1556px;
+height: 154px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Input */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 1118px;
+height: 154px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* State=Default */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: flex-end;
+padding: 0px;
+gap: 8px;
+
+width: 340px;
+height: 80px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 65px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Field */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: flex-end;
+align-items: center;
+padding: 0px 16px;
+gap: 10px;
+
+width: 340px;
+height: 52px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Value */
+
+width: 75px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* State=Focus */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: flex-end;
+padding: 0px;
+gap: 8px;
+
+width: 340px;
+height: 80px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 65px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Field */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: flex-end;
+align-items: center;
+padding: 0px 16px;
+gap: 10px;
+
+width: 340px;
+height: 52px;
+
+background: #FFFFFF;
+border: 1.5px solid #EC0800;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Value */
+
+width: 75px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* State=Error */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: flex-end;
+padding: 0px;
+gap: 8px;
+
+width: 340px;
+height: 104px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 65px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Field */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: flex-end;
+align-items: center;
+padding: 0px 16px;
+gap: 10px;
+
+width: 340px;
+height: 52px;
+
+background: #FFFFFF;
+border: 1.5px solid #B91C1C;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Value */
+
+width: 75px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Hint */
+
+width: 179px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #B91C1C;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Search Bar */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+just
+ify-content: flex-end;
+align-items: center;
+padding: 0px 16px;
+gap: 10px;
+
+width: 358px;
+height: 50px;
+
+background: #F9FAFB;
+border-radius: 25px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Placeholder */
+
+width: 144px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 20px;
+height: 20px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 25%;
+top: 16.67%;
+bottom: 25%;
+
+border: 2.2px solid #4B5563;
+
+
+/* Vector */
+
+position: absolute;
+left: 68.75%;
+right: 16.67%;
+top: 68.75%;
+bottom: 16.67%;
+
+border: 2.2px solid #4B5563;
+
+
+/* Group · الاختيار والتحكم */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 20px;
+
+width: 1556px;
+height: 190px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* الاختيار والتحكم */
+
+width: 160px;
+height: 32px;
+
+/* BloomBite Almarai/H1 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 24px;
+line-height: 32px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* رقائق التصفية، مفتاح التبديل، مربع الاختيار، وزر الاختيار الأحادي. */
+
+width: 345px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sets */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+justify-content: flex-end;
+align-items: flex-start;
+align-content: flex-start;
+padding: 0px;
+gap: 32px;
+
+width: 1556px;
+height: 98px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Chip */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 188px;
+height: 90px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* State=Active */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 9px 16px;
+gap: 6px;
+
+width: 56px;
+height: 38px;
+
+background: #EC0800;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 24px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* State=Default */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 9px 16px;
+gap: 6px;
+
+width: 58px;
+height: 40px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 24px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Control */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 362px;
+height: 78px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Type=Toggle, Checked=On */
+
+width: 48px;
+height: 28px;
+
+background: #EC0800;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Ellipse */
+
+position: absolute;
+width: 22px;
+height: 22px;
+left: 3px;
+top: 3px;
+
+background: #FFFFFF;
+
+
+/* Type=Toggle, Checked=Off */
+
+width: 48px;
+height: 28px;
+
+background: #E5E7EB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Ellipse */
+
+position: absolute;
+width: 22px;
+height: 22px;
+left: 23px;
+top: 3px;
+
+background: #FFFFFF;
+
+
+/* Type=Checkbox, Checked=On */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 24px;
+height: 24px;
+
+background: #EC0800;
+border-radius: 7px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 25%;
+bottom: 29.17%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Type=Checkbox, Checked=Off */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 24px;
+height: 24px;
+
+background: #FFFFFF;
+border: 1.5px solid #E5E7EB;
+border-radius: 7px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Type=Radio, Checked=On */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 24px;
+height: 24px;
+
+background: #FFFFFF;
+border: 7px solid #EC0800;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Type=Radio, Checked=Off */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+
+width: 24px;
+height: 24px;
+
+background: #FFFFFF;
+border: 1.5px solid #E5E7EB;
+border-radius: 12px;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Quantity Stepper */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 296px;
+height: 98px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Size=MD */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 4px;
+gap: 14px;
+
+width: 123px;
+height: 48px;
+
+background: #F9FAFB;
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Minus */
+
+width: 40px;
+height: 40px;
+
+background: #FFFFFF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/minus */
+
+position: absolute;
+width: 18px;
+height: 18px;
+left: 11px;
+top: 11px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 50%;
+bottom: 50%;
+
+border: 2.2px solid #111827;
+
+
+/* Count */
+
+width: 7px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Plus */
+
+width: 40px;
+height: 40px;
+
+background: #EC0800;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* icon/plus */
+
+position: absolute;
+width: 18px;
+height: 18px;
+left: 11px;
+top: 11px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 20.83%;
+bottom: 20.83%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Size=SM */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 4px;
+gap: 10px;
+
+width: 99px;
+height: 40px;
+
+background: #F9FAFB;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Minus */
+
+width: 32px
+;
+height: 32px;
+
+background: #FFFFFF;
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/minus */
+
+position: absolute;
+width: 14.4px;
+height: 14.4px;
+left: 8.8px;
+top: 8.8px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 50%;
+bottom: 50%;
+
+border: 2.2px solid #111827;
+
+
+/* Count */
+
+width: 7px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Plus */
+
+width: 32px;
+height: 32px;
+
+background: #EC0800;
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* icon/plus */
+
+position: absolute;
+width: 14.4px;
+height: 14.4px;
+left: 8.8px;
+top: 8.8px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 20.83%;
+bottom: 20.83%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Group · الحالات والشارات */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 20px;
+
+width: 1556px;
+height: 170px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* الحالات والشارات */
+
+width: 188px;
+height: 32px;
+
+/* BloomBite Almarai/H1 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 24px;
+line-height: 32px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* شارات حالة الطلب والعروض بألوان دلالية من الفيريبلز. */
+
+width: 307px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sets */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+justify-content: flex-end;
+align-items: flex-start;
+align-content: flex-start;
+padding: 0px;
+gap: 32px;
+
+width: 1556px;
+height: 78px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Status Badge */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: flex-start;
+align-content: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 578px;
+height: 78px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Status=Preparing */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 12px;
+gap: 6px;
+
+width: 95px;
+height: 28px;
+
+background: #FFFBEB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 59px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #92400E;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Dot */
+
+width: 6px;
+height: 6px;
+
+background: #92400E;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Status=On the way */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 12px;
+gap: 6px;
+
+width: 92px;
+height: 28px;
+
+background: #EFF6FF;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 56px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #1D4ED8;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Dot */
+
+width: 6px;
+height: 6px;
+
+background: #1D4ED8;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Status=Delivered */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 12px;
+gap: 6px;
+
+width: 93px;
+height: 28px;
+
+background: #F0FDF4;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 57px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #15803D;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Dot */
+
+width: 6px;
+height: 6px;
+
+background: #15803D;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Status=Cancelled */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 12px;
+gap: 6px;
+
+width: 65px;
+height: 28px;
+
+background: #FEF2F2;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 29px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #B91C1C;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Dot */
+
+width: 6px;
+height: 6px;
+
+background: #B91C1C;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Status=Offer */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 6px 12px;
+gap: 6px;
+
+width: 87px;
+height: 28px;
+
+background: #EC0800;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 51px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Dot */
+
+width: 6px;
+height: 6px;
+
+background: #FFFFFF;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Group · بطاقات الطعام والتجارة */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 20px;
+
+width: 1556px;
+height: 332px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* بطاقات الطعام والتجارة */
+
+width: 254px;
+height: 32px;
+
+/* BloomBite Almarai/H1 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 24px;
+line-height: 32px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* تصنيف، منتج، مطعم، عنصر سلة وتقييم — كلها مربوطة بالفيريبلز وبخصائص نص قابلة للتعديل. */
+
+width: 533px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sets */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+justify-content: flex-end;
+align-items: flex-start;
+align-content: flex-start;
+padding: 0px;
+gap: 32px;
+
+width: 1556px;
+height: 240px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Category Tile */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 24px;
+gap: 24px;
+
+width: 218px;
+height: 150px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* State=Default */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 72px;
+height: 100px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Tile */
+
+width: 72px;
+height: 72px;
+
+background: #F9FAFB;
+border-radius: 22px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* I
+mage */
+
+position: absolute;
+width: 54px;
+height: 54px;
+left: 9px;
+top: 9px;
+
+background: url();
+
+
+/* Label */
+
+width: 24px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* State=Selected */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 0px;
+gap: 8px;
+
+width: 72px;
+height: 100px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Tile */
+
+box-sizing: border-box;
+
+width: 72px;
+height: 72px;
+
+background: #FFF1F0;
+border: 1.5px solid #EC0800;
+border-radius: 22px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Image */
+
+position: absolute;
+width: 54px;
+height: 54px;
+left: 9px;
+top: 9px;
+
+background: url();
+
+
+/* Label */
+
+width: 24px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Product Card */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 10px 10px 12px;
+gap: 8px;
+
+width: 182px;
+height: 240px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+/* BloomBite/Shadow/Soft */
+box-shadow: 0px 6px 18px rgba(18, 23, 38, 0.08);
+border-radius: 22px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Photo */
+
+width: 160px;
+height: 120px;
+
+background: url(download (72));
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Fav */
+
+position: absolute;
+width: 32px;
+height: 32px;
+left: 8px;
+top: 8px;
+
+background: #FFFFFF;
+border-radius: 16px;
+
+
+/* icon/heart */
+
+position: absolute;
+width: 16px;
+height: 16px;
+left: 8px;
+top: 8px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 12.5%;
+bottom: 12.5%;
+
+border: 2.2px solid #EC0800;
+
+
+/* Name */
+
+width: 95px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Meta */
+
+width: 87px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Bottom */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px;
+
+width: 160px;
+height: 32px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* Add */
+
+width: 32px;
+height: 32px;
+
+background: #EC0800;
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/plus */
+
+position: absolute;
+width: 18px;
+height: 18px;
+left: 7px;
+top: 7px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 20.83%;
+bottom: 20.83%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Price */
+
+width: 57px;
+height: 22px;
+
+/* BloomBite Almarai/Price */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Restaurant Card */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 10px;
+gap: 12px;
+
+width: 358px;
+height: 110px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+/* BloomBite/Shadow/Soft */
+box-shadow: 0px 6px 18px rgba(18, 23, 38, 0.08);
+border-radius: 22px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Info */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 6px;
+
+width: 236px;
+height: 68px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Name */
+
+width: 90px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Cuisine */
+
+width: 113px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Meta */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 10px;
+
+width: 160px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Fee */
+
+width: 69px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #15803D;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Time */
+
+width: 36px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Rating */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 35px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Score */
+
+width: 17px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/star */
+
+width: 14px;
+height: 14px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 12.08%;
+
+background: #F59E0B;
+
+
+/* Photo */
+
+width: 88px;
+height: 88px;
+
+background: url();
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Cart Item */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 12px;
+gap: 12px;
+
+width: 358px;
+height: 96px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Actions */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 8px;
+
+width: 99px;
+height: 66px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/trash */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 16.67%;
+bottom: 16.67%;
+
+border: 2.2px solid #6B7280;
+
+
+/* BloomBite V4 / Quantity Stepper */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 4px;
+gap: 10px;
+
+width: 99px;
+height: 40px;
+
+background: #F9FAFB;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Minus */
+
+width: 32px;
+height: 32px;
+
+background: #FFFFFF;
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/minus */
+
+position: absolute;
+width: 14.4px;
+height: 14.4px;
+left: 8.8px;
+top: 8.8px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 50%;
+bottom: 50%;
+
+border: 2.2px solid #111827;
+
+
+/* Count */
+
+width: 7px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size:
+ 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Plus */
+
+width: 32px;
+height: 32px;
+
+background: #EC0800;
+border-radius: 16px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* icon/plus */
+
+position: absolute;
+width: 14.4px;
+height: 14.4px;
+left: 8.8px;
+top: 8.8px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 20.83%;
+bottom: 20.83%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Info */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 4px;
+
+width: 143px;
+height: 70px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 1;
+
+
+/* Name */
+
+width: 92px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Options */
+
+width: 95px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Price */
+
+width: 56px;
+height: 22px;
+
+/* BloomBite Almarai/Price */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 22px;
+/* identical to box height, or 138% */
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Photo */
+
+width: 66px;
+height: 66px;
+
+background: url(Bravo Bravissimo);
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* BloomBite V4 / Rating */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 4px;
+
+width: 145px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Value */
+
+width: 45px;
+height: 16px;
+
+/* BloomBite Almarai/Label S */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/star */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 12.08%;
+
+background: #F59E0B;
+
+
+/* icon/star */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 12.08%;
+
+background: #F59E0B;
+
+
+/* icon/star */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 12.08%;
+
+background: #F59E0B;
+
+
+/* icon/star */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 12.08%;
+
+background: #F59E0B;
+
+
+/* icon/star */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 12.08%;
+
+background: #F59E0B;
+
+
+/* Group · التنقل والعروض */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 20px;
+
+width: 1556px;
+height: 361px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* التنقل والعروض */
+
+width: 177px;
+height: 32px;
+
+/* BloomBite Almarai/H1 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 24px;
+line-height: 32px;
+/* identical to box height, or 133% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* رأس الصفحة بنوعين، بطاقة عروض اليوم بعداد متحرك، والشريط السفلي بأربع حالات. */
+
+width: 479px;
+height: 20px;
+
+/* BloomBite Almarai/Body */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sets */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+justify-content: flex-end;
+align-items: flex-start;
+align-content: flex-start;
+padding: 0px;
+gap: 32px;
+
+width: 1556px;
+height: 269px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+align-self: stretch;
+flex-grow: 0;
+
+
+/* BloomBite V4 / App Header */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 24px;
+gap: 24px;
+
+width: 408px;
+height: 170px;
+
+background: #F9FAFB;
+border: 1px dashed #9647FF;
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Type=Back */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px;
+
+width: 358px;
+height: 48px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Button */
+
+box-sizing: border-box;
+
+width: 44px;
+height: 44px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/heart */
+
+position: absolute;
+width: 20px;
+height: 20px;
+left: 12px;
+top: 12px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 12.5%;
+bottom: 12.5%;
+
+border: 2.2px solid #111827;
+
+
+/* Title */
+
+width: 128px;
+height: 28px;
+
+/* BloomBite Almarai/H2 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 28px;
+/* identical to box height, or 140% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Button */
+
+box-sizing: border-box;
+
+width: 44px;
+height: 44px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* icon/back */
+
+position: absolute;
+width: 20px;
+height: 20px;
+left: 12px;
+top: 12px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 25%;
+bottom: 25%;
+
+border: 2.2px solid #111827;
+
+
+/* Type=Location */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px;
+
+width: 358px;
+height: 48px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Bell */
+
+box-sizing: border-box;
+
+width: 44px;
+height: 44px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 14px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/bell */
+
+position: absolute;
+width: 20px;
+height: 20px;
+left: 12px;
+top: 12px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 12.5%;
+right: 12.5%;
+top: 8.33%;
+bottom: 29.17%;
+
+border: 2.2px solid #111827;
+
+
+/* Vector */
+
+position: absolute;
+left: 42.92%;
+right: 42.92%;
+top: 87.5%;
+bottom: 8.12%;
+
+border: 2.2px solid #111827;
+
+
+/* Location */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 2px;
+
+width: 146px;
+height: 42px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Caption */
+
+width: 57px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+
+color: #4B5563;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 6px;
+
+width: 146px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Title */
+
+width: 122px;
+height: 24px;
+
+/* BloomBite Almarai/H3 */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 17px;
+line-height: 24px;
+/* identical to box height, or 141% */
+
+color: #111827;
+
+
+/* Inside auto layout */
+flex: non
+e;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/pin */
+
+width: 18px;
+height: 18px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 20.83%;
+right: 20.83%;
+top: 12.5%;
+bottom: 8.33%;
+
+border: 2.2px solid #EC0800;
+
+
+/* Vector */
+
+position: absolute;
+left: 39.58%;
+right: 39.58%;
+top: 31.25%;
+bottom: 47.92%;
+
+border: 2.2px solid #EC0800;
+
+
+/* BloomBite V4 / Deal Card */
+
+width: 356px;
+height: 269px;
+
+background: #121214;
+box-shadow: 0px 10px 24px rgba(230, 38, 51, 0.25);
+border-radius: 24px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Sheen */
+
+position: absolute;
+width: 260px;
+height: 200px;
+left: -90px;
+top: -110px;
+
+background: rgba(255, 255, 255, 0.05);
+
+
+/* Sheen 2 */
+
+position: absolute;
+width: 180px;
+height: 180px;
+left: 250px;
+top: -60px;
+
+background: rgba(255, 255, 255, 0.05);
+
+
+/* Title Row */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 0px;
+gap: 10px;
+
+position: absolute;
+width: 155px;
+height: 58px;
+right: 12px;
+top: 10px;
+
+
+
+/* Titles */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+padding: 0px;
+gap: 2px;
+
+width: 123px;
+height: 58px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* عروض اليوم */
+
+width: 114px;
+height: 40px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 21px;
+line-height: 40px;
+/* identical to box height, or 190% */
+text-align: right;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* عروض خاصة لفترة محدودة */
+
+width: 123px;
+height: 16px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 11px;
+line-height: 16px;
+/* identical to box height, or 145% */
+text-align: right;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* icon/tag */
+
+width: 22px;
+height: 22px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.35%;
+top: 8.33%;
+bottom: 8.35%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Vector */
+
+position: absolute;
+left: 25%;
+right: 62.5%;
+top: 25%;
+bottom: 62.5%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Rectangle */
+
+position: absolute;
+width: 1px;
+height: 26px;
+right: 176px;
+top: 26px;
+
+background: rgba(255, 255, 255, 0.35);
+
+
+/* Countdown Wrap */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 4px;
+
+position: absolute;
+width: 146.4px;
+height: 54.4px;
+left: 12px;
+top: 11.8px;
+
+
+
+/* Label */
+
+width: 51px;
+height: 12px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 11px;
+line-height: 12px;
+
+color: rgba(255, 255, 255, 0.8);
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Countdown */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 5px 10px 5px 6px;
+gap: 4px;
+
+width: 146.4px;
+height: 38.4px;
+
+background: rgba(255, 255, 255, 0.1);
+border: 1.2px solid rgba(255, 204, 204, 0.9);
+border-radius: 20px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Hours */
+
+width: 28px;
+height: 26px;
+
+background: #8C080F;
+border-radius: 7px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* 02 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 4.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* : */
+
+width: 4px;
+height: 16px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+opacity: 0.85;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Minutes */
+
+width: 28px;
+height: 26px;
+
+background: #8C080F;
+border-radius: 7px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* 14 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 4.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* : */
+
+width: 4px;
+height: 16px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+opacity: 0.85;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Seconds */
+
+width: 28px;
+height: 26px;
+
+background: #8C080F;
+border-radius: 7px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Seconds Strip */
+
+position: absolute;
+width: 28px;
+height: 208px;
+left: 0px;
+top: 0px;
+
+
+
+/* 36 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 4.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 35 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 30.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 34 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 56.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 33 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 82.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 32 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 108.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 31 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 134.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 30 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 160.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* 29 */
+
+position: absolute;
+width: 28px;
+height: 17px;
+left: 0px;
+top: 186.5px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* icon/clock */
+
+width: 16px;
+height: 16px;
+
+background: #8C080F;
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.33%;
+right: 8.33%;
+top: 8.33%;
+bottom: 8.33%;
+
+border: 2.4px solid #FFFFFF;
+
+
+/* Vector */
+
+position: absolute;
+left: 50%;
+right: 33.33%;
+top: 25%;
+bottom: 41.67%;
+
+border: 2.4px solid #FFFFFF;
+
+
+/* Offer / بيتزا */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 336px;
+height: 161px;
+left: 10px;
+top: 90px;
+
+background: url(download (79));
+border: 1px solid rgba(255, 255, 255, 0.35);
+border-radius: 18px;
+
+
+/* Shade */
+
+position: absolute;
+width: 336px;
+height: 161px;
+left: 0px;
+top: 0px;
+
+background: linear-gradient(90deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.1) 60%, rgba(0, 0, 0, 0) 100%);
+
+
+/* Discount Ribbon */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 5px 12px 7px;
+
+position: absolute;
+width: 111px;
+height: 34px;
+left: 12px;
+top: 14px;
+
+background: #DB141F;
+border-radius: 10px;
+
+
+/* خصم 30% */
+
+width: 87px;
+height: 22px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 800;
+font-size: 20px;
+line-height: 22px;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* على جميع أنواع البيتزا */
+
+position: absolute;
+wi
+dth: 90px;
+height: 12px;
+left: 16px;
+top: 56px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 11px;
+line-height: 12px;
+
+color: #FFFFFF;
+
+
+
+/* Order CTA */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 6px 16px 6px 12px;
+gap: 8px;
+
+position: absolute;
+width: 110px;
+height: 36px;
+left: 14px;
+top: 111px;
+
+background: #FFFFFF;
+/* BloomBite/Shadow/Soft */
+box-shadow: 0px 6px 18px rgba(18, 23, 38, 0.08);
+border-radius: 24px;
+
+
+/* icon/chevL */
+
+width: 16px;
+height: 16px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 25%;
+bottom: 25%;
+
+border: 2.8px solid #EC0800;
+
+
+/* اطلب الآن */
+
+width: 58px;
+height: 24px;
+
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 24px;
+/* identical to box height, or 185% */
+text-align: right;
+
+color: #EC0800;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Pager */
+
+position: absolute;
+width: 30px;
+height: 5px;
+left: calc(50% - 30px/2);
+bottom: 6px;
+
+background: #FFFFFF;
+border-radius: 4px;
+
+
+/* BloomBite / Bottom Bar
+
+Floating bottom navigation. Variant = active tab. Tabs link to Home, Cart, Orders and Account screens.
+*/
+
+width: 390px;
+height: 104px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Fade */
+
+position: absolute;
+width: 390px;
+height: 104px;
+left: 0px;
+top: 0px;
+
+background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.92) 45%, #FFFFFF 100%);
+
+
+/* Bar */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: space-between;
+align-items: center;
+padding: 0px 8px;
+gap: 4px;
+
+position: absolute;
+width: 358px;
+height: 68px;
+left: 16px;
+top: 10px;
+
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+/* BloomBite/Shadow/Soft */
+box-shadow: 0px 6px 18px rgba(18, 23, 38, 0.08);
+border-radius: 28px;
+
+
+/* Tab / Account */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 8px 10px;
+gap: 4px;
+
+width: 54px;
+height: 60px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/user */
+
+position: absolute;
+width: 24px;
+height: 24px;
+left: 0px;
+top: 0px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 31.25%;
+right: 31.25%;
+top: 14.58%;
+bottom: 47.92%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 54.17%;
+bottom: 12.5%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Label */
+
+width: 34px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+text-align: center;
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Tab / Orders */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 8px 10px;
+gap: 4px;
+
+width: 59px;
+height: 60px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/orders */
+
+position: absolute;
+width: 24px;
+height: 24px;
+left: 0px;
+top: 0px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 16.67%;
+right: 16.67%;
+top: 16.67%;
+bottom: 8.33%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Vector */
+
+position: absolute;
+left: 37.5%;
+right: 37.5%;
+top: 8.33%;
+bottom: 33.33%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Label */
+
+width: 39px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+text-align: center;
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Tab / Cart */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 8px 10px;
+gap: 4px;
+
+width: 49px;
+height: 60px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Icon */
+
+width: 24px;
+height: 24px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/cart */
+
+position: absolute;
+width: 24px;
+height: 24px;
+left: 0px;
+top: 0px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 29.17%;
+right: 62.5%;
+top: 83.33%;
+bottom: 8.33%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Vector */
+
+position: absolute;
+left: 75%;
+right: 16.67%;
+top: 83.33%;
+bottom: 8.33%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Vector */
+
+position: absolute;
+left: 8.54%;
+right: 7.96%;
+top: 8.54%;
+bottom: 33.12%;
+
+border: 1.9px solid #6B7280;
+
+
+/* Badge */
+
+box-sizing: border-box;
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px 5px;
+
+position: absolute;
+width: 21px;
+height: 18px;
+left: -8px;
+top: -6px;
+
+background: #EC0800;
+border: 2px solid #FFFFFF;
+border-radius: 9px;
+
+
+/* 2 */
+
+width: 7px;
+height: 12px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 10px;
+line-height: 12px;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 29px;
+height: 16px;
+
+/* BloomBite Almarai/Caption */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 16px;
+/* identical to box height, or 133% */
+text-align: center;
+
+color: #6B7280;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Tab / Home */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+align-items: center;
+padding: 12px 16px;
+gap: 8px;
+
+width: 114px;
+height: 46px;
+
+background: #EC0800;
+/* BloomBite/Shadow/Brand */
+box-shadow: 0px 8px 20px rgba(237, 8, 0, 0.28);
+border-radius: 22px;
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Label */
+
+width: 52px;
+height: 20px;
+
+/* BloomBite Almarai/Label */
+font-family: 'Almarai';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 20px;
+/* identical to box height, or 143% */
+text-align: center;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* icon/home */
+
+width: 22px;
+height: 22px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Vector */
+
+position: absolute;
+left: 12.5%;
+right: 12.5%;
+top: 12.5%;
+bottom: 12.5%;
+
+border: 2.2px solid #FFFFFF;
+
+
+/* Home Indicator */
+
+position: absolute;
+width: 134px;
+height: 5px;
+left: 128px;
+top: 92px;
+
+background: #111827;
+border-radius: 3px;
+
