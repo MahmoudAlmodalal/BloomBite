@@ -1,0 +1,3 @@
+# Dark AR: Onboarding and location
+
+Source: Figma page `338:1234`, Onboarding & Auth section `338:1235`. Splash `338:1236`, restaurant intro `365:552`, customization intro `365:597`, and delivery intro `338:1286` reuse four image assets verified against the Arabic boards' source hashes. The splash advances after the source's 2.6 seconds. The first two intros have no active Next or Skip prototype destinations in the source, so those controls stay inactive and each intro has its own demo route. The delivery intro's two controls open location `338:1303`. Out of coverage `338:1343` is a standalone demo state. No GPS or notification permission is requested. Both links to Saved Addresses stay inactive pending the fixture decision.

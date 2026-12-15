@@ -90,3 +90,10 @@
 .screen[data-variant="order-cancelled"] .changeMethod { color:#e5342a; }
 .screen[data-variant="empty-favorites"] nav [aria-current="page"] { width:118px; }
 .screen[data-variant="empty-favorites"] nav [aria-current="page"] path[stroke] { stroke:#0e1014; }
+
+/* Dark AR location and coverage, 338:1303 and 338:1343. */
+.screen[data-variant="dark-ar-location"] .content h1 { margin-top:38px;font-size:24px;line-height:32px;font-weight:800; }
+.screen[data-variant="dark-ar-location"] .content p { max-width:320px;min-height:40px; }
+.screen[data-variant="dark-ar-location"] .changeMethod { color:#e5342a; }
+.screen[data-variant="dark-ar-location"] .bottom { background:linear-gradient(180deg,transparent,#fff 30%); }
+.screen[data-variant="dark-ar-location"] .bottomAction { display:flex;align-items:center;justify-content:center;gap:8px; }
