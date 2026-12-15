@@ -18,5 +18,5 @@
 .rating strong { font-weight: 700; color: #111827; }
 .meta, .info { color: #6b7280; font-size: 12px; line-height: 16px; }
 .info { display: flex; align-items: center; gap: 8px; }
-.fee { width: 50px; height: 22px; padding: 3px 8px; background: #f3f4f6; color: #4b5563; }
+.fee { width: 50px; height: 22px; padding: 3px 8px; background: #f9fafb; color: #4b5563; }
 .fee[data-free="true"] { width: 98px; background: #f0fdf4; color: #15803d; }

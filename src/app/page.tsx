@@ -20,8 +20,8 @@ export default function Home() {
           <CategoryStrip />
           <PopularDishes />
           <DecideForMe />
-          <HomeKitchens />
-          <HomeRestaurants />
+          <HomeKitchens kitchenHref="/restaurant" />
+          <HomeRestaurants restaurantHref="/restaurant" />
         </div>
       </main>
       <div className={styles.bottom}><HomeNav cartCount={2} /></div>

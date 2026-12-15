@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { DiscoveryGlyph } from "./home-discovery-glyph";
@@ -48,7 +49,8 @@ const kitchens = [
 
 type KitchenId = (typeof kitchens)[number]["id"];
 
-export function HomeKitchens({ onSeeAll, onKitchen }: {
+export function HomeKitchens({ onSeeAll, onKitchen, kitchenHref }: {
+  kitchenHref?: string;
   onSeeAll?: () => void;
   onKitchen?: (id: KitchenId) => void;
 }) {
@@ -56,18 +58,22 @@ export function HomeKitchens({ onSeeAll, onKitchen }: {
     <section className={`${styles.discovery} ${styles.kitchens}`} aria-label="مطابخ من الحي">
       <DiscoveryHeading title="مطابخ من الحي" caption="أكل بيتي متل أكل إمك" icon={<DiscoveryGlyph name="kitchen" />} onSeeAll={onSeeAll} />
       <ul className={styles.kitchenList} aria-label="مطابخ من الحي" tabIndex={0}>
-        {kitchens.map(({ id, name, menu, rating }) => (
-          <li key={id}>
-            <button className={styles.kitchen} type="button" onClick={onKitchen && (() => onKitchen(id))} disabled={!onKitchen}>
-              <span className={styles.kitchenPhoto}>
-                <Image src={`/bloombite/home/kitchen-${id}.jpg`} fill sizes="160px" alt="" />
-              </span>
-              <strong>{name}</strong>
-              <span className={styles.kitchenMenu}>{menu}</span>
-              <span className={styles.kitchenRating}><HomeGlyph name="star" /><bdi>{rating}</bdi></span>
-            </button>
-          </li>
-        ))}
+        {kitchens.map(({ id, name, menu, rating }) => {
+          const content = <>
+            <span className={styles.kitchenPhoto}>
+              <Image src={`/bloombite/home/kitchen-${id}.jpg`} fill sizes="160px" alt="" />
+            </span>
+            <strong>{name}</strong>
+            <span className={styles.kitchenMenu}>{menu}</span>
+            <span className={styles.kitchenRating}><HomeGlyph name="star" /><bdi>{rating}</bdi></span>
+          </>;
+          return (
+            <li key={id}>
+              {kitchenHref ? <Link className={styles.kitchen} href={kitchenHref}>{content}</Link> :
+                <button className={styles.kitchen} type="button" onClick={onKitchen && (() => onKitchen(id))} disabled={!onKitchen}>{content}</button>}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

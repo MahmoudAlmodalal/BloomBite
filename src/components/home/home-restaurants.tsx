@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { DiscoveryHeading } from "./home-discovery";
 import { DiscoveryGlyph, type DiscoveryGlyphName } from "./home-discovery-glyph";
@@ -26,9 +27,10 @@ type RestaurantCardProps = {
   favorite: boolean;
   onFavorite?: () => void;
   onOpen?: () => void;
+  restaurantHref?: string;
 };
 
-function RestaurantCard({ restaurant, favorite, onFavorite, onOpen }: RestaurantCardProps) {
+function RestaurantCard({ restaurant, favorite, onFavorite, onOpen, restaurantHref }: RestaurantCardProps) {
   const { title, img, discount, time, timeWidth, rating, ratingCount, ratingWidth, meta, minimum, fee } = restaurant;
   return (
     <article className={styles.card}>
@@ -41,7 +43,7 @@ function RestaurantCard({ restaurant, favorite, onFavorite, onOpen }: Restaurant
         <span className={styles.time} style={{ width: timeWidth }}><DiscoveryGlyph name="time" /><bdi>{time}</bdi></span>
       </div>
       <div className={styles.nameRow}>
-        <h3>{onOpen ? <button className={styles.open} type="button" onClick={onOpen}>{title}</button> : title}</h3>
+        <h3>{restaurantHref ? <Link className={styles.open} href={restaurantHref}>{title}</Link> : onOpen ? <button className={styles.open} type="button" onClick={onOpen}>{title}</button> : title}</h3>
         <span className={styles.rating} style={{ width: ratingWidth }}><DiscoveryGlyph name="rating" /><strong>{rating}</strong><bdi>{ratingCount}</bdi></span>
       </div>
       <p className={styles.meta}>{meta}</p>
@@ -55,13 +57,14 @@ function RestaurantCard({ restaurant, favorite, onFavorite, onOpen }: Restaurant
 
 type HomeRestaurantsProps = {
   favoriteIds?: readonly RestaurantId[];
+  restaurantHref?: string;
   onOpen?: (id: RestaurantId) => void;
   onFavorite?: (id: RestaurantId) => void;
   onFilter?: (id: FilterId) => void;
   onSeeAll?: () => void;
 };
 
-export function HomeRestaurants({ favoriteIds, onOpen, onFavorite, onFilter, onSeeAll }: HomeRestaurantsProps) {
+export function HomeRestaurants({ favoriteIds, restaurantHref, onOpen, onFavorite, onFilter, onSeeAll }: HomeRestaurantsProps) {
   return (
     <section className={styles.restaurants} aria-label="كل المطاعم">
       <DiscoveryHeading title="كل المطاعم" caption="١٢٨ مطعم بيوصل لعندك" icon={<DiscoveryGlyph name="store" />} onSeeAll={onSeeAll} />
@@ -75,7 +78,7 @@ export function HomeRestaurants({ favoriteIds, onOpen, onFavorite, onFilter, onS
         ))}
       </ul>
       {restaurants.map((restaurant) => (
-        <RestaurantCard key={restaurant.id} restaurant={restaurant}
+        <RestaurantCard key={restaurant.id} restaurant={restaurant} restaurantHref={restaurantHref}
           favorite={favoriteIds?.includes(restaurant.id) ?? restaurant.favorite}
           onFavorite={onFavorite && (() => onFavorite(restaurant.id))}
           onOpen={onOpen && (() => onOpen(restaurant.id))}
