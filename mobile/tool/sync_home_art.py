@@ -1,0 +1,35 @@
+"""Copy the V4 Home image fills and reproduce the exact Figma vector instances."""
+import re
+import shutil
+from pathlib import Path
+
+mobile = Path(__file__).resolve().parents[1]
+repo = mobile.parent
+source = repo / 'src/components/home/home-glyph.tsx'
+assets = mobile / 'assets/figma'
+icons = assets / 'home-icons'
+icons.mkdir(parents=True, exist_ok=True)
+for image in (repo / 'public/bloombite/home').iterdir():
+    shutil.copyfile(image, assets / 'home' / image.name)
+
+glyphs = re.findall(r'(\w+): \{ view: "([^\"]+)", paths: <>\s*(.*?)\s*</> \}', source.read_text(), re.S)
+if len(glyphs) != 20:
+    raise SystemExit(f'Expected 20 Home vector instances; found {len(glyphs)}. Review source changes.')
+for name, view, paths in glyphs:
+    _, _, width, height = view.split()
+    for jsx, svg in [('strokeWidth', 'stroke-width'), ('strokeLinecap', 'stroke-linecap'), ('strokeLinejoin', 'stroke-linejoin')]:
+        paths = paths.replace(jsx, svg)
+    if name == 'signal':
+        paths = paths.replace('stroke="#111827"', 'stroke="#111827" fill="none"')
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="{view}" fill="none">\n{paths}\n</svg>\n'
+    (icons / f'{name}.svg').write_text(svg)
+
+source = repo / 'src/components/home/home-discovery-glyph.tsx'
+glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
+if not glyphs:
+    raise SystemExit('No Home Discovery vectors in the Figma capture.')
+for name, width, height, paths in glyphs:
+    for jsx, svg in [('strokeWidth', 'stroke-width'), ('strokeLinecap', 'stroke-linecap'), ('strokeLinejoin', 'stroke-linejoin')]:
+        paths = paths.replace(jsx, svg)
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none">\n{paths}\n</svg>\n'
+    (icons / f'discovery-{name}.svg').write_text(svg)
