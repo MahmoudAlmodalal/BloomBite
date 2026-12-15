@@ -4,34 +4,42 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { HomeNav } from "../home/home-nav";
 import { CartAwareHomeNav } from "../home/cart-aware-home-nav";
 import { FiltersGlyph } from "./filters-glyph";
 import { FiltersSheet } from "./filters-sheet";
-import { ResultsCard, resultCards } from "./results-card";
+import { ResultsCard, resultCards, resultCardsEnglish } from "./results-card";
 import { ResultsGlyph } from "./results-glyph";
 import styles from "./results.module.css";
 
 const chips = ["الكل", "بيتزا كلاسيك", "بيتزا إيطالية", "بيتزا خاصة", "عروض"];
 
-function ResultsBack({ href }: { href: string }) {
-  return <Link className={styles.back} href={href} aria-label="رجوع"><ResultsGlyph name="back" /></Link>;
+const enChips = ["All", "Classic pizza", "Italian pizza", "Specialty pizza", "Offers"];
+type Locale = "ar" | "en";
+
+function ResultsBack({ href, locale }: { href: string; locale: Locale }) {
+  return <Link className={styles.back} href={href} aria-label={locale === "en" ? "Back" : "رجوع"}><ResultsGlyph name="back" /></Link>;
 }
 
-function ResultsOriginBack() {
+function ResultsOriginBack({ locale }: { locale: Locale }) {
   const from = useSearchParams().get("from");
-  const href = from === "search" ? "/search" : from === "categories-empty" ? "/categories?from=no-results" : from === "categories" ? "/categories" : "/";
-  return <ResultsBack href={href} />;
+  const prefix = locale === "en" ? "/en" : "";
+  const href = from === "search" ? `${prefix}/search` : from === "categories-empty" ? `${prefix}/categories?from=no-results` : from === "categories" ? `${prefix}/categories` : (prefix || "/");
+  return <ResultsBack href={href} locale={locale} />;
 }
 
-function Cards({ fromSearch }: { fromSearch?: boolean }) {
-  return <ul className={styles.cards}>{resultCards.map((card) => <li key={card.kind}><ResultsCard card={card} fromSearch={fromSearch} /></li>)}</ul>;
+function Cards({ fromSearch, locale, englishProductHref }: { fromSearch?: boolean; locale: Locale; englishProductHref?: string }) {
+  const cards = locale === "en" ? resultCardsEnglish : resultCards;
+  return <ul className={styles.cards}>{cards.map((card) => <li key={card.kind}><ResultsCard locale={locale} card={card} fromSearch={fromSearch} englishProductHref={englishProductHref} /></li>)}</ul>;
 }
 
-function CardsWithOrigin() {
-  return <Cards fromSearch={useSearchParams().get("from") === "search"} />;
+function CardsWithOrigin({ locale, englishProductHref }: { locale: Locale; englishProductHref?: string }) {
+  return <Cards locale={locale} englishProductHref={englishProductHref} fromSearch={useSearchParams().get("from") === "search"} />;
 }
 
-export function CategoryResults() {
+export function CategoryResults({ locale = "ar", englishProductHref }: { locale?: Locale; englishProductHref?: string }) {
+  const en = locale === "en";
+  const prompt = en ? "Search pizza..." : "ابحث عن بيتزا...";
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLElement>(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -40,31 +48,31 @@ export function CategoryResults() {
     scroll.current?.scrollTo({ top: 0 });
   }
   return (
-    <div className={styles.screen} dir="rtl" lang="ar" data-theme="light">
+    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme="light">
       <main ref={scroll} className={styles.scroll} tabIndex={0}>
         <header className={styles.hero} data-filter-open={showFilters}>
           <Image src="/bloombite/home/offer-pizza.jpg" alt="" fill priority sizes="390px" />
           <div className={styles.shade} aria-hidden="true" />
           <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><ResultsGlyph name="signal" /></div>
-          <Suspense fallback={<ResultsBack href="/" />}><ResultsOriginBack /></Suspense>
-          <button className={styles.favorite} type="button" aria-label="المفضلة" disabled><ResultsGlyph name="heart" /></button>
+          <Suspense fallback={<ResultsBack locale={locale} href={en ? "/en" : "/"} />}><ResultsOriginBack locale={locale} /></Suspense>
+          <button className={styles.favorite} type="button" aria-label={en ? "Favorite" : "المفضلة"} disabled><ResultsGlyph name="heart" /></button>
           {showFilters && <span className={styles.filterPizza} aria-hidden="true"><FiltersGlyph name="pizza" /></span>}
-          <div className={styles.heroCopy}><h1>البيتزا</h1><p>مجموعة متنوعة من البيتزا<br />من أفضل المطاعم</p></div>
+          <div className={styles.heroCopy}><h1>{en ? "Pizza" : "البيتزا"}</h1><p>{en ? "A variety of pizzas" : "مجموعة متنوعة من البيتزا"}<br />{en ? "from the best restaurants" : "من أفضل المطاعم"}</p></div>
         </header>
         <div className={styles.content}>
           <div className={styles.searchRow}>
-            <div className={styles.search}><ResultsGlyph name="search" /><input type="search" placeholder="ابحث عن بيتزا..." aria-label="ابحث عن بيتزا..." /></div>
-            <button className={styles.filters} type="button" aria-label="الفلترة والترتيب" aria-haspopup="dialog" onClick={() => { setShowFilters(true); dialog.current?.showModal(); }}><ResultsGlyph name="filter" /></button>
+            <div className={styles.search}><ResultsGlyph name="search" /><input type="search" placeholder={prompt} aria-label={prompt} /></div>
+            <button className={styles.filters} type="button" aria-label={en ? "Sort and filter" : "الفلترة والترتيب"} aria-haspopup={en ? undefined : "dialog"} disabled={en} onClick={() => { setShowFilters(true); dialog.current?.showModal(); }}><ResultsGlyph name="filter" /></button>
           </div>
-          <ul className={styles.chips} aria-label="أنواع البيتزا" tabIndex={0}>
-            {chips.map((chip, index) => <li key={chip}><button type="button" aria-pressed={index === 0} disabled>{chip}</button></li>)}
+          <ul className={styles.chips} aria-label={en ? "Pizza types" : "أنواع البيتزا"} tabIndex={0}>
+            {(en ? enChips : chips).map((chip, index) => <li key={chip}><button type="button" aria-pressed={index === 0} disabled>{chip}</button></li>)}
           </ul>
-          <div className={styles.sort}><span>23 منتج</span><button type="button" disabled>الأكثر طلبًا<ResultsGlyph name="sort" /></button></div>
-          <Suspense fallback={<Cards />}><CardsWithOrigin /></Suspense>
+          <div className={styles.sort}><span>{en ? "23 items" : "23 منتج"}</span><button type="button" disabled>{en ? "Most ordered" : "الأكثر طلبًا"}<ResultsGlyph name="sort" /></button></div>
+          <Suspense fallback={<Cards locale={locale} englishProductHref={englishProductHref} />}><CardsWithOrigin locale={locale} englishProductHref={englishProductHref} /></Suspense>
         </div>
       </main>
-      <div className={styles.bottom}><CartAwareHomeNav homeHref="/" /></div>
-      <FiltersSheet dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />
+      <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref="/en" /> : <CartAwareHomeNav homeHref="/" />}</div>
+      {!en && <FiltersSheet dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />}
     </div>
   );
 }

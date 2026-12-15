@@ -11,3 +11,20 @@
 .pager { display: flex; justify-content: center; gap: 6px; height: 7px; margin-top: 18px; }.pager span { width: 14px; border-radius: 999px; background: #e5e7eb; }.pager span:first-child { width: 22px; background: #ec0800; }
 .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px 13px; margin-top: 18px; }.card { position: relative; display: block; height: 148px; border-radius: 18px; overflow: hidden; background: #fff1f0; }.photo { position: relative; display: block; height: 90px; overflow: hidden; border-radius: 16px; }.photo img { object-fit: cover; }.photo[data-kind="bowl"] { background: #ebdddc; }.photo[data-kind="bowl"] img { object-fit: contain; }.cardIcon { position: absolute; left: 8px; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .08); display: grid; place-items: center; }.cardIcon[data-kind="bowl"] { left: 10px; }.cardCopy { display: grid; gap: 2px; padding: 8px 10px 0; }.cardCopy strong { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }.cardCopy small { font-size: 12px; line-height: 16px; color: #6b7280; }
 @media(max-width:373px) { .cards { column-gap: 8px; }.cardCopy { padding-inline: 6px; }.cardCopy strong { font-size: 12px; }.source { gap: 5px; padding-inline: 7px; }.source strong { font-size: 15px; } }
+
+/* English light All Categories 368:1158. */
+.screen[lang="en"] .blob { right: auto; left: -140px; }
+.screen[lang="en"] .titleRow h1 { padding-inline-end: 0; }
+.screen[lang="en"] .back svg { transform: none; }
+.screen[lang="en"] .source { overflow: hidden; }
+.screen[lang="en"] .source > span:last-child { min-width: 0; }
+.screen[lang="en"] .source strong { overflow: hidden; white-space: nowrap; }
+.screen[lang="en"] .chips li:nth-child(1) button { width: 64px; }
+.screen[lang="en"] .chips li:nth-child(2) button { width: 136px; }
+.screen[lang="en"] .chips li:nth-child(3) button { width: 77px; }
+.screen[lang="en"] .chips li:nth-child(4) button { width: 83px; }
+.screen[lang="en"] .bannerCopy { right: auto; left: 18px; }
+.screen[lang="en"] .order { width: 120px; }
+.screen[lang="en"] .order svg { transform: scaleX(-1); }
+.screen[lang="en"] .cardIcon { left: auto; right: 8px; }
+.screen[lang="en"] .cardIcon[data-kind="bowl"] { right: 10px; }

@@ -26,3 +26,23 @@
 .hero[data-filter-open="true"] .back { right: auto; left: 20px; top: 56px; }.hero[data-filter-open="true"] .back svg { transform: none; }
 .hero[data-filter-open="true"] .heroCopy { top: 132px; }
 .filterPizza { position: absolute; right: 24px; top: 82px; display: grid; width: 46px; height: 46px; place-items: center; border-radius: 16px; background: rgb(255 255 255 / .9); }
+
+/* English light Category products 368:1332. */
+.screen[lang="en"] .back { right: auto; left: 20px; }
+.screen[lang="en"] .back svg { transform: none; }
+.screen[lang="en"] .favorite { left: auto; right: 20px; }
+.screen[lang="en"] .heroCopy { right: auto; left: 18px; }
+.screen[lang="en"] .chips li:nth-child(1) button { width: 42px; }
+.screen[lang="en"] .chips li:nth-child(2) button { width: 111px; }
+.screen[lang="en"] .chips li:nth-child(3) button { width: 103px; }
+.screen[lang="en"] .chips li:nth-child(4) button { width: 124px; }
+.screen[lang="en"] .chips li:nth-child(5) button { width: 67px; }
+.screen[lang="en"] .card { flex-direction: row-reverse; overflow: hidden; }
+.screen[lang="en"] .cardCopy, .screen[lang="en"] .homeTag { direction: ltr; }
+.screen[lang="en"] .cardHeart { left: 8px; right: auto; }
+.screen[lang="en"] .homeTag { left: auto; right: 6px; }
+.screen[lang="en"] .card[data-kind="vegetable"] { height: 200px; }
+.screen[lang="en"] .card[data-kind="vegetable"] h2 { min-height: 48px; }
+.screen[lang="en"] .card[data-kind="vegetable"] p { min-height: 32px; -webkit-line-clamp: 2; }
+.screen[lang="en"] .card[data-kind="pepperoni"] .cardBottom { justify-content: flex-start; }
+.screen[lang="en"] .hot { flex: none; width: 105px; margin-inline: 0 -12px; padding-inline: 10px; }
