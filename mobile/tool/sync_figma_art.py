@@ -34,7 +34,7 @@ for name, width, height, paths in glyphs:
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none">\n{paths}\n</svg>\n'
     (icons / f'discovery-{name}.svg').write_text(svg)
 
-for group, names in [('search', ('dessert.png', 'napoli.jpg')), ('categories', None), ('results', None)]:
+for group, names in [('search', ('dessert.png', 'napoli.jpg')), ('categories', None), ('results', None), ('product', None)]:
     destination = assets / group
     destination.mkdir(exist_ok=True)
     for image in (repo / 'public/bloombite' / group).iterdir():
@@ -49,8 +49,15 @@ for group, prefix, count in [
     ('search/results', 'results', 14),
     ('search/filters', 'filters', 1),
     ('search/dark-ar-results', 'dark-ar-results', 5),
+    ('restaurant/restaurant', 'restaurant', 13),
+    ('restaurant/restaurant-dark', 'restaurant-dark-en', 13),
+    ('restaurant/restaurant-dark-ar', 'restaurant-dark-ar', 12),
+    ('product/product', 'product', 24),
+    ('product/product-dark', 'product-dark-en', 24),
+    ('product/product-dark-ar', 'product-dark-ar', 24),
 ]:
-    source = repo / f'src/components/{group}-glyph.tsx'
+    suffix = 'glyphs' if '-dark' in group and not group.startswith('search') else 'glyph'
+    source = repo / f'src/components/{group}-{suffix}.tsx'
     glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
     if len(glyphs) != count:
         raise SystemExit(f'Expected {count} vector instances in {group}; found {len(glyphs)}.')

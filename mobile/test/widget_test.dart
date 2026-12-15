@@ -1,3 +1,5 @@
+import 'package:bloombite/features/commerce/product_screen.dart';
+import 'package:bloombite/features/commerce/restaurant_screen.dart';
 import 'package:bloombite/features/discovery/pizza_filters.dart';
 import 'package:bloombite/features/discovery/pizza_screen.dart';
 import 'package:bloombite/design/bloom_design.dart';
@@ -162,6 +164,79 @@ void main() {
         await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
         await tester.pumpAndSettle();
         expect(find.byType(HomeScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+      testWidgets('Shared restaurant, product, and options $english / $dark', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        final homeScroll = find
+            .descendant(
+              of: find.byType(HomeScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
+        await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
+        await tester.pumpAndSettle();
+        final homePosition = tester.state<ScrollableState>(homeScroll).position;
+        homePosition.jumpTo(
+          homePosition.pixels + tester.getCenter(ramen).dy - 460,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(ramen);
+        await tester.pumpAndSettle();
+        expect(find.byType(RestaurantScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Samboro Ramen' : 'سامبورو رامن'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text(english ? 'Chicken Ramen' : 'رامن الدجاج'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProductScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Margherita Pizza' : 'بيتزا مارغريتا'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.bySemanticsLabel(english ? 'Increase quantity' : 'زيادة الكمية'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(english ? '44.00 ₪' : '₪ 44.00'), findsOneWidget);
+        final extras = find
+            .bySemanticsLabel(english ? 'Extra cheese' : 'جبنة إضافية')
+            .last;
+        final productScroll = find
+            .descendant(
+              of: find.byType(ProductScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(extras, 250, scrollable: productScroll);
+        await tester.pumpAndSettle();
+        final productPosition = tester
+            .state<ScrollableState>(productScroll)
+            .position;
+        productPosition.jumpTo(
+          productPosition.pixels + tester.getCenter(extras).dy - 460,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(extras);
+        await tester.pumpAndSettle();
+        expect(find.text(english ? '52.00 ₪' : '₪ 52.00'), findsOneWidget);
+        await tester.tap(
+          find.bySemanticsLabel(english ? 'Decrease quantity' : 'تقليل الكمية'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(english ? '26.00 ₪' : '₪ 26.00'), findsOneWidget);
+        Navigator.of(tester.element(find.byType(ProductScreen))).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(RestaurantScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

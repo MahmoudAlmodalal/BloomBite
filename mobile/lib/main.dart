@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
+import 'features/commerce/restaurant_screen.dart';
+import 'features/commerce/product_screen.dart';
 import 'features/discovery/categories_screen.dart';
 import 'features/discovery/no_results_screen.dart';
 import 'features/discovery/pizza_screen.dart';
@@ -50,17 +52,32 @@ class BloomBiteApp extends StatelessWidget {
       ),
       home: Builder(
         builder: (context) {
-          Widget pizza(BuildContext _) => PizzaScreen(preview: preview);
-          Widget categories(BuildContext _) =>
-              CategoriesScreen(preview: preview, onPizza: pizza);
+          late final WidgetBuilder product;
+          Widget restaurant(BuildContext _) =>
+              RestaurantScreen(preview: preview, onProduct: product);
+          product = (_) =>
+              ProductScreen(preview: preview, onRestaurant: restaurant);
+          Widget pizza(BuildContext _) =>
+              PizzaScreen(preview: preview, onProduct: product);
+          Widget categories(BuildContext _) => CategoriesScreen(
+            preview: preview,
+            onPizza: pizza,
+            onRestaurant: restaurant,
+          );
           Widget empty(BuildContext _) =>
               NoResultsScreen(preview: preview, onCategories: categories);
-          Widget search(BuildContext _) =>
-              SearchScreen(preview: preview, onEmpty: empty, onPizza: pizza);
+          Widget search(BuildContext _) => SearchScreen(
+            preview: preview,
+            onEmpty: empty,
+            onPizza: pizza,
+            onRestaurant: english || dark ? restaurant : null,
+          );
           return HomeScreen(
             preview: preview,
             onSearch: () => showBloomPage(context, search),
             onResults: () => showBloomPage(context, pizza),
+            onRestaurant: () => showBloomPage(context, restaurant),
+            onProduct: () => showBloomPage(context, product),
             onCategories: () => showBloomPage(context, categories),
           );
         },
