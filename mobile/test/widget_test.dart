@@ -1059,19 +1059,20 @@ void main() {
               find.text(english ? 'Zeinab Almudalal' : 'زينب المدلل'),
               findsOneWidget,
             );
-            if (dark) {
-              await tester.tap(
-                find.bySemanticsLabel(english ? 'Edit profile' : 'تعديل الملف'),
-              );
-              await tester.pumpAndSettle();
-              expect(find.byType(EditProfileScreen), findsOneWidget);
-              expect(find.byType(TextField), findsNothing);
-              await tester.tap(
-                find.bySemanticsLabel(english ? 'Back' : 'رجوع'),
-              );
-              await tester.pumpAndSettle();
-              expect(find.byType(AccountScreen), findsOneWidget);
-            }
+            await tester.tap(
+              find.bySemanticsLabel(english ? 'Edit profile' : 'تعديل الملف'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(EditProfileScreen), findsOneWidget);
+            expect(find.byType(TextField), findsNothing);
+            await tester.tap(
+              find.text(english ? 'Save changes' : 'حفظ التغييرات'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(EditProfileScreen), findsOneWidget);
+            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+            await tester.pumpAndSettle();
+            expect(find.byType(AccountScreen), findsOneWidget);
             final coupons = find.text(
               english ? 'Offers & coupons' : 'العروض والكوبونات',
             );

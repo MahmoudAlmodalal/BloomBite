@@ -52,7 +52,7 @@ The Dark Restaurant rating and tabs open the source Reviews and About boards (Ar
 
 ### Profile and initial Android build
 
-English Light `357:5606`, Arabic Dark `338:4837` and English Dark `342:5794` have a Profile tab. The source avatar, hero photo, stats and identity are fixtures. Dark Edit Profile (`338:4957`, `342:5942`) is read-only. Profile links to the matching Coupons board; Home and Cart keep the active session. Account destinations shown without a linked fixture stay inactive. Arabic Light has no verified Profile entry in this phase.
+English Light `357:5606`, Arabic Dark `338:4837` and English Dark `342:5794` have a Profile tab. The source avatar, hero photo, stats and identity are fixtures. Edit Profile (English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`) is read-only. The source pencil opens it; photo change and Save changes do not access the camera or update an account. Profile links to the matching Coupons board; Home and Cart keep the active session. Account destinations shown without a linked fixture stay inactive. Arabic Light has no verified Profile entry in this phase.
 
 An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was not installed or launched on a device; no release-signing or iOS checks have been done.
 

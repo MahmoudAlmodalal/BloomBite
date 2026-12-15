@@ -115,7 +115,9 @@ class AccountScreen extends StatelessWidget {
                                             'Notifications',
                                           ),
                                     onTap: edit
-                                        ? (p.dark
+                                        ? ((p.dark ||
+                                                  Directionality.of(context) ==
+                                                      TextDirection.ltr)
                                               ? () => open(
                                                   (_) => EditProfileScreen(
                                                     preview: preview,
@@ -521,7 +523,7 @@ class _AccountMenu extends StatelessWidget {
   }
 }
 
-/// Dark read-only edit fixtures 338:4957 and 342:5942.
+/// Read-only edit fixtures: 357:5754 (Light EN), 338:4957 and 342:5942 (Dark).
 class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key, required this.preview});
   final bool preview;
@@ -550,7 +552,8 @@ class EditProfileScreen extends StatelessWidget {
               BloomPageTitle(
                 title: bbCopy(context, 'تعديل الملف', 'Edit profile'),
                 preview: preview,
-                backGlyph: 'coupons-back',
+                backGlyph: p.dark ? 'coupons-back' : 'cart-back',
+                buttonShadow: p.dark ? const [] : bbShadow,
                 flipBack: Directionality.of(context) == TextDirection.rtl,
                 height: 64,
                 titleSize: 20,
@@ -558,94 +561,113 @@ class EditProfileScreen extends StatelessWidget {
                 backRadius: 16,
               ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 29, 20, 116),
-                  children: [
-                    Center(
-                      child: SizedBox.square(
-                        dimension: 110,
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Container(
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: p.wash,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: p.brand, width: 2),
-                                ),
-                                child: Text(
-                                  _initial(context),
-                                  style: bbText(44, p.brand, weight: 800),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 68,
-                              top: 72,
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: p.brand,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: p.background,
-                                    width: 3,
+                child: Builder(
+                  builder: (context) {
+                    final form = ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        p.dark ? 29 : 30,
+                        20,
+                        116,
+                      ),
+                      children: [
+                        Center(
+                          child: SizedBox.square(
+                            dimension: 110,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: p.wash,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: p.brand,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _initial(context),
+                                      style: bbText(44, p.brand, weight: 800),
+                                    ),
                                   ),
                                 ),
-                                child: BloomGlyph(
-                                  accountIcon(context, 'camera'),
-                                  size: 18,
+                                Positioned(
+                                  left: 68,
+                                  top: 72,
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: p.brand,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: p.background,
+                                        width: 3,
+                                      ),
+                                    ),
+                                    child: BloomGlyph(
+                                      accountIcon(
+                                        context,
+                                        'camera',
+                                      ).replaceFirst('-light-', '-dark-'),
+                                      size: 18,
+                                      color: p.dark ? null : Colors.white,
+                                    ),
+                                  ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: p.dark ? 24 : 16),
+                        Center(
+                          child: Text(
+                            bbCopy(context, 'تغيير الصورة', 'Change photo'),
+                            style: bbText(14, p.brand, weight: 700, line: 20),
+                          ),
+                        ),
+                        for (final (index, (label, value, ltr))
+                            in fields.indexed) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            label,
+                            style: bbText(14, p.text, weight: 700, line: 20),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            height: 52,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            alignment: ltr
+                                ? Alignment.centerLeft
+                                : AlignmentDirectional.centerStart,
+                            decoration: BoxDecoration(
+                              color: p.background,
+                              border: Border.all(
+                                color: index == 0 ? p.brand : p.border,
+                                width: index == 0 ? 1.5 : 1,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                p.dark ? 16 : 14,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Center(
-                      child: Text(
-                        bbCopy(context, 'تغيير الصورة', 'Change photo'),
-                        style: bbText(14, p.brand, weight: 700, line: 20),
-                      ),
-                    ),
-                    for (final (index, (label, value, ltr))
-                        in fields.indexed) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        label,
-                        style: bbText(14, p.text, weight: 700, line: 20),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        alignment: ltr
-                            ? Alignment.centerLeft
-                            : AlignmentDirectional.centerStart,
-                        decoration: BoxDecoration(
-                          color: p.background,
-                          border: Border.all(
-                            color: index == 0 ? p.brand : p.border,
-                            width: index == 0 ? 1.5 : 1,
+                            child: Text(
+                              value,
+                              textDirection: ltr ? TextDirection.ltr : null,
+                              style: bbText(
+                                14,
+                                index == 0 ? p.text : p.muted,
+                                line: 20,
+                              ),
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Text(
-                          value,
-                          textDirection: ltr ? TextDirection.ltr : null,
-                          style: bbText(
-                            14,
-                            index == 0 ? p.text : p.muted,
-                            line: 20,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                        ],
+                      ],
+                    );
+                    return p.dark ? form : BloomLightTopWash(child: form);
+                  },
                 ),
               ),
             ],
