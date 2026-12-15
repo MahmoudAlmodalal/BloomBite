@@ -39,7 +39,7 @@ export function NotificationsDarkScreen() {
           <div className={styles.copy}>
             <div className={styles.title}><h3>{title}</h3><span>{time}</span></div>
             <p>{detail}</p>
-            {icon === "bike" && <button className={styles.track} type="button" disabled>Track order<DiscoveryGlyph name="track" /></button>}
+            {icon === "bike" && <Link className={styles.track} href="/en/dark/orders/258741/tracking">Track order<DiscoveryGlyph name="track" /></Link>}
             {icon === "tag" && <div className={styles.promo}><Image src="/bloombite/home/restaurant-ramen.png" width={64} height={48} alt="" /><small>Code RAMEN30 • Ends tonight</small></div>}
             {icon === "star" && <div className={styles.stars} aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <DiscoveryGlyph key={i} name="rating" />)}</div>}
           </div>
