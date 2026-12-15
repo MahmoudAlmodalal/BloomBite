@@ -207,6 +207,51 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  for (final english in [false, true]) {
+    for (final dark in [false, true]) {
+      testWidgets('Profile menu matches its source $english / $dark', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
+        await tester.pumpAndSettle();
+        final account = find.byType(AccountScreen);
+        final scrollable = find.descendant(
+          of: account,
+          matching: find.byType(Scrollable),
+        );
+        const routes = [
+          ('طلباتي', 'My orders', OrdersScreen),
+          ('العناوين', 'Addresses', AddressesScreen),
+          ('طرق الدفع', 'Payment methods', PaymentMethodsScreen),
+          ('العروض والكوبونات', 'Offers & coupons', CouponsScreen),
+          ('الإشعارات', 'Notifications', NotificationsScreen),
+          ('الإعدادات', 'Settings', SettingsScreen),
+          ('المساعدة والدعم', 'Help & support', HelpScreen),
+        ];
+        for (final (ar, en, destination) in routes) {
+          final label = english ? en : ar;
+          final row = find.descendant(of: account, matching: find.text(label));
+          await tester.scrollUntilVisible(row, 160, scrollable: scrollable);
+          await Scrollable.ensureVisible(tester.element(row), alignment: .3);
+          await tester.pumpAndSettle();
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+          expect(find.byType(destination), findsOneWidget, reason: label);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(account, findsOneWidget, reason: 'Back from $label');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('English Light profile routes match the source boards', (
     tester,
   ) async {
