@@ -3,6 +3,7 @@ import { HomeDeals } from "@/components/home/home-deals";
 import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
 import { HomeNav } from "@/components/home/home-nav";
+import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
 import styles from "./home-screen.module.css";
 
@@ -20,6 +21,7 @@ export default function Home() {
           <PopularDishes />
           <DecideForMe />
           <HomeKitchens />
+          <HomeRestaurants />
         </div>
       </main>
       <div className={styles.bottom}><HomeNav cartCount={2} /></div>

@@ -1,0 +1,22 @@
+/* Figma Arabic light Home 246:911, restaurant discovery. */
+.restaurants { display: grid; min-width: 0; gap: 14px; font-family: var(--font-app-almarai), sans-serif; }
+.filters { display: flex; gap: 8px; height: 34px; overflow: auto hidden; scrollbar-width: none; }
+.chip { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 999px; white-space: nowrap; background: #fff; color: #111827; font-size: 12px; line-height: 16px; font-weight: 700; }
+.restaurants svg { flex: none; }
+.card { position: relative; display: grid; gap: 8px; min-width: 0; color: #111827; }
+.photo { position: relative; width: calc(100% - 6px); height: 160px; border-radius: 20px; overflow: hidden; }
+.photo img { object-fit: cover; }
+.discount, .time, .rating, .fee { display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; white-space: nowrap; font-size: 12px; line-height: 16px; }
+.discount, .time { position: absolute; padding: 5px 10px; font-weight: 700; pointer-events: none; }
+.discount { top: 12px; right: 12px; background: #ec0800; color: #fff; }
+.time { left: 12px; bottom: 12px; background: #fff; color: #111827; }
+.favorite { position: absolute; z-index: 1; left: 12px; top: 12px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; }
+.nameRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nameRow h3 { font-size: 17px; line-height: 24px; font-weight: 700; }
+.open::after { content: ""; position: absolute; inset: 0; }
+.rating { height: 22px; padding: 3px 8px; color: #6b7280; background: #fffbeb; }
+.rating strong { font-weight: 700; color: #111827; }
+.meta, .info { color: #6b7280; font-size: 12px; line-height: 16px; }
+.info { display: flex; align-items: center; gap: 8px; }
+.fee { width: 50px; height: 22px; padding: 3px 8px; background: #f3f4f6; color: #4b5563; }
+.fee[data-free="true"] { width: 98px; background: #f0fdf4; color: #15803d; }

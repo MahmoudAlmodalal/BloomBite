@@ -1,0 +1,86 @@
+import Image from "next/image";
+import { DiscoveryHeading } from "./home-discovery";
+import { DiscoveryGlyph, type DiscoveryGlyphName } from "./home-discovery-glyph";
+import styles from "./home-restaurants.module.css";
+
+const filters = [
+  { id: "free", title: "توصيل مجاني", width: 115 },
+  { id: "offers", title: "عروض", width: 82 },
+  { id: "topRated", title: "الأعلى تقييمًا", width: 110 },
+  { id: "speed", title: "أقل من ٢٠ د", width: 106 },
+  { id: "new", title: "جديد", width: 70 },
+] as const satisfies ReadonlyArray<{ id: DiscoveryGlyphName; title: string; width: number }>;
+
+const restaurants = [
+  { id: "ramen", title: "رامن هاوس", img: "restaurant-ramen.png", favorite: true, discount: "خصم ٢٠٪", discountWidth: 81, time: "٢٥-٣٥ د", timeWidth: 78, rating: "4.8", ratingCount: "(2.3k)", ratingWidth: 81, meta: "آسيوي • ياباني • $$", minimum: "أقل طلب 25 ₪", fee: null },
+  { id: "wings", title: "كرسبي وينغز", img: "restaurant-wings.jpg", favorite: false, discount: null, time: "٢٠-٣٠ د", timeWidth: 71, rating: "4.6", ratingCount: "(1.1k)", ratingWidth: 78, meta: "دجاج • وجبات سريعة • $", minimum: "أقل طلب ٣٠ ₪", fee: "٧ ₪" },
+  { id: "green-bowl", title: "جرين بول", img: "restaurant-green-bowl.png", favorite: false, discount: "اشترِ ١ واحصل ١", discountWidth: 114, time: "٣٠-٤٠ د", timeWidth: 71, rating: "4.7", ratingCount: "(860)", ratingWidth: 79, meta: "صحي • سلطات • $$", minimum: "أقل طلب ٣٥ ₪", fee: null },
+] as const;
+
+export type RestaurantId = (typeof restaurants)[number]["id"];
+type Restaurant = (typeof restaurants)[number];
+type FilterId = (typeof filters)[number]["id"];
+
+type RestaurantCardProps = {
+  restaurant: Restaurant;
+  favorite: boolean;
+  onFavorite?: () => void;
+  onOpen?: () => void;
+};
+
+function RestaurantCard({ restaurant, favorite, onFavorite, onOpen }: RestaurantCardProps) {
+  const { title, img, discount, time, timeWidth, rating, ratingCount, ratingWidth, meta, minimum, fee } = restaurant;
+  return (
+    <article className={styles.card}>
+      <div className={styles.photo}>
+        <Image src={`/bloombite/home/${img}`} fill sizes="350px" alt="" />
+        {discount && <span className={styles.discount} style={{ width: restaurant.discountWidth }}><DiscoveryGlyph name="discount" />{discount}</span>}
+        <button className={styles.favorite} type="button" aria-label={`المفضلة: ${title}`} aria-pressed={favorite} disabled={!onFavorite} onClick={onFavorite}>
+          <DiscoveryGlyph name={favorite ? "favorite" : "notFavorite"} />
+        </button>
+        <span className={styles.time} style={{ width: timeWidth }}><DiscoveryGlyph name="time" /><bdi>{time}</bdi></span>
+      </div>
+      <div className={styles.nameRow}>
+        <h3>{onOpen ? <button className={styles.open} type="button" onClick={onOpen}>{title}</button> : title}</h3>
+        <span className={styles.rating} style={{ width: ratingWidth }}><DiscoveryGlyph name="rating" /><strong>{rating}</strong><bdi>{ratingCount}</bdi></span>
+      </div>
+      <p className={styles.meta}>{meta}</p>
+      <div className={styles.info}>
+        <span className={styles.fee} data-free={fee === null}><DiscoveryGlyph name={fee === null ? "freeFee" : "paidFee"} />{fee ?? "توصيل مجاني"}</span>
+        <span>{minimum}</span>
+      </div>
+    </article>
+  );
+}
+
+type HomeRestaurantsProps = {
+  favoriteIds?: readonly RestaurantId[];
+  onOpen?: (id: RestaurantId) => void;
+  onFavorite?: (id: RestaurantId) => void;
+  onFilter?: (id: FilterId) => void;
+  onSeeAll?: () => void;
+};
+
+export function HomeRestaurants({ favoriteIds, onOpen, onFavorite, onFilter, onSeeAll }: HomeRestaurantsProps) {
+  return (
+    <section className={styles.restaurants} aria-label="كل المطاعم">
+      <DiscoveryHeading title="كل المطاعم" caption="١٢٨ مطعم بيوصل لعندك" icon={<DiscoveryGlyph name="store" />} onSeeAll={onSeeAll} />
+      <ul className={styles.filters} aria-label="الفلترة" tabIndex={0}>
+        {filters.map(({ id, title, width }) => (
+          <li key={id}>
+            <button className={styles.chip} style={{ width }} type="button" disabled={!onFilter} onClick={onFilter && (() => onFilter(id))}>
+              <DiscoveryGlyph name={id} />{title}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {restaurants.map((restaurant) => (
+        <RestaurantCard key={restaurant.id} restaurant={restaurant}
+          favorite={favoriteIds?.includes(restaurant.id) ?? restaurant.favorite}
+          onFavorite={onFavorite && (() => onFavorite(restaurant.id))}
+          onOpen={onOpen && (() => onOpen(restaurant.id))}
+        />
+      ))}
+    </section>
+  );
+}

@@ -20,7 +20,6 @@
 .headingGroup p { margin-top: 2px; color: #6b7280; font-size: 12px; line-height: 16px; }
 .headingIcon { width: 42px; height: 42px; border-radius: 16px; background: #fff1f0; }
 .headingIcon svg { width: 22px; height: 22px; }
-.headingIcon svg path { stroke: #ec0800; stroke-width: 2; }
 .seeAll { flex: none; justify-content: center; width: 112px; height: 36px; gap: 4px; border-radius: 999px; background: #fff1f0; color: #ec0800; font-size: 14px; font-weight: 700; line-height: 20px; }
 .kitchenList { display: flex; gap: 12px; overflow: auto hidden; scrollbar-width: none; }
 .kitchenList li { flex: 0 0 176px; }

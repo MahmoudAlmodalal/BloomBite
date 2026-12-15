@@ -26,3 +26,5 @@ The Figma Copy selection for `Content` (`246:678`, in Home `180:636`) identifies
 | `restaurant-ramen.png` | 1536 × 1024 | `505fb0ca5ae87691e9732c0fa266554e7ae8ce2f` | `98b7126b036c5dd4f1c910340bc4a2c5be23ec0b981685bb24fb3dd24bfc2f45` |
 | `restaurant-wings.jpg` | 736 × 1104 | `8d3f841a2dbfcfad2aaab32072a1417b8251a10a` | `6be4305ded06ba264bdb6bf680fe16ce470719f874eca6800f2a8ba2f1c3a54a` |
 | `restaurant-green-bowl.png` | 500 × 500 | `c8df3960b38c05b85f70db26c76886716be1d859` | `1d94be43d06222030a794af20b6ed9cc252f9d880216fadd0010088e68bb725e` |
+
+Figma paint sizing for the six food photos below the prompt is Fill (center crop with no custom transform); the prompt illustration is Fill in a square layer. The original lower-section glyph paths and paints are attached to individual Figma nodes in `src/components/home/home-discovery-glyph.tsx`.

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { DiscoveryGlyph } from "./home-discovery-glyph";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home-discovery.module.css";
 
@@ -33,7 +34,7 @@ export function DecideForMe({ onDecide }: { onDecide?: () => void }) {
           <strong id="decide-for-me-title">مش عارف شو تاكل؟</strong>
           <span>خلّينا نختار عنك حسب مزاجك وميزانيتك</span>
         </span>
-        <span className={styles.decideArrow}><HomeGlyph name="back" /></span>
+        <span className={styles.decideArrow}><DiscoveryGlyph name="decideChevron" /></span>
       </button>
     </section>
   );
@@ -53,7 +54,7 @@ export function HomeKitchens({ onSeeAll, onKitchen }: {
 }) {
   return (
     <section className={`${styles.discovery} ${styles.kitchens}`} aria-label="مطابخ من الحي">
-      <DiscoveryHeading title="مطابخ من الحي" caption="أكل بيتي متل أكل إمك" icon={<HomeGlyph name="home" />} onSeeAll={onSeeAll} />
+      <DiscoveryHeading title="مطابخ من الحي" caption="أكل بيتي متل أكل إمك" icon={<DiscoveryGlyph name="kitchen" />} onSeeAll={onSeeAll} />
       <ul className={styles.kitchenList} aria-label="مطابخ من الحي" tabIndex={0}>
         {kitchens.map(({ id, name, menu, rating }) => (
           <li key={id}>
