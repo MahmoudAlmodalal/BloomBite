@@ -99,3 +99,7 @@
 .screen[data-variant="dark-ar-location"] .bottomAction { display:flex;align-items:center;justify-content:center;gap:8px; }
 .screen[lang="ar"][data-theme="dark"][data-variant="no-results"] .chips button { color:#ecedef; }
 .screen[lang="ar"][data-theme="dark"][data-variant="no-results"] .chips li:first-child button { color:#0e1014; }
+
+/* Figma Dark AR No internet 338:3017. */
+.screen[lang="ar"][data-theme="dark"][data-variant="offline"] .content { padding-bottom: 0; }
+.screen[lang="ar"][data-theme="dark"][data-variant="offline"] .content p { max-width: 320px; min-height: 40px; }

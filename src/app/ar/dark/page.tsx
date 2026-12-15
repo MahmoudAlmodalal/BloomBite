@@ -1,2 +1,2 @@
 import { DarkArHome } from "@/components/home/dark-ar-home";
-export default function Page() { return <DarkArHome/>; }
+export default function Page() { return <DarkArHome notifications="/ar/dark/notifications" />; }
