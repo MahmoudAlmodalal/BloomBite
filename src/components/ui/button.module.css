@@ -1,0 +1,106 @@
+/* Light state values and dimensions: design/figma/components/button-*.css. */
+.button {
+  --button-border: transparent;
+  --button-focus: var(--bb-border-focus);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-bb-8);
+  inline-size: var(--button-width);
+  max-inline-size: 100%;
+  block-size: var(--button-height);
+  padding-inline: var(--button-padding);
+  border: var(--bb-border-width-default) solid var(--button-border);
+  border-radius: var(--radius-bb-md);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: var(--bb-type-label-large--font-weight) var(--bb-type-label-large) / var(--bb-type-label-large--line-height) var(--bb-font);
+  cursor: pointer;
+}
+
+.button[data-size="sm"] {
+  --button-width: 160px;
+  --button-height: var(--bb-size-button-sm);
+  --button-padding: var(--spacing-bb-16);
+  font: var(--bb-type-label-medium--font-weight) var(--bb-type-label-medium) / var(--bb-type-label-medium--line-height) var(--bb-font);
+}
+
+.button[data-size="md"] {
+  --button-width: 180px;
+  --button-height: var(--bb-size-button-md);
+  --button-padding: var(--spacing-bb-20);
+}
+
+.button[data-size="lg"] {
+  --button-width: 200px;
+  --button-height: var(--bb-size-button-lg);
+  --button-padding: var(--spacing-bb-24);
+}
+
+.button[data-width="content"] { inline-size: fit-content; }
+.button[data-width="full"] { inline-size: 100%; }
+.button > svg { flex: none; }
+
+.button[data-variant="primary"] {
+  --button-bg: var(--bb-action-primary-default);
+  --button-hover: var(--bb-action-primary-hover);
+  --button-pressed: var(--bb-action-primary-pressed);
+  --button-fg: var(--bb-action-primary-foreground);
+}
+
+.button[data-variant="secondary"] {
+  --button-bg: var(--bb-action-secondary-default);
+  --button-hover: var(--bb-action-secondary-hover);
+  --button-pressed: var(--bb-action-secondary-pressed);
+  --button-fg: var(--bb-action-secondary-foreground);
+}
+
+.button:is([data-variant="outline"], [data-variant="ghost"]) {
+  --button-bg: transparent;
+  --button-hover: var(--bb-action-secondary-default);
+  --button-pressed: var(--bb-action-secondary-hover);
+  --button-fg: var(--bb-text-brand);
+}
+
+.button[data-variant="outline"] { --button-border: var(--bb-brand-primary); }
+
+.button[data-variant="destructive"] {
+  --button-bg: var(--bb-action-destructive-default);
+  --button-hover: var(--bb-action-destructive-hover);
+  --button-pressed: var(--bb-action-destructive-pressed);
+  --button-fg: var(--bb-action-destructive-foreground);
+  --button-focus: var(--bb-border-error);
+}
+
+@media (hover: hover) {
+  .button:enabled:hover { background: var(--button-hover); }
+}
+
+.button:enabled:active { background: var(--button-pressed); }
+
+.button:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--button-focus);
+  border-color: var(--button-focus);
+  outline: none;
+}
+
+/* The two solid fills make Figma's same-color stroke invisible on its own. */
+.button:is([data-variant="primary"], [data-variant="destructive"]):focus-visible {
+  outline: var(--bb-border-width-focus) solid var(--button-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .button:focus-visible { outline: 2px solid Highlight; }
+}
+
+.button:disabled { cursor: not-allowed; }
+
+.button:disabled[data-disabled="true"] {
+  background: var(--bb-action-primary-disabled);
+  color: var(--bb-action-disabled-foreground);
+  border-color: transparent;
+}
+
+.button[data-loading="true"]:not([data-disabled="true"]) { cursor: progress; }
