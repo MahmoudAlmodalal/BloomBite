@@ -15,7 +15,7 @@ const englishChips = [["All", "all"], ["Most ordered", "popular"], ["New", "new"
 type Locale = "ar" | "en";
 type Theme = "light" | "dark";
 
-function CategoriesLayout({ fromEmpty = false, locale, theme }: { fromEmpty?: boolean; locale: Locale; theme: Theme }) {
+function CategoriesLayout({ fromEmpty = false, fromFavorites = false, locale, theme }: { fromEmpty?: boolean; fromFavorites?: boolean; locale: Locale; theme: Theme }) {
   const en = locale === "en";
   const dark = theme === "dark";
   const prefix = en ? (dark ? "/en/dark" : "/en") : dark ? "/ar/dark" : "";
@@ -27,7 +27,7 @@ function CategoriesLayout({ fromEmpty = false, locale, theme }: { fromEmpty?: bo
       <header className={styles.header}>
         <div className={cart.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
         <div className={styles.titleRow}>
-          <Link href={fromEmpty ? `${prefix}/search/no-results` : (prefix || "/")} className={styles.back} aria-label={en ? "Back" : "رجوع"}><CategoriesGlyph name="back" /></Link>
+          <Link href={fromFavorites && dark && !en ? "/ar/dark/account/favorites/empty" : fromEmpty ? `${prefix}/search/no-results` : (prefix || "/")} className={styles.back} aria-label={en ? "Back" : "رجوع"}><CategoriesGlyph name="back" /></Link>
           <h1>{en ? "All categories" : "كل الأصناف"}</h1>
         </div>
       </header>
@@ -44,7 +44,8 @@ function CategoriesLayout({ fromEmpty = false, locale, theme }: { fromEmpty?: bo
 }
 
 function CategoriesWithOrigin({ locale, theme }: { locale: Locale; theme: Theme }) {
-  return <CategoriesLayout theme={theme} locale={locale} fromEmpty={useSearchParams().get("from") === "no-results"} />;
+  const from = useSearchParams().get("from");
+  return <CategoriesLayout theme={theme} locale={locale} fromEmpty={from === "no-results"} fromFavorites={from === "favorites-empty"} />;
 }
 
 export function CategoriesScreen({ locale = "ar", theme = "light" }: { locale?: Locale; theme?: Theme }) {

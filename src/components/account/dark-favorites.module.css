@@ -10,3 +10,9 @@
 @media(max-width:365px) { .restaurant h2 { font-size:16px; }.open { width:27px; }.restaurant { gap:8px; } }
 
 .restaurant h2 > span { flex:none; }
+
+/* Figma Arabic Dark Favorites 365:2086. */
+.screen[lang="ar"] .blob { left: auto; right: -130px; }
+.screen[lang="ar"] .photo > span { left: auto; right: 7px; }
+.screen[lang="ar"] .search > div { border-color: #15181e; }
+.screen[lang="ar"] .group[data-kind="burger"] .rating { flex-direction: row-reverse; }

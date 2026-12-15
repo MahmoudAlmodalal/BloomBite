@@ -11,7 +11,7 @@ import styles from "./product.module.css";
 function ProductBack({ fallbackHref, locale, dark }: { fallbackHref: string; dark: boolean; locale: "ar" | "en" }) {
   const from = useSearchParams().get("from");
   const prefix = locale === "en" ? (dark ? "/en/dark" : "/en") : dark ? "/ar/dark" : "";
-  const href = from === "category-search" ? `${prefix}/search/results?from=search` :
+  const href = locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" : from === "category-search" ? `${prefix}/search/results?from=search` :
     from === "category-categories" && prefix ? `${prefix}/search/results?from=categories` :
     from === "category-categories-empty" && prefix ? `${prefix}/search/results?from=categories-empty` :
     from === "category" ? `${prefix}/search/results` : from === "home" && prefix ? prefix : fallbackHref;
