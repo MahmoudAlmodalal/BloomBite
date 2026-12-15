@@ -10,28 +10,39 @@ const tabs = [
 
 type HomeNavProps = {
   cartCount: number;
+  locale?: "ar" | "en";
+  ordersHref?: string;
+  accountHref?: string;
   cartHref?: string;
   homeHref?: string;
   onTab?: (tab: (typeof tabs)[number]["key"]) => void;
 };
 
-export function HomeNav({ cartCount, cartHref, homeHref, onTab }: HomeNavProps) {
+export function HomeNav({ cartCount, cartHref, homeHref, ordersHref, accountHref, onTab, locale = "ar" }: HomeNavProps) {
+  const en = locale === "en";
+  const order = en ? [...tabs].reverse() : tabs;
+  const home = en ? "Home" : "الرئيسية";
+  const current = homeHref ? <Link href={homeHref} className={styles.currentTab} dir={en ? "ltr" : "rtl"}><HomeGlyph name="home" />{home}</Link> :
+    <span aria-current="page" className={styles.currentTab} dir={en ? "ltr" : "rtl"}><HomeGlyph name="home" />{home}</span>;
   return (
-    <div className={styles.navFade} lang="ar">
-      <nav className={styles.nav} aria-label="التنقل الرئيسي" dir="ltr">
-        {tabs.map(({ key, label }) => {
+    <div className={styles.navFade} lang={locale}>
+      <nav className={styles.nav} aria-label={en ? "Main navigation" : "التنقل الرئيسي"} dir="ltr">
+        {en && current}
+        {order.map(({ key, label: arabic }) => {
+          const label = en ? ({ account: "Account", orders: "Orders", cart: "Cart" })[key] : arabic;
+          const href = ({ cart: cartHref, orders: ordersHref, account: accountHref })[key];
           const accessibleName = key === "cart" && cartCount > 0 ? `${label} (${cartCount})` : label;
           const content = <>
             <span className={styles.tabIcon}>
               <HomeGlyph name={key} />
               {key === "cart" && cartCount > 0 && <span className={styles.badge} aria-hidden="true">{cartCount}</span>}
             </span>
-            <span dir="rtl">{label}</span>
+            <span dir={en ? "ltr" : "rtl"}>{label}</span>
           </>;
-          return key === "cart" && cartHref ? <Link key={key} href={cartHref} className={styles.tab} aria-label={accessibleName}>{content}</Link> :
+          return href ? <Link key={key} href={href} className={styles.tab} aria-label={accessibleName}>{content}</Link> :
             <button key={key} type="button" onClick={onTab && (() => onTab(key))} disabled={!onTab} className={styles.tab} aria-label={accessibleName}>{content}</button>;
         })}
-        {homeHref ? <Link href={homeHref} className={styles.currentTab} dir="rtl"><HomeGlyph name="home" />الرئيسية</Link> : <span aria-current="page" className={styles.currentTab} dir="rtl"><HomeGlyph name="home" />الرئيسية</span>}
+        {!en && current}
       </nav>
       <span className={styles.homeIndicator} aria-hidden="true" />
     </div>

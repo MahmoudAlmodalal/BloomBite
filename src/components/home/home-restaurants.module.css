@@ -20,3 +20,10 @@
 .info { display: flex; align-items: center; gap: 8px; }
 .fee { width: 50px; height: 22px; padding: 3px 8px; background: #f9fafb; color: #4b5563; }
 .fee[data-free="true"] { width: 98px; background: #f0fdf4; color: #15803d; }
+
+/* English light Home V4 357:1650. */
+:global([lang="en"]) .discount { left: 8px; right: auto; }
+:global([lang="en"]) .card[data-restaurant="green-bowl"] .discount { left: 31px; }
+:global([lang="en"]) .time, :global([lang="en"]) .favorite { right: 12px; left: auto; }
+:global([lang="en"]) .fee[data-free="true"] { width: 100px; }
+:global([lang="en"]) .fee[data-free="false"] { width: 48px; }

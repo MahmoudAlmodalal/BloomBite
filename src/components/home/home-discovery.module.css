@@ -34,3 +34,11 @@
 .kitchenMenu { color: #6b7280; }
 .kitchenRating { display: flex; align-items: center; gap: 4px; color: #4b5563; }
 .kitchenRating svg { width: 12px; height: 12px; }
+
+/* English light Home V4 357:1650. Figma gives the two long cards wider outer frames. */
+:global([lang="en"]) .seeAll { width: 91px; }
+:global([lang="en"]) .seeAll svg, :global([lang="en"]) .decideArrow svg { transform: scaleX(-1); }
+:global([lang="en"]) .kitchenList li[data-kitchen="mohammad"] { flex-basis: 183px; }
+:global([lang="en"]) .kitchenList li[data-kitchen="souad"] { flex-basis: 192px; }
+:global([lang="en"]) .kitchen { width: 100%; white-space: nowrap; }
+:global([lang="en"]) .decideCopy > span { white-space: nowrap; position: relative; z-index: 1; }
