@@ -23,7 +23,8 @@ const _extras = [
 
 typedef PizzaConfiguration = ({
   String key,
-  String description,
+  String descriptionAr,
+  String descriptionEn,
   int unitPrice,
   int quantity,
 });
@@ -50,11 +51,11 @@ class _ProductScreenState extends State<ProductScreen> {
   int get _unit =>
       22 + _addOns.fold(0, (sum, index) => sum + _extras[index].$4);
 
-  void _add(bool en) {
+  void _add() {
     final extras = _addOns.toList()..sort();
     final size = _sizes[_size];
     final crust = _crusts[_crust];
-    final description = [
+    String description(bool en) => [
       en ? size.$3 : size.$2,
       en ? '${crust.$3} crust' : 'عجينة ${crust.$2}',
       for (final i in extras) en ? _extras[i].$3 : _extras[i].$2,
@@ -62,7 +63,8 @@ class _ProductScreenState extends State<ProductScreen> {
     final fingerprint = extras.map((i) => _extras[i].$1).join(',');
     widget.onAdd?.call((
       key: 'pizza:${size.$1}:${crust.$1}:$fingerprint',
-      description: description,
+      descriptionAr: description(false),
+      descriptionEn: description(true),
       unitPrice: _unit,
       quantity: _count,
     ));
@@ -684,7 +686,7 @@ class _ProductScreenState extends State<ProductScreen> {
                           child: BloomAction(
                             color: p.brand,
                             shadow: bbBrandShadow,
-                            onTap: widget.onAdd == null ? null : () => _add(en),
+                            onTap: widget.onAdd == null ? null : _add,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               spacing: 12,

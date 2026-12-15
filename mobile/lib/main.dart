@@ -64,7 +64,8 @@ class BloomBiteApp extends StatefulWidget {
 
 class _BloomBiteAppState extends State<BloomBiteApp> {
   bool _launchedPreviewBoard = false;
-  late final _cart = DemoCart(english: widget.english);
+  late bool _english = widget.english;
+  final _cart = DemoCart();
   @override
   void dispose() {
     _cart.dispose();
@@ -73,9 +74,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
 
   @override
   Widget build(BuildContext context) {
-    final preview = widget.preview,
-        english = widget.english,
-        dark = widget.dark;
+    final preview = widget.preview, english = _english, dark = widget.dark;
     final p = BloomColors(dark);
     return MaterialApp(
       title: 'BloomBite',
@@ -167,11 +166,13 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
-              if (english || dark)
-                AccountSection.settings: (_) => SettingsScreen(
-                  preview: preview,
-                  onSignIn: dark ? signIn : null,
-                ),
+              AccountSection.settings: (_) => SettingsScreen(
+                preview: preview,
+                onSignIn: dark ? signIn : null,
+                onApplyLanguage: dark
+                    ? null
+                    : (value) => setState(() => _english = value),
+              ),
             },
           );
           restaurant = (_) => RestaurantScreen(

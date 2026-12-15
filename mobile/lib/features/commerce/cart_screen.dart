@@ -225,7 +225,10 @@ class CartScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        item.description,
+                        item.description(
+                          english:
+                              Directionality.of(context) == TextDirection.ltr,
+                        ),
                         style: bbText(12, p.muted, line: 16),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

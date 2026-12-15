@@ -5,33 +5,38 @@ import 'product_screen.dart';
 final class DemoLine {
   const DemoLine(
     this.id,
-    this.description,
+    this.descriptionAr,
+    this.descriptionEn,
     this.price,
     this.quantity, {
     required this.pizza,
   });
-  final String id, description;
+  final String id, descriptionAr, descriptionEn;
   final int price, quantity;
   final bool pizza;
+  String description({required bool english}) =>
+      english ? descriptionEn : descriptionAr;
   int get extended => price * quantity;
   DemoLine withQuantity(int value) =>
-      DemoLine(id, description, price, value, pizza: pizza);
+      DemoLine(id, descriptionAr, descriptionEn, price, value, pizza: pizza);
 }
 
 /// Session-only Figma cart. No disk, order submission, account or payment API.
 final class DemoCart extends ChangeNotifier {
-  DemoCart({required bool english})
+  DemoCart()
     : _items = [
         DemoLine(
           'pizza:medium:classic:',
-          english ? 'Medium • Classic crust' : 'وسط • عجينة تقليدية',
+          'وسط • عجينة تقليدية',
+          'Medium • Classic crust',
           22,
           1,
           pizza: true,
         ),
         DemoLine(
           'burger',
-          english ? 'Beef • Fries' : 'لحم بقر • بطاطا',
+          'لحم بقر • بطاطا',
+          'Beef • Fries',
           25,
           1,
           pizza: false,
@@ -66,7 +71,8 @@ final class DemoCart extends ChangeNotifier {
       _items = [
         DemoLine(
           configuration.key,
-          configuration.description,
+          configuration.descriptionAr,
+          configuration.descriptionEn,
           configuration.unitPrice,
           configuration.quantity,
           pizza: true,

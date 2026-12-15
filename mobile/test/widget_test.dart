@@ -641,6 +641,44 @@ void main() {
     });
   }
 
+  testWidgets('Light Language shows the pending direction and preserves cart', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.bySemanticsLabel(RegExp(r'^السلة \(2\)$')));
+    await tap(find.bySemanticsLabel(RegExp('زيادة كمية')).first);
+    expect(tester.widget<CartScreen>(find.byType(CartScreen)).cart.count, 3);
+    await tap(find.bySemanticsLabel('رجوع'));
+    await tap(find.bySemanticsLabel('حسابي'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -210));
+    await tester.pumpAndSettle();
+    await tap(find.text('الإعدادات'));
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tap(find.text('اللغة'));
+    expect(find.text('اختر لغة التطبيق'), findsOneWidget);
+    await tap(find.text('English'));
+    expect(find.text('Choose app language'), findsOneWidget);
+    await tap(find.bySemanticsLabel('Back'));
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('اللغة'), findsOneWidget);
+    await tap(find.text('اللغة'));
+    await tap(find.text('English'));
+    await tap(find.text('Apply'));
+    expect(find.bySemanticsLabel(RegExp(r'^Cart \(3\)$')), findsOneWidget);
+    await tap(find.bySemanticsLabel(RegExp(r'^Cart \(3\)$')));
+    expect(find.text('Medium • Classic crust'), findsOneWidget);
+    expect(tester.widget<CartScreen>(find.byType(CartScreen)).cart.count, 3);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light card preview returns without storing data', (
     tester,
   ) async {
@@ -992,12 +1030,13 @@ void main() {
   }
 
   test('Demo cart merges identical configurations, adds distinct lines and removes only the chosen items', () {
-    final cart = DemoCart(english: true);
+    final cart = DemoCart();
     addTearDown(cart.dispose);
     expect(cart.total, 52);
     cart.addPizza((
       key: 'pizza:medium:classic:',
-      description: 'Medium • Classic crust',
+      descriptionAr: 'وسط • عجينة تقليدية',
+      descriptionEn: 'Medium • Classic crust',
       unitPrice: 22,
       quantity: 2,
     ));
@@ -1006,7 +1045,8 @@ void main() {
     expect(cart.total, 96);
     cart.addPizza((
       key: 'pizza:medium:classic:cheese',
-      description: 'Medium • Classic crust • Extra cheese',
+      descriptionAr: 'وسط • عجينة تقليدية • جبنة إضافية',
+      descriptionEn: 'Medium • Classic crust • Extra cheese',
       unitPrice: 26,
       quantity: 1,
     ));

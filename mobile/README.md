@@ -52,12 +52,12 @@ Restaurant tabs open source Reviews and About boards (English Light `357:3536` /
 
 ### Profile and initial Android build
 
-Profile (Arabic Light `269:295`, English Light `357:5606`, Arabic Dark `338:4837`, English Dark `342:5794`) uses fixture identity, avatar, photo, and stats. The pencil opens read-only Edit Profile (Arabic Light `337:576`, English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`). Arabic Light Save changes follows the prototype back to Profile without saving anything. No camera or account access is used. Arabic Light Profile links Orders, Saved addresses, Payment methods, Coupons, Notifications and Help & support; its other rows stay inactive until their fixtures are ported. Home and Cart keep the active session.
+Profile (Arabic Light `269:295`, English Light `357:5606`, Arabic Dark `338:4837`, English Dark `342:5794`) uses fixture identity, avatar, photo, and stats. The pencil opens read-only Edit Profile (Arabic Light `337:576`, English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`). Arabic Light Save changes follows the prototype back to Profile without saving anything. No camera or account access is used. Arabic Light Profile links Orders, Saved addresses, Payment methods, Coupons, Notifications, Settings and Help & support; its other rows stay inactive until their fixtures are ported. Home and Cart keep the active session.
 
 An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was not installed or launched on a device; no release-signing or iOS checks have been done.
 
 
-Settings / Language (`357:6452`, `357:6555`, `338:5558`, `338:5661`, `342:6640`, `342:6743`) preserve the source selection and switch poses. Apply follows the source route; it does not change system, account or language settings. Dark sign-out opens the local Sign-in fixture without changing any account or session.
+Settings / Language (Arabic Light `279:576` / `337:903`, English Light `357:6452` / `357:6555`, Dark `338:5558` / `338:5661`, `342:6640` / `342:6743`) preserve the source controls. In Light, selecting a language previews the direction. Apply returns to the corresponding Home in the current session, preserving the cart, without saving settings. Back leaves the language unchanged. Dark Apply returns to Settings. Arabic Light account, theme, notification, sign-out and deletion controls are inactive. Dark sign-out opens the local Sign-in fixture without changing any account or session.
 
 Saved Addresses / Add Address (`357:6101`, `357:6177`, `338:5233`, `338:5309`, `342:6289`, `342:6365`) link from the relevant Profile rows and Dark Home. Back preserves the entry. On English Light, Save address returns to the same saved-address list, matching the prototype. The forms are static, maps are bundled art, and no addresses are selected, edited, or saved. No device location permission is requested.
 
