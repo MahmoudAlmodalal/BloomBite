@@ -47,7 +47,7 @@ Arabic Light Cart opens the `279:495` coupon fixture. Arabic Dark Home's deals t
 
 ### Restaurant information
 
-Restaurant tabs open source Reviews and About boards (English Light `357:3536` / `357:3408`, Arabic Dark `338:3302` / `338:3174`, English Dark `342:4156` / `342:4028`). Reviews show the original fixture photos, customer notes, and restaurant reply. About uses a bundled Figma illustration, not a map service or device location. Contact, reporting, helpful votes, filters, and sharing are inactive. The unverified Arabic Light Restaurant tabs stay inactive.
+Restaurant tabs open source Reviews and About boards (English Light `357:3536` / `357:3408`, Arabic Dark `338:3302` / `338:3174`, English Dark `342:4156` / `342:4028`). Reviews show the original fixture photos, customer notes, and restaurant reply. About uses a bundled Figma illustration, not a map service or device location. Contact, reporting, helpful votes, filters, and sharing are inactive. Arabic Light Samboro Ramen (`180:808`) opens Reviews (`180:963`) from the rating or the Reviews tab, and opens About (`188:775`) from the About tab. About also opens Reviews. Back restores the exact previous board. The Menu tabs on About and Reviews, and About on Reviews, do not navigate.
 
 
 ### Profile and initial Android build

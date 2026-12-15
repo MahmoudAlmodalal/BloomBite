@@ -1601,80 +1601,101 @@ void main() {
         expect(find.byType(RestaurantScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
-      if (dark || english) {
-        testWidgets(
-          'Restaurant About and Reviews preserve menu navigation $english / $dark',
-          (tester) async {
-            await tester.binding.setSurfaceSize(const Size(390, 844));
-            addTearDown(() => tester.binding.setSurfaceSize(null));
-            await tester.pumpWidget(
-              BloomBiteApp(english: english, dark: dark, preview: true),
-            );
+      testWidgets(
+        'Restaurant About and Reviews preserve menu navigation $english / $dark',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 844));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          final homeScroll = find
+              .descendant(
+                of: find.byType(HomeScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
+          await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
+          await tester.pumpAndSettle();
+          final position = tester.state<ScrollableState>(homeScroll).position;
+          position.jumpTo(position.pixels + tester.getCenter(ramen).dy - 460);
+          await tester.pumpAndSettle();
+          await tester.tap(ramen);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(english ? 'About' : 'عن المطعم'));
+          await tester.pumpAndSettle();
+          expect(find.byType(RestaurantInfoScreen), findsOneWidget);
+          expect(
+            find.text(english ? 'Opening hours' : 'ساعات العمل'),
+            findsOneWidget,
+          );
+          expect(
+            find.text(english ? 'Open in Maps' : 'افتح بالخرائط'),
+            findsOneWidget,
+          );
+          if (!english && !dark) {
+            await tester.tap(find.text('قائمة الطعام'));
             await tester.pumpAndSettle();
-            final homeScroll = find
-                .descendant(
-                  of: find.byType(HomeScreen),
-                  matching: find.byType(Scrollable),
-                )
-                .first;
-            final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
-            await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
-            await tester.pumpAndSettle();
-            final position = tester.state<ScrollableState>(homeScroll).position;
-            position.jumpTo(position.pixels + tester.getCenter(ramen).dy - 460);
-            await tester.pumpAndSettle();
-            await tester.tap(ramen);
-            await tester.pumpAndSettle();
-            await tester.tap(find.text(english ? 'About' : 'عن المطعم'));
-            await tester.pumpAndSettle();
-            expect(find.byType(RestaurantInfoScreen), findsOneWidget);
+            expect(find.text('ساعات العمل'), findsOneWidget);
+          }
+          await tester.tap(find.text(english ? 'Reviews' : 'التقييمات'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(english ? 'Customer photos' : 'صور الزبائن'),
+            findsOneWidget,
+          );
+          if (!english && !dark) {
+            for (final inactive in ['قائمة الطعام', 'عن المطعم']) {
+              await tester.tap(find.text(inactive));
+              await tester.pumpAndSettle();
+              expect(find.text('تقييمات العملاء'), findsOneWidget);
+            }
+          }
+          final list = find
+              .descendant(
+                of: find.byType(RestaurantInfoScreen),
+                matching: find.byType(ListView),
+              )
+              .first;
+          await tester.drag(list, const Offset(0, -720));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(english ? 'Restaurant reply' : 'رد المطعم'),
+            findsOneWidget,
+          );
+          await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+          await tester.pumpAndSettle();
+          if (!dark) {
             expect(
               find.text(english ? 'Opening hours' : 'ساعات العمل'),
               findsOneWidget,
             );
-            expect(
-              find.text(english ? 'Open in Maps' : 'افتح بالخرائط'),
-              findsOneWidget,
-            );
-            await tester.tap(find.text(english ? 'Reviews' : 'التقييمات'));
-            await tester.pumpAndSettle();
-            expect(
-              find.text(english ? 'Customer photos' : 'صور الزبائن'),
-              findsOneWidget,
-            );
-            final list = find
-                .descendant(
-                  of: find.byType(RestaurantInfoScreen),
-                  matching: find.byType(ListView),
-                )
-                .first;
-            await tester.drag(list, const Offset(0, -720));
-            await tester.pumpAndSettle();
-            expect(
-              find.text(english ? 'Restaurant reply' : 'رد المطعم'),
-              findsOneWidget,
-            );
             await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
             await tester.pumpAndSettle();
-            if (!dark) {
-              expect(find.text('Opening hours'), findsOneWidget);
-              await tester.tap(find.bySemanticsLabel('Back'));
-              await tester.pumpAndSettle();
-            }
-            expect(find.byType(RestaurantScreen), findsOneWidget);
-            expect(find.byType(RestaurantInfoScreen), findsNothing);
-            await tester.tap(
-              find.text(english ? '3.2K reviews' : '٣٫٢ ألف تقييم'),
-            );
+          }
+          expect(find.byType(RestaurantScreen), findsOneWidget);
+          expect(find.byType(RestaurantInfoScreen), findsNothing);
+          if (!english && !dark) {
+            await tester.tap(find.text('التقييمات'));
             await tester.pumpAndSettle();
-            expect(
-              find.text(english ? 'Customer photos' : 'صور الزبائن'),
-              findsOneWidget,
-            );
-            expect(tester.takeException(), isNull);
-          },
-        );
-      }
+            expect(find.text('تقييمات العملاء'), findsOneWidget);
+            await tester.tap(find.bySemanticsLabel('رجوع'));
+            await tester.pumpAndSettle();
+            expect(find.byType(RestaurantScreen), findsOneWidget);
+          }
+          await tester.tap(
+            find.text(english ? '3.2K reviews' : '٣٫٢ ألف تقييم'),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text(english ? 'Customer photos' : 'صور الزبائن'),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
       if (dark || english) {
         testWidgets(
           'Account source profile and coupon navigation $english / $dark',

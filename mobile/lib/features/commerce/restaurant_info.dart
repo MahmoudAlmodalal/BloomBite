@@ -83,7 +83,8 @@ Text _text(
   textDirection: direction,
 );
 
-/// Light EN About 357:3408 and Reviews 357:3536; Dark About 338:3174 / 342:4028 and Reviews 338:3302 / 342:4156.
+/// Light About 188:775 / 357:3408 and Reviews 180:963 / 357:3536.
+/// Dark About 338:3174 / 342:4028 and Reviews 338:3302 / 342:4156.
 class RestaurantInfoScreen extends StatelessWidget {
   const RestaurantInfoScreen({
     super.key,
@@ -96,6 +97,7 @@ class RestaurantInfoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = Directionality.of(context) == TextDirection.rtl;
     final dark = BloomColors.of(context).dark;
+    final arLight = ar && !dark;
     void menu() => Navigator.of(context).maybePop();
     void reviewTab() {
       final nav = Navigator.of(context);
@@ -108,6 +110,40 @@ class RestaurantInfoScreen extends StatelessWidget {
         nav.push(route);
       }
     }
+
+    Widget headerControl({required bool back}) => SizedBox.square(
+      dimension: 42,
+      child: BloomAction(
+        radius: 99,
+        border: _edge(context),
+        label: back
+            ? bbCopy(context, 'رجوع', 'Back')
+            : reviews
+            ? bbCopy(context, 'مشاركة', 'Share')
+            : bbCopy(context, 'المفضلة', 'Favorite'),
+        onTap: back ? menu : null,
+        child: Center(
+          child: _glyph(
+            context,
+            back
+                ? (reviews ? 'reviewBack' : 'aboutBack')
+                : (reviews ? 'share' : 'heart'),
+            20,
+          ),
+        ),
+      ),
+    );
+    final headerTitle = Semantics(
+      header: true,
+      child: _text(
+        context,
+        reviews
+            ? bbCopy(context, 'تقييمات العملاء', 'Customer reviews')
+            : bbCopy(context, 'عن المطعم', 'About'),
+        size: 17,
+        weight: 700,
+      ),
+    );
 
     return BloomPage(
       child: ScrollConfiguration(
@@ -122,48 +158,17 @@ class RestaurantInfoScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      for (final back in [ar, !ar])
-                        SizedBox.square(
-                          dimension: 42,
-                          child: BloomAction(
-                            radius: 99,
-                            border: _edge(context),
-                            label: back
-                                ? bbCopy(context, 'رجوع', 'Back')
-                                : reviews
-                                ? bbCopy(context, 'مشاركة', 'Share')
-                                : bbCopy(context, 'المفضلة', 'Favorite'),
-                            onTap: back ? menu : null,
-                            child: Center(
-                              child: _glyph(
-                                context,
-                                back
-                                    ? (reviews ? 'reviewBack' : 'aboutBack')
-                                    : (reviews ? 'share' : 'heart'),
-                                20,
-                              ),
-                            ),
-                          ),
-                        ),
-                      Flexible(
-                        child: Semantics(
-                          header: true,
-                          child: _text(
-                            context,
-                            reviews
-                                ? bbCopy(
-                                    context,
-                                    'تقييمات العملاء',
-                                    'Customer reviews',
-                                  )
-                                : bbCopy(context, 'عن المطعم', 'About'),
-                            size: 17,
-                            weight: 700,
-                          ),
-                        ),
-                      ),
-                    ],
+                    children: arLight
+                        ? [
+                            headerControl(back: true),
+                            Flexible(child: headerTitle),
+                            headerControl(back: false),
+                          ]
+                        : [
+                            headerControl(back: ar),
+                            headerControl(back: !ar),
+                            Flexible(child: headerTitle),
+                          ],
                   ),
                 ),
                 SizedBox(height: reviews ? 8 : 20),
@@ -257,6 +262,17 @@ class _AboutDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
+    // The Arabic Light source uses the mirrored Light map layout. Keep the
+    // map pin as a separate overlay so its glyph is not mirrored.
+    final map = SvgPicture.asset(
+      'assets/figma/home-icons/restaurant-info-${p.dark ? (ar ? 'ar-map' : 'en-map') : 'en-light-map'}.svg',
+      fit: BoxFit.cover,
+      semanticsLabel: bbCopy(
+        context,
+        'رسم توضيحي لموقع المطعم',
+        'Illustration of the restaurant location',
+      ),
+    );
     final facts = [
       (
         'clock',
@@ -421,15 +437,9 @@ class _AboutDetails extends StatelessWidget {
                       Positioned.fill(
                         child: ColoredBox(
                           color: _mode(context, 0xFFF0F1F3, 0xFF22262E),
-                          child: SvgPicture.asset(
-                            'assets/figma/home-icons/restaurant-info-${ar ? 'ar' : 'en'}-${p.dark ? 'map' : 'light-map'}.svg',
-                            fit: BoxFit.cover,
-                            semanticsLabel: bbCopy(
-                              context,
-                              'رسم توضيحي لموقع المطعم',
-                              'Illustration of the restaurant location',
-                            ),
-                          ),
+                          child: ar && !p.dark
+                              ? Transform.flip(flipX: true, child: map)
+                              : map,
                         ),
                       ),
                       Positioned(
@@ -790,6 +800,15 @@ class _ReviewGallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
+    final overflowCount = _text(
+      context,
+      '+44',
+      size: 17,
+      weight: 700,
+      color: p.background,
+      direction: TextDirection.ltr,
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Column(
@@ -821,6 +840,20 @@ class _ReviewGallery extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => i < _gallery.length - 1
                   ? _photo(_gallery[i])
+                  : arLight
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          _photo(_gallery.last),
+                          const Positioned.fill(
+                            child: ColoredBox(color: Color(0x8C111827)),
+                          ),
+                          overflowCount,
+                        ],
+                      ),
+                    )
                   : Container(
                       width: 64,
                       alignment: Alignment.center,
@@ -828,14 +861,7 @@ class _ReviewGallery extends StatelessWidget {
                         color: p.text,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: _text(
-                        context,
-                        '+44',
-                        size: 17,
-                        weight: 700,
-                        color: p.background,
-                        direction: TextDirection.ltr,
-                      ),
+                      child: overflowCount,
                     ),
             ),
           ),

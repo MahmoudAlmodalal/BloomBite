@@ -222,12 +222,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onProduct: product,
             onCart: cart,
-            onReviews: english || dark
-                ? (_) => RestaurantInfoScreen(preview: preview, reviews: true)
-                : null,
-            onAbout: english || dark
-                ? (_) => RestaurantInfoScreen(preview: preview)
-                : null,
+            onReviews: (_) =>
+                RestaurantInfoScreen(preview: preview, reviews: true),
+            onAbout: (_) => RestaurantInfoScreen(preview: preview),
           );
           product = (pageContext) => ProductScreen(
             preview: preview,
