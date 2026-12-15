@@ -69,6 +69,10 @@ for group, prefix, count in [
     ('account/account', 'profile-en-light', 18),
     ('account/dark-profile', 'profile-en-dark', 15),
     ('account/dark-ar-profile', 'profile-ar-dark', 15),
+    ('account/dark-settings', 'settings-en-dark', 11),
+    ('account/dark-ar-settings', 'settings-ar-dark', 11),
+    ('account/dark-en-address', 'addresses-en-dark', 9),
+    ('account/dark-ar-address', 'addresses-ar-dark', 9),
     ('checkout/payment-failed', 'payment-failed', 2),
     ('checkout/confirmation', 'confirmation', 10),
     ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
@@ -84,8 +88,6 @@ for group, prefix, count in [
         raise SystemExit(f'Expected {count} vector instances in {group}; found {len(glyphs)}.')
     for name, width, height, paths in glyphs:
         if prefix == 'profile-en-light':
-            if name in {'user', 'globe', 'moon', 'mail', 'logout', 'trash'}:
-                continue
             paths = re.sub(r' key="[^"]+"', '', paths)
         if prefix == 'coupons-dark-en' and name not in {'promo', 'copy', 'ticket', 'deliveryTicket', 'pizzaTicket'}:
             continue
@@ -111,3 +113,6 @@ if map_paths is None:
     raise SystemExit('Missing English Dark Figma map illustration.')
 paths = map_paths[1].replace('strokeWidth', 'stroke-width').replace('strokeLinecap', 'stroke-linecap').replace('strokeLinejoin', 'stroke-linejoin')
 (icons / 'restaurant-info-en-map.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="318" height="110" viewBox="0 0 318 110">{paths}</svg>\n')
+
+for locale in ['ar', 'en']:
+    shutil.copyfile(repo / f'public/bloombite/account/address-map-dark-{locale}.svg', icons / f'addresses-{locale}-dark-map.svg')

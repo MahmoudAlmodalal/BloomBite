@@ -55,3 +55,8 @@ The Dark Restaurant rating and tabs open the source Reviews and About boards (Ar
 English Light `357:5606`, Arabic Dark `338:4837` and English Dark `342:5794` have a Profile tab. The source avatar, hero photo, stats and identity are fixtures. Dark Edit Profile (`338:4957`, `342:5942`) is read-only. Profile links to the matching Coupons board; Home and Cart keep the active session. Account destinations shown without a linked fixture stay inactive. Arabic Light has no verified Profile entry in this phase.
 
 An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was not installed or launched on a device; no release-signing or iOS checks have been done.
+
+
+Settings / Language (`357:6452`, `357:6555`, `338:5558`, `338:5661`, `342:6640`, `342:6743`) preserve the source selection and switch poses. Apply follows the source route; it does not change system, account or language settings. Dark sign-out remains inactive until the demo sign-in board is available.
+
+Saved Addresses / Add Address (`357:6101`, `357:6177`, `338:5233`, `338:5309`, `342:6289`, `342:6365`) link from the relevant Profile rows and Dark Home. Back preserves the entry. The forms are static, maps are bundled art, and no address selection, edit, save, or device location permission is triggered.

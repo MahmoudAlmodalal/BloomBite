@@ -1,0 +1,352 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import '../../design/bloom_page.dart';
+import 'account_screen.dart';
+import 'account_shell.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key, required this.preview, this.onSignIn});
+  final bool preview;
+  final WidgetBuilder? onSignIn;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final language = bbCopy(context, 'العربية', 'English');
+    final groups = [
+      (
+        bbCopy(context, 'الحساب', 'Account'),
+        [
+          (
+            p.dark ? 'person' : 'user',
+            bbCopy(context, 'المعلومات الشخصية', 'Personal information'),
+            null,
+            false,
+          ),
+          (
+            p.dark ? 'security' : 'settings',
+            bbCopy(context, 'كلمة المرور والأمان', 'Password & security'),
+            null,
+            false,
+          ),
+        ],
+      ),
+      (
+        bbCopy(context, 'التفضيلات', 'Preferences'),
+        [
+          ('globe', bbCopy(context, 'اللغة', 'Language'), language, false),
+          ('moon', bbCopy(context, 'الوضع الداكن', 'Dark mode'), false, false),
+        ],
+      ),
+      (
+        bbCopy(context, 'الإشعارات', 'Notifications'),
+        [
+          (
+            p.dark ? 'bell' : 'bellOutline',
+            bbCopy(context, 'تحديثات الطلبات', 'Order updates'),
+            true,
+            false,
+          ),
+          (
+            'ticket',
+            bbCopy(context, 'العروض والخصومات', 'Offers & discounts'),
+            true,
+            false,
+          ),
+          ('mail', bbCopy(context, 'البريد الإلكتروني', 'Email'), false, false),
+        ],
+      ),
+      (
+        '',
+        [
+          (
+            p.dark ? 'logOut' : 'logout',
+            bbCopy(context, 'تسجيل الخروج', 'Log out'),
+            null,
+            true,
+          ),
+          (
+            'trash',
+            bbCopy(context, 'حذف الحساب', 'Delete account'),
+            null,
+            true,
+          ),
+        ],
+      ),
+    ];
+    return AccountShell(
+      preview: preview,
+      title: bbCopy(context, 'الإعدادات', 'Settings'),
+      children: [
+        for (final (title, rows) in groups) ...[
+          if (title.isNotEmpty) ...[
+            Text(title, style: bbText(12, p.muted, weight: 700, line: 16)),
+            const SizedBox(height: 8),
+          ] else if (p.dark)
+            const SizedBox(height: 16),
+          _SettingsGroup(
+            items: [
+              for (final (icon, label, value, danger) in rows)
+                _SettingRow(
+                  icon: icon,
+                  label: label,
+                  value: value,
+                  danger: danger,
+                  onTap: value == language
+                      ? () => showBloomPage(
+                          context,
+                          (_) => LanguageScreen(preview: preview),
+                        )
+                      : icon == 'logOut' && onSignIn != null
+                      ? () => showBloomPage(context, onSignIn!)
+                      : null,
+                ),
+            ],
+            bare: p.dark && title.isEmpty,
+          ),
+          const SizedBox(height: 14),
+        ],
+        Text(
+          bbCopy(context, 'الإصدار 1.0.0', 'Version 1.0.0'),
+          textAlign: p.dark ? TextAlign.center : TextAlign.start,
+          style: bbText(12, p.muted, line: 16),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.items, required this.bare});
+  final List<Widget> items;
+  final bool bare;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final line = p.dark ? p.border : const Color(0xFFF3F4F6);
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: bare ? Colors.transparent : line),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: 15,
+        vertical: p.dark && !bare ? 3 : 0,
+      ),
+      child: Column(
+        children: [
+          for (final (i, item) in items.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: line),
+            item,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _icon(BuildContext context, String icon) => BloomColors.of(context).dark
+    ? 'settings-${bbCopy(context, 'ar', 'en')}-dark-$icon'
+    : accountIcon(context, icon);
+
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.danger = false,
+    this.onTap,
+  });
+  final String icon, label;
+  final Object? value;
+  final bool danger;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return SizedBox(
+      height: 66,
+      child: BloomAction(
+        color: p.background,
+        radius: 8,
+        onTap: onTap,
+        child: Row(
+          spacing: 12,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: p.dark
+                    ? const Color(0xFF22262E)
+                    : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: BloomGlyph(_icon(context, icon), size: 19),
+            ),
+            Expanded(
+              child: Text(
+                label,
+                style: bbText(
+                  14,
+                  danger
+                      ? (p.dark
+                            ? const Color(0xFFFF8A80)
+                            : const Color(0xFFB91C1C))
+                      : p.text,
+                  weight: 700,
+                  line: 20,
+                ),
+              ),
+            ),
+            if (value case final bool selected)
+              AccountFixtureSwitch(checked: selected)
+            else
+              Row(
+                spacing: 6,
+                children: [
+                  if (value case final String detail)
+                    Text(
+                      detail,
+                      style: bbText(12, p.muted, weight: 700, line: 16),
+                    ),
+                  BloomGlyph(
+                    _icon(
+                      context,
+                      value != null && p.dark ? 'chevronSmall' : 'chevron',
+                    ),
+                    size: 14,
+                    flip:
+                        p.dark &&
+                        Directionality.of(context) == TextDirection.ltr,
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class LanguageScreen extends StatelessWidget {
+  const LanguageScreen({super.key, required this.preview});
+  final bool preview;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    return AccountShell(
+      preview: preview,
+      title: bbCopy(context, 'اللغة', 'Language'),
+      topPadding: p.dark ? 29 : 14,
+      footer: bbCopy(context, 'تطبيق', 'Apply'),
+      onFooter: () {
+        final nav = Navigator.of(context);
+        if (p.dark) {
+          nav.maybePop();
+        } else {
+          nav.popUntil((route) => route.isFirst);
+        }
+      },
+      children: [
+        Text(
+          bbCopy(context, 'اختر لغة التطبيق', 'Choose app language'),
+          style: bbText(20, p.text, weight: 700, line: 28),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          bbCopy(
+            context,
+            'يتغير اتجاه الواجهة تلقائيًا حسب اللغة.',
+            'The layout direction changes automatically with the language.',
+          ),
+          style: bbText(14, p.secondary, line: 20),
+        ),
+        for (final (isArabic, mark, title, detail) in [
+          (
+            true,
+            'ع',
+            'العربية',
+            bbCopy(
+              context,
+              'Arabic · من اليمين لليسار',
+              'Arabic · right-to-left',
+            ),
+          ),
+          (
+            false,
+            'En',
+            'English',
+            bbCopy(
+              context,
+              'الإنجليزية · من اليسار لليمين',
+              'English · left-to-right',
+            ),
+          ),
+        ]) ...[
+          const SizedBox(height: 16),
+          Semantics(
+            selected: isArabic == ar,
+            enabled: false,
+            child: Container(
+              height: 79,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isArabic == ar ? p.wash : p.background,
+                border: Border.all(
+                  color: isArabic == ar ? const Color(0xFFFFBCB7) : p.border,
+                  width: isArabic == ar ? 1.5 : 1,
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                spacing: 12,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ar || !p.dark
+                          ? (isArabic == ar ? p.brand : p.elevated)
+                          : (isArabic ? p.brand : p.elevated),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      mark,
+                      style: bbText(
+                        16,
+                        ar || !p.dark
+                            ? (isArabic == ar ? p.background : p.text)
+                            : (isArabic ? p.background : p.text),
+                        weight: 700,
+                        line: 19,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          title,
+                          style: bbText(17, p.text, weight: 700, line: 24),
+                        ),
+                        Text(detail, style: bbText(12, p.muted, line: 16)),
+                      ],
+                    ),
+                  ),
+                  AccountFixtureRadio(selected: isArabic == ar, size: 24),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

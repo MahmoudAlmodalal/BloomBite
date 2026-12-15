@@ -4,6 +4,8 @@ import 'package:bloombite/features/commerce/demo_cart.dart';
 import 'package:bloombite/features/commerce/product_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_screen.dart';
 import 'package:bloombite/features/account/account_screen.dart';
+import 'package:bloombite/features/account/addresses_screen.dart';
+import 'package:bloombite/features/account/settings_screen.dart';
 import 'package:bloombite/features/commerce/coupons_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_info.dart';
 import 'package:bloombite/features/discovery/pizza_filters.dart';
@@ -440,6 +442,65 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(find.byType(HomeScreen), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+      if (dark || english) {
+        testWidgets(
+          'Account fixtures for saved addresses and language $english / $dark',
+          (tester) async {
+            await tester.binding.setSurfaceSize(const Size(390, 844));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            final account = find.bySemanticsLabel(
+              english ? 'Account' : 'حسابي',
+            );
+            await tester.tap(account);
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.text(english ? 'Saved addresses' : 'العناوين المحفوظة'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(AddressesScreen), findsOneWidget);
+            final add = find.text(
+              english ? 'Add new address' : 'إضافة عنوان جديد',
+            );
+            await tester.tap(add);
+            await tester.pumpAndSettle();
+            expect(find.byType(AddAddressScreen), findsOneWidget);
+            expect(find.byType(TextField), findsNothing);
+            final save = find.text(english ? 'Save address' : 'حفظ العنوان');
+            await tester.tap(save);
+            await tester.pumpAndSettle();
+            expect(find.byType(AddAddressScreen), findsOneWidget);
+            final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+            await tester.tap(back);
+            await tester.pumpAndSettle();
+            expect(find.byType(AddressesScreen), findsOneWidget);
+            await tester.tap(back);
+            await tester.pumpAndSettle();
+            final settings = find.text(english ? 'Settings' : 'الإعدادات');
+            await tester.drag(
+              find.byType(ListView).first,
+              const Offset(0, -180),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(settings);
+            await tester.pumpAndSettle();
+            expect(find.byType(SettingsScreen), findsOneWidget);
+            await tester.tap(find.text(english ? 'Language' : 'اللغة'));
+            await tester.pumpAndSettle();
+            expect(find.byType(LanguageScreen), findsOneWidget);
+            await tester.tap(find.text(english ? 'Apply' : 'تطبيق'));
+            await tester.pumpAndSettle();
+            expect(
+              dark ? find.byType(SettingsScreen) : find.byType(HomeScreen),
+              findsOneWidget,
+            );
             expect(tester.takeException(), isNull);
           },
         );
