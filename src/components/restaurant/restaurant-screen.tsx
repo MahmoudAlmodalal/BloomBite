@@ -13,30 +13,40 @@ const items: readonly MenuItem[] = [
   { name: "أجنحة دجاج مقرمشة", description: "٦ قطع مقرمشة مع صوص حار خاص", price: "18 ₪", image: "restaurant-wings.jpg" },
 ];
 
-export function RestaurantScreen({ backHref = "/", itemHref, cartHref }: { backHref?: string; itemHref?: string; cartHref?: string }) {
+const englishCategories = [["Most ordered", 120], ["Ramen", 81], ["Noodles", 89], ["Appetizers", 106], ["Drinks", 77]] as const;
+const englishItems: readonly MenuItem[] = [
+  { ...items[0], name: "Chicken Ramen", description: "Rich broth, tender chicken, egg and green onion", price: "₪49", multiline: true },
+  { ...items[1], name: "Spicy Miso Ramen", description: "Noodles in spicy miso broth with corn and veggies", price: "₪35", multiline: true },
+  { ...items[2], name: "Chicken Gyoza", description: "6 pan-fried pieces served with soy sauce", price: "₪40" },
+  { ...items[3], name: "Crispy Chicken Wings", description: "6 crispy pieces with a special hot sauce", price: "₪18" },
+];
+
+export function RestaurantScreen({ backHref = "/", itemHref, cartHref, locale = "ar" }: { backHref?: string; itemHref?: string; cartHref?: string; locale?: "ar" | "en" }) {
+  const en = locale === "en";
+  const menu = en ? "Menu" : "قائمة الطعام";
   return (
-    <div className={styles.screen} lang="ar" dir="rtl" data-theme="light">
-      <RestaurantChrome backHref={backHref} />
+    <div className={styles.screen} lang={locale} dir={en ? "ltr" : "rtl"} data-theme="light">
+      <RestaurantChrome backHref={backHref} locale={locale} />
       <main className={styles.scroll} tabIndex={0}>
         <RestaurantCover />
         <div className={styles.sheet}>
-          <RestaurantOverview />
+          <RestaurantOverview locale={locale} />
           <div className={styles.menuNav}>
             <div className={styles.tabs}>
-              <span aria-current="page">قائمة الطعام</span>
-              <button type="button" disabled>التقييمات</button>
-              <button type="button" disabled>عن المطعم</button>
+              <span aria-current="page">{menu}</span>
+              <button type="button" disabled>{en ? "Reviews" : "التقييمات"}</button>
+              <button type="button" disabled>{en ? "About" : "عن المطعم"}</button>
             </div>
-            <ul className={styles.categoryList} aria-label="أصناف قائمة الطعام" tabIndex={0}>
-              {categories.map(([name, width], i) => <li key={name} style={{ width }}><button type="button" disabled aria-pressed={i === 0}>{name}</button></li>)}
+            <ul className={styles.categoryList} aria-label={en ? "Menu categories" : "أصناف قائمة الطعام"} tabIndex={0}>
+              {(en ? englishCategories : categories).map(([name, width], i) => <li key={name} style={{ width }}><button type="button" disabled aria-pressed={i === 0}>{name}</button></li>)}
             </ul>
           </div>
-          <section className={styles.menu} aria-label="قائمة الطعام">
-            {items.map((item) => <RestaurantMenuCard key={item.name} item={item} itemHref={itemHref} />)}
+          <section className={styles.menu} aria-label={menu}>
+            {(en ? englishItems : items).map((item) => <RestaurantMenuCard key={item.name} item={item} itemHref={itemHref} locale={locale} />)}
           </section>
         </div>
       </main>
-      <RestaurantCartBar cartHref={cartHref} />
+      <RestaurantCartBar cartHref={cartHref} locale={locale} />
     </div>
   );
 }

@@ -56,3 +56,12 @@
 .cartCopy > span { font-size: 12px; line-height: 16px; }
 .cartAmount { font-size: 20px; line-height: 22px; white-space: nowrap; }
 .indicator { position: absolute; bottom: 10px; left: calc(50% - 67px); width: 134px; height: 5px; border-radius: 3px; background: #111827; }
+
+/* English light Restaurant 357:3255. */
+.screen[lang="en"] .actions > .action svg, .screen[lang="en"] .reviews svg, .screen[lang="en"] .offer > svg { transform: scaleX(-1); }
+.screen[lang="en"] .menuCard[data-wrap="true"] { height: 126px; }
+.screen[lang="en"] .menuCopy p { white-space: normal; }
+.screen[lang="en"] .menuBadge { left: -8px; right: auto; bottom: 29px; width: 106px; }
+.screen[lang="en"] .cartDock { padding-inline: 14px 17px; }
+.screen[lang="en"] .cartBar { padding-inline: 16px; }
+.screen[lang="en"] .cartIcon { background: #fff; }

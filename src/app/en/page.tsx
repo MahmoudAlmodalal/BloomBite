@@ -22,8 +22,8 @@ export default function EnglishHome() {
         <CategoryStrip locale="en" categoryHref="/en/search/results" seeAllHref="/en/categories" />
         <PopularDishes locale="en" seeAllHref="/en/categories" />
         <DecideForMe locale="en" decideHref="/en/search/results" />
-        <HomeKitchens locale="en" />
-        <HomeRestaurants locale="en" />
+        <HomeKitchens locale="en" kitchenHref="/en/restaurant" />
+        <HomeRestaurants locale="en" restaurantHref="/en/restaurant" />
       </div>
     </main>
     <div className={styles.bottom}><HomeNav locale="en" cartCount={2} /></div>

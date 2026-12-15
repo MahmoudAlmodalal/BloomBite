@@ -18,7 +18,7 @@ function CategoriesLayout({ fromEmpty = false, locale }: { fromEmpty?: boolean; 
   const en = locale === "en";
   const prefix = en ? "/en" : "";
   const result = `${prefix}/search/results?from=${fromEmpty ? "categories-empty" : "categories"}`;
-  const restaurant = en ? undefined : fromEmpty ? "/restaurant?from=categories-empty" : "/restaurant?from=categories";
+  const restaurant = `${prefix}/restaurant?from=${fromEmpty ? "categories-empty" : "categories"}`;
   return (
     <div className={styles.screen} lang={locale} dir={en ? "ltr" : "rtl"} data-theme="light">
       <div className={styles.blob} aria-hidden="true" />
