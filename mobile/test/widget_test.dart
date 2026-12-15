@@ -1,3 +1,4 @@
+import 'package:bloombite/features/orders/order_status_screens.dart';
 import 'package:bloombite/features/orders/notifications_screen.dart';
 import 'package:bloombite/features/orders/rate_order_screen.dart';
 import 'package:bloombite/features/orders/order_details_screen.dart';
@@ -26,6 +27,54 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final english in [true, false]) {
+    for (final cancelled in [false, true]) {
+      testWidgets('Direct dark order status is a fixture $english $cancelled', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(
+            english: english,
+            dark: true,
+            preview: true,
+            previewBoard: cancelled ? 'order-cancelled' : 'orders-empty',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          cancelled
+              ? find.byType(OrderCancelledScreen)
+              : find.byType(EmptyOrdersScreen),
+          findsOneWidget,
+        );
+        if (cancelled) {
+          expect(
+            find.bySemanticsLabel(
+              english
+                  ? 'This is a demo cancellation screen. No order was cancelled and no refund is due.'
+                  : 'هذه شاشة تجريبية. لم يُلغَ أي طلب ولا يوجد مبلغ مسترد.',
+            ),
+            findsOneWidget,
+          );
+        }
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrdersScreen), findsOneWidget);
+        expect(find.text('#258741'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(english ? 'Cart (2)' : 'السلة (2)'),
+          findsOneWidget,
+        );
+        await tester.tap(find.bySemanticsLabel(english ? 'Home' : 'الرئيسية'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   for (final english in [false, true]) {
     testWidgets('Dark notifications and source rating flow $english', (
       tester,

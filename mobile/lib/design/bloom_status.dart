@@ -16,12 +16,18 @@ class BloomStatusPage extends StatelessWidget {
     this.extra,
     this.indicatorColor,
     this.illustrationWash,
+    this.onBack,
+    this.captionWidth,
+    this.accessibleCaption,
   });
 
   final bool preview;
   final String title, heading, caption, glyph, backGlyph;
   final Widget footer;
   final Widget? extra;
+  final VoidCallback? onBack;
+  final double? captionWidth;
+  final String? accessibleCaption;
   final Color? indicatorColor, illustrationWash;
 
   @override
@@ -33,6 +39,7 @@ class BloomStatusPage extends StatelessWidget {
         children: [
           BloomPageTitle(
             title: title,
+            onBack: onBack,
             preview: preview,
             backGlyph: backGlyph,
             flipBack: !en,
@@ -72,10 +79,16 @@ class BloomStatusPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          caption,
-                          textAlign: TextAlign.center,
-                          style: bbText(14, p.secondary, line: 20),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: captionWidth ?? double.infinity,
+                          ),
+                          child: Text(
+                            caption,
+                            semanticsLabel: accessibleCaption,
+                            textAlign: TextAlign.center,
+                            style: bbText(14, p.secondary, line: 20),
+                          ),
                         ),
                         if (extra != null) ...[
                           const SizedBox(height: 16),

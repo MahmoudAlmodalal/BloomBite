@@ -24,6 +24,7 @@ import 'features/orders/order_details_screen.dart';
 import 'features/orders/tracking_screen.dart';
 import 'features/orders/notifications_screen.dart';
 import 'features/orders/rate_order_screen.dart';
+import 'features/orders/order_status_screens.dart';
 
 void main() {
   // Local Flutter web preview controls; the native app starts in Arabic Light.
@@ -33,6 +34,7 @@ void main() {
       english: preview['lang'] == 'en',
       dark: preview['theme'] == 'dark',
       preview: kIsWeb,
+      previewBoard: preview['screen'],
     ),
   );
 }
@@ -43,14 +45,17 @@ class BloomBiteApp extends StatefulWidget {
     this.english = false,
     this.dark = false,
     this.preview = false,
+    this.previewBoard,
   });
   final bool english, dark, preview;
+  final String? previewBoard;
 
   @override
   State<BloomBiteApp> createState() => _BloomBiteAppState();
 }
 
 class _BloomBiteAppState extends State<BloomBiteApp> {
+  bool _launchedPreviewBoard = false;
   late final _cart = DemoCart(english: widget.english);
   @override
   void dispose() {
@@ -163,6 +168,28 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onPizza: pizza,
             onRestaurant: english || dark ? restaurant : null,
           );
+          final WidgetBuilder? previewBoard = !preview || !dark
+              ? null
+              : switch (widget.previewBoard) {
+                  'orders-empty' => (_) => EmptyOrdersScreen(
+                    preview: preview,
+                    cart: _cart,
+                    cartPage: cart,
+                    ordersPage: (_) => orders(),
+                    accountPage: account,
+                  ),
+                  'order-cancelled' => (_) => OrderCancelledScreen(
+                    preview: preview,
+                    ordersPage: (_) => orders(),
+                  ),
+                  _ => null,
+                };
+          if (previewBoard != null && !_launchedPreviewBoard) {
+            _launchedPreviewBoard = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) showBloomPage(context, previewBoard);
+            });
+          }
           return ListenableBuilder(
             listenable: _cart,
             builder: (context, _) => HomeScreen(

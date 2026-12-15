@@ -66,3 +66,5 @@ Orders List (`357:4888`, `338:4210`, `342:5096`) opens from Home and Account in 
 Order Details (`357:5365`, `338:4608`, `342:5553`) and Tracking (`357:5220`, `338:4483`, `342:5428`) open the shared `#258741` example. Tracking uses static artwork, with no maps service, geolocation, live delivery or driver contact. Reorder opens the unchanged Cart. Help and Chat stay inactive until the local Help screen lands.
 
 Dark Notifications (`338:2351`, `342:3073`) show seven local Figma examples, linked from the Home, Orders and Profile bells. Tracking opens the static order. The stars open Rate Order (`338:4718`, `342:5663`); Submit review returns to Home without sending anything. No notification permissions, account reads, or messages.
+
+Dark Empty Orders (`338:4447`, `342:5361`) and Order Cancelled (`338:4795`, `342:5749`) are direct preview boards, not state changes. Append `&screen=orders-empty` or `&screen=order-cancelled` to a Dark Flutter preview URL. The cancellation copy is illustrative; no order is changed and no refund is due.

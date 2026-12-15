@@ -38,12 +38,14 @@ class BloomPageTitle extends StatelessWidget {
     this.backColor,
     this.buttonShadow = const [],
     this.titleShift = 0,
+    this.onBack,
   });
 
   final String title, backGlyph;
   final bool preview, flipBack;
   final double height, buttonSize, titleSize, backRadius, titleShift;
   final int titleWeight;
+  final VoidCallback? onBack;
   final Color? border, background, backColor;
   final List<BoxShadow> buttonShadow;
 
@@ -91,7 +93,7 @@ class BloomPageTitle extends StatelessWidget {
                   child: SizedBox.square(
                     dimension: buttonSize,
                     child: BloomAction(
-                      onTap: () => Navigator.of(context).maybePop(),
+                      onTap: onBack ?? () => Navigator.of(context).maybePop(),
                       label: bbCopy(context, 'رجوع', 'Back'),
                       color: backColor ?? p.background,
                       border: border,
