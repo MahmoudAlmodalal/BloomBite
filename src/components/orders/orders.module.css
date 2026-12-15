@@ -1,0 +1,42 @@
+/* Figma English Orders 357:4888. */
+.screen { position: relative; width: min(100%,390px); height: 100dvh; overflow: clip; margin-inline: auto; background: #fff; color: #111827; font-family: var(--font-app-almarai), sans-serif; }
+.screen svg { flex: none; }
+.blob { position: absolute; z-index: -1; top: -120px; right: 250px; width: 260px; height: 260px; border-radius: 50%; background: #fff1f0; filter: blur(25px); }
+.header { position: absolute; inset: 0 0 auto; z-index: 1; height: 110px; background: #fff; }
+.status { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 14px 24px 10px 28px; font: 600 15px / 18px var(--font-inter), sans-serif; }
+.header h1 { margin-top: 20px; text-align: center; font-size: 20px; line-height: 28px; font-weight: 700; }
+.back { position: absolute; top: 55px; left: 23px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .08); }
+.scroll { height: 100%; overflow-y: auto; scrollbar-width: none; padding: 110px 20px 124px; }
+.filters { display: grid; grid-template-columns: repeat(4,max-content); gap: 8px; margin: 0 0 20px; }
+.filters button { height: 36px; padding: 0 14px; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #4b5563; font-size: 14px; line-height: 20px; font-weight: 700; }
+.filters button:first-child { border-color: #ec0800; background: #ec0800; color: #fff; }
+.order { display: grid; gap: 0; margin-bottom: 14px; padding: 15px; border: 1px solid #f3f4f6; border-radius: 22px; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .04); }
+.order > header { display: flex; justify-content: space-between; align-items: flex-start; min-height: 52px; }
+.logo { display: grid; place-content: center; justify-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: #8c141a; color: #fff; font: 700 9px / 11px var(--font-inter), sans-serif; }
+.logo[data-kind="burger"] { background: #f56b1f; font-size: 7px; line-height: 8px; }
+.logo[data-kind="pizza"] { background: #b2121a; font-size: 8px; }
+.logo[data-kind="home"] { background: #f5801f; }
+.order > header > div:nth-child(2) { flex: 1; margin-left: 10px; }
+.order h2 { font: 700 17px / 21px var(--font-inter), sans-serif; }
+.order > header p { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: #4b5563; font-size: 12px; line-height: 16px; }
+.statusCol { display: grid; justify-items: end; gap: 4px; }
+.pill { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: #f0fdf4; color: #15803d; font-size: 14px; line-height: 20px; font-weight: 700; }
+.pill[data-kind="preparing"] { background: #fffbeb; color: #92400e; }
+.statusCol p { color: #4b5563; font-size: 12px; line-height: 16px; text-align: end; }
+.order > hr { border: 0; height: 1px; background: #e5e7eb; }
+.items { display: flex; align-items: center; gap: 10px; min-height: 50px; margin-top: 12px; }
+.thumbs { display: flex; gap: 6px; flex: none; }
+.thumbs span { position: relative; width: 56px; height: 50px; overflow: hidden; border-radius: 12px; }
+.thumbs img { object-fit: cover; }
+.items > div:nth-child(2) { flex: 1; min-width: 0; }
+.items > div:nth-child(2) strong { font-size: 17px; line-height: 24px; }
+.items > div:nth-child(2) p { color: #4b5563; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.total { display: grid; justify-items: end; }
+.total > span { color: #4b5563; font-size: 12px; line-height: 16px; }
+.total bdi { display: flex; gap: 3px; align-items: baseline; color: #ec0800; font: 700 19px / 23px var(--font-inter), sans-serif; }
+.total small { font-size: 14px; line-height: 20px; }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+.actions a { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; height: 44px; border-radius: 14px; font-size: 14px; line-height: 20px; font-weight: 700; }
+.track { color: #fff; background: #ec0800; }
+.reorder { color: #ec0800; background: #fff; border: 1px solid #f3f4f6; }
+.details { color: #111827; background: #f3f4f6; }

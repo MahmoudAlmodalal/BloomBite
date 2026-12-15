@@ -1,0 +1,30 @@
+/* Figma English Profile 357:5606. */
+.screen { position: relative; width: min(100%,390px); height: 100dvh; overflow: clip; margin-inline: auto; background: #fff; color: #111827; font-family: var(--font-app-almarai), sans-serif; }
+.screen svg { flex: none; }
+.scroll { height: 100%; overflow-y: auto; scrollbar-width: none; padding-bottom: 104px; }
+.hero { position: relative; height: 240px; overflow: hidden; }
+.hero img { object-fit: cover; object-position: center 46%; }
+.overlay { position: absolute; inset: 0; background: rgb(255 255 255 / .58); }
+.status { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 14px 24px 10px 28px; color: #fff; font: 600 15px / 18px var(--font-inter), sans-serif; }
+.status svg { filter: invert(1); }
+.edit,.bell { position: absolute; top: 56px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; }
+.edit { left: 20px; background: #1a1a1a; }
+.bell { right: 20px; background: #fff; }
+.bell > span { position: absolute; top: 12px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: #ec0800; }
+.avatar { position: absolute; top: 160px; left: 266px; z-index: 1; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: #fff1f0; color: #ec0800; font-size: 44px; font-weight: 800; line-height: 40px; }
+.content { position: relative; z-index: 1; display: grid; gap: 12px; padding: 24px 20px 0; background: #fff; border-radius: 24px 24px 0 0; margin-top: -40px; }
+.identity { display: flex; align-items: center; justify-content: space-between; width: 350px; height: 53px; }
+.identity h1 { font-size: 24px; font-weight: 800; line-height: 32px; white-space: nowrap; }
+.identity p { margin-top: 4px; color: #4b5563; font-size: 14px; line-height: 17px; }
+.identity > button { width: 22px; height: 22px; }
+.stats { display: grid; grid-template-columns: repeat(3,110px); justify-content: space-between; width: 350px; height: 113px; }
+.stat { display: grid; justify-items: center; align-content: center; gap: 6px; width: 110px; height: 113px; border: 1px solid #f3f4f6; border-radius: 22px; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .04); }
+.stat strong { font: 700 22px / 27px var(--font-inter), sans-serif; }
+.stat span { color: #4b5563; font-size: 12px; line-height: 16px; }
+.menu { display: grid; gap: 0; width: 350px; border: 1px solid #f3f4f6; border-radius: 22px; background: #fff; overflow: hidden; }
+.item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 69px; padding: 4px 16px; text-align: start; }
+.item + .item { border-top: 1px solid #f3f4f6; }
+.icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: #f3f4f6; }
+.copy { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.copy strong { font-size: 17px; line-height: 24px; }
+.copy small { color: #4b5563; font-size: 12px; line-height: 16px; white-space: nowrap; }
