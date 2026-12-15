@@ -304,12 +304,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   'onboarding-customize' => (_) => slide(WelcomeStep.customize),
                   'onboarding-delivery' => (_) => slide(WelcomeStep.delivery),
                   'location' => location,
-                  'location-out-of-coverage' when english || dark =>
-                    (_) => WelcomeLocation(
-                      outside: true,
-                      location: location,
-                      addresses: addresses,
-                    ),
+                  'location-out-of-coverage' => (_) => WelcomeLocation(
+                    outside: true,
+                    location: english || dark ? location : null,
+                    addresses: addresses,
+                  ),
                   _ => null,
                 };
           final WidgetBuilder? previewBoard =

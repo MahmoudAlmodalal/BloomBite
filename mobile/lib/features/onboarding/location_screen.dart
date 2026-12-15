@@ -113,16 +113,18 @@ class WelcomeLocation extends StatelessWidget {
                 radius: 16,
                 shadow: p.dark ? const [] : bbShadow,
                 label: bbCopy(context, 'رجوع', 'Back'),
-                onTap: () {
-                  final screen = location;
-                  if (screen == null) {
-                    Navigator.of(context).maybePop();
-                  } else {
-                    Navigator.of(
-                      context,
-                    ).pushReplacement(MaterialPageRoute<void>(builder: screen));
-                  }
-                },
+                onTap: arLight && location == null
+                    ? null
+                    : () {
+                        final screen = location;
+                        if (screen == null) {
+                          Navigator.of(context).maybePop();
+                        } else {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute<void>(builder: screen),
+                          );
+                        }
+                      },
                 child: Center(
                   child: BloomGlyph(
                     'onboarding-ar-dark-back',

@@ -317,6 +317,51 @@ void main() {
     },
   );
 
+  testWidgets('Arabic Light coverage confirms only the local fixture', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        preview: true,
+        previewBoard: 'location-out-of-coverage',
+      ),
+    );
+    await tester.pumpAndSettle();
+    final route = tester.widget<WelcomeLocation>(find.byType(WelcomeLocation));
+    expect(route.outside, isTrue);
+    expect(find.text('لسا ما وصلنا لمنطقتك'), findsOneWidget);
+    for (final inactive in [
+      find.text('أعلمني عند التوفر'),
+      find.bySemanticsLabel('رجوع'),
+    ]) {
+      await tester.tap(inactive);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsNothing);
+      expect(
+        tester.widget<WelcomeLocation>(find.byType(WelcomeLocation)),
+        same(route),
+      );
+    }
+    for (final returnControl in [
+      find.text('تأكيد العنوان'),
+      find.bySemanticsLabel('رجوع'),
+    ]) {
+      await tester.tap(find.text('تغيير الموقع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(returnControl);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<WelcomeLocation>(find.byType(WelcomeLocation)),
+        same(route),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Source favorites link to shared fixtures $english $dark', (
       tester,
