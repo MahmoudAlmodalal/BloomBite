@@ -2086,6 +2086,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
+        if (english && !dark) {
+          expect(
+            tester.getSize(find.text('Pick a convenient time')).height,
+            closeTo(16, 1),
+          );
+          await tester.tap(find.text('Schedule'));
+          await tester.pumpAndSettle();
+          expect(find.byType(CheckoutScreen), findsOneWidget);
+        }
         final cash = find.bySemanticsLabel(
           english ? 'Cash on delivery' : 'الدفع عند الاستلام',
         );

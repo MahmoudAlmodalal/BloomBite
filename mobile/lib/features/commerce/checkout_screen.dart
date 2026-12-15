@@ -161,9 +161,7 @@ class _Address extends StatelessWidget {
                     cartGlyph(context, 'chevron'),
                     size: 18,
                     color: p.text,
-                    flip:
-                        p.dark &&
-                        Directionality.of(context) == TextDirection.ltr,
+                    flip: Directionality.of(context) == TextDirection.ltr,
                   ),
                 ],
               ),
@@ -214,9 +212,12 @@ class _TimeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
+    final englishLightSchedule = en && !p.dark && !fast;
     return Container(
       height: 69,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: englishLightSchedule
+          ? const EdgeInsetsDirectional.only(end: 8)
+          : const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: fast ? p.wash : p.background,
         border: Border.all(
@@ -227,7 +228,7 @@ class _TimeTile extends StatelessWidget {
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
-        spacing: p.dark && en ? 6 : 10,
+        spacing: en && (p.dark || !fast) ? 6 : 10,
         children: [
           if (fast)
             Container(
@@ -241,7 +242,11 @@ class _TimeTile extends StatelessWidget {
             _glyph(
               context,
               'calendar',
-              p.dark && en ? 14 : 22,
+              p.dark && en
+                  ? 14
+                  : englishLightSchedule
+                  ? 20
+                  : 22,
               p.dark ? p.text : null,
             ),
           Flexible(
@@ -268,7 +273,11 @@ class _TimeTile extends StatelessWidget {
                         ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: bbText(12, p.muted, line: 16),
+                  style: bbText(
+                    englishLightSchedule ? 11 : 12,
+                    p.muted,
+                    line: 16,
+                  ),
                 ),
               ],
             ),
@@ -357,7 +366,7 @@ class _CardMarks extends StatelessWidget {
   final BloomColors p;
   @override
   Widget build(BuildContext context) => Row(
-    textDirection: p.dark && Directionality.of(context) == TextDirection.ltr
+    textDirection: Directionality.of(context) == TextDirection.ltr
         ? TextDirection.rtl
         : TextDirection.ltr,
     spacing: 8,

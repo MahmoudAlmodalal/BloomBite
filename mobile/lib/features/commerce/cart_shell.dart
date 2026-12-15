@@ -106,7 +106,6 @@ class CartShell extends StatelessWidget {
                             cartGlyph(context, icon),
                             size: 20,
                             flip:
-                                p.dark &&
                                 Directionality.of(context) == TextDirection.ltr,
                           ),
                       ],
@@ -155,7 +154,7 @@ class CartStepper extends StatelessWidget {
                       ? [p.border, p.border]
                       : step == 3
                       ? [p.brand, p.brand]
-                      : p.dark
+                      : p.dark || !rtl
                       ? [p.brand, p.brand, p.border, p.border]
                       : [p.border, p.border, p.brand, p.brand],
                   stops: step == 2 ? [0, .5, .5, 1] : null,
