@@ -52,7 +52,7 @@ Restaurant tabs open source Reviews and About boards (English Light `357:3536` /
 
 ### Profile and initial Android build
 
-Profile (Arabic Light `269:295`, English Light `357:5606`, Arabic Dark `338:4837`, English Dark `342:5794`) uses fixture identity, avatar, photo, and stats. The pencil opens read-only Edit Profile (Arabic Light `337:576`, English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`). Arabic Light Save changes follows the prototype back to Profile without saving anything. No camera or account access is used. Arabic Light Profile links Orders, Saved addresses, Favorites, Payment methods, Coupons, Notifications, Settings and Help & support. Home and Cart keep the active session.
+Profile (Arabic Light `269:295`, English Light `357:5606`, Arabic Dark `338:4837`, English Dark `342:5794`) uses fixture identity, avatar, photo, and stats. The pencil opens read-only Edit Profile (Arabic Light `337:576`, English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`). Arabic and English Light Save changes follow the prototype back to Profile without saving anything. No camera or account access is used. The name chevron and Total orders stat are inactive in the source; Saved addresses opens Addresses and Favorites opens Favorites. Arabic Light Profile links Orders, Saved addresses, Favorites, Payment methods, Coupons, Notifications, Settings and Help & support; English Light Profile links Orders, Addresses, Payment methods, Offers & coupons, Notifications, Settings and Help & support. Home and Cart keep the active session.
 
 An ARM64 debug APK has been built and package-verified. It has not been installed or launched on a device; no release-signing or iOS checks have been done.
 

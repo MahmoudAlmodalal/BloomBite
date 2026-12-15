@@ -265,7 +265,7 @@ class AccountScreen extends StatelessWidget {
                               'orders',
                               '36',
                               bbCopy(context, 'إجمالي الطلبات', 'Total orders'),
-                              p.dark || arLight ? null : AccountSection.orders,
+                              null,
                             ),
                             (
                               p.dark || arLight ? 'location' : 'pin',
@@ -725,9 +725,9 @@ class EditProfileScreen extends StatelessWidget {
                   child: BloomAction(
                     color: p.brand,
                     shadow: bbBrandShadow,
-                    onTap: arLight
-                        ? () => Navigator.of(context).maybePop()
-                        : null,
+                    onTap: p.dark
+                        ? null
+                        : () => Navigator.of(context).maybePop(),
                     child: Center(
                       child: Text(
                         bbCopy(context, 'حفظ التغييرات', 'Save changes'),

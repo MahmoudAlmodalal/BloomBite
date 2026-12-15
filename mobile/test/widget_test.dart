@@ -207,6 +207,41 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('English Light profile routes match the source boards', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total orders'), findsOneWidget);
+    final totalOrders = find.ancestor(
+      of: find.text('Total orders'),
+      matching: find.byType(BloomAction),
+    );
+    expect(tester.widget<BloomAction>(totalOrders).onTap, isNull);
+    await tester.tap(find.text('Saved addresses'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoritesScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Edit profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditProfileScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('English Light Log out opens the local splash only', (
     tester,
   ) async {
@@ -1977,10 +2012,18 @@ void main() {
               find.text(english ? 'Save changes' : 'حفظ التغييرات'),
             );
             await tester.pumpAndSettle();
-            expect(find.byType(EditProfileScreen), findsOneWidget);
-            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-            await tester.pumpAndSettle();
-            expect(find.byType(AccountScreen), findsOneWidget);
+            if (english && !dark) {
+              // Source 357:5754: English Light Save changes returns to the
+              // profile board.
+              expect(find.byType(AccountScreen), findsOneWidget);
+            } else {
+              expect(find.byType(EditProfileScreen), findsOneWidget);
+              await tester.tap(
+                find.bySemanticsLabel(english ? 'Back' : 'رجوع'),
+              );
+              await tester.pumpAndSettle();
+              expect(find.byType(AccountScreen), findsOneWidget);
+            }
             final coupons = find.text(
               english ? 'Offers & coupons' : 'العروض والكوبونات',
             );
