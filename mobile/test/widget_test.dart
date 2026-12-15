@@ -715,6 +715,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Arabic Light Settings opens the local onboarding flow', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.bySemanticsLabel('حسابي'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -210));
+    await tester.pumpAndSettle();
+    await tap(find.text('الإعدادات'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(WelcomeSplash), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 449));
+    expect(find.byType(WelcomeSlide), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('مطاعمك بمكان واحد'), findsOneWidget);
+    await tap(find.text('التالي'));
+    expect(find.text('وجبتك المفضلة على كيفك'), findsOneWidget);
+    await tap(find.text('التالي'));
+    expect(find.text('طعم يوصلك وأنت مرتاح'), findsOneWidget);
+    await tap(find.text('يلا نبدأ'));
+    expect(find.byType(WelcomeLocation), findsOneWidget);
+    await tap(find.text('أدخل العنوان يدويًا'));
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    await tap(find.text('تأكيد العنوان'));
+    expect(find.byType(WelcomeLocation), findsOneWidget);
+    await tap(find.text('استخدم موقعي الحالي'));
+    expect(find.byType(DemoAuthScreen), findsOneWidget);
+    expect(find.text('يا هلا برجعتك!'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tap(find.text('تسجيل الدخول'));
+    expect(find.byType(DemoAuthScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Arabic Light intro Skip goes to the Location fixture', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final board in [
+      'onboarding-restaurants',
+      'onboarding-customize',
+      'onboarding-delivery',
+    ]) {
+      await tester.pumpWidget(
+        BloomBiteApp(key: ValueKey(board), preview: true, previewBoard: board),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تخطي'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeLocation), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('Arabic Light card preview returns without storing data', (
     tester,
   ) async {

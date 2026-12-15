@@ -66,8 +66,14 @@ class WelcomeIndicator extends StatelessWidget {
 }
 
 class WelcomeSplash extends StatefulWidget {
-  const WelcomeSplash({super.key, required this.next});
+  const WelcomeSplash({
+    super.key,
+    required this.next,
+    this.arabicLight = false,
+    this.preview = true,
+  });
   final WidgetBuilder next;
+  final bool arabicLight, preview;
 
   @override
   State<WelcomeSplash> createState() => _WelcomeSplashState();
@@ -79,10 +85,23 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2600), () {
+    _timer = Timer(Duration(milliseconds: widget.arabicLight ? 800 : 2600), () {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        Navigator.of(context)
-            .pushReplacement(MaterialPageRoute<void>(builder: widget.next));
+        final nav = Navigator.of(context);
+        if (widget.arabicLight) {
+          nav.pushReplacement(
+            PageRouteBuilder<void>(
+              pageBuilder: (context, _, _) => widget.next(context),
+              transitionDuration: const Duration(milliseconds: 350),
+              transitionsBuilder: (_, animation, _, child) => FadeTransition(
+                opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
+                child: child,
+              ),
+            ),
+          );
+        } else {
+          nav.pushReplacement(MaterialPageRoute<void>(builder: widget.next));
+        }
       }
     });
   }
@@ -106,7 +125,7 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
       color: Colors.white,
       child: Stack(
         children: [
-          const WelcomeClock(color: Colors.black),
+          if (widget.preview) const WelcomeClock(color: Colors.black),
           Positioned(
             top: 308,
             left: 33,
@@ -118,7 +137,7 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
               semanticLabel: 'BloomBite',
             ),
           ),
-          if (p.dark)
+          if (p.dark || widget.arabicLight)
             Positioned(
               top: 326,
               left: ar ? 158 : 186,
@@ -140,8 +159,8 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
             ),
           Positioned(
             top: 496,
-            left: ar ? 123.5 : 88.5,
-            width: ar ? 143 : 213,
+            left: ar && !widget.arabicLight ? 123.5 : 88.5,
+            width: ar && !widget.arabicLight ? 143 : 213,
             child: ar
                 ? tagline
                 : FittedBox(fit: BoxFit.scaleDown, child: tagline),
@@ -169,7 +188,8 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
               ),
             ),
           ),
-          if (!p.dark) const WelcomeIndicator(color: Colors.black),
+          if (widget.preview && !p.dark)
+            const WelcomeIndicator(color: Colors.black),
         ],
       ),
     );
@@ -210,33 +230,54 @@ enum WelcomeStep {
 }
 
 class WelcomeSlide extends StatelessWidget {
-  const WelcomeSlide({super.key, required this.step, this.onNext, this.onSkip});
+  const WelcomeSlide({
+    super.key,
+    required this.step,
+    this.onNext,
+    this.onSkip,
+    this.preview = true,
+  });
   final WelcomeStep step;
   final WidgetBuilder? onNext, onSkip;
+  final bool preview;
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final first = step == WelcomeStep.restaurants;
     final last = step == WelcomeStep.delivery;
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
+    final centered = p.dark || arLight;
     final panel = last && p.dark ? p.background : p.card;
+    // Crops from the Light Arabic boards; the original image fills are shared.
+    final (artLeft, artTop, artHeight) = switch (step) {
+      WelcomeStep.restaurants => (-55.5, -2.3, 625.0),
+      WelcomeStep.customize => (-50.3, -13.0, 612.0),
+      WelcomeStep.delivery => (-19.5, -28.7, 641.0),
+    };
     return WelcomeFrame(
       color: last ? Colors.black : const Color(0xff131311),
       child: Stack(
         children: [
           Positioned(
-            top: 0,
-            left: !first
+            top: arLight ? artTop : 0,
+            left: arLight
+                ? artLeft
+                : !first
                 ? (last && Directionality.of(context) == TextDirection.ltr
                       ? -9
                       : -10)
                 : 0,
-            right: !first
+            right: arLight
+                ? artLeft
+                : !first
                 ? (last && Directionality.of(context) == TextDirection.rtl
                       ? -9
                       : -10)
                 : 0,
-            height: first
+            height: arLight
+                ? artHeight
+                : first
                 ? 620
                 : last
                 ? 584
@@ -246,7 +287,7 @@ class WelcomeSlide extends StatelessWidget {
               children: [
                 Image.asset(
                   '$_art/${step.image}',
-                  fit: BoxFit.cover,
+                  fit: arLight ? BoxFit.fill : BoxFit.cover,
                   excludeFromSemantics: true,
                 ),
                 if (first)
@@ -255,12 +296,22 @@ class WelcomeSlide extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: p.dark ? const [0, .5, 1] : null,
+                        stops: p.dark
+                            ? const [0, .5, 1]
+                            : arLight
+                            ? const [0, .48, 1]
+                            : null,
                         colors: p.dark
                             ? const [
                                 Color(0x1f000000),
                                 Color(0x0d000000),
                                 Color(0xff0a0a09),
+                              ]
+                            : arLight
+                            ? const [
+                                Color(0x1f000000),
+                                Color(0x0d000000),
+                                Color(0xdb000000),
                               ]
                             : const [Color(0x1f000000), Color(0x42000000)],
                       ),
@@ -269,7 +320,7 @@ class WelcomeSlide extends StatelessWidget {
               ],
             ),
           ),
-          const WelcomeClock(color: Colors.white),
+          if (preview) const WelcomeClock(color: Colors.white),
           Positioned(
             top: 55,
             left: 16,
@@ -283,7 +334,11 @@ class WelcomeSlide extends StatelessWidget {
             width: 70,
             height: 38,
             child: BloomAction(
-              color: p.dark ? panel : Colors.transparent,
+              color: p.dark
+                  ? panel
+                  : arLight
+                  ? Colors.white.withValues(alpha: .10)
+                  : Colors.transparent,
               radius: 19,
               onTap: onSkip == null
                   ? null
@@ -302,7 +357,12 @@ class WelcomeSlide extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 52, 20, 0),
+              padding: EdgeInsets.fromLTRB(
+                arLight ? 16 : 20,
+                52,
+                arLight ? 16 : 20,
+                0,
+              ),
               decoration: BoxDecoration(
                 color: panel,
                 borderRadius: const BorderRadius.vertical(
@@ -310,7 +370,7 @@ class WelcomeSlide extends StatelessWidget {
                 ),
               ),
               child: Column(
-                crossAxisAlignment: p.dark
+                crossAxisAlignment: centered
                     ? CrossAxisAlignment.center
                     : CrossAxisAlignment.start,
                 children: [
@@ -318,7 +378,7 @@ class WelcomeSlide extends StatelessWidget {
                     header: true,
                     child: Text(
                       bbCopy(context, step.arTitle, step.enTitle),
-                      textAlign: p.dark ? TextAlign.center : TextAlign.start,
+                      textAlign: centered ? TextAlign.center : TextAlign.start,
                       style: bbText(
                         28,
                         p.dark ? p.text : const Color(0xff050404),
@@ -330,8 +390,16 @@ class WelcomeSlide extends StatelessWidget {
                   SizedBox(height: first ? 6 : 16),
                   Text(
                     bbCopy(context, step.arText, step.enText),
-                    textAlign: p.dark ? TextAlign.center : TextAlign.start,
-                    style: bbText(15, p.dark ? p.text : Colors.black, line: 21),
+                    textAlign: centered ? TextAlign.center : TextAlign.start,
+                    style: bbText(
+                      15,
+                      p.dark
+                          ? p.text
+                          : arLight
+                          ? const Color(0xff525252)
+                          : Colors.black,
+                      line: 21,
+                    ),
                   ),
                 ],
               ),
@@ -344,8 +412,8 @@ class WelcomeSlide extends StatelessWidget {
             height: 54,
             child: BloomAction(
               color: p.brand,
-              radius: p.dark ? 27 : 18,
-              shadow: p.dark ? const [] : bbBrandShadow,
+              radius: centered ? 27 : 18,
+              shadow: centered ? const [] : bbBrandShadow,
               onTap: onNext == null
                   ? null
                   : () => showBloomPage(context, onNext!),
@@ -359,7 +427,8 @@ class WelcomeSlide extends StatelessWidget {
               ),
             ),
           ),
-          WelcomeIndicator(color: p.dark ? Colors.white : Colors.black),
+          if (preview && !arLight)
+            WelcomeIndicator(color: p.dark ? Colors.white : Colors.black),
         ],
       ),
     );
@@ -373,6 +442,7 @@ class _WelcomeProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
     return Semantics(
       label: bbCopy(
         context,
@@ -387,7 +457,9 @@ class _WelcomeProgress extends StatelessWidget {
             Expanded(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: (p.dark || step == WelcomeStep.delivery)
+                  color: arLight && step == WelcomeStep.delivery && i == 1
+                      ? Colors.black
+                      : (p.dark || step == WelcomeStep.delivery)
                       ? (i <= step.index ? p.brand : const Color(0xffd1d5db))
                       : i == step.index
                       ? p.brand

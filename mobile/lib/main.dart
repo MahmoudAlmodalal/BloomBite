@@ -109,7 +109,32 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
           Widget signIn(BuildContext _) =>
-              const DemoAuthScreen(scene: DemoAuthScene.signIn);
+              DemoAuthScreen(scene: DemoAuthScene.signIn, preview: preview);
+          Widget location(BuildContext _) => WelcomeLocation(
+            preview: preview,
+            addresses: addresses,
+            signIn: signIn,
+          );
+          Widget slide(WelcomeStep step) {
+            final last = step == WelcomeStep.delivery;
+            final linkedIntro = english || !dark;
+            return WelcomeSlide(
+              preview: preview,
+              step: step,
+              onNext: last
+                  ? location
+                  : linkedIntro
+                  ? (_) => slide(WelcomeStep.values[step.index + 1])
+                  : null,
+              onSkip: (last || linkedIntro) ? location : null,
+            );
+          }
+
+          Widget splash(BuildContext _) => WelcomeSplash(
+            preview: preview,
+            arabicLight: !english && !dark,
+            next: (_) => slide(WelcomeStep.restaurants),
+          );
           late final WidgetBuilder account;
           Widget help(BuildContext _) => HelpScreen(preview: preview);
           Widget details(BuildContext _) => OrderDetailsScreen(
@@ -172,7 +197,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.support: help,
               AccountSection.settings: (_) => SettingsScreen(
                 preview: preview,
-                onSignIn: dark ? signIn : null,
+                onSignOut: dark
+                    ? signIn
+                    : !english
+                    ? splash
+                    : null,
                 onApplyLanguage: dark
                     ? null
                     : (value) => setState(() => _english = value),
@@ -217,21 +246,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onPizza: pizza,
             onRestaurant: english || dark ? restaurant : null,
           );
-          Widget location(BuildContext _) =>
-              WelcomeLocation(addresses: addresses, signIn: signIn);
-          Widget slide(WelcomeStep step) {
-            final last = step == WelcomeStep.delivery;
-            return WelcomeSlide(
-              step: step,
-              onNext: last
-                  ? location
-                  : english
-                  ? (_) => slide(WelcomeStep.values[step.index + 1])
-                  : null,
-              onSkip: (last || english) ? location : null,
-            );
-          }
-
           emptyFavorites = ({bool direct = false}) => EmptyFavoritesScreen(
             preview: preview,
             cart: _cart,
@@ -241,37 +255,38 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             favoritesPage: (_) => favorites(direct: direct),
             categoriesPage: categories,
           );
-          final WidgetBuilder? welcomeBoard = !preview || !(english || dark)
+          final WidgetBuilder? welcomeBoard = !preview
               ? null
               : switch (widget.previewBoard) {
-                  'home-loading' => (_) => const WelcomeHomeLoading(),
+                  'home-loading' when english || dark => (
+                    _,
+                  ) => const WelcomeHomeLoading(),
                   'sign-in' => signIn,
-                  'register' => (_) => const DemoAuthScreen(
-                    scene: DemoAuthScene.register,
-                  ),
-                  'forgot-password' => (_) => const DemoAuthScreen(
-                    scene: DemoAuthScene.forgot,
-                  ),
-                  'otp' => (_) => const DemoAuthScreen(
+                  'register' when english || dark => (
+                    _,
+                  ) => const DemoAuthScreen(scene: DemoAuthScene.register),
+                  'forgot-password' when english || dark => (
+                    _,
+                  ) => const DemoAuthScreen(scene: DemoAuthScene.forgot),
+                  'otp' when english || dark => (_) => const DemoAuthScreen(
                     scene: DemoAuthScene.otp,
                   ),
-                  'new-password' => (_) => const DemoAuthScreen(
-                    scene: DemoAuthScene.newPassword,
-                  ),
-                  'welcome' => (_) => WelcomeSplash(
-                    next: (_) => slide(WelcomeStep.restaurants),
-                  ),
+                  'new-password' when english || dark => (
+                    _,
+                  ) => const DemoAuthScreen(scene: DemoAuthScene.newPassword),
+                  'welcome' => splash,
                   'onboarding-restaurants' => (_) => slide(
                     WelcomeStep.restaurants,
                   ),
                   'onboarding-customize' => (_) => slide(WelcomeStep.customize),
                   'onboarding-delivery' => (_) => slide(WelcomeStep.delivery),
                   'location' => location,
-                  'location-out-of-coverage' => (_) => WelcomeLocation(
-                    outside: true,
-                    location: location,
-                    addresses: addresses,
-                  ),
+                  'location-out-of-coverage' when english || dark =>
+                    (_) => WelcomeLocation(
+                      outside: true,
+                      location: location,
+                      addresses: addresses,
+                    ),
                   _ => null,
                 };
           final WidgetBuilder? previewBoard =

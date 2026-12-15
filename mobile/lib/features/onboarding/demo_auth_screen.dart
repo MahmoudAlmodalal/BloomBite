@@ -91,8 +91,9 @@ enum DemoAuthScene {
 }
 
 class DemoAuthScreen extends StatefulWidget {
-  const DemoAuthScreen({super.key, required this.scene});
+  const DemoAuthScreen({super.key, required this.scene, this.preview = true});
   final DemoAuthScene scene;
+  final bool preview;
 
   @override
   State<DemoAuthScreen> createState() => _DemoAuthScreenState();
@@ -102,13 +103,14 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
   bool _phoneMethod = false;
 
   WidgetBuilder _page(DemoAuthScene scene) =>
-      (_) => DemoAuthScreen(scene: scene);
+      (_) => DemoAuthScreen(scene: scene, preview: widget.preview);
 
   @override
   Widget build(BuildContext context) {
     final scene = widget.scene;
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
+    final arLight = ar && !p.dark;
     final withProviders =
         scene == DemoAuthScene.signIn || scene == DemoAuthScene.register;
     final register = scene == DemoAuthScene.register;
@@ -125,12 +127,17 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
             _ => null,
           }
         : null;
-    final heroHeight = withProviders
+    final arLightSignIn = arLight && scene == DemoAuthScene.signIn;
+    final heroHeight = arLightSignIn
+        ? 557.0
+        : withProviders
         ? 316.0
         : scene == DemoAuthScene.forgot
         ? 380.0
         : 401.0;
-    final heroY = withProviders
+    final heroY = arLightSignIn
+        ? -17.0
+        : withProviders
         ? -18.0
         : scene == DemoAuthScene.otp && ar
         ? -1.0
@@ -193,7 +200,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               height: enDark ? 558 : heroHeight,
               child: Image.asset(
                 'assets/figma/onboarding/restaurants.jpg',
-                fit: enDark ? BoxFit.fill : BoxFit.cover,
+                fit: enDark || arLightSignIn ? BoxFit.fill : BoxFit.cover,
                 excludeFromSemantics: true,
               ),
             ),
@@ -224,26 +231,28 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 ),
               ),
             ),
-            const Positioned(
-              top: 12,
-              left: 25,
-              child: Text(
-                '9:41',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  fontFamily: 'Almarai',
-                  fontSize: 15,
-                  height: 1.35,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+            if (widget.preview)
+              const Positioned(
+                top: 12,
+                left: 25,
+                child: Text(
+                  '9:41',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontFamily: 'Almarai',
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-            ),
-            const Positioned(
-              top: 16,
-              right: 24,
-              child: BloomGlyph('signal', color: Colors.white, size: 66),
-            ),
+            if (widget.preview)
+              const Positioned(
+                top: 16,
+                right: 24,
+                child: BloomGlyph('signal', color: Colors.white, size: 66),
+              ),
             if (scene != DemoAuthScene.signIn)
               PositionedDirectional(
                 top: 52,
@@ -357,29 +366,31 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               _AuthPlaced(
                 top: 770,
                 height: 32,
-                child: _AuthTextAction(
-                  text: register
-                      ? bbCopy(
-                          context,
-                          'عندك حساب؟ سجّل الدخول',
-                          'Have an account? Sign in',
-                        )
-                      : bbCopy(
-                          context,
-                          'جديد على \u2066BloomBite\u2069؟  أنشئ حسابًا',
-                          'New to BloomBite?  Create an account',
-                        ),
-                  size: 14,
-                  alignment: Alignment.center,
-                  color: !register && ar ? p.brand : p.text,
-                  onTap: ar
-                      ? null
-                      : () => open(
-                          register
-                              ? DemoAuthScene.signIn
-                              : DemoAuthScene.register,
-                        ),
-                ),
+                child: arLight && !register
+                    ? const _ArabicLightCreateAccount()
+                    : _AuthTextAction(
+                        text: register
+                            ? bbCopy(
+                                context,
+                                'عندك حساب؟ سجّل الدخول',
+                                'Have an account? Sign in',
+                              )
+                            : bbCopy(
+                                context,
+                                'جديد على \u2066BloomBite\u2069؟  أنشئ حسابًا',
+                                'New to BloomBite?  Create an account',
+                              ),
+                        size: 14,
+                        alignment: Alignment.center,
+                        color: !register && ar ? p.brand : p.text,
+                        onTap: ar
+                            ? null
+                            : () => open(
+                                register
+                                    ? DemoAuthScene.signIn
+                                    : DemoAuthScene.register,
+                              ),
+                      ),
               ),
             ],
             if (scene == DemoAuthScene.forgot) ...[
@@ -443,8 +454,8 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               height: 54,
               child: BloomAction(
                 color: p.brand,
-                radius: p.dark ? 27 : 18,
-                shadow: p.dark ? const [] : bbBrandShadow,
+                radius: p.dark || arLight ? 27 : 18,
+                shadow: p.dark || arLight ? const [] : bbBrandShadow,
                 onTap: ar ? null : () => showBloomPage(context, localAction),
                 child: Center(
                   child: Text(
@@ -454,9 +465,33 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 ),
               ),
             ),
-            const WelcomeIndicator(color: Color(0xff131311)),
+            if (widget.preview)
+              const WelcomeIndicator(color: Color(0xff131311)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ArabicLightCreateAccount extends StatelessWidget {
+  const _ArabicLightCreateAccount();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Center(
+      child: Text.rich(
+        TextSpan(
+          text: 'جديد على \u2066BloomBite\u2069؟ ',
+          children: [
+            TextSpan(
+              text: 'أنشئ حسابًا',
+              style: TextStyle(color: p.brand),
+            ),
+          ],
+        ),
+        style: bbText(14, const Color(0xff050404), weight: 700, line: 19),
       ),
     );
   }
@@ -497,6 +532,7 @@ class _AuthField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
     return _AuthPlaced(
       top: top,
       height: 78,
@@ -518,7 +554,11 @@ class _AuthField extends StatelessWidget {
             height: 50,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: p.dark ? const Color(0xff22262e) : const Color(0xfff7f7f8),
+              color: p.dark
+                  ? const Color(0xff22262e)
+                  : arLight
+                  ? const Color(0xfff4f4f5)
+                  : const Color(0xfff7f7f8),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -535,7 +575,11 @@ class _AuthField extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (eye) BloomGlyph('auth-eye', color: p.text),
+                if (eye)
+                  Transform.translate(
+                    offset: Offset(0, arLight ? -24 : 0),
+                    child: BloomGlyph('auth-eye', color: p.text),
+                  ),
               ],
             ),
           ),

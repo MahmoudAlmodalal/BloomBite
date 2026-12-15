@@ -12,8 +12,9 @@ class WelcomeLocation extends StatelessWidget {
     this.signIn,
     this.outside = false,
     this.location,
+    this.preview = true,
   });
-  final bool outside;
+  final bool outside, preview;
   final WidgetBuilder addresses;
   final WidgetBuilder? signIn, location;
 
@@ -21,6 +22,7 @@ class WelcomeLocation extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
+    final arLight = ar && !p.dark;
     final title = outside
         ? bbCopy(context, 'لسا ما وصلنا لمنطقتك', "We're not in your area yet")
         : bbCopy(context, 'وين بدك نوصّلك؟', 'Where should we deliver?');
@@ -57,7 +59,7 @@ class WelcomeLocation extends StatelessWidget {
               ),
             ),
           ),
-          if (outside)
+          if (outside || arLight)
             Positioned(
               top: 0,
               left: 0,
@@ -65,7 +67,14 @@ class WelcomeLocation extends StatelessWidget {
               height: 110,
               child: ColoredBox(color: p.background),
             ),
-          if (p.dark || outside) ...[
+          if (preview && arLight) ...[
+            const WelcomeClock(color: Color(0xff111827)),
+            Positioned(
+              top: 19,
+              right: 24,
+              child: BloomGlyph('signal', size: 66, color: p.text),
+            ),
+          ] else if (preview && (p.dark || outside)) ...[
             PositionedDirectional(
               top: 16,
               start: 28,
@@ -81,7 +90,7 @@ class WelcomeLocation extends StatelessWidget {
                 end: 24,
                 child: BloomGlyph('signal', size: 66, color: p.text),
               ),
-          ] else
+          ] else if (preview)
             WelcomeClock(color: p.text),
           if (outside) ...[
             Positioned(

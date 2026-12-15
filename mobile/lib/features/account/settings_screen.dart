@@ -14,11 +14,11 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.preview,
-    this.onSignIn,
+    this.onSignOut,
     this.onApplyLanguage,
   });
   final bool preview;
-  final WidgetBuilder? onSignIn;
+  final WidgetBuilder? onSignOut;
   final ValueChanged<bool>? onApplyLanguage;
   @override
   Widget build(BuildContext context) {
@@ -114,8 +114,8 @@ class SettingsScreen extends StatelessWidget {
                             onApplyLanguage: onApplyLanguage,
                           ),
                         )
-                      : icon == 'logOut' && onSignIn != null
-                      ? () => showBloomPage(context, onSignIn!)
+                      : icon == 'logOut' && onSignOut != null
+                      ? () => showBloomPage(context, onSignOut!)
                       : null,
                 ),
             ],
