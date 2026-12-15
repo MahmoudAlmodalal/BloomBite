@@ -26,7 +26,7 @@ export function CheckoutScreen({ confirmedHref }: { confirmedHref?: string }) {
   const [method, setMethod] = useState<Method>("card");
   const action = <>تأكيد الطلب<CheckoutGlyph name="shield" /></>;
   return (
-    <CheckoutShell title="الدفع" step={2} backHref="/cart" action={confirmedHref ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
+    <CheckoutShell title="الدفع" step={2} backHref="/cart" action={confirmedHref && items.length ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
       <p id="demo-checkout-note" className="sr-only">هذه تجربة محلية. لن تُرسل أي طلبات ولن يتم الدفع فعليًا.</p>
       <section className={styles.address} aria-labelledby="delivery-address">
         <h2 id="delivery-address"><CheckoutGlyph name="pin" />عنوان التوصيل</h2>

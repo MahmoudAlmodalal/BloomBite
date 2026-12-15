@@ -1,0 +1,39 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { HomeGlyph } from "../home/home-glyph";
+import cart from "../checkout/cart.module.css";
+import styles from "./status.module.css";
+
+export function StatusScreen({ variant, title, backHref, backIcon, visual, heading, description, children, footer, descriptionId, contentId }: {
+  variant: "no-results" | "empty-cart" | "payment-failed";
+  title: string;
+  backHref: string;
+  backIcon: ReactNode;
+  visual: ReactNode;
+  heading: ReactNode;
+  description: string;
+  children?: ReactNode;
+  footer?: ReactNode;
+  descriptionId?: string;
+  contentId?: string;
+}) {
+  return <div className={styles.screen} lang="ar" dir="rtl" data-theme="light" data-variant={variant}>
+    <div className={styles.frame}>
+      <span aria-hidden="true" className={styles.blob} />
+      <header className={styles.header}>
+        <div className={cart.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
+        <h1>{title}</h1><Link className={styles.back} href={backHref} aria-label="رجوع">{backIcon}</Link>
+      </header>
+      <main id={contentId} className={styles.content} aria-describedby={descriptionId}>
+        <div className={styles.illustration} aria-hidden="true">
+          <div className={styles.ring}><div>{visual}</div></div>
+          <span /><span /><span /><span />
+        </div>
+        <h2>{heading}</h2>
+        <p id={descriptionId}>{description}</p>
+        {children}
+      </main>
+      {footer && <footer className={styles.bottom}>{footer}</footer>}
+    </div>
+  </div>;
+}

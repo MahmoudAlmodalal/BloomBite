@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cartTotals, setCartQuantity, useDemoCart, type CartItem } from "@/lib/demo-cart";
 import { CartGlyph } from "./cart-glyph";
 import { Amount, CartSummary } from "./cart-summary";
+import { EmptyCartScreen } from "./empty-cart-screen";
 import { CheckoutShell } from "./checkout-shell";
 import styles from "./cart.module.css";
 
@@ -29,7 +30,7 @@ function CartGroup({ kind, items }: { kind: CartItem["kind"]; items: readonly Ca
           <div className={styles.qty} aria-label={`كمية ${name}`}>
             <button type="button" aria-label={`زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1)}><CartGlyph name="plus" /></button>
             <output>{item.quantity}</output>
-            <button type="button" disabled={item.quantity <= 1} aria-label={`تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1)}><CartGlyph name="minus" /></button>
+            <button type="button" aria-label={`تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1)}><CartGlyph name="minus" /></button>
           </div>
         </article>
       ))}
@@ -39,6 +40,7 @@ function CartGroup({ kind, items }: { kind: CartItem["kind"]; items: readonly Ca
 
 export function CartScreen({ checkoutHref }: { checkoutHref?: string }) {
   const items = useDemoCart();
+  if (!items.length) return <EmptyCartScreen />;
   const action = <>متابعة الدفع<CartGlyph name="next" /></>;
   return (
     <CheckoutShell title="السلة" step={1} backHref="/" action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>

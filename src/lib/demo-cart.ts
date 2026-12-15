@@ -23,7 +23,7 @@ function getSnapshot() {
     loaded = true;
     try {
       const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
-      if (Array.isArray(stored) && stored.length > 0 && stored.every((x) => x !== null && typeof x === "object" &&
+      if (Array.isArray(stored) && stored.every((x) => x !== null && typeof x === "object" &&
         typeof x.id === "string" && (x.kind === "pizza" || x.kind === "burger") && typeof x.description === "string" &&
         Number.isSafeInteger(x.unitPrice) && x.unitPrice > 0 && Number.isSafeInteger(x.quantity) && x.quantity > 0)) snapshot = stored;
     } catch { /* The local prototype can still work without session storage. */ }
@@ -47,7 +47,7 @@ export function useDemoCart() {
 }
 
 export function setCartQuantity(id: string, delta: number) {
-  update(getSnapshot().map((item) => item.id === id ? { ...item, quantity: Math.max(1, item.quantity + delta) } : item));
+  update(getSnapshot().map((item) => item.id === id ? { ...item, quantity: item.quantity + delta } : item).filter((item) => item.quantity > 0));
 }
 
 export function addDemoPizza(order: Omit<CartItem, "kind">) {
@@ -58,7 +58,7 @@ export function addDemoPizza(order: Omit<CartItem, "kind">) {
 
 export function cartTotals(items: Cart) {
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const fee = 10;
-  const discount = 5;
+  const fee = items.length ? 10 : 0;
+  const discount = items.length ? 5 : 0;
   return { subtotal, fee, discount, total: subtotal + fee - discount };
 }
