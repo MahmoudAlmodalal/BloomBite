@@ -1094,6 +1094,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('English Light Saved Addresses keeps its source icon column', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home – Al Rimal, Al Shuhada St.'));
+    await tester.pumpAndSettle();
+
+    Finder icon(String name) => find.byWidgetPredicate(
+      (w) => w is BloomGlyph && w.name == 'addresses-en-dark-$name',
+    );
+    final edit = icon('edit');
+    expect(edit, findsNWidgets(3));
+    for (final (index, name) in ['home', 'work', 'family'].indexed) {
+      final badge = tester.getCenter(icon(name));
+      final pencil = tester.getCenter(edit.at(index));
+      expect(badge.dx, pencil.dx);
+      expect(badge.dy, lessThan(pencil.dy));
+    }
+    expect(icon('plus'), findsOneWidget);
+    expect(tester.getSize(find.text('Default')).height, closeTo(16, 1));
+    final description = find.text('Al Rimal, Al Shuhada St., Building 12');
+    expect(tester.getSize(description).height, closeTo(16, 1));
+    await tester.tap(find.text('Add new address'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddAddressScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+  });
+
   testWidgets('English Light Home opens the source address and deals boards', (
     tester,
   ) async {

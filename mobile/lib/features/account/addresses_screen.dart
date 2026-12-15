@@ -89,19 +89,19 @@ class AddressesScreen extends StatelessWidget {
           ]
         : [
             (
-              'pin',
+              'home',
               'Home',
               'Al Rimal, Al Shuhada St., Building 12',
               'Floor 3 • Opposite Al Shifa Pharmacy',
             ),
             (
-              'bag',
+              'work',
               'Work',
               'South Rimal, Al Amal Tower, Floor 7',
               'Office 703',
             ),
             (
-              'orders',
+              'family',
               'Family home',
               'Tal Al Hawa, University St., Building 4',
               'Next to Al Huda Mosque',
@@ -111,7 +111,7 @@ class AddressesScreen extends StatelessWidget {
       preview: preview,
       title: bbCopy(context, 'العناوين المحفوظة', 'Saved addresses'),
       topPadding: 21,
-      lightTopWashAtStart: arLight,
+      lightTopWashAtStart: !p.dark,
       onFooter: arLight || confirmToEntry
           ? () => Navigator.of(context).maybePop()
           : null,
@@ -140,8 +140,7 @@ class AddressesScreen extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (p.dark || arLight)
-                CustomPaint(painter: _DashedBorder(p.brand)),
+              CustomPaint(painter: _DashedBorder(p.brand)),
               BloomAction(
                 onTap: () => showBloomPage(
                   context,
@@ -156,11 +155,9 @@ class AddressesScreen extends StatelessWidget {
                       style: bbText(14, p.brandText, weight: 700, line: 20),
                     ),
                     BloomGlyph(
-                      p.dark || arLight
-                          ? _darkIcon(context, 'plus')
-                          : accountIcon(context, 'orders'),
+                      _darkIcon(context, 'plus'),
                       size: 18,
-                      color: arLight ? p.brand : null,
+                      color: p.dark ? null : p.brand,
                     ),
                   ],
                 ),
@@ -187,12 +184,9 @@ class _AddressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final arLight = _arabicLight(context);
-    final iconName = p.dark || arLight
-        ? _darkIcon(context, icon)
-        : accountIcon(context, icon);
-    final editName = p.dark || arLight
-        ? _darkIcon(context, 'edit')
-        : accountIcon(context, 'edit');
+    final enLight = !p.dark && !arLight;
+    final iconName = _darkIcon(context, icon);
+    final editName = _darkIcon(context, 'edit');
     final edit = Container(
       width: 34,
       height: 34,
@@ -200,10 +194,10 @@ class _AddressCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.background,
         borderRadius: BorderRadius.circular(12),
-        border: arLight ? Border.all(color: p.border) : null,
-        boxShadow: arLight ? null : bbShadow,
+        border: p.dark ? null : Border.all(color: p.border),
+        boxShadow: p.dark ? bbShadow : null,
       ),
-      child: BloomGlyph(editName, size: 16, color: arLight ? p.text : null),
+      child: BloomGlyph(editName, size: 16, color: p.dark ? null : p.text),
     );
     return Container(
       constraints: const BoxConstraints(minHeight: 114),
@@ -214,83 +208,78 @@ class _AddressCard extends StatelessWidget {
           color: selected ? const Color(0xFFFFBCB7) : p.border,
           width: selected && p.dark ? 1.5 : 1,
         ),
-        borderRadius: BorderRadius.circular(p.dark || arLight ? 20 : 22),
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: Stack(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              AccountFixtureRadio(selected: selected),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 3,
+          AccountFixtureRadio(selected: selected),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          title,
-                          style: bbText(17, p.text, weight: 700, line: 24),
-                        ),
-                        if (selected)
-                          Container(
-                            height: 20,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: p.dark
-                                  ? const Color(0xFF0F2A1C)
-                                  : const Color(0xFFF0FDF4),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            width: 59,
-                            child: Text(
-                              bbCopy(context, 'الافتراضي', 'Default'),
-                              style: bbText(
-                                12,
-                                p.dark
-                                    ? const Color(0xFF6EE7A0)
-                                    : const Color(0xFF15803D),
-                                line: 16,
-                              ),
-                            ),
-                          ),
-                      ],
+                    Text(
+                      title,
+                      style: bbText(17, p.text, weight: 700, line: 24),
                     ),
-                    Text(description, style: bbText(12, p.secondary, line: 16)),
-                    Text(note, style: bbText(12, p.muted, line: 16)),
+                    if (selected)
+                      Container(
+                        height: 20,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: enLight ? 4 : 8,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: p.dark
+                              ? const Color(0xFF0F2A1C)
+                              : const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        width: enLight ? 52 : 59,
+                        child: Text(
+                          bbCopy(context, 'الافتراضي', 'Default'),
+                          style: bbText(
+                            12,
+                            p.dark
+                                ? const Color(0xFF6EE7A0)
+                                : const Color(0xFF15803D),
+                            line: 16,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
+                Text(description, style: bbText(12, p.secondary, line: 16)),
+                Text(note, style: bbText(12, p.muted, line: 16)),
+              ],
+            ),
+          ),
+          Column(
+            spacing: 8,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.wash,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: BloomGlyph(
+                  iconName,
+                  size: 20,
+                  color: p.dark ? null : p.brand,
+                ),
               ),
-              Column(
-                spacing: 8,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: p.wash,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: BloomGlyph(
-                      iconName,
-                      size: 20,
-                      color: arLight ? p.brand : null,
-                    ),
-                  ),
-                  if (p.dark || arLight) edit,
-                ],
-              ),
-              if (!p.dark && !arLight) const SizedBox(width: 34),
+              edit,
             ],
           ),
-          if (!p.dark && !arLight)
-            PositionedDirectional(bottom: 0, end: 0, child: edit),
         ],
       ),
     );
