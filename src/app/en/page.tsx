@@ -14,14 +14,14 @@ export default function EnglishHome() {
   return <div className={styles.screen} lang="en" dir="ltr" data-theme="light">
     <div className={styles.blob} aria-hidden="true" />
     <div className={styles.top}>
-      <HomeHeader locale="en" address="Home – Al Rimal, Al Shuhada St." hasNotifications searchHref="/en/search" />
+      <HomeHeader locale="en" address="Home – Al Rimal, Al Shuhada St." hasNotifications searchHref="/en/search" filtersHref="/en/categories" />
     </div>
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
-        <HomeDeals locale="en" remaining={["02", "14", "36"]} />
-        <CategoryStrip locale="en" />
-        <PopularDishes locale="en" />
-        <DecideForMe locale="en" />
+        <HomeDeals locale="en" remaining={["02", "14", "36"]} orderHref="/en/search/results" />
+        <CategoryStrip locale="en" categoryHref="/en/search/results" seeAllHref="/en/categories" />
+        <PopularDishes locale="en" seeAllHref="/en/categories" />
+        <DecideForMe locale="en" decideHref="/en/search/results" />
         <HomeKitchens locale="en" />
         <HomeRestaurants locale="en" />
       </div>

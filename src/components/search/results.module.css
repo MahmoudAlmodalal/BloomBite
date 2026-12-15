@@ -46,3 +46,5 @@
 .screen[lang="en"] .card[data-kind="vegetable"] p { min-height: 32px; -webkit-line-clamp: 2; }
 .screen[lang="en"] .card[data-kind="pepperoni"] .cardBottom { justify-content: flex-start; }
 .screen[lang="en"] .hot { flex: none; width: 105px; margin-inline: 0 -12px; padding-inline: 10px; }
+.screen[lang="en"] .photo { width: min(128px, 40%); }
+.screen[lang="en"] .cardCopy { overflow: hidden; }
