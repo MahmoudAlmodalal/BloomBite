@@ -216,10 +216,10 @@ class _TimeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
-    final englishLightSchedule = en && !p.dark && !fast;
+    final englishSchedule = en && !fast;
     return Container(
       height: 69,
-      padding: englishLightSchedule
+      padding: englishSchedule
           ? const EdgeInsetsDirectional.only(end: 8)
           : const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
@@ -248,7 +248,7 @@ class _TimeTile extends StatelessWidget {
               'calendar',
               p.dark && en
                   ? 14
-                  : englishLightSchedule
+                  : englishSchedule
                   ? 20
                   : 22,
               p.dark ? p.text : null,
@@ -277,11 +277,7 @@ class _TimeTile extends StatelessWidget {
                         ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: bbText(
-                    englishLightSchedule ? 11 : 12,
-                    p.muted,
-                    line: 16,
-                  ),
+                  style: bbText(englishSchedule ? 11 : 12, p.muted, line: 16),
                 ),
               ],
             ),

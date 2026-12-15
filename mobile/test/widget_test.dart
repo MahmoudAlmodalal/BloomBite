@@ -2283,7 +2283,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
-        if (english && !dark) {
+        if (english) {
           expect(
             tester.getSize(find.text('Pick a convenient time')).height,
             closeTo(16, 1),
