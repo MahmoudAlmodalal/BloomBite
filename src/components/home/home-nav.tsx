@@ -41,7 +41,7 @@ export function HomeNav({ cartCount, active = "home", cartHref, homeHref, orders
             </span>
             <span dir={en ? "ltr" : "rtl"}>{label}</span>
           </>;
-          if (active === key) return <span key={key} aria-current="page" className={styles.currentTab} dir={en ? "ltr" : "rtl"}>{content}</span>;
+          if (active === key) return href ? <Link href={href} key={key} aria-current="page" className={styles.currentTab} dir={en ? "ltr" : "rtl"}>{content}</Link> : <span key={key} aria-current="page" className={styles.currentTab} dir={en ? "ltr" : "rtl"}>{content}</span>;
           return href ? <Link key={key} href={href} className={styles.tab} aria-label={accessibleName}>{content}</Link> :
             <button key={key} type="button" onClick={onTab && (() => onTab(key))} disabled={!onTab} className={styles.tab} aria-label={accessibleName}>{content}</button>;
         })}

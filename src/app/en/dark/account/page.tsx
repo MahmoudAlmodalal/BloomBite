@@ -1,2 +1,2 @@
 import { DarkProfile } from "@/components/account/dark-profile";
-export default function Page() { return <DarkProfile/>; }
+export default function Page() { return <DarkProfile enabled={["favorites"]}/>; }

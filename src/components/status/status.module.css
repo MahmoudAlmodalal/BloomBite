@@ -72,13 +72,13 @@
 .screen[data-theme="dark"][data-variant="payment-failed"] .changeMethod { color: var(--bb-brand-primary); }
 
 /* Figma Dark EN Orders – Empty 342:5361. */
-.screen[data-variant="empty-orders"] .content { bottom:104px; }
-.screen[data-variant="empty-orders"] .content p { max-width:320px;min-height:40px; }
-.screen[data-variant="empty-orders"] .bottom { height:104px;padding:0;background:transparent; }
-.screen[data-variant="empty-orders"] .emptyCta { margin-top:40px;background:#e5342a;color:#0e1014; }
-.screen[data-variant="empty-orders"] nav [aria-current="page"] { width:108px; }
-.screen[data-variant="empty-orders"] nav [aria-current="page"] svg { width:22px;height:22px; }
-.screen[data-variant="empty-orders"] nav [aria-current="page"] path[stroke] { stroke:#fff; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) .content { bottom:104px; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) .content p { max-width:320px;min-height:40px; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) .bottom { height:104px;padding:0;background:transparent; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) .emptyCta { margin-top:40px;background:#e5342a;color:#0e1014; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) nav [aria-current="page"] { width:108px; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) nav [aria-current="page"] svg { width:22px;height:22px; }
+.screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) nav [aria-current="page"] path[stroke] { stroke:#fff; }
 
 /* Figma Dark EN Order cancelled 342:5749. */
 .screen[data-variant="order-cancelled"] .content p { max-width:320px;min-height:41px; }
@@ -88,3 +88,5 @@
 .screen[data-variant="order-cancelled"] .illustration svg path[stroke] { stroke:#ff8a80; }
 .screen[data-variant="order-cancelled"] .bottom { background:linear-gradient(180deg,transparent,#fff 30%); }
 .screen[data-variant="order-cancelled"] .changeMethod { color:#e5342a; }
+.screen[data-variant="empty-favorites"] nav [aria-current="page"] { width:118px; }
+.screen[data-variant="empty-favorites"] nav [aria-current="page"] path[stroke] { stroke:#0e1014; }
