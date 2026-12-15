@@ -25,3 +25,19 @@
 .cardMarks i { width: 18px; height: 18px; border-radius: 50%; background: #eb001c; }
 .cardMarks i + i { margin-left: -6px; background: #f79e1a; }
 .apple { font: 600 16px / 19px var(--font-inter), sans-serif; }
+
+/* English Dark Checkout 369:1168. */
+:global([data-theme="dark"]) :is(.address,.time,.times > *,.method) { background: var(--bb-background-default); }
+:global([data-theme="dark"]) :is(.addressRow,.times > *,.method) { border-color: #2a2e37; }
+:global([data-theme="dark"]) :is(.times > .fast,.method[data-checked="true"]) { background: #2a1517; border-color: #ffbcb7; }
+:global([data-theme="dark"]) :is(.address,.time) h2 path[stroke], :global([data-theme="dark"]) .payment legend path[stroke] { stroke: var(--bb-brand-primary); }
+:global([data-theme="dark"]) :is(.addressRow,.times > button,.method[data-method="cash"]) path[stroke] { stroke: var(--bb-text-primary); }
+:global([data-theme="dark"]) .addressRow > svg:last-child { transform: scaleX(-1); }
+:global([data-theme="dark"]) .times small { color: #7d838e; white-space: nowrap; }
+:global([data-theme="dark"]) .times > button { gap: 6px; }
+:global([data-theme="dark"]) .times > button > svg { width: 14px; }
+:global([data-theme="dark"]) .check { background: var(--bb-brand-primary); }
+:global([data-theme="dark"]) :is(.method input,.unselected) { background: var(--bb-background-default); border-color: #20242b; }
+:global([data-theme="dark"]) .method input:checked { border-color: var(--bb-brand-primary); }
+:global([data-theme="dark"]) .cardMarks { color: var(--bb-text-primary); flex-direction: row-reverse; }
+@media (max-width:375px) { :global([data-theme="dark"]) .times small { white-space: normal; } }

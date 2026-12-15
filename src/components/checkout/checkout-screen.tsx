@@ -22,13 +22,14 @@ function PaymentMarks({ method }: { method: Method }) {
   return <span className={styles.cardMarks} aria-hidden="true" dir="ltr">VISA<span><i /><i /></span></span>;
 }
 
-export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar" }: { confirmedHref?: string; failedHref?: string; locale?: "ar" | "en" }) {
+export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme = "light" }: { theme?: "light" | "dark"; confirmedHref?: string; failedHref?: string; locale?: "ar" | "en" }) {
   const en = locale === "en";
-  const items = useDemoCart();
+  const dark = theme === "dark";
+  const items = useDemoCart(dark ? "en-dark" : "default");
   const [method, setMethod] = useState<Method>("card");
   const action = <>{en ? "Confirm order" : "تأكيد الطلب"}<CheckoutGlyph name="shield" /></>;
   return (
-    <CheckoutShell title={en ? "Payment" : "الدفع"} step={2} backHref={en ? "/en/cart" : "/cart"} lang={locale} action={confirmedHref && items.length ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
+    <CheckoutShell title={en ? "Payment" : "الدفع"} step={2} backHref={en ? (dark ? "/en/dark/cart" : "/en/cart") : "/cart"} lang={locale} theme={theme} action={confirmedHref && items.length ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
       <p id="demo-checkout-note" className="sr-only">{en ? "This is a local demo. No order is submitted and no payment is made. Apple Pay only shows the demo failure screen." : "هذه تجربة محلية. لن تُرسل أي طلبات ولن يتم الدفع فعليًا. خيار Apple Pay يعرض شاشة فشل تجريبية فقط."}</p>
       <section className={styles.address} aria-labelledby="delivery-address">
         <h2 id="delivery-address"><CheckoutGlyph name="pin" />{en ? "Delivery address" : "عنوان التوصيل"}</h2>
@@ -48,7 +49,7 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar" }: { c
             <Link key={id} className={styles.method} data-method={id} data-checked={false} href={failedHref} aria-describedby="demo-checkout-note">
               <span className={styles.unselected} aria-hidden="true" /><strong>{label}</strong><PaymentMarks method={id} />
             </Link> : <label key={id} className={styles.method} data-method={id} data-checked={method === id}>
-            <input type="radio" name="demo-payment" value={id} checked={method === id} onChange={() => setMethod(id)} />
+            <input type="radio" name="demo-payment" value={id} disabled={dark && id === "apple"} checked={method === id} onChange={() => setMethod(id)} />
             <strong>{label}</strong><PaymentMarks method={id} />
           </label>)}
         </div>
