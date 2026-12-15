@@ -122,7 +122,7 @@ export function HomeLoadingScreen({ theme = "light" }: { theme?: "light" | "dark
     <main className={styles.loading} lang="en" dir="ltr" data-theme={theme} aria-label="Home loading">
       {dark ? <DarkStatusBar /> : <span className={styles.statusTime}>9:41</span>}
       {blocks.map((height, index) => <span className={styles.skeleton} data-index={index} style={{ height }} key={index} />)}
-      {dark ? <div className={styles.loadingNav}><HomeNav locale="en" homeHref="/en/dark" cartCount={2} /></div> : <footer><strong>Home</strong><span>Cart</span><span>Orders</span><span>Account</span></footer>}
+      {dark ? <div className={styles.loadingNav}><HomeNav locale="en" homeHref="/en/dark" cartHref="/en/dark/cart" cartCount={2} /></div> : <footer><strong>Home</strong><span>Cart</span><span>Orders</span><span>Account</span></footer>}
     </main>
   );
 }

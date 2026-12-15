@@ -37,7 +37,7 @@ export function ProductScreen({ locale = "ar", englishCartHref, theme = "light" 
     const doughLabel = doughs.find((item) => item.id === dough)?.label;
     const extraLabels = addOns.filter((item) => extras.includes(item.id)).map((item) => item.label);
     const description = [sizeLabel, en ? `${doughLabel} crust` : `عجينة ${doughLabel}`, ...extraLabels].filter(Boolean).join(" • ");
-    addDemoPizza({ id: `pizza:${size}:${dough}:${[...extras].sort().join(",")}`, description, unitPrice, quantity: count });
+    addDemoPizza({ id: `pizza:${size}:${dough}:${[...extras].sort().join(",")}`, description, unitPrice, quantity: count }, dark ? "en-dark" : "default");
     router.push(cartHref);
   }
 

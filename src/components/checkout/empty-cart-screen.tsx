@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeNav } from "../home/home-nav";
 import { HomeGlyph } from "../home/home-glyph";
 import nav from "../home/home.module.css";
 import { StatusScreen } from "../status/status-screen";
@@ -17,10 +18,11 @@ function EmptyCartNav({ locale = "ar" }: { locale?: "ar" | "en" }) {
   </div>;
 }
 
-export function EmptyCartScreen({ locale = "ar" }: { locale?: "ar" | "en" }) {
+export function EmptyCartScreen({ locale = "ar", theme = "light" }: { locale?: "ar" | "en"; theme?: "light" | "dark" }) {
   const en = locale === "en";
-  return <StatusScreen variant="empty-cart" title={en ? "Cart" : "السلة"} locale={locale} backHref={en ? "/en" : "/"} backIcon={<EmptyCartGlyph name="back" />} visual={<EmptyCartGlyph name="bag" />}
-    heading={en ? "Your cart is empty" : "سلتك فاضية"} description={en ? "Looks like you haven't picked anything yet. Browse restaurants and add your favorite meals." : "شكلك لسا ما اخترت أكلك. تصفّح المطاعم وأضف وجباتك المفضلة للسلة."} contentId="empty-cart" footer={<EmptyCartNav locale={locale} />}>
-    <Link className={styles.emptyCta} href={en ? "/en" : "/"}>{en ? "Browse restaurants" : "تصفّح المطاعم"}</Link>
+  const home = en ? (theme === "dark" ? "/en/dark" : "/en") : "/";
+  return <StatusScreen variant="empty-cart" title={en ? "Cart" : "السلة"} locale={locale} theme={theme} backHref={home} backIcon={<EmptyCartGlyph name="back" />} visual={<EmptyCartGlyph name="bag" />}
+    heading={en ? "Your cart is empty" : "سلتك فاضية"} description={en ? "Looks like you haven't picked anything yet. Browse restaurants and add your favorite meals." : "شكلك لسا ما اخترت أكلك. تصفّح المطاعم وأضف وجباتك المفضلة للسلة."} contentId="empty-cart" footer={theme === "dark" ? <HomeNav locale="en" active="cart" homeHref={home} cartCount={0} /> : <EmptyCartNav locale={locale} />}>
+    <Link className={styles.emptyCta} href={home}>{en ? "Browse restaurants" : "تصفّح المطاعم"}</Link>
   </StatusScreen>;
 }

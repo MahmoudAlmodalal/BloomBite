@@ -76,7 +76,7 @@ export function CategoryResults({ locale = "ar", englishProductHref, theme = "li
           <Suspense fallback={<Cards locale={locale} englishProductHref={englishProductHref} />}><CardsWithOrigin locale={locale} englishProductHref={englishProductHref} /></Suspense>
         </div>
       </main>
-      <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref={root} /> : <CartAwareHomeNav homeHref="/" />}</div>
+      <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref={root} cartHref={theme === "dark" ? "/en/dark/cart" : undefined} /> : <CartAwareHomeNav homeHref="/" />}</div>
       <FiltersSheet theme={theme} locale={locale} dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />
     </div>
   );

@@ -57,3 +57,8 @@
 .screen[data-variant="offline"] .bottom { background: linear-gradient(180deg, transparent, #fff 30%); }
 .screen[data-variant="offline"] .bottomAction { color: #fff; }
 @media (max-width:350px) { .screen[data-variant="offline"] .content h1 { font-size: 20px; } }
+
+/* Figma English Dark Cart Empty 342:4727. */
+.screen[data-theme="dark"][data-variant="empty-cart"] .emptyCta { background: var(--bb-brand-primary); color: var(--bb-background-default); }
+.screen[data-theme="dark"][data-variant="empty-cart"] nav [aria-current="page"] { width: 91px; }
+.screen[data-theme="dark"][data-variant="empty-cart"] nav [aria-current="page"] svg { width: 22px; height: 22px; }

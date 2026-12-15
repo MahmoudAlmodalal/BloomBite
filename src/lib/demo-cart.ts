@@ -13,47 +13,62 @@ const initial: Cart = [
   { id: "pizza:medium:classic:", kind: "pizza", description: "وسط • عجينة تقليدية", unitPrice: 22, quantity: 1 },
   { id: "burger", kind: "burger", description: "لحم بقر • بطاطا", unitPrice: 25, quantity: 1 },
 ];
-const storageKey = "bloombite-demo-cart";
-const listeners = new Set<() => void>();
-let snapshot: Cart = initial;
-let loaded = false;
+type Scope = "default" | "en-dark";
 
-function getSnapshot() {
-  if (!loaded && typeof window !== "undefined") {
-    loaded = true;
-    try {
-      const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
-      if (Array.isArray(stored) && stored.every((x) => x !== null && typeof x === "object" &&
-        typeof x.id === "string" && (x.kind === "pizza" || x.kind === "burger") && typeof x.description === "string" &&
-        Number.isSafeInteger(x.unitPrice) && x.unitPrice > 0 && Number.isSafeInteger(x.quantity) && x.quantity > 0)) snapshot = stored;
-    } catch { /* The local prototype can still work without session storage. */ }
+function createStore(seed: Cart, storageKey: string) {
+  const listeners = new Set<() => void>();
+  let snapshot = seed;
+  let loaded = false;
+
+  function getSnapshot() {
+    if (!loaded && typeof window !== "undefined") {
+      loaded = true;
+      try {
+        const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+        if (Array.isArray(stored) && stored.every((x) => x !== null && typeof x === "object" &&
+          typeof x.id === "string" && (x.kind === "pizza" || x.kind === "burger") && typeof x.description === "string" &&
+          Number.isSafeInteger(x.unitPrice) && x.unitPrice > 0 && Number.isSafeInteger(x.quantity) && x.quantity > 0)) snapshot = stored;
+      } catch { /* The local prototype can still work without session storage. */ }
+    }
+    return snapshot;
   }
-  return snapshot;
+
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  }
+
+  function update(items: Cart) {
+    snapshot = items;
+    try { sessionStorage.setItem(storageKey, JSON.stringify(items)); } catch { /* Best-effort demo persistence. */ }
+    for (const listener of listeners) listener();
+  }
+
+  return { getSnapshot, subscribe, update, getServerSnapshot: () => seed };
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
+const stores = {
+  default: createStore(initial, "bloombite-demo-cart"),
+  "en-dark": createStore([
+    { ...initial[0], description: "Medium • Classic crust" }, { ...initial[1], description: "Beef • Fries" },
+  ], "bloombite-demo-cart-en-dark"),
+};
+
+export function useDemoCart(scope: Scope = "default") {
+  const store = stores[scope];
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
 }
 
-function update(items: Cart) {
-  snapshot = items;
-  try { sessionStorage.setItem(storageKey, JSON.stringify(items)); } catch { /* Best-effort demo persistence. */ }
-  for (const listener of listeners) listener();
+export function setCartQuantity(id: string, delta: number, scope: Scope = "default") {
+  const store = stores[scope];
+  store.update(store.getSnapshot().map((item) => item.id === id ? { ...item, quantity: item.quantity + delta } : item).filter((item) => item.quantity > 0));
 }
 
-export function useDemoCart() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => initial);
-}
-
-export function setCartQuantity(id: string, delta: number) {
-  update(getSnapshot().map((item) => item.id === id ? { ...item, quantity: item.quantity + delta } : item).filter((item) => item.quantity > 0));
-}
-
-export function addDemoPizza(order: Omit<CartItem, "kind">) {
-  const items = getSnapshot();
+export function addDemoPizza(order: Omit<CartItem, "kind">, scope: Scope = "default") {
+  const store = stores[scope];
+  const items = store.getSnapshot();
   const existing = items.find((item) => item.id === order.id);
-  update(existing ? items.map((item) => item.id === order.id ? { ...item, quantity: item.quantity + order.quantity } : item) : [{ ...order, kind: "pizza" }, ...items]);
+  store.update(existing ? items.map((item) => item.id === order.id ? { ...item, quantity: item.quantity + order.quantity } : item) : [{ ...order, kind: "pizza" }, ...items]);
 }
 
 export function cartTotals(items: Cart) {

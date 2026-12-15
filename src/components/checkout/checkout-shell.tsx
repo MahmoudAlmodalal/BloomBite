@@ -21,12 +21,12 @@ export function CheckoutStepper({ step, locale = "ar" }: { step: 1 | 2 | 3; loca
   );
 }
 
-export function CheckoutShell({ title, step, backHref, children, action, lang = "ar" }: {
-  title: string; step: 1 | 2 | 3; backHref: string; children: ReactNode; action?: ReactNode; lang?: "ar" | "en";
+export function CheckoutShell({ title, step, backHref, children, action, lang = "ar", theme = "light" }: {
+  title: string; step: 1 | 2 | 3; backHref: string; children: ReactNode; action?: ReactNode; theme?: "light" | "dark"; lang?: "ar" | "en";
 }) {
   const en = lang === "en";
   return (
-    <div className={styles.screen} lang={lang} dir={en ? "ltr" : "rtl"} data-theme="light">
+    <div className={styles.screen} lang={lang} dir={en ? "ltr" : "rtl"} data-theme={theme}>
       <span className={styles.blob} aria-hidden="true" />
       <header className={styles.header}>
         <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>

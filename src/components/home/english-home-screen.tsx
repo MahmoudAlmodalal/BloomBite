@@ -7,8 +7,6 @@ import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
 import styles from "@/app/home-screen.module.css";
 
-import { HomeNav } from "./home-nav";
-
 export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark" }) {
   const dark = theme === "dark";
   return <div className={styles.screen} lang="en" dir="ltr" data-theme={theme}>
@@ -20,12 +18,12 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
       <div className={styles.content}>
         <HomeDeals locale="en" remaining={["02", "14", "36"]} orderHref={dark ? "/en/dark/search/results" : "/en/search/results"} />
         <CategoryStrip locale="en" categoryHref={dark ? "/en/dark/search/results" : "/en/search/results"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
-        <PopularDishes locale="en" dishHref={dark ? "/en/dark/product?from=home" : "/en/product?from=home"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
+        <PopularDishes locale="en" cartHref={dark ? "/en/dark/cart" : undefined} dishHref={dark ? "/en/dark/product?from=home" : "/en/product?from=home"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
         <DecideForMe locale="en" decideHref={dark ? "/en/dark/search/results" : "/en/search/results"} />
         <HomeKitchens locale="en" kitchenHref={dark ? "/en/dark/restaurant" : "/en/restaurant"} />
         <HomeRestaurants locale="en" restaurantHref={dark ? "/en/dark/restaurant" : "/en/restaurant"} />
       </div>
     </main>
-    <div className={styles.bottom}>{dark ? <HomeNav locale="en" cartCount={2} /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>
+    <div className={styles.bottom}>{dark ? <CartAwareHomeNav locale="en" theme="dark" homeHref="/en/dark" cartHref="/en/dark/cart" /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>
   </div>;
 }

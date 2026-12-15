@@ -61,3 +61,23 @@
 .screen[lang="en"] .back svg { transform: none; }
 .screen[lang="en"] .coupon svg:last-child { transform: scaleX(-1); }
 .screen[lang="en"] .summary { direction: ltr; }
+
+/* Figma English Dark Cart 369:1033. The footer intentionally retains its white fade. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] :is(.header,.back,.group,.coupon,.summary) { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .blob { right: auto; left: -130px; background: #2a1517; filter: blur(25px); }
+.screen[data-theme="dark"] .status { color: var(--bb-text-primary); }.screen[data-theme="dark"] .status path[fill] { fill: var(--bb-text-primary); }
+.screen[data-theme="dark"] :is(.status,.back,.coupon > svg) path[stroke] { stroke: var(--bb-text-primary); }
+.screen[data-theme="dark"] :is(.group,.coupon,.summary) { border-color: #2a2e37; }
+.screen[data-theme="dark"] .amount { flex-direction: row-reverse; }
+.screen[data-theme="dark"] .qty { background: #2a1517; }.screen[data-theme="dark"] .qty path[stroke] { stroke: #ff6b61; }
+.screen[data-theme="dark"] :is(.itemCopy .amount,.total .amount) { color: #ff6b61; }.screen[data-theme="dark"] .discount .amount { color: #6ee7a0; }
+.screen[data-theme="dark"] :is(.itemCopy p,.total > span > small,.stepper li > strong) { color: #7d838e; }
+.screen[data-theme="dark"] .summaryLine > span { color: #a6abb5; }
+.screen[data-theme="dark"] :is(.summary hr,.stepper::before,.stepper li:not([data-complete="true"]) > span) { background: #2a2e37; }
+.screen[data-theme="dark"] .stepper li[aria-current] > strong { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] :is(.stepper li[data-complete="true"] > span,.primary,.couponIcon) { background: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .summary h2 svg path[stroke] { stroke: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .primary svg { transform: scaleX(-1); }
+.screen[data-theme="dark"] .footer { background: linear-gradient(180deg, transparent, #fff 30%); }
+.screen[data-theme="dark"] .stepper[data-step="1"]::before { background: #2a2e37; }
+.screen[data-theme="dark"] .stepper li > strong { white-space: nowrap; }

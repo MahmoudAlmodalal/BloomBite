@@ -20,7 +20,7 @@ const restaurantInfo = {
   },
 } as const;
 
-function CartGroup({ kind, items, info, en }: { kind: CartItem["kind"]; items: readonly CartItem[]; en: boolean; info: (typeof restaurantInfo)[keyof typeof restaurantInfo] }) {
+function CartGroup({ kind, items, info, en, dark }: { dark: boolean; kind: CartItem["kind"]; items: readonly CartItem[]; en: boolean; info: (typeof restaurantInfo)[keyof typeof restaurantInfo] }) {
   if (!items.length) return null;
   const { title, logo, glyph, name, url } = info[kind];
   return (
@@ -34,9 +34,9 @@ function CartGroup({ kind, items, info, en }: { kind: CartItem["kind"]; items: r
           <span className={styles.photo}><Image src={url} sizes="76px" fill alt="" /></span>
           <div className={styles.itemCopy}><h3>{name}</h3><p>{item.description}</p><Amount amount={item.unitPrice * item.quantity} /></div>
           <div className={styles.qty} aria-label={en ? `Quantity of ${name}` : `كمية ${name}`}>
-            <button type="button" aria-label={en ? `Increase quantity of ${name}` : `زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1)}><CartGlyph name="plus" /></button>
+            <button type="button" aria-label={en ? `Increase quantity of ${name}` : `زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1, dark ? "en-dark" : "default")}><CartGlyph name="plus" /></button>
             <output>{item.quantity}</output>
-            <button type="button" aria-label={en ? `Decrease quantity of ${name}` : `تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1)}><CartGlyph name="minus" /></button>
+            <button type="button" aria-label={en ? `Decrease quantity of ${name}` : `تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1, dark ? "en-dark" : "default")}><CartGlyph name="minus" /></button>
           </div>
         </article>
       ))}
@@ -44,20 +44,21 @@ function CartGroup({ kind, items, info, en }: { kind: CartItem["kind"]; items: r
   );
 }
 
-export function CartScreen({ checkoutHref, locale = "ar" }: { checkoutHref?: string; locale?: "ar" | "en" }) {
+export function CartScreen({ checkoutHref, locale = "ar", theme = "light" }: { theme?: "light" | "dark"; checkoutHref?: string; locale?: "ar" | "en" }) {
   const en = locale === "en";
-  const items = useDemoCart();
-  if (!items.length) return <EmptyCartScreen locale={locale} />;
+  const dark = theme === "dark";
+  const items = useDemoCart(dark ? "en-dark" : "default");
+  if (!items.length) return <EmptyCartScreen locale={locale} theme={theme} />;
   const action = <>{en ? "Continue to payment" : "متابعة الدفع"}<CartGlyph name="next" /></>;
   return (
-    <CheckoutShell title={en ? "Cart" : "السلة"} step={1} backHref={en ? "/en" : "/"} lang={locale} action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
-      <CartGroup kind="pizza" en={en} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "pizza")} />
-      <CartGroup kind="burger" en={en} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "burger")} />
-      <Link className={styles.coupon} href={en ? "/en/cart" : "/cart/coupons"}>
+    <CheckoutShell title={en ? "Cart" : "السلة"} step={1} backHref={en ? (dark ? "/en/dark" : "/en") : "/"} lang={locale} theme={theme} action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
+      <CartGroup kind="pizza" en={en} dark={dark} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "pizza")} />
+      <CartGroup kind="burger" en={en} dark={dark} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "burger")} />
+      {dark ? <button className={styles.coupon} type="button" disabled><span className={styles.couponIcon}><CartGlyph name="coupon" /></span><strong>Have a coupon?</strong><CartGlyph name="chevron" /></button> : <Link className={styles.coupon} href={en ? "/en/cart" : "/cart/coupons"}>
         <span className={styles.couponIcon}><CartGlyph name="coupon" /></span>
         <strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong>
         <CartGlyph name="chevron" />
-      </Link>
+      </Link>}
       <CartSummary locale={locale} {...cartTotals(items)} />
     </CheckoutShell>
   );
