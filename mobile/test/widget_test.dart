@@ -2012,18 +2012,8 @@ void main() {
               find.text(english ? 'Save changes' : 'حفظ التغييرات'),
             );
             await tester.pumpAndSettle();
-            if (english && !dark) {
-              // Source 357:5754: English Light Save changes returns to the
-              // profile board.
-              expect(find.byType(AccountScreen), findsOneWidget);
-            } else {
-              expect(find.byType(EditProfileScreen), findsOneWidget);
-              await tester.tap(
-                find.bySemanticsLabel(english ? 'Back' : 'رجوع'),
-              );
-              await tester.pumpAndSettle();
-              expect(find.byType(AccountScreen), findsOneWidget);
-            }
+            expect(find.byType(EditProfileScreen), findsNothing);
+            expect(find.byType(AccountScreen), findsOneWidget);
             final coupons = find.text(
               english ? 'Offers & coupons' : 'العروض والكوبونات',
             );

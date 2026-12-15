@@ -725,9 +725,8 @@ class EditProfileScreen extends StatelessWidget {
                   child: BloomAction(
                     color: p.brand,
                     shadow: bbBrandShadow,
-                    onTap: p.dark
-                        ? null
-                        : () => Navigator.of(context).maybePop(),
+                    // Figma returns to Profile without persisting the fixture.
+                    onTap: () => Navigator.of(context).maybePop(),
                     child: Center(
                       child: Text(
                         bbCopy(context, 'حفظ التغييرات', 'Save changes'),
