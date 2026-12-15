@@ -173,6 +173,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   ),
             onRating: (_) => RateOrderScreen(preview: preview),
           );
+          late final WidgetBuilder emptyOrders;
           Widget orders({bool fromAccount = false}) => OrdersScreen(
             preview: preview,
             cart: _cart,
@@ -181,6 +182,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onDetails: details,
             onTracking: tracking,
             onNotifications: notifications,
+            onCompleted: english && !dark ? emptyOrders : null,
             fromAccount: fromAccount,
           );
           late final Widget Function({bool direct}) emptyFavorites;
@@ -220,6 +222,13 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                     : (value) => setState(() => _english = value),
               ),
             },
+          );
+          emptyOrders = (_) => EmptyOrdersScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            ordersPage: (_) => orders(),
+            accountPage: account,
           );
           restaurant = (_) => RestaurantScreen(
             preview: preview,
@@ -325,13 +334,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                       'rate-order' when !english && !dark => (
                         _,
                       ) => RateOrderScreen(preview: preview),
-                      'orders-empty' => (_) => EmptyOrdersScreen(
-                        preview: preview,
-                        cart: _cart,
-                        cartPage: cart,
-                        ordersPage: (_) => orders(),
-                        accountPage: account,
-                      ),
+                      'orders-empty' => emptyOrders,
                       'order-cancelled' => (_) => OrderCancelledScreen(
                         onHelp: help,
                         preview: preview,

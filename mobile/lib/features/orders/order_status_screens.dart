@@ -22,7 +22,7 @@ const _arabicLightDots = [
   (153.0, 150.0, 7.0),
 ];
 
-/// Direct Figma pose 336:462 / 357:5153 / 338:4447 / 342:5361, not an action on order history.
+/// Figma fixture 336:462 / 357:5153 / 338:4447 / 342:5361, with no order history writes.
 class EmptyOrdersScreen extends StatelessWidget {
   const EmptyOrdersScreen({
     super.key,
@@ -99,7 +99,7 @@ class EmptyOrdersScreen extends StatelessWidget {
           onActive: p.dark ? back : null,
           enabledTabs: p.dark
               ? null
-              : {BloomTab.home, if (arLight) BloomTab.cart},
+              : {BloomTab.home, BloomTab.cart, if (!arLight) BloomTab.account},
           onTab: (tab) {
             switch (tab) {
               case BloomTab.home:

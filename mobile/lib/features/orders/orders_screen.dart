@@ -94,12 +94,14 @@ class OrdersScreen extends StatefulWidget {
     this.onDetails,
     this.onTracking,
     this.onNotifications,
+    this.onCompleted,
     this.fromAccount = false,
   });
   final bool preview, fromAccount;
   final DemoCart cart;
   final WidgetBuilder cartPage;
   final WidgetBuilder? onAccount, onDetails, onTracking, onNotifications;
+  final WidgetBuilder? onCompleted;
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
@@ -116,6 +118,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final enLight = !p.dark && Directionality.of(context) == TextDirection.ltr;
     final items = _all.where(
       (order) => _selected == 0 || _selected == order.status,
     );
@@ -143,18 +146,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 Expanded(
                   child: ListView(
                     controller: _scroll,
-                    padding: EdgeInsets.fromLTRB(20, p.dark ? 18 : 0, 20, 116),
+                    padding: EdgeInsets.fromLTRB(
+                      enLight ? 0 : 20,
+                      p.dark ? 18 : (enLight ? 14 : 0),
+                      enLight ? 0 : 20,
+                      116,
+                    ),
                     children: [
                       if (!p.dark) ...[
-                        const _OrderFilters(selected: 0),
-                        const SizedBox(height: 20),
+                        _OrderFilters(
+                          selected: 0,
+                          onCompleted: widget.onCompleted == null
+                              ? null
+                              : () =>
+                                    showBloomPage(context, widget.onCompleted!),
+                        ),
+                        SizedBox(height: enLight ? 26 : 20),
                       ],
                       for (final order in items) ...[
-                        _OrderCard(
-                          order: order,
-                          onCart: widget.cartPage,
-                          onDetails: widget.onDetails,
-                          onTracking: widget.onTracking,
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: enLight ? 20 : 0,
+                          ),
+                          child: _OrderCard(
+                            order: order,
+                            onCart: widget.cartPage,
+                            onDetails: widget.onDetails,
+                            onTracking: widget.onTracking,
+                          ),
                         ),
                         const SizedBox(height: 14),
                       ],
@@ -290,18 +309,26 @@ class _OrdersHeader extends StatelessWidget {
 }
 
 class _OrderFilters extends StatelessWidget {
-  const _OrderFilters({required this.selected, this.onSelect});
+  const _OrderFilters({
+    required this.selected,
+    this.onSelect,
+    this.onCompleted,
+  });
   final int selected;
   final ValueChanged<int>? onSelect;
+  final VoidCallback? onCompleted;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
+    final enLight = !p.dark && !ar;
     return SizedBox(
-      height: p.dark ? 58 : 36,
+      height: p.dark ? 58 : (enLight ? 40 : 36),
       child: ListView.separated(
         padding: p.dark
             ? const EdgeInsetsDirectional.only(start: 14, end: 8)
+            : enLight
+            ? const EdgeInsetsDirectional.only(start: 15, end: 15)
             : EdgeInsets.zero,
         scrollDirection: Axis.horizontal,
         itemCount: 4,
@@ -315,7 +342,7 @@ class _OrderFilters extends StatelessWidget {
                   ? current
                         ? 40
                         : 42
-                  : 36,
+                  : (enLight ? 40 : 36),
               width: ar ? [70.0, 113.0, 126.0, 86.0][i] : null,
               child: BloomAction(
                 label: label,
@@ -323,30 +350,23 @@ class _OrderFilters extends StatelessWidget {
                 color: current ? p.brand : p.background,
                 border: current ? p.brand : p.border,
                 radius: 99,
-                onTap: onSelect == null ? null : () => onSelect!(i),
+                onTap: onSelect != null
+                    ? () => onSelect!(i)
+                    : i == 3
+                    ? onCompleted
+                    : null,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: p.dark || ar ? 10 : 14,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     spacing: 4,
                     children: [
-                      if (p.dark || ar)
-                        BloomGlyph(
-                          ordersGlyph(
-                            context,
-                            [
-                              'all',
-                              'filterChef',
-                              'filterBike',
-                              'filterComplete',
-                            ][i],
-                          ),
-                          size: 16,
-                          color: current ? Colors.white : p.text,
-                        ),
+                      BloomGlyph(
+                        'orders-${ar ? 'ar' : 'en'}-dark-${['all', 'filterChef', 'filterBike', 'filterComplete'][i]}',
+                        size: 16,
+                        color: current ? Colors.white : p.text,
+                      ),
                       Text(
                         label,
                         style: bbText(

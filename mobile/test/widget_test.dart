@@ -550,23 +550,45 @@ void main() {
     });
   }
 
-  testWidgets('English light Empty Orders stays separate from order history', (
+  testWidgets('English Light Completed opens the No orders fixture', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      const BloomBiteApp(
-        english: true,
-        preview: true,
-        previewBoard: 'orders-empty',
-      ),
-    );
+    await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
     await tester.pumpAndSettle();
-    expect(find.text('No orders yet'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Orders'));
+    await tester.pumpAndSettle();
+    for (final label in ['Preparing', 'Out for delivery']) {
+      await tester.tap(find.bySemanticsLabel(label).first);
+      await tester.pumpAndSettle();
+      expect(find.text('#258741'), findsOneWidget);
+    }
+    final completed = find.bySemanticsLabel('Completed');
+    Future<void> openEmpty() async {
+      await tester.ensureVisible(completed);
+      await tester.pumpAndSettle();
+      await tester.tap(completed);
+      await tester.pumpAndSettle();
+      expect(find.text('No orders yet'), findsOneWidget);
+    }
+
+    await openEmpty();
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('#258741'), findsOneWidget);
+    await openEmpty();
     await tester.tap(find.bySemanticsLabel('Cart (2)'));
     await tester.pumpAndSettle();
+    expect(find.byType(CartScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.byType(EmptyOrdersScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Order now'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
