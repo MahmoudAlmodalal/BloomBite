@@ -30,3 +30,15 @@
 .mapRider { border:3px solid #e5342a;box-shadow:0 0 0 12px rgb(227 59 69 / .18); }
 
 .titlePill h1,.eta h2,.driver h3,.item h3 { font-weight:700; }
+
+/* Figma Dark AR tracking 338:4483 and details 338:4608. */
+.screen[lang="ar"] :is(.headerHelp,.share,.recenter) { left: auto; right: 20px; }
+.screen[lang="ar"] .orderStatus a { width: 69px; }
+.screen[lang="ar"] .item div:last-child { text-align: left; }
+.screen[lang="ar"] .bill bdi { direction: rtl; }
+.tracking[lang="ar"] .map { background-image: url('/bloombite/orders/dark-ar-tracking-map.svg'); }
+.tracking[lang="ar"] .mapChef { left: auto; right: 40px; }
+.tracking[lang="ar"] .mapHome { left: calc(50% - 55px); }
+.tracking[lang="ar"] .mapRider { left: auto; right: 87px; }
+.tracking[lang="ar"] .progress { background: linear-gradient(270deg,#e5342a 65%,#2a2e37 65%); }
+.tracking[lang="ar"] .eta h2 { text-align: right; }
