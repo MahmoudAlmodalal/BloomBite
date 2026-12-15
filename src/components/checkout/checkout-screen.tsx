@@ -21,13 +21,13 @@ function PaymentMarks({ method }: { method: Method }) {
   return <span className={styles.cardMarks} aria-hidden="true" dir="ltr">VISA<span><i /><i /></span></span>;
 }
 
-export function CheckoutScreen({ confirmedHref }: { confirmedHref?: string }) {
+export function CheckoutScreen({ confirmedHref, failedHref }: { confirmedHref?: string; failedHref?: string }) {
   const items = useDemoCart();
   const [method, setMethod] = useState<Method>("card");
   const action = <>تأكيد الطلب<CheckoutGlyph name="shield" /></>;
   return (
     <CheckoutShell title="الدفع" step={2} backHref="/cart" action={confirmedHref && items.length ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
-      <p id="demo-checkout-note" className="sr-only">هذه تجربة محلية. لن تُرسل أي طلبات ولن يتم الدفع فعليًا.</p>
+      <p id="demo-checkout-note" className="sr-only">هذه تجربة محلية. لن تُرسل أي طلبات ولن يتم الدفع فعليًا. خيار Apple Pay يعرض شاشة فشل تجريبية فقط.</p>
       <section className={styles.address} aria-labelledby="delivery-address">
         <h2 id="delivery-address"><CheckoutGlyph name="pin" />عنوان التوصيل</h2>
         <button className={styles.addressRow} type="button" disabled><CheckoutGlyph name="address" /><span>البيت - حي الرمال، شارع الشهداء</span><CartGlyph name="chevron" /></button>
@@ -42,7 +42,10 @@ export function CheckoutScreen({ confirmedHref }: { confirmedHref?: string }) {
       <fieldset className={styles.payment} aria-describedby="demo-checkout-note">
         <legend><CheckoutGlyph name="card" />طريقة الدفع</legend>
         <div>
-          {methods.map(({ id, label }) => <label key={id} className={styles.method} data-method={id} data-checked={method === id}>
+          {methods.map(({ id, label }) => id === "apple" && failedHref ?
+            <Link key={id} className={styles.method} data-method={id} data-checked={false} href={failedHref} aria-describedby="demo-checkout-note">
+              <span className={styles.unselected} aria-hidden="true" /><strong>{label}</strong><PaymentMarks method={id} />
+            </Link> : <label key={id} className={styles.method} data-method={id} data-checked={method === id}>
             <input type="radio" name="demo-payment" value={id} checked={method === id} onChange={() => setMethod(id)} />
             <strong>{label}</strong><PaymentMarks method={id} />
           </label>)}

@@ -20,3 +20,7 @@
 .screen[data-variant="empty-cart"] .bottom { height: 104px; padding: 0; background: transparent; }
 .emptyCta { display: grid; place-items: center; width: min(240px,100%); height: 52px; margin-top: 40px; border-radius: 26px; color: #fff; background: #ec0800; font-size: 16px; line-height: 22px; font-weight: 700; }
 .activeCart { width: 99px; }
+/* Payment failed, Figma 336:899. */
+.screen[data-variant="payment-failed"] .content p { max-width: 320px; min-height: 40px; }
+.screen[data-variant="payment-failed"] .illustration { background: rgb(254 242 242 / .5); }.screen[data-variant="payment-failed"] .ring { background: #fef2f2; }.screen[data-variant="payment-failed"] .illustration > span { background: #b91c1c; }
+.changeMethod { display: grid; place-items: center; width: min(240px,100%); height: 52px; margin-top: 16px; color: #ec0800; font-size: 16px; line-height: 22px; font-weight: 700; }

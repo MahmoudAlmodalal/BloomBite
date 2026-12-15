@@ -17,7 +17,7 @@
 .method[data-method="card"] { height: 53px; }
 .method[data-method="cash"] { height: 54px; }
 .method[data-checked="true"] { border-color: #ffbcb7; border-width: 1.5px; background: #fff1f0; }
-.method input { appearance: none; width: 22px; height: 22px; margin: 0; border: 1px solid #e5e7eb; border-radius: 50%; background: #fff; }
+.method input, .unselected { flex: none; appearance: none; width: 22px; height: 22px; margin: 0; border: 1px solid #e5e7eb; border-radius: 50%; background: #fff; }
 .method input:checked { border: 6px solid #ec0800; }
 .method strong { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; }
 .cardMarks { display: flex; align-items: center; gap: 8px; color: #1a1f70; font: 700 16px / 19px var(--font-inter), sans-serif; }
