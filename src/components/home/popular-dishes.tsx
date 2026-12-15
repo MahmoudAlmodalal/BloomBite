@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
@@ -12,10 +13,11 @@ type PopularDishesProps = {
   favoriteIds?: readonly Dish[];
   onFavorite?: (dish: Dish) => void;
   onAdd?: (dish: Dish) => void;
+  seeAllHref?: string;
   onSeeAll?: () => void;
 };
 
-export function PopularDishes({ favoriteIds = [], onFavorite, onAdd, onSeeAll }: PopularDishesProps) {
+export function PopularDishes({ favoriteIds = [], onFavorite, onAdd, seeAllHref, onSeeAll }: PopularDishesProps) {
   return (
     <section className={styles.popular} aria-label="الأكثر طلبًا" lang="ar" dir="rtl">
       <div className={`${styles.sectionHeader} ${styles.popularHeader}`}>
@@ -23,7 +25,8 @@ export function PopularDishes({ favoriteIds = [], onFavorite, onAdd, onSeeAll }:
           <h2><HomeGlyph name="flame" />الأكثر طلبًا</h2>
           <p>الوجبات التي يفضلها عملاؤنا</p>
         </div>
-        <button className={styles.seeAll} type="button" disabled={!onSeeAll} onClick={onSeeAll}>عرض الكل<HomeGlyph name="back" /></button>
+        {seeAllHref ? <Link className={styles.seeAll} href={seeAllHref}>عرض الكل<HomeGlyph name="back" /></Link> :
+          <button className={styles.seeAll} type="button" disabled={!onSeeAll} onClick={onSeeAll}>عرض الكل<HomeGlyph name="back" /></button>}
       </div>
       <ul className={styles.dishList} dir="ltr">
         {dishes.map((dish) => (

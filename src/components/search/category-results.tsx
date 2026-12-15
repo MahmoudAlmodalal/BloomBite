@@ -18,7 +18,9 @@ function ResultsBack({ href }: { href: string }) {
 }
 
 function ResultsOriginBack() {
-  return <ResultsBack href={useSearchParams().get("from") === "search" ? "/search" : "/"} />;
+  const from = useSearchParams().get("from");
+  const href = from === "search" ? "/search" : from === "categories-empty" ? "/categories?from=no-results" : from === "categories" ? "/categories" : "/";
+  return <ResultsBack href={href} />;
 }
 
 function Cards({ fromSearch }: { fromSearch?: boolean }) {

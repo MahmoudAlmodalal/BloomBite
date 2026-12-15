@@ -24,7 +24,7 @@ export function NoResultsScreen() {
             {["بيتزا", "برجر", "شاورما"].map((label) => <li key={label}><button type="button" disabled>{label}</button></li>)}
           </ul>
         </main>
-        <footer className={styles.bottom}><button type="button" disabled>تصفّح كل الأصناف</button></footer>
+        <footer className={styles.bottom}><Link href="/categories?from=no-results">تصفّح كل الأصناف</Link></footer>
       </div>
     </div>
   );

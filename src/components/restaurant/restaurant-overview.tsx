@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { RestaurantBack } from "./restaurant-back";
 import Image from "next/image";
 import Link from "next/link";
 import { HomeGlyph } from "../home/home-glyph";
@@ -14,7 +16,7 @@ export function RestaurantChrome({ backHref }: { backHref: string }) {
     <header className={styles.chrome}>
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
       <div className={styles.actions}>
-        <Link className={styles.action} href={backHref} aria-label="رجوع"><RestaurantGlyph name="back" /></Link>
+        <Suspense fallback={<Link className={styles.action} href={backHref} aria-label="رجوع"><RestaurantGlyph name="back" /></Link>}><RestaurantBack fallback={backHref} /></Suspense>
         <div className={styles.actionGroup} dir="ltr">
           {actions.map(([icon, label]) => <button key={icon} className={styles.action} type="button" aria-label={label} disabled><RestaurantGlyph name={icon} /></button>)}
         </div>

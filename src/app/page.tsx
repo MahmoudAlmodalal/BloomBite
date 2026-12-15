@@ -17,8 +17,8 @@ export default function Home() {
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
           <HomeDeals remaining={["02", "14", "36"]} orderHref="/search/results" />
-          <CategoryStrip categoryHref="/search/results" />
-          <PopularDishes />
+          <CategoryStrip categoryHref="/search/results" seeAllHref="/categories" />
+          <PopularDishes seeAllHref="/categories" />
           <DecideForMe decideHref="/search/results" />
           <HomeKitchens kitchenHref="/restaurant" />
           <HomeRestaurants restaurantHref="/restaurant" />

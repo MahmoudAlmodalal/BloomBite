@@ -15,11 +15,12 @@ type Category = (typeof categories)[number]["id"];
 
 type CategoryStripProps = {
   categoryHref?: string;
+  seeAllHref?: string;
   onCategory?: (category: Category) => void;
   onSeeAll?: () => void;
 };
 
-export function CategoryStrip({ categoryHref, onCategory, onSeeAll }: CategoryStripProps) {
+export function CategoryStrip({ categoryHref, seeAllHref, onCategory, onSeeAll }: CategoryStripProps) {
   return (
     <section className={styles.categories} aria-label="الأصناف" lang="ar" dir="rtl">
       <div className={styles.sectionHeader}>
@@ -27,9 +28,8 @@ export function CategoryStrip({ categoryHref, onCategory, onSeeAll }: CategorySt
           <h2><HomeGlyph name="grid" />الأصناف</h2>
           <p>استكشف مطاعمك المفضلة حسب الصنف</p>
         </div>
-        <button className={styles.seeAll} type="button" onClick={onSeeAll} disabled={!onSeeAll}>
-          عرض كل الأصناف<HomeGlyph name="back" />
-        </button>
+        {seeAllHref ? <Link className={styles.seeAll} href={seeAllHref}>عرض كل الأصناف<HomeGlyph name="back" /></Link> :
+          <button className={styles.seeAll} type="button" onClick={onSeeAll} disabled={!onSeeAll}>عرض كل الأصناف<HomeGlyph name="back" /></button>}
       </div>
       <ul className={styles.categoryList} dir="ltr">
         {categories.map((category) => {
