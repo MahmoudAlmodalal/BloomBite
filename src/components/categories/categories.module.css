@@ -28,3 +28,23 @@
 .screen[lang="en"] .order svg { transform: scaleX(-1); }
 .screen[lang="en"] .cardIcon { left: auto; right: 8px; }
 .screen[lang="en"] .cardIcon[data-kind="bowl"] { right: 10px; }
+
+/* Dark EN All Categories 369:654. */
+.screen[data-theme="dark"] { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .header { background: var(--bb-surface-card); border: 1px solid var(--bb-border-default); }
+.screen[data-theme="dark"] .header > div:first-child { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .header > div:first-child path[fill] { fill: var(--bb-text-primary); }
+.screen[data-theme="dark"] .header path[stroke] { stroke: var(--bb-icon-primary); }
+.screen[data-theme="dark"] .back { background: var(--bb-background-secondary); }
+.screen[data-theme="dark"] :is(.source,.chips button) { background: var(--bb-background-default); border-color: var(--bb-border-default); }
+.screen[data-theme="dark"] :is(.blob,.card,.sourceIcon,.photo[data-kind="bowl"]) { background: var(--bb-background-brand); }
+.screen[data-theme="dark"] .cardIcon, .screen[data-theme="dark"] .order { background: var(--bb-background-default); }
+.screen[data-theme="dark"] .order { color: var(--bb-text-brand); }
+.screen[data-theme="dark"] .order path[stroke] { stroke: var(--bb-text-brand); }
+.screen[data-theme="dark"] :is(.source,.cardCopy) small { color: var(--bb-text-muted); }
+.screen[data-theme="dark"] .pager span { background: var(--bb-border-default); }
+.screen[data-theme="dark"] .chips li:first-child button, .screen[data-theme="dark"] .pager span:first-child { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .sourceIcon path[stroke="#ec0800" i],
+.screen[data-theme="dark"] .cardIcon path[stroke="#ec0800" i] { stroke: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .source strong { overflow: visible; }
+.screen[data-theme="dark"] .chips li:not(:first-child) button path[stroke="#111827" i] { stroke: var(--bb-icon-primary); }

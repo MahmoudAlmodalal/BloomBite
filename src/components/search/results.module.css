@@ -49,3 +49,25 @@
 .screen[lang="en"] .photo { width: min(128px, 40%); }
 .screen[lang="en"] .cardCopy { overflow: hidden; }
 .screen[lang="en"] .hero[data-filter-open="true"] .filterPizza { left: 18px; right: auto; }
+
+/* Dark EN Pizza Category Products 369:816. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] .content { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .card { background: var(--bb-background-default); box-shadow: inset 0 0 0 1px var(--bb-border-default); }
+.screen[data-theme="dark"] :is(.search,.chips button) { border-color: var(--bb-border-default); }
+.screen[data-theme="dark"] :is(.filters,.hot,.card[data-kind="margherita"] .logo) { background: var(--bb-background-brand); }
+.screen[data-theme="dark"] .chips button[aria-pressed="true"], .screen[data-theme="dark"] .add,
+.screen[data-theme="dark"] .card[data-kind="pepperoni"] .logo { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .chips button[aria-pressed="true"] { color: var(--bb-text-inverse); }
+.screen[data-theme="dark"] .search input::placeholder, .screen[data-theme="dark"] .card p { color: var(--bb-text-muted); }
+.screen[data-theme="dark"] :is(.sort,.makerCopy) > span { color: var(--bb-text-secondary); }
+.screen[data-theme="dark"] .separator { color: var(--bb-border-default); }
+.screen[data-theme="dark"] :is(.cardBottom,.card[data-kind="margherita"] .logo) { color: var(--bb-text-brand); }
+.screen[data-theme="dark"] .homeTag { background: var(--bb-background-default); }
+.screen[data-theme="dark"] :is(.search,.sort,.makerCopy) path[stroke="#111827" i] { stroke: var(--bb-icon-primary); }
+.screen[data-theme="dark"] .filters path[stroke] { stroke: var(--bb-icon-brand); }
+.screen[data-theme="dark"] .chips button[aria-pressed="true"] { color: var(--bb-action-primary-foreground); }
+.screen[data-theme="dark"] .bottom nav > :first-child path[stroke] { stroke: #fff; }
+.screen[data-theme="dark"] .hero[data-filter-open="true"] :is(.back,.favorite,.filterPizza) { background: var(--bb-background-default); }
+.screen[data-theme="dark"] .hero[data-filter-open="true"] :is(.back,.favorite) path[stroke] { stroke: var(--bb-icon-primary); }
+.screen[data-theme="dark"] .hero[data-filter-open="true"] .status path[fill] { fill: var(--bb-background-default); }
+.screen[data-theme="dark"] .hero[data-filter-open="true"] .status path[stroke] { stroke: var(--bb-background-default); }

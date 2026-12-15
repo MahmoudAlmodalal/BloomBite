@@ -13,14 +13,16 @@ const chips = [["الكل", "all"], ["الأكثر طلبًا", "popular"], ["ج
 
 const englishChips = [["All", "all"], ["Most ordered", "popular"], ["New", "new"], ["Filter", "filter"]] as const;
 type Locale = "ar" | "en";
+type Theme = "light" | "dark";
 
-function CategoriesLayout({ fromEmpty = false, locale }: { fromEmpty?: boolean; locale: Locale }) {
+function CategoriesLayout({ fromEmpty = false, locale, theme }: { fromEmpty?: boolean; locale: Locale; theme: Theme }) {
   const en = locale === "en";
-  const prefix = en ? "/en" : "";
+  const dark = theme === "dark";
+  const prefix = en ? (dark ? "/en/dark" : "/en") : "";
   const result = `${prefix}/search/results?from=${fromEmpty ? "categories-empty" : "categories"}`;
   const restaurant = `${prefix}/restaurant?from=${fromEmpty ? "categories-empty" : "categories"}`;
   return (
-    <div className={styles.screen} lang={locale} dir={en ? "ltr" : "rtl"} data-theme="light">
+    <div className={styles.screen} lang={locale} dir={en ? "ltr" : "rtl"} data-theme={theme}>
       <div className={styles.blob} aria-hidden="true" />
       <header className={styles.header}>
         <div className={cart.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
@@ -31,20 +33,20 @@ function CategoriesLayout({ fromEmpty = false, locale }: { fromEmpty?: boolean; 
       </header>
       <main className={styles.scroll} tabIndex={0}>
         <div className={styles.content}>
-          <CategorySources locale={locale} resultsHref={result} />
+          <CategorySources locale={locale} resultsHref={dark ? undefined : result} />
           <ul className={styles.chips} aria-label={en ? "Filters" : "الفلترة"} tabIndex={0}>{(en ? englishChips : chips).map(([title, glyph], index) => <li key={title}><button type="button" disabled aria-pressed={index === 0}><CategoriesGlyph name={glyph} />{title}</button></li>)}</ul>
-          <CategoryBanner locale={locale} restaurantHref={restaurant} />
-          <CategoryCards locale={locale} resultsHref={result} />
+          <CategoryBanner locale={locale} restaurantHref={dark ? undefined : restaurant} />
+          <CategoryCards locale={locale} onlyPizza={dark} resultsHref={result} />
         </div>
       </main>
     </div>
   );
 }
 
-function CategoriesWithOrigin({ locale }: { locale: Locale }) {
-  return <CategoriesLayout locale={locale} fromEmpty={useSearchParams().get("from") === "no-results"} />;
+function CategoriesWithOrigin({ locale, theme }: { locale: Locale; theme: Theme }) {
+  return <CategoriesLayout theme={theme} locale={locale} fromEmpty={useSearchParams().get("from") === "no-results"} />;
 }
 
-export function CategoriesScreen({ locale = "ar" }: { locale?: Locale }) {
-  return <Suspense fallback={<CategoriesLayout locale={locale} />}><CategoriesWithOrigin locale={locale} /></Suspense>;
+export function CategoriesScreen({ locale = "ar", theme = "light" }: { locale?: Locale; theme?: Theme }) {
+  return <Suspense fallback={<CategoriesLayout theme={theme} locale={locale} />}><CategoriesWithOrigin theme={theme} locale={locale} /></Suspense>;
 }

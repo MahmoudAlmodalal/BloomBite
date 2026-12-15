@@ -1,0 +1,3 @@
+# English Dark: Categories, Pizza, and Filter & Sort
+
+Source: page 13 nodes `369:654` (All Categories), `369:816` (Pizza), and `342:3590` (Filter & Sort). Home's category controls, Search's shared Pizza target, and the No Results footer link reach the corresponding Dark destination. Existing result components use the source Dark paints and the same image bytes as the equivalent Light frames. Filter controls change only local demo state and dismiss onto the source Pizza results; no query or result count changes. Non-Pizza category cards and product destinations remain inactive pending source screens.

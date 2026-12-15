@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CategoriesGlyph, type CategoriesGlyphName } from "./categories-glyph";
 import styles from "./categories.module.css";
 
@@ -14,11 +15,15 @@ const categories = [
 type Locale = "ar" | "en";
 const enCategoryOrder = [[2, "Main dishes"], [1, "Burgers"], [0, "Pizza"], [5, "Healthy salads"], [4, "Pasta & Noodles"], [3, "Arabic food"], [8, "Appetizers"], [7, "Drinks"], [6, "Desserts"]] as const;
 
-export function CategorySources({ resultsHref, locale = "ar" }: { resultsHref: string; locale?: Locale }) {
+function CategoryLink({ href, className, children, dir }: { href?: string; className: string; children: ReactNode; dir?: "ltr" | "rtl" }) {
+  return href ? <Link className={className} href={href} dir={dir}>{children}</Link> : <div className={className} dir={dir}>{children}</div>;
+}
+
+export function CategorySources({ resultsHref, locale = "ar" }: { resultsHref?: string; locale?: Locale }) {
   const en = locale === "en";
   return <div className={styles.sources}>
-    <Link className={styles.source} href={resultsHref}><span className={styles.sourceIcon}><CategoriesGlyph name="store" /></span><span><strong>{en ? "Restaurants" : "المطاعم"}</strong><small>{en ? "From the city's best restaurants" : "من أفضل مطاعم المدينة"}</small></span></Link>
-    <Link className={styles.source} href={resultsHref}><span className={styles.sourceIcon}><CategoriesGlyph name="pot" /></span><span><strong>{en ? "Home kitchens" : "أعمال بيت"}</strong><small>{en ? "Authentic home-style dishes" : "أطباق منزلية بطعم أصيل"}</small></span></Link>
+    <CategoryLink className={styles.source} href={resultsHref}><span className={styles.sourceIcon}><CategoriesGlyph name="store" /></span><span><strong>{en ? "Restaurants" : "المطاعم"}</strong><small>{en ? "From the city's best restaurants" : "من أفضل مطاعم المدينة"}</small></span></CategoryLink>
+    <CategoryLink className={styles.source} href={resultsHref}><span className={styles.sourceIcon}><CategoriesGlyph name="pot" /></span><span><strong>{en ? "Home kitchens" : "أعمال بيت"}</strong><small>{en ? "Authentic home-style dishes" : "أطباق منزلية بطعم أصيل"}</small></span></CategoryLink>
   </div>;
 }
 
@@ -39,18 +44,18 @@ export function CategoryBanner({ restaurantHref, locale = "ar" }: { restaurantHr
   </>;
 }
 
-export function CategoryCards({ resultsHref, locale = "ar" }: { resultsHref: string; locale?: Locale }) {
+export function CategoryCards({ resultsHref, locale = "ar", onlyPizza = false }: { resultsHref: string; locale?: Locale; onlyPizza?: boolean }) {
   const en = locale === "en";
   const cards = en ? enCategoryOrder.map(([index, title]) => {
     const [, count, photo, icon, top] = categories[index]; return [title, count, photo, icon, top] as const;
   }) : categories;
   return <ul className={styles.cards} dir="ltr" aria-label={en ? "Categories" : "الأصناف"}>
     {cards.map(([label, count, photo, icon, top]) => <li key={label}>
-      <Link href={resultsHref} className={styles.card} dir={en ? "ltr" : "rtl"}>
+      <CategoryLink href={!onlyPizza || icon === "pizza" ? resultsHref : undefined} className={styles.card} dir={en ? "ltr" : "rtl"}>
         <span className={styles.photo} data-kind={icon}><Image src={photo} alt="" fill sizes="108px" /></span>
         <span className={styles.cardIcon} data-kind={icon} style={{ top }}><CategoriesGlyph name={icon} /></span>
         <span className={styles.cardCopy}><strong>{label}</strong><small>{en ? `${count}+ dishes` : <><bdi>+{count}</bdi> طبق</>}</small></span>
-      </Link>
+      </CategoryLink>
     </li>)}
   </ul>;
 }

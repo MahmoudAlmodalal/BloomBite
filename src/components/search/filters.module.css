@@ -20,3 +20,14 @@
 .dialog[lang="en"] .price button:nth-child(2) { width: 81px; }
 .dialog[lang="en"] .price button:nth-child(3) { width: 70px; }
 .dialog[lang="en"] .rating button:nth-child(3) { width: 52px; }
+
+/* Dark EN Filter & Sort 342:3590. */
+.dialog[data-theme="dark"] { color: var(--bb-text-primary); }
+.dialog[data-theme="dark"] :is(.sheet,.sort input) { background: var(--bb-background-default); }
+.dialog[data-theme="dark"] :is(.handle,.separator,.switches input) { background: var(--bb-border-default); }
+.dialog[data-theme="dark"] :is(.sort input,.chips button) { border-color: var(--bb-border-default); }
+.dialog[data-theme="dark"] .heading button { color: var(--bb-brand-primary); }
+.dialog[data-theme="dark"] .sort input:checked { border-color: var(--bb-brand-primary); }
+.dialog[data-theme="dark"] :is(.chips button[aria-pressed="true"],.switches input:checked,.apply) { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); color: var(--bb-text-inverse); }
+.dialog[data-theme="dark"] .switches input { padding-inline: 3px; }
+.dialog[data-theme="dark"] .switches input::before { width: 22px; height: 22px; background: var(--bb-background-default); }

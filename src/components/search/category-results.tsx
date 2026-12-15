@@ -16,14 +16,15 @@ const chips = ["الكل", "بيتزا كلاسيك", "بيتزا إيطالية
 
 const enChips = ["All", "Classic pizza", "Italian pizza", "Specialty pizza", "Offers"];
 type Locale = "ar" | "en";
+type Theme = "light" | "dark";
 
 function ResultsBack({ href, locale }: { href: string; locale: Locale }) {
   return <Link className={styles.back} href={href} aria-label={locale === "en" ? "Back" : "رجوع"}><ResultsGlyph name="back" /></Link>;
 }
 
-function ResultsOriginBack({ locale }: { locale: Locale }) {
+function ResultsOriginBack({ locale, root }: { locale: Locale; root: string }) {
   const from = useSearchParams().get("from");
-  const prefix = locale === "en" ? "/en" : "";
+  const prefix = root;
   const href = from === "search" ? `${prefix}/search` : from === "categories-empty" ? `${prefix}/categories?from=no-results` : from === "categories" ? `${prefix}/categories` : (prefix || "/");
   return <ResultsBack href={href} locale={locale} />;
 }
@@ -40,8 +41,9 @@ function CardsWithOrigin({ locale, englishProductHref }: { locale: Locale; engli
   return <Cards locale={locale} englishProductHref={englishProductHref ? `${englishProductHref}?from=${productOrigin}` : undefined} fromSearch={from === "search"} />;
 }
 
-export function CategoryResults({ locale = "ar", englishProductHref }: { locale?: Locale; englishProductHref?: string }) {
+export function CategoryResults({ locale = "ar", englishProductHref, theme = "light" }: { locale?: Locale; englishProductHref?: string; theme?: Theme }) {
   const en = locale === "en";
+  const root = en ? (theme === "dark" ? "/en/dark" : "/en") : "";
   const prompt = en ? "Search pizza..." : "ابحث عن بيتزا...";
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLElement>(null);
@@ -51,13 +53,13 @@ export function CategoryResults({ locale = "ar", englishProductHref }: { locale?
     scroll.current?.scrollTo({ top: 0 });
   }
   return (
-    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme="light">
+    <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme={theme}>
       <main ref={scroll} className={styles.scroll} tabIndex={0}>
         <header className={styles.hero} data-filter-open={showFilters}>
           <Image src="/bloombite/home/offer-pizza.jpg" alt="" fill priority sizes="390px" />
           <div className={styles.shade} aria-hidden="true" />
           <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><ResultsGlyph name="signal" /></div>
-          <Suspense fallback={<ResultsBack locale={locale} href={en ? "/en" : "/"} />}><ResultsOriginBack locale={locale} /></Suspense>
+          <Suspense fallback={<ResultsBack locale={locale} href={root || "/"} />}><ResultsOriginBack locale={locale} root={root} /></Suspense>
           <button className={styles.favorite} type="button" aria-label={en ? "Favorite" : "المفضلة"} disabled><ResultsGlyph name="heart" /></button>
           {showFilters && <span className={styles.filterPizza} aria-hidden="true"><FiltersGlyph name="pizza" /></span>}
           <div className={styles.heroCopy}><h1>{en ? "Pizza" : "البيتزا"}</h1><p>{en ? "A variety of pizzas" : "مجموعة متنوعة من البيتزا"}<br />{en ? "from the best restaurants" : "من أفضل المطاعم"}</p></div>
@@ -74,8 +76,8 @@ export function CategoryResults({ locale = "ar", englishProductHref }: { locale?
           <Suspense fallback={<Cards locale={locale} englishProductHref={englishProductHref} />}><CardsWithOrigin locale={locale} englishProductHref={englishProductHref} /></Suspense>
         </div>
       </main>
-      <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref="/en" /> : <CartAwareHomeNav homeHref="/" />}</div>
-      <FiltersSheet locale={locale} dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />
+      <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref={root} /> : <CartAwareHomeNav homeHref="/" />}</div>
+      <FiltersSheet theme={theme} locale={locale} dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ const englishPrice = ["Under 25", "₪25–40", "₪40+"];
 const englishRating = ["+4.5 ★", "+4.0 ★", "All"];
 const englishDelivery = ["Free delivery", "Offers & discounts", "Home kitchens only"];
 
-export function FiltersSheet({ dialog, onClose, onApply, locale = "ar" }: { locale?: "ar" | "en"; dialog: RefObject<HTMLDialogElement | null>; onClose: () => void; onApply: () => void }) {
+export function FiltersSheet({ dialog, onClose, onApply, locale = "ar", theme = "light" }: { locale?: "ar" | "en"; theme?: "light" | "dark"; dialog: RefObject<HTMLDialogElement | null>; onClose: () => void; onApply: () => void }) {
   const en = locale === "en";
   const [sort, setSort] = useState(0);
   const [price, setPrice] = useState<number | null>(1);
@@ -24,7 +24,7 @@ export function FiltersSheet({ dialog, onClose, onApply, locale = "ar" }: { loca
     setSort(0); setPrice(null); setRating(2); setDelivery([false, false, false]);
   }
   return (
-    <dialog ref={dialog} aria-labelledby={`${prefix}-heading`} className={styles.dialog} lang={locale} onClose={onClose}>
+    <dialog ref={dialog} aria-labelledby={`${prefix}-heading`} className={styles.dialog} lang={locale} data-theme={theme} onClose={onClose}>
       <div className={styles.scrim} aria-hidden="true" onClick={() => dialog.current?.close()} />
       <div className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" />
