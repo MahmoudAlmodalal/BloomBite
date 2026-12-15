@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_status.dart';
 
-/// Figma 342:3835 and 338:3017. No network check is performed.
+/// Figma 342:3835, 338:3017 and 336:809. No network check is performed.
 class OfflineScreen extends StatelessWidget {
   const OfflineScreen({super.key, required this.preview});
   final bool preview;

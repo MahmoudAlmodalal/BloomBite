@@ -297,7 +297,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               (!preview
                   ? null
                   : switch (widget.previewBoard) {
-                      'offline' when dark => (_) => OfflineScreen(
+                      'offline' when dark || !english => (_) => OfflineScreen(
                         preview: preview,
                       ),
                       'favorites-empty' when dark || !english => (

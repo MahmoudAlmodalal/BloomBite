@@ -99,6 +99,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('Arabic light Offline preview retries to source Home', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        english: false,
+        dark: false,
+        preview: true,
+        previewBoard: 'offline',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineScreen), findsOneWidget);
+    expect(find.text('لا يوجد اتصال بالإنترنت'), findsOneWidget);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   for (final dark in [false, true]) {
     testWidgets(
       'English demo recovery navigates without accepting any credentials $dark',
