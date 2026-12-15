@@ -85,14 +85,13 @@
   outline: none;
 }
 
-/* The two solid fills make Figma's same-color stroke invisible on its own. */
+/* Keep the browser's own focus indicator where Figma's stroke matches the fill. */
 .button:is([data-variant="primary"], [data-variant="destructive"]):focus-visible {
-  outline: var(--bb-border-width-focus) solid var(--button-focus);
-  outline-offset: 2px;
+  outline: revert;
 }
 
 @media (forced-colors: active) {
-  .button:focus-visible { outline: 2px solid Highlight; }
+  .button:focus-visible { outline: revert; }
 }
 
 .button:disabled { cursor: not-allowed; }
