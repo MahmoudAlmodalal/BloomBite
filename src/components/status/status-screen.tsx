@@ -7,7 +7,7 @@ import styles from "./status.module.css";
 export function StatusScreen({ variant, title, backHref, backIcon, visual, heading, description, children, footer, descriptionId, contentId, locale = "ar", theme = "light" }: {
   locale?: "ar" | "en";
   theme?: "light" | "dark";
-  variant: "no-results" | "empty-cart" | "empty-orders" | "payment-failed" | "offline";
+  variant: "no-results" | "empty-cart" | "empty-orders" | "payment-failed" | "order-cancelled" | "offline";
   title?: string;
   backHref?: string;
   backIcon?: ReactNode;

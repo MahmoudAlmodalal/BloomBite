@@ -41,7 +41,7 @@ export function NotificationsDarkScreen() {
             <p>{detail}</p>
             {icon === "bike" && <Link className={styles.track} href="/en/dark/orders/258741/tracking">Track order<DiscoveryGlyph name="track" /></Link>}
             {icon === "tag" && <div className={styles.promo}><Image src="/bloombite/home/restaurant-ramen.png" width={64} height={48} alt="" /><small>Code RAMEN30 • Ends tonight</small></div>}
-            {icon === "star" && <div className={styles.stars} aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <DiscoveryGlyph key={i} name="rating" />)}</div>}
+            {icon === "star" && <Link className={styles.stars} href="/en/dark/orders/258741/rate" aria-label="Rate order">{Array.from({ length: 5 }, (_, i) => <DiscoveryGlyph key={i} name="rating" />)}</Link>}
           </div>
         </article>)}
       </section>)}

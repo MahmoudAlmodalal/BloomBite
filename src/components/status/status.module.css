@@ -79,3 +79,12 @@
 .screen[data-variant="empty-orders"] nav [aria-current="page"] { width:108px; }
 .screen[data-variant="empty-orders"] nav [aria-current="page"] svg { width:22px;height:22px; }
 .screen[data-variant="empty-orders"] nav [aria-current="page"] path[stroke] { stroke:#fff; }
+
+/* Figma Dark EN Order cancelled 342:5749. */
+.screen[data-variant="order-cancelled"] .content p { max-width:320px;min-height:41px; }
+.screen[data-variant="order-cancelled"] .illustration { background:rgb(46 21 23 / .5); }
+.screen[data-variant="order-cancelled"] .ring { background:#2e1517; }
+.screen[data-variant="order-cancelled"] .illustration > span { background:#ff8a80; }
+.screen[data-variant="order-cancelled"] .illustration svg path[stroke] { stroke:#ff8a80; }
+.screen[data-variant="order-cancelled"] .bottom { background:linear-gradient(180deg,transparent,#fff 30%); }
+.screen[data-variant="order-cancelled"] .changeMethod { color:#e5342a; }

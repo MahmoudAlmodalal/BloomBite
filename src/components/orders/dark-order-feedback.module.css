@@ -1,0 +1,13 @@
+/* Figma Dark EN Rate order 342:5663. */
+.screen { position:relative;width:min(100%,390px);height:100dvh;overflow:hidden;margin-inline:auto;background:#0e1014;color:#ecedef;font-family:var(--font-app-almarai),sans-serif; }
+.scroll { position:absolute;inset:131px 0 0;overflow:auto;scrollbar-width:none;padding:8px 20px 114px; }
+.review,.driver { padding:16px;border:1px solid #2a2e37;background:#0e1014;border-radius:22px; }.review { min-height:208px;text-align:center; }
+.restaurant { display:flex;justify-content:center;text-align:start;align-items:center;gap:12px; }.restaurant > span,.driver > span { display:grid;place-items:center;flex:none;width:52px;height:52px;background:#e5342a;border-radius:16px; }.restaurant h2,.feedback h2 { font-size:17px;line-height:24px;font-weight:700; }.restaurant p,.driver p { margin-top:4px;color:#a6abb5;font-size:12px;line-height:16px; }
+.review h3 { margin-top:12px;font-size:20px;line-height:28px;font-weight:700; }.stars { display:flex;justify-content:center;gap:10px;margin-top:12px; }.review strong { display:block;margin-top:12px;color:#e5342a;font-size:14px;line-height:20px; }
+.feedback { margin-top:16px; }.tags { display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;min-height:134px; }.tags button { height:40px;padding:0 16px;border:1px solid #2a2e37;border-radius:999px;font-size:14px;line-height:20px;font-weight:700; }.tags button[aria-pressed="true"] { height:38px;border-color:#e5342a;background:#e5342a;color:#0e1014; }
+.note { display:grid;gap:8px;margin-top:16px;font-size:14px;line-height:20px;font-weight:700; }.note input { width:100%;height:52px;padding-inline:16px;border:1px solid #2a2e37;border-radius:16px;color:#7d838e;font-weight:400;text-overflow:ellipsis; }
+.driver { display:flex;align-items:center;gap:10px;margin-top:16px;height:74px; }.driver > span { width:40px;height:40px;background:#2a1517;border-radius:12px; }.driver > div:nth-child(2) { flex:1; }.driver h2 { font-size:14px;line-height:20px;font-weight:700; }.driver p { margin-top:2px; }.driver .stars { gap:4px;margin:0; }.driver .stars svg { flex:none; }
+.footer { position:absolute;inset:auto 0 0;height:96px;padding:12px 20px;background:linear-gradient(180deg,transparent,#fff 30%); }.footer a { display:grid;place-items:center;height:54px;border-radius:20px;background:#e5342a;color:#fff;box-shadow:0 8px 20px rgb(237 8 0 / .28);font-size:16px;font-weight:700; }
+@media(max-width:350px) { .driver .stars svg{width:15px;}.tags button{padding-inline:9px;} }
+.blob { position:absolute;top:-130px;left:-70px;width:260px;height:260px;border-radius:50%;background:#2a1517;filter:blur(25px); }
+.note input { padding-right:10px; }
