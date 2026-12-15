@@ -24,7 +24,7 @@ export function EmptyCartScreen({ locale = "ar", theme = "light" }: { locale?: "
   const arDark = !en && theme === "dark";
   const home = en ? (theme === "dark" ? "/en/dark" : "/en") : arDark ? "/ar/dark" : "/";
   return <StatusScreen variant="empty-cart" title={en ? "Cart" : "السلة"} locale={locale} theme={theme} backHref={home} backIcon={arDark ? <CartDarkArGlyph name="emptyBack" /> : <EmptyCartGlyph name="back" />} visual={arDark ? <CartDarkArGlyph name="bag" /> : <EmptyCartGlyph name="bag" />}
-    heading={en ? "Your cart is empty" : "سلتك فاضية"} description={en ? "Looks like you haven't picked anything yet. Browse restaurants and add your favorite meals." : "شكلك لسا ما اخترت أكلك. تصفّح المطاعم وأضف وجباتك المفضلة للسلة."} contentId="empty-cart" footer={theme === "dark" ? <HomeNav locale={locale} active="cart" homeHref={home} ordersHref={en ? "/en/dark/orders" : "/ar/dark/orders"} accountHref={en ? "/en/dark/account" : undefined} cartCount={0} /> : <EmptyCartNav locale={locale} />}>
+    heading={en ? "Your cart is empty" : "سلتك فاضية"} description={en ? "Looks like you haven't picked anything yet. Browse restaurants and add your favorite meals." : "شكلك لسا ما اخترت أكلك. تصفّح المطاعم وأضف وجباتك المفضلة للسلة."} contentId="empty-cart" footer={theme === "dark" ? <HomeNav locale={locale} active="cart" homeHref={home} ordersHref={en ? "/en/dark/orders" : "/ar/dark/orders"} accountHref={en ? "/en/dark/account" : "/ar/dark/account"} cartCount={0} /> : <EmptyCartNav locale={locale} />}>
     <Link className={styles.emptyCta} href={home}>{en ? "Browse restaurants" : "تصفّح المطاعم"}</Link>
   </StatusScreen>;
 }

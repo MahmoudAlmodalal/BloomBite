@@ -1,0 +1,5 @@
+# Arabic Dark Account
+
+- `338:4837` Profile: source identity fixture, hero and RTL menu. Home and Orders can open it. The saved-address count and row are visual-only; there are no Arabic Dark Addresses or Add Address routes.
+- `338:4957` Edit Profile: read-only source fields with inactive photo and save actions.
+- `338:5704` Help & Support: source contacts and FAQ with no chat, call, report or backend search action. The Arabic Dark order support affordances link to this local fixture only.

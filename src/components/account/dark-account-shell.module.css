@@ -10,3 +10,4 @@
 .screen[data-variant="coupons"] .scroll { top:126px; }
 .screen[data-variant="help"] .scroll { top:116px; }
 .screen[data-variant="settings"] .scroll { top:116px; }
+.screen[lang="ar"] .blob { left: auto; right: -70px; }

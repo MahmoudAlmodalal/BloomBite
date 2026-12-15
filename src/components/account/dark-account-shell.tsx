@@ -3,10 +3,11 @@ import { DarkOrderHeader } from "../orders/dark-order-details";
 import styles from "./dark-account-shell.module.css";
 
 export const accountRoot = "/en/dark/account";
-export function DarkAccountShell({ title, back = accountRoot, variant, children, footer }: { title: string; back?: string; variant?: string; children: ReactNode; footer?: ReactNode }) {
-  return <div className={styles.screen} data-theme="dark" lang="en" dir="ltr" data-variant={variant}>
+export const arAccountRoot = "/ar/dark/account";
+export function DarkAccountShell({ title, back, variant, children, footer, locale = "en" }: { locale?: "ar" | "en"; title: string; back?: string; variant?: string; children: ReactNode; footer?: ReactNode }) {
+  return <div className={styles.screen} data-theme="dark" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} data-variant={variant}>
     <div className={styles.blob} aria-hidden="true"/>
-    <DarkOrderHeader title={title} back={back}/>
+    <DarkOrderHeader title={title} back={back ?? (locale === "ar" ? arAccountRoot : accountRoot)} locale={locale}/>
     <main className={styles.scroll} tabIndex={0}>{children}</main>
     {footer && <footer className={styles.footer}>{footer}</footer>}
   </div>;

@@ -13,3 +13,11 @@
 .identity { gap:0; }.identity > svg,.trailing svg { transform:scaleX(-1); }
 .stat,.menu { border-color:transparent; }.nav nav [aria-current="page"] path[stroke] { stroke:#0e1014; }
 .editForm label:first-of-type input { border-color:#e5342a;border-width:1.5px; }
+
+/* Figma Arabic Dark Profile 338:4837 and Edit profile 338:4957. */
+.screen[lang="ar"] .edit { left: auto; right: 20px; }
+.screen[lang="ar"] .bell { left: 20px; right: auto; }
+.screen[lang="ar"] .bell::after { right: 11px; left: auto; }
+.screen[lang="ar"] .avatar { right: auto; left: 20px; }
+.screen[lang="ar"] .identity > div { width: min(208px,67%); }
+.screen[lang="ar"] :is(.identity > svg,.trailing svg) { transform: none; }
