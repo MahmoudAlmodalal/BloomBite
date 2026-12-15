@@ -66,6 +66,9 @@ for group, prefix, count in [
     ('checkout/coupons', 'coupons', 4),
     ('account/dark-ar-coupons', 'coupons-dark-ar', 5),
     ('account/dark-support', 'coupons-dark-en', 12),
+    ('account/account', 'profile-en-light', 18),
+    ('account/dark-profile', 'profile-en-dark', 15),
+    ('account/dark-ar-profile', 'profile-ar-dark', 15),
     ('checkout/payment-failed', 'payment-failed', 2),
     ('checkout/confirmation', 'confirmation', 10),
     ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
@@ -73,10 +76,17 @@ for group, prefix, count in [
 ]:
     suffix = 'glyphs' if group in {'restaurant/restaurant-dark', 'restaurant/restaurant-dark-ar', 'product/product-dark', 'product/product-dark-ar', 'checkout/confirmation-dark'} else 'glyph'
     source = repo / f'src/components/{group}-{suffix}.tsx'
-    glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
+    text = source.read_text()
+    glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', text, re.S)
+    if prefix == 'profile-en-light':
+        glyphs += re.findall(r'(\w+): \[(\d+), (\d+), (<path [^>]+/>)\]', text)
     if len(glyphs) != count:
         raise SystemExit(f'Expected {count} vector instances in {group}; found {len(glyphs)}.')
     for name, width, height, paths in glyphs:
+        if prefix == 'profile-en-light':
+            if name in {'user', 'globe', 'moon', 'mail', 'logout', 'trash'}:
+                continue
+            paths = re.sub(r' key="[^"]+"', '', paths)
         if prefix == 'coupons-dark-en' and name not in {'promo', 'copy', 'ticket', 'deliveryTicket', 'pizzaTicket'}:
             continue
         for jsx, svg in [('strokeWidth', 'stroke-width'), ('strokeLinecap', 'stroke-linecap'), ('strokeLinejoin', 'stroke-linejoin')]:

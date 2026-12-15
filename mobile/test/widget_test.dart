@@ -3,6 +3,8 @@ import 'package:bloombite/features/commerce/cart_screen.dart';
 import 'package:bloombite/features/commerce/demo_cart.dart';
 import 'package:bloombite/features/commerce/product_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_screen.dart';
+import 'package:bloombite/features/account/account_screen.dart';
+import 'package:bloombite/features/commerce/coupons_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_info.dart';
 import 'package:bloombite/features/discovery/pizza_filters.dart';
 import 'package:bloombite/features/discovery/pizza_screen.dart';
@@ -380,6 +382,64 @@ void main() {
               find.text(english ? 'Customer photos' : 'صور الزبائن'),
               findsOneWidget,
             );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+      if (dark || english) {
+        testWidgets(
+          'Account source profile and coupon navigation $english / $dark',
+          (tester) async {
+            await tester.binding.setSurfaceSize(const Size(390, 844));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.bySemanticsLabel(english ? 'Account' : 'حسابي'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(AccountScreen), findsOneWidget);
+            expect(
+              find.text(english ? 'Zeinab Almudalal' : 'زينب المدلل'),
+              findsOneWidget,
+            );
+            if (dark) {
+              await tester.tap(
+                find.bySemanticsLabel(english ? 'Edit profile' : 'تعديل الملف'),
+              );
+              await tester.pumpAndSettle();
+              expect(find.byType(EditProfileScreen), findsOneWidget);
+              expect(find.byType(TextField), findsNothing);
+              await tester.tap(
+                find.bySemanticsLabel(english ? 'Back' : 'رجوع'),
+              );
+              await tester.pumpAndSettle();
+              expect(find.byType(AccountScreen), findsOneWidget);
+            }
+            final coupons = find.text(
+              english ? 'Offers & coupons' : 'العروض والكوبونات',
+            );
+            await tester.ensureVisible(coupons);
+            await tester.tap(coupons);
+            await tester.pumpAndSettle();
+            expect(find.byType(CouponsScreen), findsOneWidget);
+            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.bySemanticsLabel(english ? 'Cart (2)' : 'السلة (2)'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(CartScreen), findsOneWidget);
+            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+            await tester.pumpAndSettle();
+            expect(find.byType(AccountScreen), findsOneWidget);
+            await tester.tap(
+              find.bySemanticsLabel(english ? 'Home' : 'الرئيسية'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(HomeScreen), findsOneWidget);
             expect(tester.takeException(), isNull);
           },
         );

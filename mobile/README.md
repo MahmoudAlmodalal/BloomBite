@@ -42,9 +42,16 @@ The Home search field opens the Search board, where sample recents can be select
 
 ### Coupons
 
-Arabic Light Cart opens the `279:495` coupon fixture. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` and English Dark `342:6559` are Account fixtures and are not linked from Cart or Home. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
+Arabic Light Cart opens the `279:495` coupon fixture. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` and English Dark `342:6559` open from their verified Account rows, not Cart or Home. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
 
 
 ### Restaurant information
 
 The Dark Restaurant rating and tabs open the source Reviews and About boards (Arabic `338:3302` and `338:3174`, English `342:4156` and `342:4028`). Reviews include the original fixture photos, customer notes and restaurant reply. About uses local Figma illustration paths, not a map service or location. Contact, report, helpful votes, filters and sharing are inactive. Light Restaurant tabs remain inactive because the matching light boards are not implemented.
+
+
+### Profile and initial Android build
+
+English Light `357:5606`, Arabic Dark `338:4837` and English Dark `342:5794` have a Profile tab. The source avatar, hero photo, stats and identity are fixtures. Dark Edit Profile (`338:4957`, `342:5942`) is read-only. Profile links to the matching Coupons board; Home and Cart keep the active session. Account destinations shown without a linked fixture stay inactive. Arabic Light has no verified Profile entry in this phase.
+
+An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was not installed or launched on a device; no release-signing or iOS checks have been done.

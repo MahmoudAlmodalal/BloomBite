@@ -216,6 +216,7 @@ class BloomNav extends StatelessWidget {
     required this.preview,
     this.onTab,
     this.onActive,
+    this.activeWidth,
     this.enabledTabs,
   });
 
@@ -224,6 +225,7 @@ class BloomNav extends StatelessWidget {
   final bool preview;
   final ValueChanged<BloomTab>? onTab;
   final VoidCallback? onActive;
+  final double? activeWidth;
   final Set<BloomTab>? enabledTabs;
 
   String _name(BuildContext context, BloomTab tab) => switch (tab) {
@@ -269,7 +271,7 @@ class BloomNav extends StatelessWidget {
                   for (final tab in BloomTab.values)
                     if (tab == active)
                       SizedBox(
-                        width: en ? 101 : 114,
+                        width: activeWidth ?? (en ? 101 : 114),
                         height: 46,
                         child: BloomAction(
                           label: _name(context, tab),

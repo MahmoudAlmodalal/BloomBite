@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
+import 'features/account/account_screen.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
@@ -81,6 +82,12 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onCoupons: !english && !dark ? coupons : null,
             onCheckout: (_) => CheckoutScreen(preview: preview, cart: _cart),
           );
+          Widget account(BuildContext _) => AccountScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            destinations: {AccountSection.coupons: coupons},
+          );
           Widget restaurant(BuildContext _) => RestaurantScreen(
             preview: preview,
             onProduct: product,
@@ -134,8 +141,14 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   : null,
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,
-              enabledTabs: const {BloomTab.cart},
-              onTab: (_) => showBloomPage(context, cart),
+              enabledTabs: {
+                BloomTab.cart,
+                if (english || dark) BloomTab.account,
+              },
+              onTab: (tab) => showBloomPage(
+                context,
+                tab == BloomTab.account ? account : cart,
+              ),
               onCartAdd: dark ? (_) => showBloomPage(context, cart) : null,
             ),
           );
