@@ -13,6 +13,6 @@ Open http://localhost:3000. Use `npm run lint` and `npm run build` to check the 
 
 ## Arabic light prototype
 
-Home, Search, Restaurant, Product, Cart, Checkout, and Order confirmed are available. The Home restaurant and kitchen cards use the same restaurant detail, as in the Figma prototype. The cart starts with the two Figma sample items and retains changes only in the current browser session.
+Home, Search, the shared pizza Category results, Restaurant, Product, Cart, Checkout, and Order confirmed are available. The Home restaurant and kitchen cards use the same restaurant detail, as in the Figma prototype. The cart starts with the two Figma sample items and retains changes only in the current browser session.
 
 Checkout and confirmation are local demos. Selecting a payment method or clicking Confirm does not charge, send an order, or connect to a payment provider. The address, arrival estimate, status and order number are design fixtures. Live tracking, sharing, order cancellation and driver notes are not connected.

@@ -72,11 +72,11 @@ export function SearchDiscovery() {
             <ul>
               {trending.map(([rank, width, title, caption], index) => (
                 <li key={rank}>
-                  <button className={styles.trend} type="button" onClick={() => selectQuery(title)}>
+                  <Link className={styles.trend} href="/search/results?from=search">
                     <span className={styles.rank} data-highlight={index < 3} style={{ width }}>{rank}</span>
                     <span className={styles.trendLabel}><strong>{title}</strong><span>{caption}</span></span>
                     <SearchGlyph name="trend" />
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -86,10 +86,10 @@ export function SearchDiscovery() {
             <ul className={styles.categories}>
               {categories.map(({ title, src, inset }) => (
                 <li key={title}>
-                  <button type="button" className={styles.category} onClick={() => selectQuery(title)}>
+                  <Link className={styles.category} href="/search/results?from=search">
                     <span className={styles.categoryPhoto} data-inset={Boolean(inset)}><Image alt="" src={src} fill sizes="60px" /></span>
                     {title}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>

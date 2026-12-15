@@ -1,13 +1,15 @@
 import Image from "next/image";
+import Link from "next/link";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
 type HomeDealsProps = {
   remaining: readonly [hours: string, minutes: string, seconds: string];
+  orderHref?: string;
   onOrder?: () => void;
 };
 
-export function HomeDeals({ remaining, onOrder }: HomeDealsProps) {
+export function HomeDeals({ remaining, orderHref, onOrder }: HomeDealsProps) {
   const [hours, minutes, seconds] = remaining;
   return (
     <section className={styles.deals} lang="ar" dir="rtl" aria-label="عروض اليوم">
@@ -24,9 +26,8 @@ export function HomeDeals({ remaining, onOrder }: HomeDealsProps) {
         <div className={styles.offerShade} aria-hidden="true" />
         <strong className={styles.ribbon}>خصم 30%</strong>
         <p className={styles.offerCaption}>على جميع أنواع البيتزا</p>
-        <button className={styles.offerButton} type="button" onClick={onOrder} disabled={!onOrder}>
-          اطلب الآن<HomeGlyph name="cta" />
-        </button>
+        {orderHref ? <Link className={styles.offerButton} href={orderHref}>اطلب الآن<HomeGlyph name="cta" /></Link> :
+          <button className={styles.offerButton} type="button" onClick={onOrder} disabled={!onOrder}>اطلب الآن<HomeGlyph name="cta" /></button>}
       </article>
       <span className={styles.pager} aria-hidden="true" />
     </section>

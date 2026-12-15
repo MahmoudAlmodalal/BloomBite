@@ -24,19 +24,19 @@ export function DiscoveryHeading({ title, caption, icon, onSeeAll }: {
   );
 }
 
-export function DecideForMe({ onDecide }: { onDecide?: () => void }) {
+export function DecideForMe({ decideHref, onDecide }: { decideHref?: string; onDecide?: () => void }) {
+  const content = <>
+    <span className={styles.decideImage}><Image src="/bloombite/home/decide-combo.png" width={60} height={60} alt="" /></span>
+    <span className={styles.decideCopy}>
+      <strong id="decide-for-me-title">مش عارف شو تاكل؟</strong>
+      <span>خلّينا نختار عنك حسب مزاجك وميزانيتك</span>
+    </span>
+    <span className={styles.decideArrow}><DiscoveryGlyph name="decideChevron" /></span>
+  </>;
   return (
     <section className={styles.discovery} aria-labelledby="decide-for-me-title">
-      <button className={styles.decide} type="button" onClick={onDecide} disabled={!onDecide}>
-        <span className={styles.decideImage}>
-          <Image src="/bloombite/home/decide-combo.png" width={60} height={60} alt="" />
-        </span>
-        <span className={styles.decideCopy}>
-          <strong id="decide-for-me-title">مش عارف شو تاكل؟</strong>
-          <span>خلّينا نختار عنك حسب مزاجك وميزانيتك</span>
-        </span>
-        <span className={styles.decideArrow}><DiscoveryGlyph name="decideChevron" /></span>
-      </button>
+      {decideHref ? <Link className={styles.decide} href={decideHref}>{content}</Link> :
+        <button className={styles.decide} type="button" onClick={onDecide} disabled={!onDecide}>{content}</button>}
     </section>
   );
 }

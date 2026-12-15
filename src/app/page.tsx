@@ -16,10 +16,10 @@ export default function Home() {
       </div>
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
-          <HomeDeals remaining={["02", "14", "36"]} />
-          <CategoryStrip />
+          <HomeDeals remaining={["02", "14", "36"]} orderHref="/search/results" />
+          <CategoryStrip categoryHref="/search/results" />
           <PopularDishes />
-          <DecideForMe />
+          <DecideForMe decideHref="/search/results" />
           <HomeKitchens kitchenHref="/restaurant" />
           <HomeRestaurants restaurantHref="/restaurant" />
         </div>

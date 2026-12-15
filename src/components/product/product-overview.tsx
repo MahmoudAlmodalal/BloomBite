@@ -1,8 +1,22 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { HomeGlyph } from "../home/home-glyph";
 import { ProductGlyph } from "./product-glyph";
 import styles from "./product.module.css";
+
+function ProductBack({ fallbackHref }: { fallbackHref: string }) {
+  const from = useSearchParams().get("from");
+  const href = from === "category-search" ? "/search/results?from=search" : from === "category" ? "/search/results" : fallbackHref;
+  return <ProductBackLink href={href} />;
+}
+
+function ProductBackLink({ href }: { href: string }) {
+  return <Link className={`${styles.action} ${styles.back}`} href={href} aria-label="رجوع"><ProductGlyph name="back" /></Link>;
+}
 
 export function ProductHero({ backHref }: { backHref: string }) {
   return (
@@ -10,7 +24,7 @@ export function ProductHero({ backHref }: { backHref: string }) {
       <Image src="/bloombite/search/napoli.jpg" fill preload sizes="390px" alt="" />
       <span className={styles.scrim} aria-hidden="true" />
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
-      <Link className={`${styles.action} ${styles.back}`} href={backHref} aria-label="رجوع"><ProductGlyph name="back" /></Link>
+      <Suspense fallback={<ProductBackLink href={backHref} />}><ProductBack fallbackHref={backHref} /></Suspense>
       <button className={`${styles.action} ${styles.favorite}`} type="button" aria-label="المفضلة" disabled><ProductGlyph name="heart" /></button>
       <button className={`${styles.action} ${styles.share}`} type="button" aria-label="مشاركة" disabled><ProductGlyph name="share" /></button>
       <div className={styles.pager} aria-hidden="true"><span /><span /><span /></div>

@@ -11,10 +11,11 @@ const tabs = [
 type HomeNavProps = {
   cartCount: number;
   cartHref?: string;
+  homeHref?: string;
   onTab?: (tab: (typeof tabs)[number]["key"]) => void;
 };
 
-export function HomeNav({ cartCount, cartHref, onTab }: HomeNavProps) {
+export function HomeNav({ cartCount, cartHref, homeHref, onTab }: HomeNavProps) {
   return (
     <div className={styles.navFade} lang="ar">
       <nav className={styles.nav} aria-label="التنقل الرئيسي" dir="ltr">
@@ -30,7 +31,7 @@ export function HomeNav({ cartCount, cartHref, onTab }: HomeNavProps) {
           return key === "cart" && cartHref ? <Link key={key} href={cartHref} className={styles.tab} aria-label={accessibleName}>{content}</Link> :
             <button key={key} type="button" onClick={onTab && (() => onTab(key))} disabled={!onTab} className={styles.tab} aria-label={accessibleName}>{content}</button>;
         })}
-        <span aria-current="page" className={styles.currentTab} dir="rtl"><HomeGlyph name="home" />الرئيسية</span>
+        {homeHref ? <Link href={homeHref} className={styles.currentTab} dir="rtl"><HomeGlyph name="home" />الرئيسية</Link> : <span aria-current="page" className={styles.currentTab} dir="rtl"><HomeGlyph name="home" />الرئيسية</span>}
       </nav>
       <span className={styles.homeIndicator} aria-hidden="true" />
     </div>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
@@ -13,11 +14,12 @@ const categories = [
 type Category = (typeof categories)[number]["id"];
 
 type CategoryStripProps = {
+  categoryHref?: string;
   onCategory?: (category: Category) => void;
   onSeeAll?: () => void;
 };
 
-export function CategoryStrip({ onCategory, onSeeAll }: CategoryStripProps) {
+export function CategoryStrip({ categoryHref, onCategory, onSeeAll }: CategoryStripProps) {
   return (
     <section className={styles.categories} aria-label="الأصناف" lang="ar" dir="rtl">
       <div className={styles.sectionHeader}>
@@ -30,15 +32,14 @@ export function CategoryStrip({ onCategory, onSeeAll }: CategoryStripProps) {
         </button>
       </div>
       <ul className={styles.categoryList} dir="ltr">
-        {categories.map((category) => (
-          <li key={category.id}>
-            <button className={styles.category} type="button" dir="rtl" onClick={onCategory && (() => onCategory(category.id))} disabled={!onCategory}>
-              <Image src={`/bloombite/home/category-${category.id}.png`} width={58} height={58} alt="" unoptimized
-                className={"round" in category ? styles.roundPhoto : undefined} />
-              {category.label}
-            </button>
-          </li>
-        ))}
+        {categories.map((category) => {
+          const content = <><Image src={`/bloombite/home/category-${category.id}.png`} width={58} height={58} alt="" unoptimized
+            className={"round" in category ? styles.roundPhoto : undefined} />{category.label}</>;
+          return <li key={category.id}>
+            {categoryHref ? <Link className={styles.category} dir="rtl" href={categoryHref}>{content}</Link> :
+              <button className={styles.category} type="button" dir="rtl" onClick={onCategory && (() => onCategory(category.id))} disabled={!onCategory}>{content}</button>}
+          </li>;
+        })}
       </ul>
     </section>
   );
