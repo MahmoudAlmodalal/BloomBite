@@ -7,6 +7,7 @@ type HomeHeaderProps = {
   locale?: "ar" | "en";
   filtersHref?: string;
   hasNotifications?: boolean;
+  notificationsHref?: string;
   onAddress?: () => void;
   onNotifications?: () => void;
   onFilters?: () => void;
@@ -14,7 +15,7 @@ type HomeHeaderProps = {
   searchHref?: string;
 };
 
-export function HomeHeader({ address, hasNotifications, onAddress, onNotifications, onFilters, onSearch, searchHref, filtersHref, locale = "ar" }: HomeHeaderProps) {
+export function HomeHeader({ address, hasNotifications, onAddress, onNotifications, onFilters, onSearch, searchHref, filtersHref, notificationsHref, locale = "ar" }: HomeHeaderProps) {
   const en = locale === "en";
   const searchLabel = en ? "Search for a restaurant or dish..." : "ابحث عن مطعم أو وجبة...";
   const filterLabel = en ? "Filters" : "الفلترة والترتيب";
@@ -26,9 +27,11 @@ export function HomeHeader({ address, hasNotifications, onAddress, onNotificatio
           <span>{en ? "Deliver to" : "التوصيل إلى"}</span>
           <strong><HomeGlyph name="pin" /><span>{address}</span><HomeGlyph name="down" /></strong>
         </button>
-        <button className={styles.bell} type="button" aria-label={en ? "Notifications" : "الإشعارات"} onClick={onNotifications} disabled={!onNotifications}>
+        {notificationsHref ? <Link className={styles.bell} aria-label={en ? "Notifications" : "الإشعارات"} href={notificationsHref}>
           <HomeGlyph name="bell" />{hasNotifications && <span className={styles.dot} aria-hidden="true" />}
-        </button>
+        </Link> : <button className={styles.bell} type="button" aria-label={en ? "Notifications" : "الإشعارات"} onClick={onNotifications} disabled={!onNotifications}>
+          <HomeGlyph name="bell" />{hasNotifications && <span className={styles.dot} aria-hidden="true" />}
+        </button>}
       </div>
       <div className={styles.searchRow}>
         {searchHref ? (
