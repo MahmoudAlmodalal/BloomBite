@@ -401,7 +401,8 @@ class AddCardScreen extends StatelessWidget {
       preview: preview,
       topPadding: light ? 29 : 14,
       lightTopWashAtStart: light,
-      onFooter: light ? () => Navigator.of(context).maybePop() : null,
+      // Save returns to the fixture list without storing a card.
+      onFooter: () => Navigator.of(context).maybePop(),
       title: bbCopy(context, 'إضافة بطاقة', 'Add card'),
       backGlyph: light
           ? 'coupons-back'

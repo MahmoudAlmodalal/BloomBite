@@ -559,11 +559,7 @@ void main() {
       expect(find.byType(EditableText), findsNothing);
       await tester.tap(find.text(english ? 'Save card' : 'حفظ البطاقة'));
       await tester.pumpAndSettle();
-      if (dark) {
-        expect(find.byType(AddCardScreen), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-        await tester.pumpAndSettle();
-      }
+      expect(find.byType(AddCardScreen), findsNothing);
       expect(find.text('Visa •••• 4821'), findsOneWidget);
       expect(find.byType(PaymentMethodsScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
@@ -2116,11 +2112,7 @@ void main() {
             await tester.tap(save);
             await tester.pumpAndSettle();
             final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
-            if (dark) {
-              expect(find.byType(AddAddressScreen), findsOneWidget);
-              await tester.tap(back);
-              await tester.pumpAndSettle();
-            }
+            expect(find.byType(AddAddressScreen), findsNothing);
             expect(find.byType(AddressesScreen), findsOneWidget);
             if (!dark) expect(find.text('Work'), findsOneWidget);
             await tester.tap(back);

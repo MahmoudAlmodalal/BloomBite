@@ -363,8 +363,8 @@ class AddAddressScreen extends StatelessWidget {
       topPadding: p.dark || arLight ? 29 : 14,
       lightTopWashAtStart: arLight,
       footer: bbCopy(context, 'حفظ العنوان', 'Save address'),
-      // The Light prototypes return to the list without saving data.
-      onFooter: !p.dark ? () => Navigator.of(context).maybePop() : null,
+      // The prototype returns to the list without saving data.
+      onFooter: () => Navigator.of(context).maybePop(),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
