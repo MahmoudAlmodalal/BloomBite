@@ -652,6 +652,41 @@ void main() {
           expect(find.text('#257980'), findsNothing);
         } else {
           expect(find.text('#258630'), findsOneWidget);
+          final orderPhotos = find.descendant(
+            of: find.byType(OrdersScreen),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Image && widget.image is AssetImage,
+            ),
+          );
+          final assetNames = tester
+              .widgetList<Image>(orderPhotos)
+              .map((image) => (image.image as AssetImage).assetName);
+          expect(
+            assetNames,
+            contains('assets/figma/account/pasta-alfredo.jpg'),
+          );
+          expect(assetNames, contains('assets/figma/account/french-fries.jpg'));
+          expect(
+            tester
+                .widgetList<BloomGlyph>(find.byType(BloomGlyph))
+                .any(
+                  (glyph) =>
+                      glyph.name == 'orders-en-light-chevron' && glyph.flip,
+                ),
+            isTrue,
+          );
+          await tester.drag(find.byType(ListView).first, const Offset(0, -650));
+          await tester.pumpAndSettle();
+          expect(find.text('Homemade Veggie Pizza'), findsOneWidget);
+          expect(find.text('20.00'), findsOneWidget);
+          expect(
+            tester
+                .widgetList<Image>(orderPhotos)
+                .map((image) => (image.image as AssetImage).assetName),
+            contains('assets/figma/results/vegetable-pizza.jpg'),
+          );
+          await tester.drag(find.byType(ListView).first, const Offset(0, 650));
+          await tester.pumpAndSettle();
           await tester.tap(find.bySemanticsLabel('Preparing'));
           await tester.pumpAndSettle();
           expect(find.text('#258741'), findsOneWidget);

@@ -17,8 +17,7 @@ const _all = [
     dateEn: 'Dec 12, 08:24 PM',
     dateAr: '12 ديسمبر، 08:24 م',
     total: 52,
-    darkPhotos: ['search/napoli.jpg', 'account/pasta-alfredo.jpg'],
-    lightPhotos: ['search/napoli.jpg', 'home/popular-burger.jpg'],
+    photos: ['search/napoli.jpg', 'account/pasta-alfredo.jpg'],
   ),
   (
     id: '258630',
@@ -30,8 +29,7 @@ const _all = [
     dateEn: 'Dec 12, 07:50 PM',
     dateAr: '12 ديسمبر، 07:50 م',
     total: 39,
-    darkPhotos: ['home/popular-burger.jpg', 'account/french-fries.jpg'],
-    lightPhotos: ['home/popular-burger.jpg', 'home/popular-burger.jpg'],
+    photos: ['home/popular-burger.jpg', 'account/french-fries.jpg'],
   ),
   (
     id: '257980',
@@ -43,8 +41,7 @@ const _all = [
     dateEn: 'Dec 11, 08:10 PM',
     dateAr: '11 ديسمبر، 08:10 م',
     total: 48,
-    darkPhotos: ['home/offer-pizza.jpg'],
-    lightPhotos: ['search/napoli.jpg'],
+    photos: ['home/offer-pizza.jpg'],
   ),
   (
     id: '257441',
@@ -56,8 +53,7 @@ const _all = [
     dateEn: 'Dec 10, 06:30 PM',
     dateAr: '10 ديسمبر، 06:30 م',
     total: 95,
-    darkPhotos: ['results/vegetable-pizza.jpg'],
-    lightPhotos: ['home/popular-burger.jpg'],
+    photos: ['results/vegetable-pizza.jpg'],
   ),
 ];
 
@@ -71,8 +67,7 @@ typedef _Order = ({
   String dateEn,
   String dateAr,
   int total,
-  List<String> darkPhotos,
-  List<String> lightPhotos,
+  List<String> photos,
 });
 
 String ordersGlyph(BuildContext context, String name) {
@@ -389,8 +384,8 @@ class _OrderCard extends StatelessWidget {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
     final status = order.status;
-    final amount = ar && order.id == '257441' ? 20 : order.total;
-    final photos = p.dark ? order.darkPhotos : order.lightPhotos;
+    final amount = order.id == '257441' && (ar || !p.dark) ? 20 : order.total;
+    final photos = order.photos;
     final note = switch (status) {
       1 => bbCopy(
         context,
@@ -506,7 +501,7 @@ class _OrderCard extends StatelessWidget {
               ),
             ],
           ),
-          if (p.dark) Divider(height: 1, thickness: 1, color: p.border),
+          Divider(height: 1, thickness: 1, color: p.border),
           LayoutBuilder(
             builder: (context, c) => Row(
               spacing: 10,
@@ -540,11 +535,7 @@ class _OrderCard extends StatelessWidget {
                         style: bbText(17, p.text, weight: 700, line: 24),
                       ),
                       Text(
-                        ar
-                            ? order.ar
-                            : !p.dark && order.id == '257441'
-                            ? 'Family Meal'
-                            : order.en,
+                        ar ? order.ar : order.en,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: bbText(12, p.secondary, line: 16),
@@ -559,7 +550,34 @@ class _OrderCard extends StatelessWidget {
                       bbCopy(context, 'الإجمالي', 'Total'),
                       style: bbText(12, p.secondary, line: 16),
                     ),
-                    CartAmount(amount, color: p.brandText, size: 19),
+                    if (ar || p.dark)
+                      CartAmount(amount, color: p.brandText, size: 19)
+                    else
+                      Row(
+                        spacing: 3,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            amount.toStringAsFixed(2),
+                            style: bbText(
+                              19,
+                              p.brandText,
+                              weight: 700,
+                              line: 23,
+                            ),
+                          ),
+                          Text(
+                            '₪',
+                            style: bbText(
+                              14,
+                              p.brandText,
+                              weight: 700,
+                              line: 20,
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ],
@@ -622,11 +640,11 @@ class _Logo extends StatelessWidget {
     };
     final glyph = p.dark
         ? ordersGlyph(context, order.kind)
-        : order.logo.isEmpty
-        ? null
-        : order.kind == 'burger'
-        ? 'cart-burger'
-        : 'cart-chef';
+        : switch (order.kind) {
+            'burger' => 'cart-burger',
+            'home' || 'pizza' => 'orders-en-dark-${order.kind}',
+            _ => 'cart-chef',
+          };
     return Container(
       width: 52,
       height: 52,
@@ -639,7 +657,7 @@ class _Logo extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 1,
         children: [
-          if (glyph != null) BloomGlyph(glyph, size: 17),
+          BloomGlyph(glyph, size: 18, color: p.dark ? null : Colors.white),
           if (order.logo.isNotEmpty)
             Text(
               order.logo,
@@ -688,7 +706,15 @@ class _Button extends StatelessWidget {
             spacing: 8,
             children: [
               Text(label, style: bbText(14, ink, weight: 700, line: 20)),
-              BloomGlyph(ordersGlyph(context, icon), size: 16, color: ink),
+              BloomGlyph(
+                ordersGlyph(context, icon),
+                size: 16,
+                color: ink,
+                flip:
+                    icon == 'chevron' &&
+                    !BloomColors.of(context).dark &&
+                    Directionality.of(context) == TextDirection.ltr,
+              ),
             ],
           ),
         ),
