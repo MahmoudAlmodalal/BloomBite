@@ -14,7 +14,7 @@ export default function EnglishHome() {
   return <div className={styles.screen} lang="en" dir="ltr" data-theme="light">
     <div className={styles.blob} aria-hidden="true" />
     <div className={styles.top}>
-      <HomeHeader locale="en" address="Home – Al Rimal, Al Shuhada St." hasNotifications />
+      <HomeHeader locale="en" address="Home – Al Rimal, Al Shuhada St." hasNotifications searchHref="/en/search" />
     </div>
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
