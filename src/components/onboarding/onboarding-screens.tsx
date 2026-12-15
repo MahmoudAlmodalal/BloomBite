@@ -8,16 +8,18 @@ import { HomeGlyph } from "@/components/home/home-glyph";
 import { Glyph } from "./onboarding-glyph";
 import styles from "./onboarding.module.css";
 
-export function SplashScreen() {
+export function SplashScreen({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const root = theme === "dark" ? "/en/dark" : "/en";
   const router = useRouter();
   useEffect(() => {
-    const timer = window.setTimeout(() => router.replace("/en/onboarding/restaurants"), 2600);
+    const timer = window.setTimeout(() => router.replace(`${root}/onboarding/restaurants`), 2600);
     return () => window.clearTimeout(timer);
-  }, [router]);
+  }, [router, root]);
   return (
-    <main className={styles.splash} lang="en" dir="ltr">
+    <main className={styles.splash} lang="en" dir="ltr" data-theme={theme}>
       <span className={styles.time}>9:41</span>
       <div className={styles.logo}><Image src="/bloombite/onboarding/splash-logo.png" alt="BloomBite" fill priority sizes="324px" /></div>
+      {theme === "dark" && <svg className={styles.steam} viewBox="0 0 46 34" width="46" height="34" fill="none" aria-hidden="true"><path d="M7 33C1 28 13 24 7 18C1 12 13 8 7 1" /><path d="M23 33C17 28 29 24 23 18C17 12 29 8 23 1" /><path d="M39 33C33 28 45 24 39 18C33 12 45 8 39 1" /></svg>}
       <p>Your favorite food… in one tap</p>
       <div className={styles.loader} aria-label="Loading"><span /><span /><span /></div>
       <span className={styles.indicator} aria-hidden="true" />
@@ -52,19 +54,20 @@ const slides = {
   },
 } as const;
 
-export function OnboardingSlide({ slide }: { slide: keyof typeof slides }) {
+export function OnboardingSlide({ slide, theme = "light" }: { slide: keyof typeof slides; theme?: "light" | "dark" }) {
+  const root = theme === "dark" ? "/en/dark" : "/en";
   const source = slides[slide];
   return (
-    <main className={styles.slide} lang="en" dir="ltr">
+    <main className={styles.slide} lang="en" dir="ltr" data-theme={theme} data-step={source.step}>
       <div className={styles.photo}><Image src={source.image} alt="" fill priority sizes="390px" /></div>
       <span className={styles.slideTime}>9:41</span>
       <div className={styles.pagination} data-step={source.step} aria-label={`Onboarding step ${source.step} of 3`}><span /><span /><span /></div>
-      <Link className={styles.skip} href="/en/location">Skip</Link>
+      <Link className={styles.skip} href={`${root}/location`}>Skip</Link>
       <section className={styles.panel} data-step={source.step}>
         <h1>{source.title}</h1>
         <p>{source.text}</p>
       </section>
-      <Link className={styles.primary} href={source.href}>{source.action}</Link>
+      <Link className={styles.primary} href={`${root}${source.href.slice(3)}`}>{source.action}</Link>
       <span className={styles.indicator} aria-hidden="true" />
     </main>
   );

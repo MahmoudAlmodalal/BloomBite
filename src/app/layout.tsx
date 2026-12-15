@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Almarai, Cairo, Inter } from "next/font/google";
+import { Almarai, Baloo_Bhaijaan_2, Cairo, Inter } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const baloo = Baloo_Bhaijaan_2({ subsets: ["arabic", "latin"], variable: "--font-baloo" });
 const cairo = Cairo({ subsets: ["arabic"], variable: "--font-cairo" });
 const almarai = Almarai({
   subsets: ["arabic"],
@@ -16,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ar"
-      className={`${inter.variable} ${cairo.variable} ${almarai.variable} h-full antialiased`}
+      className={`${inter.variable} ${cairo.variable} ${almarai.variable} ${baloo.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
