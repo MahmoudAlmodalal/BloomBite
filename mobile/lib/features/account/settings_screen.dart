@@ -344,7 +344,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   color: isArabic == ar ? p.wash : p.background,
                   border: Border.all(
                     color: isArabic == ar
-                        ? (interactive ? p.brand : const Color(0xFFFFBCB7))
+                        ? (p.dark || interactive
+                              ? p.brand
+                              : const Color(0xFFFFBCB7))
                         : p.border,
                     width: isArabic == ar ? 1.5 : 1,
                   ),
@@ -400,7 +402,10 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       ),
                     ),
                     AccountFixtureRadio(
-                      selected: isArabic == activeArabic,
+                      // Both Dark source boards show the Arabic option's
+                      // radio selected, while the outline marks the current
+                      // language; Light keeps the applied-language radio.
+                      selected: p.dark ? isArabic : isArabic == activeArabic,
                       size: 24,
                     ),
                   ],

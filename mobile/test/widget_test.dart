@@ -15,6 +15,7 @@ import 'package:bloombite/features/commerce/restaurant_screen.dart';
 import 'package:bloombite/features/account/account_screen.dart';
 import 'package:bloombite/features/account/addresses_screen.dart';
 import 'package:bloombite/features/account/settings_screen.dart';
+import 'package:bloombite/features/account/account_shell.dart';
 import 'package:bloombite/features/commerce/coupons_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_info.dart';
 import 'package:bloombite/features/discovery/pizza_filters.dart';
@@ -2169,6 +2170,18 @@ void main() {
             await tester.tap(find.text(english ? 'Language' : 'اللغة'));
             await tester.pumpAndSettle();
             expect(find.byType(LanguageScreen), findsOneWidget);
+            final radios = tester
+                .widgetList<AccountFixtureRadio>(
+                  find.byType(AccountFixtureRadio),
+                )
+                .toList();
+            expect(radios, hasLength(2));
+            // Both Dark source boards select the Arabic radio, while Light
+            // shows the radio of the applied language.
+            expect(radios.map((radio) => radio.selected), [
+              dark || !english,
+              !dark && english,
+            ]);
             await tester.tap(find.text(english ? 'Apply' : 'تطبيق'));
             await tester.pumpAndSettle();
             expect(
