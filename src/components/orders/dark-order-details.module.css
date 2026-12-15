@@ -42,3 +42,5 @@
 .tracking[lang="ar"] .mapRider { left: auto; right: 87px; }
 .tracking[lang="ar"] .progress { background: linear-gradient(270deg,#e5342a 65%,#2a2e37 65%); }
 .tracking[lang="ar"] .eta h2 { text-align: right; }
+.header:lang(ar) .title:not([data-subtitle="true"]) + .back { left: auto; right: 23px; }
+.header:lang(ar) .title:not([data-subtitle="true"]) + .back svg { transform: scaleX(-1); }
