@@ -52,7 +52,7 @@ Restaurant tabs open source Reviews and About boards (English Light `357:3536` /
 
 ### Profile and initial Android build
 
-Profile (Arabic Light `269:295`, English Light `357:5606`, Arabic Dark `338:4837`, English Dark `342:5794`) uses fixture identity, avatar, photo, and stats. The pencil opens read-only Edit Profile (Arabic Light `337:576`, English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`). Arabic Light Save changes follows the prototype back to Profile without saving anything. No camera or account access is used. Arabic Light Profile links Orders, Saved addresses, Coupons, Notifications and Help & support; its other rows stay inactive until their fixtures are ported. Home and Cart keep the active session.
+Profile (Arabic Light `269:295`, English Light `357:5606`, Arabic Dark `338:4837`, English Dark `342:5794`) uses fixture identity, avatar, photo, and stats. The pencil opens read-only Edit Profile (Arabic Light `337:576`, English Light `357:5754`, Arabic Dark `338:4957`, English Dark `342:5942`). Arabic Light Save changes follows the prototype back to Profile without saving anything. No camera or account access is used. Arabic Light Profile links Orders, Saved addresses, Payment methods, Coupons, Notifications and Help & support; its other rows stay inactive until their fixtures are ported. Home and Cart keep the active session.
 
 An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was not installed or launched on a device; no release-signing or iOS checks have been done.
 
@@ -73,7 +73,7 @@ Help & support (`279:679`, `357:6598`, `338:5704`, `342:6786`) is available from
 
 Arabic Light Saved Addresses (`279:347`) opens from the Profile address row or stat. Confirm returns to Profile; Add Address (`337:783`) uses a static Figma map illustration, and Save returns to the list without changing it. The displayed addresses are fixtures; nothing is entered, stored or sent.
 
-Payment Methods shows only source wallet and masked payment fixtures. The Arabic and English Dark boards (`338:5364`, `342:6433`) open from Profile or the simulated Payment Failed board; Back returns to the entry screen. Dark Add Card (`338:5436`, `342:6505`) contains only masked, read-only example fields and an inactive Save. English Light has the matching Payment Methods board and no Add Card route. No payment information can be entered or saved.
+Payment Methods shows only source wallet and masked payment fixtures. The Arabic and English Dark boards (`338:5364`, `342:6433`) open from Profile or the simulated Payment Failed board; Back returns to the entry screen. Dark Add Card (`338:5436`, `342:6505`) contains only masked, read-only example fields and an inactive Save. English Light has the matching Payment Methods board and no Add Card route. Arabic Light Payment Methods (`279:423`) opens from Profile. Add Card (`337:677`) stays masked and read-only; Save follows the prototype back to Payment Methods without changing the list. Top up, wallet setup and method selection are inactive. No payment information can be entered or saved.
 
 Favorites opens from Profile in English Light and both Dark variants. Both restaurant strips and all six dishes open the matched shared restaurant or product fixtures, including contextual Back. Dark Empty Favorites (`338:5198`, `342:6223`) opens via `screen=favorites-empty` and Discover meals opens All Categories. These boards do not save or remove favorites, and the Dark search pose has no input or microphone access.
 

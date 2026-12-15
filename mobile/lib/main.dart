@@ -164,7 +164,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
               if (english || dark) AccountSection.favorites: (_) => favorites(),
-              if (english || dark) AccountSection.payment: payments,
+              AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
               if (english || dark)

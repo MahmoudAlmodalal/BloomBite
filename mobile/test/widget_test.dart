@@ -641,6 +641,36 @@ void main() {
     });
   }
 
+  testWidgets('Arabic Light card preview returns without storing data', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.bySemanticsLabel('حسابي'));
+    await tap(find.text('طرق الدفع'));
+    expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+    expect(find.text('Visa •••• 4821'), findsOneWidget);
+    await tap(find.text('شحن'));
+    expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+    await tap(find.text('إضافة بطاقة جديدة'));
+    expect(find.byType(AddCardScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(find.text(AddCardScreen.masked), findsNWidgets(2));
+    await tap(find.text('حفظ البطاقة'));
+    expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+    expect(find.text('Visa •••• 4821'), findsOneWidget);
+    await tap(find.bySemanticsLabel('رجوع'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic Light address fixtures do not save or change data', (
     tester,
   ) async {
