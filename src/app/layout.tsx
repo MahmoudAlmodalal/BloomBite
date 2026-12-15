@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "BloomBite" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="ar"
       className={`${inter.variable} ${cairo.variable} ${almarai.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

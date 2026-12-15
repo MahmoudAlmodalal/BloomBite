@@ -1,0 +1,45 @@
+/* BloomBite V4 Arabic Light Home, Figma node 180:636. */
+.screen {
+  --header-height: 195px;
+  --nav-height: 104px;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 390px);
+  height: 100dvh;
+  margin-inline: auto;
+  overflow: clip;
+  background: #fff;
+}
+
+.blob {
+  position: absolute;
+  z-index: -1;
+  top: -150px;
+  left: -150px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: #fff1f0;
+  filter: blur(30px);
+}
+
+.top, .bottom {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+}
+.top { top: 0; }
+.bottom { bottom: 0; }
+
+.scroll {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  scroll-padding-block: var(--header-height) var(--nav-height);
+}
+
+.content {
+  display: grid;
+  gap: 16px;
+  padding: 204px 17px 120px;
+}

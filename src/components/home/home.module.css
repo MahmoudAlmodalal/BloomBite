@@ -198,7 +198,7 @@
 .popularHeader { align-items: flex-start; }
 .dishList { overflow: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .dish { border: 1px solid #e5e7eb; border-radius: 20px; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .08); }
-.dishPhoto { position: relative; height: 130px; overflow: hidden; }
+.dishPhoto { position: relative; height: 130px; overflow: hidden; border-radius: 19px 19px 0 0; }
 .dishImage { position: absolute; left: 0; top: -48.0769%; width: 100%; height: 196.1543%; }
 .dishImage[data-dish="pasta"] { top: -15.3846%; height: 130.7695%; }
 .favorite { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgb(255 255 255 / .85); }
