@@ -96,10 +96,15 @@ class DemoAuthScreen extends StatefulWidget {
     required this.scene,
     this.preview = true,
     this.signInLoading,
+    this.recoveryOrigin,
+    this.recoveryOriginIsSignIn = false,
+    this.recoveryHasPrevious = false,
   });
   final DemoAuthScene scene;
   final bool preview;
   final WidgetBuilder? signInLoading;
+  final Route<void>? recoveryOrigin;
+  final bool recoveryHasPrevious, recoveryOriginIsSignIn;
 
   @override
   State<DemoAuthScreen> createState() => _DemoAuthScreenState();
@@ -108,8 +113,22 @@ class DemoAuthScreen extends StatefulWidget {
 class _DemoAuthScreenState extends State<DemoAuthScreen> {
   bool _phoneMethod = false;
 
-  WidgetBuilder _page(DemoAuthScene scene) =>
-      (_) => DemoAuthScreen(scene: scene, preview: widget.preview);
+  WidgetBuilder _page(DemoAuthScene scene, {bool recoveryStep = false}) {
+    final origin = recoveryStep
+        ? widget.recoveryOrigin ?? ModalRoute.of<void>(context)
+        : null;
+    final originIsSignIn = widget.recoveryOrigin == null
+        ? widget.scene == DemoAuthScene.signIn
+        : widget.recoveryOriginIsSignIn;
+    return (_) => DemoAuthScreen(
+      scene: scene,
+      preview: widget.preview,
+      signInLoading: widget.signInLoading,
+      recoveryOrigin: origin,
+      recoveryOriginIsSignIn: recoveryStep && originIsSignIn,
+      recoveryHasPrevious: recoveryStep,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +153,8 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
           }
         : null;
     final arLightSignIn = arLight && scene == DemoAuthScene.signIn;
-    final heroHeight = arLightSignIn
+    final arLightRecovery = arLight && !withProviders;
+    final heroHeight = arLightSignIn || arLightRecovery
         ? 557.0
         : withProviders
         ? 316.0
@@ -143,6 +163,8 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
         : 401.0;
     final heroY = arLightSignIn
         ? -17.0
+        : arLightRecovery
+        ? (scene == DemoAuthScene.forgot ? 0.0 : -8.0)
         : withProviders
         ? -18.0
         : scene == DemoAuthScene.otp && ar
@@ -152,15 +174,33 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
     final localAction = switch (scene) {
       DemoAuthScene.signIn ||
       DemoAuthScene.register => (_) => const WelcomeHomeLoading(),
-      DemoAuthScene.forgot => _page(DemoAuthScene.otp),
-      DemoAuthScene.otp => _page(DemoAuthScene.newPassword),
+      DemoAuthScene.forgot => _page(
+        DemoAuthScene.otp,
+        recoveryStep: arLightRecovery,
+      ),
+      DemoAuthScene.otp => _page(
+        DemoAuthScene.newPassword,
+        recoveryStep: arLightRecovery,
+      ),
       DemoAuthScene.newPassword => _page(DemoAuthScene.signIn),
     };
     final primaryPage = arLightSignIn
         ? widget.signInLoading
-        : ar
-        ? null
-        : localAction;
+        : !ar || arLightRecovery
+        ? localAction
+        : null;
+    void finishRecovery() {
+      final nav = Navigator.of(context);
+      final origin = widget.recoveryOrigin;
+      if (origin != null && origin.isActive) {
+        nav.popUntil((route) => identical(route, origin));
+        if (widget.recoveryOriginIsSignIn) return;
+      }
+      nav.pushReplacement(
+        MaterialPageRoute<void>(builder: _page(DemoAuthScene.signIn)),
+      );
+    }
+
     final arBack = switch (scene) {
       DemoAuthScene.register || DemoAuthScene.forgot => DemoAuthScene.signIn,
       DemoAuthScene.otp => DemoAuthScene.forgot,
@@ -183,6 +223,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
           glyph: 'lock',
           placeholder: newPass ? '••••••••••' : '********************',
           eye: true,
+          eyeTopOffset: arLightSignIn ? -24 : 0,
         );
     void open(DemoAuthScene screen) => showBloomPage(context, _page(screen));
     return WelcomeFrame(
@@ -211,7 +252,9 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               height: enDark ? 558 : heroHeight,
               child: Image.asset(
                 'assets/figma/onboarding/restaurants.jpg',
-                fit: enDark || arLightSignIn ? BoxFit.fill : BoxFit.cover,
+                fit: enDark || arLightSignIn || arLightRecovery
+                    ? BoxFit.fill
+                    : BoxFit.cover,
                 excludeFromSemantics: true,
               ),
             ),
@@ -272,10 +315,12 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 height: 42,
                 child: BloomAction(
                   label: bbCopy(context, 'رجوع', 'Back'),
-                  radius: p.dark ? 21 : 14,
+                  radius: p.dark || arLightRecovery ? 21 : 14,
                   color: p.background,
                   onTap: () {
-                    if (ar && arBack != null) {
+                    if (arLightRecovery && widget.recoveryHasPrevious) {
+                      Navigator.of(context).maybePop();
+                    } else if (ar && arBack != null) {
                       Navigator.of(context).pushReplacement(
                         MaterialPageRoute<void>(builder: _page(arBack)),
                       );
@@ -349,7 +394,14 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                     'Forgot password?',
                   ),
                   color: p.brand,
-                  onTap: ar ? null : () => open(DemoAuthScene.forgot),
+                  onTap: arLightSignIn
+                      ? () => showBloomPage(
+                          context,
+                          _page(DemoAuthScene.forgot, recoveryStep: true),
+                        )
+                      : ar
+                      ? null
+                      : () => open(DemoAuthScene.forgot),
                 ),
               ),
             ],
@@ -423,17 +475,32 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
               _AuthPlaced(
                 top: 765,
                 height: 32,
-                child: _AuthTextAction(
-                  text: bbCopy(
-                    context,
-                    'تذكّرتها؟ رجوع لتسجيل الدخول',
-                    'Remembered it? Back to sign in',
-                  ),
-                  color: p.text,
-                  size: 14,
-                  alignment: Alignment.center,
-                  onTap: ar ? null : () => open(DemoAuthScene.signIn),
-                ),
+                child: arLightRecovery
+                    ? Center(
+                        child: Text.rich(
+                          TextSpan(
+                            text: 'تذكّرتها؟ ',
+                            children: [
+                              TextSpan(
+                                text: 'رجوع لتسجيل الدخول',
+                                style: TextStyle(color: p.brand),
+                              ),
+                            ],
+                          ),
+                          style: bbText(14, p.text, weight: 700, line: 19),
+                        ),
+                      )
+                    : _AuthTextAction(
+                        text: bbCopy(
+                          context,
+                          'تذكّرتها؟ رجوع لتسجيل الدخول',
+                          'Remembered it? Back to sign in',
+                        ),
+                        color: p.text,
+                        size: 14,
+                        alignment: Alignment.center,
+                        onTap: ar ? null : () => open(DemoAuthScene.signIn),
+                      ),
               ),
             ],
             if (scene == DemoAuthScene.otp) ...[
@@ -467,7 +534,9 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 color: p.brand,
                 radius: p.dark || arLight ? 27 : 18,
                 shadow: p.dark || arLight ? const [] : bbBrandShadow,
-                onTap: primaryPage == null
+                onTap: arLightRecovery && scene == DemoAuthScene.newPassword
+                    ? finishRecovery
+                    : primaryPage == null
                     ? null
                     : () => showBloomPage(context, primaryPage),
                 child: Center(
@@ -536,9 +605,10 @@ class _AuthField extends StatelessWidget {
     required this.glyph,
     required this.placeholder,
     this.eye = false,
+    this.eyeTopOffset = 0,
     this.ltr = false,
   });
-  final double top;
+  final double top, eyeTopOffset;
   final String title, glyph, placeholder;
   final bool eye, ltr;
 
@@ -590,7 +660,7 @@ class _AuthField extends StatelessWidget {
                 ),
                 if (eye)
                   Transform.translate(
-                    offset: Offset(0, arLight ? -24 : 0),
+                    offset: Offset(0, eyeTopOffset),
                     child: BloomGlyph('auth-eye', color: p.text),
                   ),
               ],
@@ -824,6 +894,7 @@ class _AuthOtp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = !p.dark && Directionality.of(context) == TextDirection.rtl;
     return Semantics(
       label: bbCopy(context, 'مثال على رمز التحقق', 'Verification code demo'),
       child: Row(
@@ -836,13 +907,15 @@ class _AuthOtp extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: i < 2 ? p.wash : p.elevated,
-                border: p.dark
+                border: p.dark || arLight
                     ? Border.all(
                         color: i < 3 ? p.brand : p.border,
                         width: i == 2 ? 2 : 1,
                       )
                     : null,
-                borderRadius: BorderRadius.circular(p.dark ? 18 : 20),
+                borderRadius: BorderRadius.circular(
+                  p.dark || arLight ? 18 : 20,
+                ),
               ),
               child: switch (i) {
                 0 || 1 => Text(

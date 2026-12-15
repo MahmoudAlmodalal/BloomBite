@@ -274,15 +274,24 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   'register' when english || dark => (
                     _,
                   ) => const DemoAuthScreen(scene: DemoAuthScene.register),
-                  'forgot-password' when english || dark => (
-                    _,
-                  ) => const DemoAuthScreen(scene: DemoAuthScene.forgot),
-                  'otp' when english || dark => (_) => const DemoAuthScreen(
-                    scene: DemoAuthScene.otp,
+                  'forgot-password' => (_) => DemoAuthScreen(
+                    scene: DemoAuthScene.forgot,
+                    signInLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
                   ),
-                  'new-password' when english || dark => (
-                    _,
-                  ) => const DemoAuthScreen(scene: DemoAuthScene.newPassword),
+                  'otp' => (_) => DemoAuthScreen(
+                    scene: DemoAuthScene.otp,
+                    signInLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
+                  'new-password' => (_) => DemoAuthScreen(
+                    scene: DemoAuthScene.newPassword,
+                    signInLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
                   'welcome' => splash,
                   'onboarding-restaurants' => (_) => slide(
                     WelcomeStep.restaurants,

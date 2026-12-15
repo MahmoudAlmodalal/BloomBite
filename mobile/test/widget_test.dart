@@ -818,6 +818,65 @@ void main() {
     },
   );
 
+  testWidgets('Arabic Light recovery returns to the same read-only Sign-in', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(preview: true, previewBoard: 'sign-in'),
+    );
+    await tester.pumpAndSettle();
+    DemoAuthScene scene() =>
+        tester.widget<DemoAuthScreen>(find.byType(DemoAuthScreen)).scene;
+    final signIn = tester.state(find.byType(DemoAuthScreen));
+    Future<void> tap(String text) async {
+      await tester.tap(find.text(text).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(EditableText), findsNothing);
+    }
+
+    await tap('نسيت كلمة المرور؟');
+    expect(scene(), DemoAuthScene.forgot);
+    await tester.tap(find.bySemanticsLabel('رجوع'));
+    await tester.pumpAndSettle();
+    expect(scene(), DemoAuthScene.signIn);
+    await tap('نسيت كلمة المرور؟');
+    await tap('إرسال رمز التحقق');
+    expect(scene(), DemoAuthScene.otp);
+    await tap('تحقّق');
+    expect(scene(), DemoAuthScene.newPassword);
+    await tap('حفظ كلمة المرور');
+    expect(scene(), DemoAuthScene.signIn);
+    expect(tester.state(find.byType(DemoAuthScreen)), same(signIn));
+    await tap('تسجيل الدخول');
+    expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Arabic Light direct recovery returns without a stale back stack',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(preview: true, previewBoard: 'forgot-password'),
+      );
+      await tester.pumpAndSettle();
+      for (final text in ['إرسال رمز التحقق', 'تحقّق', 'حفظ كلمة المرور']) {
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+        expect(find.byType(EditableText), findsNothing);
+      }
+      expect(find.text('يا هلا برجعتك!'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(DemoAuthScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Arabic Light intro Skip goes to the Location fixture', (
     tester,
   ) async {
