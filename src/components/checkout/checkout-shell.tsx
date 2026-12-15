@@ -2,16 +2,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { HomeGlyph } from "../home/home-glyph";
 import { CartGlyph } from "./cart-glyph";
+import { CheckoutGlyph } from "./checkout-glyph";
 import styles from "./cart.module.css";
 
 const steps = ["السلة", "الدفع", "تأكيد الطلب"];
 
 export function CheckoutStepper({ step }: { step: 1 | 2 | 3 }) {
   return (
-    <ol className={styles.stepper} aria-label="مراحل الطلب">
+    <ol className={styles.stepper} data-step={step} aria-label="مراحل الطلب">
       {steps.map((label, index) => (
         <li key={label} data-complete={index + 1 <= step} aria-current={index + 1 === step ? "step" : undefined}>
-          <span>{index + 1}</span><strong>{label}</strong>
+          <span>{index + 1 < step ? <CheckoutGlyph name="stepCheck" /> : index + 1}</span><strong>{label}</strong>
         </li>
       ))}
     </ol>

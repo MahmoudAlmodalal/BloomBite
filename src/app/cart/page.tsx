@@ -1,5 +1,5 @@
 import { CartScreen } from "@/components/checkout/cart-screen";
 
 export default function CartPage() {
-  return <CartScreen />;
+  return <CartScreen checkoutHref="/checkout" />;
 }
