@@ -7,3 +7,5 @@ Favorites `369:1827` and Favorites – Empty `342:6223` use the captured Figma f
 Payment Methods `342:6433` and Add Card `342:6505` are local fixtures reached from Profile and the Payment Failed demo. The add form masks the same card-number segments as its Figma preview, including in source code; it cannot collect or save payment credentials. Wallet top-up and payment actions are inactive.
 
 Offers & Coupons `342:6559` has three Figma code fixtures. Copy can copy the visible demo code locally; Apply remains inactive and totals do not change. Help & Support `342:6786` is the local destination for Profile, tracking Chat, Order Details help, and cancellation Contact support. It does not call, message or file a report. Only the first FAQ has source answer text.
+
+Settings `342:6640` and Language `342:6743` keep the exact visible selection and switch poses, including the off Dark mode switch in the Dark source board. Language's Apply returns to Settings as Figma's Back interaction does. Log out only opens the source Dark sign-in screen; no account session is touched. Delete account and unlinked settings do not act.
