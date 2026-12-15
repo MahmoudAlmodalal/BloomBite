@@ -130,22 +130,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
           children: [
             Column(
               children: [
-                if (p.dark)
-                  _OrdersDarkHeader(
-                    preview: widget.preview,
-                    onNotifications: widget.onNotifications,
-                  )
-                else
-                  BloomPageTitle(
-                    title: 'Orders',
-                    preview: widget.preview,
-                    backGlyph: 'cart-back',
-                    height: 64,
-                    titleSize: 20,
-                    buttonSize: 44,
-                    backRadius: 16,
-                    buttonShadow: bbShadow,
-                  ),
+                _OrdersHeader(
+                  preview: widget.preview,
+                  onNotifications: widget.onNotifications,
+                ),
                 if (p.dark)
                   _OrderFilters(
                     selected: _selected,
@@ -224,8 +212,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 }
 
-class _OrdersDarkHeader extends StatelessWidget {
-  const _OrdersDarkHeader({required this.preview, this.onNotifications});
+class _OrdersHeader extends StatelessWidget {
+  const _OrdersHeader({required this.preview, this.onNotifications});
   final bool preview;
   final WidgetBuilder? onNotifications;
   @override
@@ -235,7 +223,7 @@ class _OrdersDarkHeader extends StatelessWidget {
       children: [
         if (preview) const BloomPreviewStatus(),
         SizedBox(
-          height: 76,
+          height: p.dark ? 76 : 70,
           width: double.infinity,
           child: Stack(
             alignment: Alignment.topCenter,
@@ -250,9 +238,16 @@ class _OrdersDarkHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              if (!p.dark)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Divider(height: 1, thickness: 1, color: p.border),
+                ),
               PositionedDirectional(
-                end: 16,
-                top: 8,
+                end: p.dark ? 16 : 15,
+                top: p.dark ? 8 : 7,
                 child: SizedBox.square(
                   dimension: 52,
                   child: BloomAction(
@@ -262,14 +257,15 @@ class _OrdersDarkHeader extends StatelessWidget {
                         : () => showBloomPage(context, onNotifications!),
                     color: p.background,
                     radius: 16,
-                    shadow: bbShadow,
+                    shadow: p.dark ? bbShadow : const [],
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
                         Center(
                           child: BloomGlyph(
-                            ordersGlyph(context, 'bell'),
+                            p.dark ? ordersGlyph(context, 'bell') : 'bell',
                             size: 22,
+                            color: p.text,
                           ),
                         ),
                         PositionedDirectional(

@@ -136,7 +136,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onAccount: account,
             onDetails: details,
             onTracking: tracking,
-            onNotifications: dark ? notifications : null,
+            onNotifications: english || dark ? notifications : null,
             fromAccount: fromAccount,
           );
           Widget favorites({bool direct = false}) => FavoritesScreen(
@@ -254,19 +254,22 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 };
           final WidgetBuilder? previewBoard =
               welcomeBoard ??
-              (!preview || !dark
+              (!preview || !(english || dark)
                   ? null
                   : switch (widget.previewBoard) {
-                      'offline' => (_) => OfflineScreen(preview: preview),
-                      'favorites-empty' => (_) => EmptyFavoritesScreen(
+                      'offline' when dark => (_) => OfflineScreen(
                         preview: preview,
-                        cart: _cart,
-                        cartPage: cart,
-                        ordersPage: (_) => orders(),
-                        accountPage: account,
-                        favoritesPage: (_) => favorites(direct: true),
-                        categoriesPage: categories,
                       ),
+                      'favorites-empty' when dark =>
+                        (_) => EmptyFavoritesScreen(
+                          preview: preview,
+                          cart: _cart,
+                          cartPage: cart,
+                          ordersPage: (_) => orders(),
+                          accountPage: account,
+                          favoritesPage: (_) => favorites(direct: true),
+                          categoriesPage: categories,
+                        ),
                       'orders-empty' => (_) => EmptyOrdersScreen(
                         preview: preview,
                         cart: _cart,

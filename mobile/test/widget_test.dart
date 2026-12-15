@@ -437,6 +437,67 @@ void main() {
     });
   }
 
+  testWidgets('English light Empty Orders stays separate from order history', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        english: true,
+        preview: true,
+        previewBoard: 'orders-empty',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No orders yet'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Cart (2)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EmptyOrdersScreen), findsOneWidget);
+    await tester.tap(find.text('Order now'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Orders'));
+    await tester.pumpAndSettle();
+    expect(find.text('#258741'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'English light Cancelled has only local Help and Home destinations',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(
+          english: true,
+          preview: true,
+          previewBoard: 'order-cancelled',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(
+          'This is a demo cancellation screen. No order was cancelled and no refund is due.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Contact support'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrderCancelledScreen), findsOneWidget);
+      await tester.tap(find.text('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final english in [true, false]) {
     for (final cancelled in [false, true]) {
       testWidgets('Direct dark order status is a fixture $english $cancelled', (

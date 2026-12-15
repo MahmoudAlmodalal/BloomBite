@@ -8,7 +8,14 @@ import '../home/home_header.dart';
 import 'orders_screen.dart';
 import 'rate_order_screen.dart';
 
-/// Direct Figma pose 338:4447 / 342:5361, not an action on order history.
+const _lightDots = [
+  (21.0, 57.0, 8.0),
+  (158.0, 38.0, 10.0),
+  (28.0, 149.0, 12.0),
+  (153.0, 149.0, 7.0),
+];
+
+/// Direct Figma pose 357:5153 / 338:4447 / 342:5361, not an action on order history.
 class EmptyOrdersScreen extends StatelessWidget {
   const EmptyOrdersScreen({
     super.key,
@@ -25,8 +32,14 @@ class EmptyOrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final nav = Navigator.of(context);
-    void back() =>
+    void back() {
+      if (p.dark) {
         nav.pushReplacement(MaterialPageRoute<void>(builder: ordersPage));
+      } else {
+        nav.maybePop();
+      }
+    }
+
     void home() => nav.popUntil((route) => route.isFirst);
     return BloomStatusPage(
       preview: preview,
@@ -38,8 +51,12 @@ class EmptyOrdersScreen extends StatelessWidget {
         'Your first order is waiting! Order now and track it step by step here.',
       ),
       captionWidth: 320,
-      glyph: ordersGlyph(context, 'receipt'),
-      backGlyph: ordersGlyph(context, 'back'),
+      glyph: p.dark
+          ? ordersGlyph(context, 'receipt')
+          : 'orders-en-dark-receipt',
+      backGlyph: p.dark ? ordersGlyph(context, 'back') : 'cart-back',
+      bodyWash: !p.dark,
+      illustrationDots: p.dark ? null : _lightDots,
       onBack: back,
       extra: Padding(
         padding: const EdgeInsets.only(top: 24),
@@ -66,7 +83,8 @@ class EmptyOrdersScreen extends StatelessWidget {
           activeWidth: 108,
           count: cart.count,
           preview: preview,
-          onActive: back,
+          onActive: p.dark ? back : null,
+          enabledTabs: p.dark ? null : const {BloomTab.home},
           onTab: (tab) {
             switch (tab) {
               case BloomTab.home:
@@ -85,7 +103,7 @@ class EmptyOrdersScreen extends StatelessWidget {
   }
 }
 
-/// Direct Figma pose 338:4795 / 342:5749. No cancellation or refund runs.
+/// Direct Figma pose 357:5561 / 338:4795 / 342:5749. No cancellation or refund runs.
 class OrderCancelledScreen extends StatelessWidget {
   const OrderCancelledScreen({
     super.key,
@@ -119,12 +137,19 @@ class OrderCancelledScreen extends StatelessWidget {
       backGlyph: bbCopy(
         context,
         feedbackGlyph(context, 'cancelBack'),
-        'orders-en-dark-back',
+        p.dark ? 'orders-en-dark-back' : 'cart-back',
       ),
-      indicatorColor: const Color(0xFFFF8A80),
-      illustrationWash: const Color(0xFF2E1517),
-      onBack: () =>
-          nav.pushReplacement(MaterialPageRoute<void>(builder: ordersPage)),
+      bodyWash: !p.dark,
+      illustrationDots: p.dark ? null : _lightDots,
+      indicatorColor: Color(p.dark ? 0xFFFF8A80 : 0xFFC9130C),
+      illustrationWash: Color(p.dark ? 0xFF2E1517 : 0xFFFDF0F0),
+      onBack: () {
+        if (p.dark) {
+          nav.pushReplacement(MaterialPageRoute<void>(builder: ordersPage));
+        } else {
+          nav.maybePop();
+        }
+      },
       extra: SizedBox(
         width: 240,
         height: 52,
@@ -143,7 +168,7 @@ class OrderCancelledScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.transparent, Colors.white, Colors.white],
+            colors: [Color(0x00FFFFFF), Colors.white, Colors.white],
             stops: [0, .3, 1],
           ),
         ),
