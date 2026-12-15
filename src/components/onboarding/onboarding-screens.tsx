@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { HomeNav } from "@/components/home/home-nav";
 import { HomeGlyph } from "@/components/home/home-glyph";
 import { Glyph } from "./onboarding-glyph";
 import styles from "./onboarding.module.css";
@@ -109,18 +110,19 @@ export function OutOfCoverageScreen({ theme = "light" }: { theme?: LocationTheme
   );
 }
 
-export function HomeLoadingScreen() {
+export function HomeLoadingScreen({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const dark = theme === "dark";
   const router = useRouter();
   useEffect(() => {
-    const timer = window.setTimeout(() => router.replace("/en"), 1600);
+    const timer = window.setTimeout(() => router.replace(dark ? "/en/dark" : "/en"), 1600);
     return () => window.clearTimeout(timer);
-  }, [router]);
+  }, [router, dark]);
   const blocks = [48,14,12,54,54,250,20,14,92,92,92,92,92,20,150,150];
   return (
-    <main className={styles.loading} lang="en" dir="ltr" aria-label="Home loading">
-      <span className={styles.statusTime}>9:41</span>
+    <main className={styles.loading} lang="en" dir="ltr" data-theme={theme} aria-label="Home loading">
+      {dark ? <DarkStatusBar /> : <span className={styles.statusTime}>9:41</span>}
       {blocks.map((height, index) => <span className={styles.skeleton} data-index={index} style={{ height }} key={index} />)}
-      <footer><strong>Home</strong><span>Cart</span><span>Orders</span><span>Account</span></footer>
+      {dark ? <div className={styles.loadingNav}><HomeNav locale="en" homeHref="/en/dark" cartCount={2} /></div> : <footer><strong>Home</strong><span>Cart</span><span>Orders</span><span>Account</span></footer>}
     </main>
   );
 }

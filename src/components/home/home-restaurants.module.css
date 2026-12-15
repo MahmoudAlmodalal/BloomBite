@@ -27,3 +27,12 @@
 :global([lang="en"]) .time, :global([lang="en"]) .favorite { right: 12px; left: auto; }
 :global([lang="en"]) .fee[data-free="true"] { width: 100px; }
 :global([lang="en"]) .fee[data-free="false"] { width: 48px; }
+
+:global([data-theme="dark"]) :is(.chip,.time,.favorite) { background: var(--bb-background-default); border-color: var(--bb-border-default); }
+:global([data-theme="dark"]) :is(.chip,.card,.time,.rating strong) { color: var(--bb-text-primary); }
+:global([data-theme="dark"]) :is(.meta,.info,.rating) { color: var(--bb-text-muted); }
+:global([data-theme="dark"]) .discount { background: var(--bb-brand-primary); }
+:global([data-theme="dark"]) .rating { background: var(--bb-status-warning-background); }
+:global([data-theme="dark"]) .fee { background: var(--bb-background-secondary); color: var(--bb-text-secondary); }
+:global([data-theme="dark"]) .fee[data-free="true"] { background: var(--bb-status-success-background); color: var(--bb-status-success-text); }
+:global([data-theme="dark"]) :is(.chip,.time,.favorite) path[stroke="#111827"] { stroke: var(--bb-icon-primary); }

@@ -47,3 +47,7 @@
 
 /* English light Home, source node 357:1650. */
 .screen[lang="en"] .blob { left: 220px; }
+
+/* Dark EN Home 342:2303. */
+.screen[data-theme="dark"] { background: var(--bb-background-default); }
+.screen[data-theme="dark"] .blob { background: var(--bb-background-brand); }

@@ -79,3 +79,17 @@
 :global([data-theme="dark"]).splash p { text-align: center; font-family: var(--font-baloo), sans-serif; }
 .steam { position: absolute; top: 326px; left: 186px; stroke: #9ca3af; stroke-width: 2.5; stroke-linecap: round; opacity: .6; }
 :global([data-theme="dark"]).slide .panel { text-align: center; }
+
+/* Dark EN Home Loading 342:2246. */
+.loading[data-theme="dark"] { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.loading[data-theme="dark"] .skeleton { background: linear-gradient(90deg, #24262e, #333640 50%, #24262e); }
+.loading[data-theme="dark"] .skeleton[data-index="0"] { border-radius: 16px; }
+.loading[data-theme="dark"] .skeleton:is([data-index="1"],[data-index="7"]) { border-radius: 7px; }
+.loading[data-theme="dark"] .skeleton[data-index="2"] { border-radius: 6px; }
+.loading[data-theme="dark"] .skeleton[data-index="3"] { border-radius: 18px; }
+.loading[data-theme="dark"] .skeleton[data-index="4"] { border-radius: 27px; }
+.loading[data-theme="dark"] .skeleton[data-index="5"] { border-radius: 26px; }
+.loading[data-theme="dark"] .skeleton:is([data-index="6"],[data-index="13"]) { border-radius: 10px; }
+.loading[data-theme="dark"] .skeleton:is([data-index="8"],[data-index="9"],[data-index="10"],[data-index="11"],[data-index="12"]) { border-radius: 20px; }
+.loading[data-theme="dark"] .skeleton:is([data-index="14"],[data-index="15"]) { border-radius: 22px; }
+.loadingNav { position: absolute; inset: auto 0 0; }

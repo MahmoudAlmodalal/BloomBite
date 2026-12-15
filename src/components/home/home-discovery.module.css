@@ -45,3 +45,19 @@
 :global([lang="en"]) .decideCopy { flex: 0 1 calc(100% - 122px); min-width: 0; }
 :global([lang="en"]) .decideCopy > span { overflow: hidden; white-space: nowrap; }
 :global([lang="en"]) .decideArrow { position: absolute; top: 31px; right: 16px; }
+
+:global([data-theme="dark"]) .decide { color: var(--bb-text-inverse); background: var(--bb-brand-primary); }
+:global([data-theme="dark"]) .decideImage,
+:global([data-theme="dark"]) .headingIcon,
+:global([data-theme="dark"]) .seeAll { background: var(--bb-background-brand); }
+:global([data-theme="dark"]) .decideArrow,
+:global([data-theme="dark"]) .kitchen { background: var(--bb-background-default); }
+:global([data-theme="dark"]) .headingGroup h2,
+:global([data-theme="dark"]) .kitchen { color: var(--bb-text-primary); }
+:global([data-theme="dark"]) .headingGroup p,
+:global([data-theme="dark"]) .kitchenRating,
+:global([data-theme="dark"]) .kitchenMenu { color: var(--bb-text-muted); }
+:global([data-theme="dark"]) .headingIcon path[stroke],
+:global([data-theme="dark"]) .decideArrow path[stroke] { stroke: var(--bb-brand-primary); }
+:global([data-theme="dark"]) .seeAll { color: var(--bb-text-brand); }
+:global([data-theme="dark"]) .seeAll path[stroke] { stroke: var(--bb-text-brand); }

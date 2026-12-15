@@ -60,7 +60,7 @@ export function SignInScreen({ theme = "light" }: AuthTheme) {
         <Field readOnly={dark} label="Password" icon="lock" placeholder="********************" type="password" eye />
       </div>
       <Link className={styles.forgot} href={`${root}/forgot-password`}>Forgot password?</Link>
-      {dark ? <button className={styles.cta} disabled type="button">Sign in</button> : <Link className={styles.cta} href="/en/loading">Sign in</Link>}
+      <Link className={styles.cta} href={`${root}/loading`}>Sign in</Link>
       <Social text="Or sign in with" />
       <p className={styles.switch}>New to BloomBite? <Link href={`${root}/register`}>Create an account</Link></p>
     </AuthShell>
@@ -80,7 +80,7 @@ export function RegisterScreen({ theme = "light" }: AuthTheme) {
         <Field readOnly={dark} label="Password" icon="lock" placeholder="********************" type="password" eye />
       </div>
       <label className={styles.terms}><input type="checkbox" checked readOnly /><span>I agree to the <b>Terms & Conditions</b> and <b>Privacy Policy</b></span></label>
-      {dark ? <button className={styles.cta} disabled type="button">Create account</button> : <Link className={styles.cta} href="/en/loading">Create account</Link>}
+      <Link className={styles.cta} href={`${root}/loading`}>Create account</Link>
       <Social text="Or sign up with" />
       <p className={styles.switch}>Have an account? <Link href={`${root}/sign-in`}>Sign in</Link></p>
     </AuthShell>

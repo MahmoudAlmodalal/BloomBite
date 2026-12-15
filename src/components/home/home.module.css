@@ -240,3 +240,43 @@
 .popular[lang="en"] .buyRow { justify-content: space-between; flex-direction: row-reverse; }
 .popular[lang="en"] .price { flex-direction: row-reverse; }
 .popular[lang="en"] .add { position: relative; z-index: 1; width: 94px; flex-direction: row-reverse; }
+
+/* Dark EN Home 342:2303 and Home Loading 342:2246. */
+:global([data-theme="dark"]) .header { background: var(--bb-background-default); border-color: var(--bb-border-default); }
+:global([data-theme="dark"]) .status,
+:global([data-theme="dark"]) .address strong,
+:global([data-theme="dark"]) .sectionTitle h2,
+:global([data-theme="dark"]) .category,
+:global([data-theme="dark"]) .dishInfo h3 { color: var(--bb-text-primary); }
+:global([data-theme="dark"]) .address,
+:global([data-theme="dark"]) .search,
+:global([data-theme="dark"]) .tab { color: var(--bb-text-muted); }
+:global([data-theme="dark"]) .sectionTitle p,
+:global([data-theme="dark"]) .rating { color: var(--bb-text-secondary); }
+:global([data-theme="dark"]) .seeAll,
+:global([data-theme="dark"]) .offerButton,
+:global([data-theme="dark"]) .price { color: var(--bb-text-brand); }
+:global([data-theme="dark"]) .bell,
+:global([data-theme="dark"]) .search,
+:global([data-theme="dark"]) .dish,
+:global([data-theme="dark"]) .favorite,
+:global([data-theme="dark"]) .nav { background: var(--bb-background-default); border-color: var(--bb-border-default); }
+:global([data-theme="dark"]) .category { background: var(--bb-background-secondary); border-color: var(--bb-border-default); }
+:global([data-theme="dark"]) .dot,
+:global([data-theme="dark"]) .badge { background: var(--bb-brand-primary); border-color: var(--bb-border-default); }
+:global([data-theme="dark"]) .filters,
+:global([data-theme="dark"]) .currentTab,
+:global([data-theme="dark"]) .rank,
+:global([data-theme="dark"]) .add { background: var(--bb-brand-primary); }
+:global([data-theme="dark"]) .homeIndicator { background: var(--bb-text-primary); }
+:global([data-theme="dark"]) .navFade { background: linear-gradient(180deg, rgb(14 16 20 / 0), rgb(14 16 20 / .92) 45%, #0e1014); }
+:global([data-theme="dark"]) .status path[fill] { fill: var(--bb-text-primary); }
+:global([data-theme="dark"]) :is(.status,.header,.favorite) path[stroke="#111827"] { stroke: var(--bb-icon-primary); }
+:global([data-theme="dark"]) .tab path[stroke] { stroke: var(--bb-icon-secondary); }
+:global([data-theme="dark"]) .currentTab path[stroke],
+:global([data-theme="dark"]) .filters path[stroke],
+:global([data-theme="dark"]) .add path[stroke] { stroke: var(--bb-border-default); }
+:global([data-theme="dark"]) .sectionTitle path[stroke="#EC0800"],
+:global([data-theme="dark"]) .address path[stroke="#EC0800"] { stroke: var(--bb-brand-primary); }
+:global([data-theme="dark"]) .seeAll path[stroke],
+:global([data-theme="dark"]) .offerButton path[stroke] { stroke: var(--bb-text-brand); }
