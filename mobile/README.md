@@ -57,7 +57,7 @@ English Light `357:5606`, Arabic Dark `338:4837` and English Dark `342:5794` hav
 An ARM64 debug APK was built and package-verified at commit `728ed5e`. It was not installed or launched on a device; no release-signing or iOS checks have been done.
 
 
-Settings / Language (`357:6452`, `357:6555`, `338:5558`, `338:5661`, `342:6640`, `342:6743`) preserve the source selection and switch poses. Apply follows the source route; it does not change system, account or language settings. Dark sign-out remains inactive until the demo sign-in board is available.
+Settings / Language (`357:6452`, `357:6555`, `338:5558`, `338:5661`, `342:6640`, `342:6743`) preserve the source selection and switch poses. Apply follows the source route; it does not change system, account or language settings. Dark sign-out opens the local Sign-in fixture without changing any account or session.
 
 Saved Addresses / Add Address (`357:6101`, `357:6177`, `338:5233`, `338:5309`, `342:6289`, `342:6365`) link from the relevant Profile rows and Dark Home. Back preserves the entry. The forms are static, maps are bundled art, and no address selection, edit, save, or device location permission is triggered.
 
@@ -77,6 +77,10 @@ Favorites opens from Profile in English Light and both Dark variants. Both resta
 
 ### Welcome and location previews
 
-English Light and both Dark modes have `screen=welcome`, `screen=onboarding-restaurants`, `screen=onboarding-customize`, `screen=onboarding-delivery`, `screen=location`, and `screen=location-out-of-coverage`. The splash advances to Restaurants after 2.6 seconds. English intro controls follow the captured destinations; Arabic Dark only links the last intro, because the earlier controls have no captured destinations. Location and coverage link to the matching read-only Saved Addresses. Notify and current-location controls are inactive; the latter will open the local Sign-in fixture once it is available. No device permissions are requested. The default preview and native launch still open Home.
+English Light and both Dark modes have `screen=welcome`, `screen=onboarding-restaurants`, `screen=onboarding-customize`, `screen=onboarding-delivery`, `screen=location`, and `screen=location-out-of-coverage`. The splash advances to Restaurants after 2.6 seconds. English intro controls follow the captured destinations; Arabic Dark only links the last intro, because the earlier controls have no captured destinations. Location and coverage link to the matching read-only Saved Addresses. Notify is inactive; current location opens the local Sign-in fixture directly. No device permissions are requested. The default preview and native launch still open Home.
 
 `screen=home-loading` shows the source Home Loading skeleton in English Light and both Dark modes, then returns to the matching Home after 1.6 seconds. It does not wait for a network response or simulate account login.
+
+### Read-only authentication previews
+
+English Light and both Dark modes have `screen=sign-in`, `screen=register`, `screen=forgot-password`, `screen=otp`, and `screen=new-password`. Location and Dark Settings open Sign-in. English demo actions follow the local recovery and Home Loading routes without authenticating or transmitting anything. Arabic Dark preserves the captured inactive primary actions, with the source Back and Edit email links. All field and code poses are read-only, including English Light. Social providers and legal controls have no action, and nothing is saved or sent.

@@ -69,6 +69,8 @@ for group, prefix, count in [
     ('account/dark-support', 'help-en-dark', 12),
     ('account/dark-ar-help', 'help-ar-dark', 7),
     ('onboarding/onboarding', 'onboarding-en', 2),
+    ('onboarding/auth', 'auth', 8),
+    ('onboarding/dark-ar-auth', 'auth-ar-dark', 5),
     ('onboarding/dark-ar-onboarding', 'onboarding-ar-dark', 5),
     ('account/dark-favorites', 'favorites-en-dark', 12),
     ('account/dark-ar-favorites', 'favorites-ar-dark', 15),

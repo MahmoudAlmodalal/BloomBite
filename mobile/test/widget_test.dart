@@ -26,6 +26,7 @@ import "package:bloombite/features/discovery/search_screen.dart";
 import 'package:bloombite/features/home/home_screen.dart';
 import 'package:bloombite/features/onboarding/onboarding.dart';
 import 'package:bloombite/features/onboarding/home_loading.dart';
+import 'package:bloombite/features/onboarding/demo_auth_screen.dart';
 import 'package:bloombite/features/onboarding/location_screen.dart';
 import 'package:bloombite/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,92 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final dark in [false, true]) {
+    testWidgets(
+      'English demo recovery navigates without accepting any credentials $dark',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(
+            english: true,
+            dark: dark,
+            preview: true,
+            previewBoard: 'location',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use my current location'));
+        await tester.pumpAndSettle();
+        expect(find.text('Welcome back!'), findsOneWidget);
+        expect(find.byType(EditableText), findsNothing);
+        await tester.tap(find.text('Forgot password?'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Send verification code'));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter verification code'), findsOneWidget);
+        await tester.tap(find.text('Verify'));
+        await tester.pumpAndSettle();
+        expect(find.text('New password'), findsWidgets);
+        expect(find.byType(EditableText), findsNothing);
+        await tester.tap(find.text('Save password'));
+        await tester.pumpAndSettle();
+        expect(find.text('Welcome back!'), findsOneWidget);
+        await tester.tap(find.text('Sign in'));
+        await tester.pumpAndSettle();
+        expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1600));
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets(
+    'Dark Arabic auth views are read only and keep captured back routes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(dark: true, preview: true, previewBoard: 'register'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('حساب جديد، أكل أطيب!'), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(find.text('إنشاء حساب'));
+      await tester.pumpAndSettle();
+      expect(find.text('حساب جديد، أكل أطيب!'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<DemoAuthScreen>(find.byType(DemoAuthScreen)).scene,
+        DemoAuthScene.signIn,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('Dark profile Log out opens a demo without changing data', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(english: true, dark: true, preview: true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Account'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Home Loading enters Home after 1.6 seconds $english $dark', (
       tester,

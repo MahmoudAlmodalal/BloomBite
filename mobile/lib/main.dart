@@ -23,6 +23,7 @@ import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding.dart';
+import 'features/onboarding/demo_auth_screen.dart';
 import 'features/onboarding/home_loading.dart';
 import 'features/onboarding/location_screen.dart';
 import 'features/orders/orders_screen.dart';
@@ -107,6 +108,8 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             ),
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
+          Widget signIn(BuildContext _) =>
+              const DemoAuthScreen(scene: DemoAuthScene.signIn);
           late final WidgetBuilder account;
           Widget help(BuildContext _) => HelpScreen(preview: preview);
           Widget details(BuildContext _) => OrderDetailsScreen(
@@ -156,7 +159,10 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
-              AccountSection.settings: (_) => SettingsScreen(preview: preview),
+              AccountSection.settings: (_) => SettingsScreen(
+                preview: preview,
+                onSignIn: dark ? signIn : null,
+              ),
             },
           );
           restaurant = (_) => RestaurantScreen(
@@ -198,7 +204,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onRestaurant: english || dark ? restaurant : null,
           );
           Widget location(BuildContext _) =>
-              WelcomeLocation(addresses: addresses);
+              WelcomeLocation(addresses: addresses, signIn: signIn);
           Widget slide(WelcomeStep step) {
             final last = step == WelcomeStep.delivery;
             return WelcomeSlide(
@@ -216,6 +222,19 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               ? null
               : switch (widget.previewBoard) {
                   'home-loading' => (_) => const WelcomeHomeLoading(),
+                  'sign-in' => signIn,
+                  'register' => (_) => const DemoAuthScreen(
+                    scene: DemoAuthScene.register,
+                  ),
+                  'forgot-password' => (_) => const DemoAuthScreen(
+                    scene: DemoAuthScene.forgot,
+                  ),
+                  'otp' => (_) => const DemoAuthScreen(
+                    scene: DemoAuthScene.otp,
+                  ),
+                  'new-password' => (_) => const DemoAuthScreen(
+                    scene: DemoAuthScene.newPassword,
+                  ),
                   'welcome' => (_) => WelcomeSplash(
                     next: (_) => slide(WelcomeStep.restaurants),
                   ),
