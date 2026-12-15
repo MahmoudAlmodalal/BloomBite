@@ -98,8 +98,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
-          Widget deliveryAddresses(BuildContext _) =>
-              AddressesScreen(preview: preview, confirmToEntry: !dark);
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
@@ -108,7 +106,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               preview: preview,
               cart: _cart,
               onPaymentMethods: payments,
-              onAddresses: !dark ? deliveryAddresses : null,
+              onAddresses: !dark ? addresses : null,
               onCancelled: english && !dark ? cancelled : null,
             ),
           );
@@ -362,7 +360,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   ? () => showBloomPage(context, coupons)
                   : null,
               onRestaurant: () => showBloomPage(context, restaurant),
-              onAddress: () => showBloomPage(context, deliveryAddresses),
+              onAddress: () => showBloomPage(context, addresses),
               onProduct: () => showBloomPage(context, product),
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,

@@ -1254,6 +1254,46 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
   });
 
+  for (final (english, dark) in [(false, true), (true, true), (true, false)]) {
+    testWidgets('Confirm address returns to its entry $english / $dark', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(english: english, dark: dark, preview: true),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      final homeAddress = find.text(
+        english
+            ? 'Home – Al Rimal, Al Shuhada St.'
+            : 'البيت – حي الرمال، شارع الشهداء',
+      );
+      final confirm = find.text(english ? 'Confirm address' : 'تأكيد العنوان');
+      await tap(homeAddress);
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      await tap(confirm);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(homeAddress, findsOneWidget);
+      await tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
+      final saved = find.text(
+        english ? 'Saved addresses' : 'العناوين المحفوظة',
+      );
+      await tap(saved);
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      await tap(confirm);
+      expect(find.byType(AccountScreen), findsOneWidget);
+      expect(saved, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('English Light Home opens the source address and deals boards', (
     tester,
   ) async {

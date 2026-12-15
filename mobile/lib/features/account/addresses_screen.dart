@@ -15,12 +15,8 @@ bool _arabicLight(BuildContext context) =>
 
 /// V4 Saved Addresses 279:347, 357:6101, 338:5233, 342:6289. Read-only fixture.
 class AddressesScreen extends StatelessWidget {
-  const AddressesScreen({
-    super.key,
-    required this.preview,
-    this.confirmToEntry = false,
-  });
-  final bool preview, confirmToEntry;
+  const AddressesScreen({super.key, required this.preview});
+  final bool preview;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -112,9 +108,8 @@ class AddressesScreen extends StatelessWidget {
       title: bbCopy(context, 'العناوين المحفوظة', 'Saved addresses'),
       topPadding: 21,
       lightTopWashAtStart: !p.dark,
-      onFooter: arLight || confirmToEntry
-          ? () => Navigator.of(context).maybePop()
-          : null,
+      // Return to the entry screen without changing the fixture address.
+      onFooter: () => Navigator.of(context).maybePop(),
       footer: bbCopy(context, 'تأكيد العنوان', 'Confirm address'),
       footerIcon: BloomGlyph(
         p.dark || arLight
