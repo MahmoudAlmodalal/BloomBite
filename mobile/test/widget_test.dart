@@ -641,6 +641,42 @@ void main() {
     });
   }
 
+  testWidgets(
+    'Arabic Light Favorites follows source actions without mutation',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const BloomBiteApp(preview: true));
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.bySemanticsLabel('حسابي'));
+      await tap(find.text('المفضلة'));
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+      await tap(find.text('مطعم إيطاليانو'));
+      expect(find.byType(RestaurantScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('رجوع'));
+      await tap(find.bySemanticsLabel('عرض الوجبة: باستا ألفريدو'));
+      expect(find.byType(ProductScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('رجوع'));
+      await tap(find.bySemanticsLabel('عرض المفضلة الفارغة: باستا ألفريدو'));
+      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^السلة \(2\)$')), findsOneWidget);
+      await tap(find.text('اكتشف الوجبات'));
+      expect(find.byType(CategoriesScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('رجوع'));
+      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('رجوع'));
+      expect(find.text('باستا ألفريدو'), findsOneWidget);
+      await tap(find.bySemanticsLabel('حسابي'));
+      expect(find.byType(AccountScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Light Language shows the pending direction and preserves cart', (
     tester,
   ) async {

@@ -145,6 +145,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onNotifications: notifications,
             fromAccount: fromAccount,
           );
+          late final Widget Function({bool direct}) emptyFavorites;
           Widget favorites({bool direct = false}) => FavoritesScreen(
             preview: preview,
             cart: _cart,
@@ -153,6 +154,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             restaurantPage: restaurant,
             productPage: product,
             accountPage: direct ? account : null,
+            emptyPage: english || dark
+                ? null
+                : (_) => emptyFavorites(direct: direct),
           );
           account = (_) => AccountScreen(
             preview: preview,
@@ -162,7 +166,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.notifications: notifications,
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
-              if (english || dark) AccountSection.favorites: (_) => favorites(),
+              AccountSection.favorites: (_) => favorites(),
               AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
@@ -228,6 +232,15 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             );
           }
 
+          emptyFavorites = ({bool direct = false}) => EmptyFavoritesScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            ordersPage: (_) => orders(),
+            accountPage: direct ? account : null,
+            favoritesPage: (_) => favorites(direct: direct),
+            categoriesPage: categories,
+          );
           final WidgetBuilder? welcomeBoard = !preview || !(english || dark)
               ? null
               : switch (widget.previewBoard) {
@@ -269,16 +282,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                       'offline' when dark => (_) => OfflineScreen(
                         preview: preview,
                       ),
-                      'favorites-empty' when dark =>
-                        (_) => EmptyFavoritesScreen(
-                          preview: preview,
-                          cart: _cart,
-                          cartPage: cart,
-                          ordersPage: (_) => orders(),
-                          accountPage: account,
-                          favoritesPage: (_) => favorites(direct: true),
-                          categoriesPage: categories,
-                        ),
+                      'favorites-empty' when dark || !english => (
+                        _,
+                      ) => emptyFavorites(direct: true),
                       'rate-order' when !english && !dark => (
                         _,
                       ) => RateOrderScreen(preview: preview),
