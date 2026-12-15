@@ -62,7 +62,7 @@ export function CategoryResults({ locale = "ar", englishProductHref }: { locale?
         <div className={styles.content}>
           <div className={styles.searchRow}>
             <div className={styles.search}><ResultsGlyph name="search" /><input type="search" placeholder={prompt} aria-label={prompt} /></div>
-            <button className={styles.filters} type="button" aria-label={en ? "Sort and filter" : "الفلترة والترتيب"} aria-haspopup={en ? undefined : "dialog"} disabled={en} onClick={() => { setShowFilters(true); dialog.current?.showModal(); }}><ResultsGlyph name="filter" /></button>
+            <button className={styles.filters} type="button" aria-label={en ? "Sort and filter" : "الفلترة والترتيب"} aria-haspopup="dialog" onClick={() => { setShowFilters(true); dialog.current?.showModal(); }}><ResultsGlyph name="filter" /></button>
           </div>
           <ul className={styles.chips} aria-label={en ? "Pizza types" : "أنواع البيتزا"} tabIndex={0}>
             {(en ? enChips : chips).map((chip, index) => <li key={chip}><button type="button" aria-pressed={index === 0} disabled>{chip}</button></li>)}
@@ -72,7 +72,7 @@ export function CategoryResults({ locale = "ar", englishProductHref }: { locale?
         </div>
       </main>
       <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref="/en" /> : <CartAwareHomeNav homeHref="/" />}</div>
-      {!en && <FiltersSheet dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />}
+      <FiltersSheet locale={locale} dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />
     </div>
   );
 }

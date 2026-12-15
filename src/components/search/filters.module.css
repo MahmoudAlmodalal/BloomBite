@@ -14,3 +14,9 @@
 .switches { margin-top: 14px; display: grid; gap: 14px; }.switches label { height: 28px; }.switches input { appearance: none; display: flex; align-items: center; justify-content: flex-start; width: 48px; height: 28px; padding-inline: 4px; margin: 0; border-radius: 14px; background: #e5e7eb; }.switches input::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: #fff; }.switches input:checked { justify-content: flex-end; background: #ec0800; }
 .apply { display: block; width: 100%; margin-top: 14px; height: 52px; border-radius: 26px; color: #fff; background: #ec0800; font-size: 16px; line-height: 22px; font-weight: 700; }
 @media (max-width:305px) { .chips button { max-width: 36%; padding-inline: 6px; }.chips { gap: 4px; } }
+
+/* English light Filter & Sort 357:2970. */
+.dialog[lang="en"] .price button:nth-child(1) { width: 90px; }
+.dialog[lang="en"] .price button:nth-child(2) { width: 81px; }
+.dialog[lang="en"] .price button:nth-child(3) { width: 70px; }
+.dialog[lang="en"] .rating button:nth-child(3) { width: 52px; }
