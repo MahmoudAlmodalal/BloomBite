@@ -34,7 +34,7 @@ for name, width, height, paths in glyphs:
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none">\n{paths}\n</svg>\n'
     (icons / f'discovery-{name}.svg').write_text(svg)
 
-for group, names in [('search', ('dessert.png', 'napoli.jpg')), ('categories', None)]:
+for group, names in [('search', ('dessert.png', 'napoli.jpg')), ('categories', None), ('results', None)]:
     destination = assets / group
     destination.mkdir(exist_ok=True)
     for image in (repo / 'public/bloombite' / group).iterdir():
@@ -46,6 +46,9 @@ for group, prefix, count in [
     ('search/no-results', 'no-results', 2),
     ('search/dark-ar-no-results', 'dark-ar-no-results', 2),
     ('categories/categories', 'categories', 18),
+    ('search/results', 'results', 14),
+    ('search/filters', 'filters', 1),
+    ('search/dark-ar-results', 'dark-ar-results', 5),
 ]:
     source = repo / f'src/components/{group}-glyph.tsx'
     glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)

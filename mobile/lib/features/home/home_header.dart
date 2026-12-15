@@ -215,12 +215,14 @@ class BloomNav extends StatelessWidget {
     this.count = 0,
     required this.preview,
     this.onTab,
+    this.onActive,
   });
 
   final BloomTab active;
   final int count;
   final bool preview;
   final ValueChanged<BloomTab>? onTab;
+  final VoidCallback? onActive;
 
   String _name(BuildContext context, BloomTab tab) => switch (tab) {
     BloomTab.home => bbCopy(context, 'الرئيسية', 'Home'),
@@ -270,6 +272,7 @@ class BloomNav extends StatelessWidget {
                         child: BloomAction(
                           label: _name(context, tab),
                           selected: true,
+                          onTap: onActive,
                           radius: 22,
                           color: colors.brand,
                           shadow: bbBrandShadow,

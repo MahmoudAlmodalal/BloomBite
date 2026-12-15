@@ -250,7 +250,9 @@ class BloomCrop extends StatelessWidget {
 }
 
 class BloomPreviewStatus extends StatelessWidget {
-  const BloomPreviewStatus({super.key});
+  const BloomPreviewStatus({super.key, this.ink});
+
+  final Color? ink;
 
   @override
   Widget build(BuildContext context) {
@@ -267,12 +269,12 @@ class BloomPreviewStatus extends StatelessWidget {
               children: [
                 Text(
                   '9:41',
-                  style: bbText(15, colors.text, weight: 700, line: 18),
+                  style: bbText(15, ink ?? colors.text, weight: 700, line: 18),
                 ),
                 BloomGlyph(
                   'signal',
                   size: 66,
-                  color: colors.dark ? colors.text : null,
+                  color: ink ?? (colors.dark ? colors.text : null),
                 ),
               ],
             ),

@@ -1,3 +1,5 @@
+import 'package:bloombite/features/discovery/pizza_filters.dart';
+import 'package:bloombite/features/discovery/pizza_screen.dart';
 import 'package:bloombite/design/bloom_design.dart';
 import "package:bloombite/features/discovery/categories_screen.dart";
 import "package:bloombite/features/discovery/no_results_screen.dart";
@@ -118,6 +120,48 @@ void main() {
           find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
           findsNothing,
         );
+        expect(tester.takeException(), isNull);
+      });
+      testWidgets('Pizza results and local filter $english / $dark', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(english ? 'Order now' : 'اطلب الآن'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PizzaScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Pepperoni Pizza' : 'بيتزا بيبروني'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.bySemanticsLabel(
+            english ? 'Sort and filter' : 'الفلترة والترتيب',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(PizzaFilters), findsOneWidget);
+        await tester.tap(find.text(english ? 'Top rated' : 'الأعلى تقييمًا'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(english ? 'Clear all' : 'مسح الكل'));
+        await tester.pumpAndSettle();
+        final apply = find.text(english ? 'Show 12 results' : 'عرض 12 نتيجة');
+        await tester.ensureVisible(apply);
+        await tester.tap(apply);
+        await tester.pumpAndSettle();
+        expect(find.byType(PizzaFilters), findsNothing);
+        expect(find.text(english ? '23 items' : '23 منتج'), findsOneWidget);
+        expect(
+          find.text(english ? 'Pepperoni Pizza' : 'بيتزا بيبروني'),
+          findsOneWidget,
+        );
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

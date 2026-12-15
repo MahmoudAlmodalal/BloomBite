@@ -30,4 +30,4 @@ After an intentional change to shared Home art, run `python3 mobile/tool/sync_fi
 
 ### Discovery
 
-The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza results and restaurant navigation are not active until those slices land. No search text leaves the app or is persisted to disk.
+The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza is the shared Figma results fixture, not a live catalog. Sort, price, rating and delivery choices in the sheet are local and do not change that fixture. Restaurant and product navigation remain inactive until their slices land. No search text leaves the app or is persisted to disk.

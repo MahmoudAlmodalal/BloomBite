@@ -25,6 +25,7 @@ flutter:
     - assets/figma/home-icons/
     - assets/figma/search/
     - assets/figma/categories/
+    - assets/figma/results/
   fonts:
     - family: Almarai
       fonts:

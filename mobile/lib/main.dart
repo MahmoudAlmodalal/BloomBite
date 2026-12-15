@@ -5,6 +5,7 @@ import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
 import 'features/discovery/categories_screen.dart';
 import 'features/discovery/no_results_screen.dart';
+import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
 
@@ -49,15 +50,17 @@ class BloomBiteApp extends StatelessWidget {
       ),
       home: Builder(
         builder: (context) {
+          Widget pizza(BuildContext _) => PizzaScreen(preview: preview);
           Widget categories(BuildContext _) =>
-              CategoriesScreen(preview: preview);
+              CategoriesScreen(preview: preview, onPizza: pizza);
           Widget empty(BuildContext _) =>
               NoResultsScreen(preview: preview, onCategories: categories);
           Widget search(BuildContext _) =>
-              SearchScreen(preview: preview, onEmpty: empty);
+              SearchScreen(preview: preview, onEmpty: empty, onPizza: pizza);
           return HomeScreen(
             preview: preview,
             onSearch: () => showBloomPage(context, search),
+            onResults: () => showBloomPage(context, pizza),
             onCategories: () => showBloomPage(context, categories),
           );
         },
