@@ -1169,6 +1169,15 @@ void main() {
     expect(find.byType(CartScreen), findsOneWidget);
     expect(find.text('Margherita Pizza'), findsOneWidget);
     expect(find.text('Classic Burger'), findsOneWidget);
+    for (final amount in [
+      '22.00 ₪',
+      '25.00 ₪',
+      '47.00 ₪',
+      '10.00 ₪',
+      '5.00- ₪',
+    ]) {
+      expect(find.text(amount), findsOneWidget);
+    }
     expect(cart().total, total);
     expect(cart().count, count);
     expect(tester.takeException(), isNull);
@@ -2162,10 +2171,7 @@ void main() {
         );
         await tester.drag(checkoutList, const Offset(0, -363));
         await tester.pumpAndSettle();
-        expect(
-          find.text(english && dark ? '77.00 ₪' : '₪ 77.00'),
-          findsOneWidget,
-        );
+        expect(find.text(english ? '77.00 ₪' : '₪ 77.00'), findsOneWidget);
         await tester.tap(
           find.text(english ? 'Confirm order' : 'تأكيد الطلب').last,
         );

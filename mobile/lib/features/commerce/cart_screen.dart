@@ -233,7 +233,12 @@ class CartScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      CartAmount(item.extended, color: p.brandText, size: 15),
+                      CartAmount(
+                        item.extended,
+                        color: p.brandText,
+                        size: 15,
+                        englishLightSuffix: true,
+                      ),
                     ],
                   ),
                 ),
@@ -301,20 +306,37 @@ class CartAmount extends StatelessWidget {
     this.color,
     this.size = 14,
     this.discount = false,
+    this.englishLightSuffix = false,
   });
   final int amount;
   final Color? color;
   final double size;
-  final bool discount;
+  final bool discount, englishLightSuffix;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
     final value = '${amount.toStringAsFixed(2)}${discount ? '-' : ''}';
+    final style = bbText(size, color ?? p.text, weight: 700, line: size + 4);
+    if (en && !p.dark && englishLightSuffix) {
+      return Text.rich(
+        TextSpan(
+          text: value,
+          children: [
+            TextSpan(
+              text: ' ₪',
+              style: TextStyle(fontSize: size * .68),
+            ),
+          ],
+        ),
+        textDirection: TextDirection.ltr,
+        style: style,
+      );
+    }
     return Text(
       en && p.dark ? '$value ₪' : '₪ $value',
       textDirection: TextDirection.ltr,
-      style: bbText(size, color ?? p.text, weight: 700, line: size + 4),
+      style: style,
     );
   }
 }
@@ -371,6 +393,7 @@ class CartSummary extends StatelessWidget {
                 CartAmount(
                   line.$2,
                   discount: index == 2,
+                  englishLightSuffix: true,
                   color: index == 2 ? discount : null,
                 ),
               ],
@@ -396,7 +419,12 @@ class CartSummary extends StatelessWidget {
                   ),
                 ],
               ),
-              CartAmount(cart.total, color: p.brandText, size: 20),
+              CartAmount(
+                cart.total,
+                color: p.brandText,
+                size: 20,
+                englishLightSuffix: true,
+              ),
             ],
           ),
         ],
