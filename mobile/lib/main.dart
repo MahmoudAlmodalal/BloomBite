@@ -108,8 +108,16 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             ),
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
-          Widget signIn(BuildContext _) =>
-              DemoAuthScreen(scene: DemoAuthScene.signIn, preview: preview);
+          Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
+            preview: preview,
+            routeToHome: false,
+            offlinePage: (_) => OfflineScreen(preview: preview),
+          );
+          Widget signIn(BuildContext _) => DemoAuthScreen(
+            scene: DemoAuthScene.signIn,
+            preview: preview,
+            signInLoading: !english && !dark ? arabicLightLoading : null,
+          );
           Widget location(BuildContext _) => WelcomeLocation(
             preview: preview,
             addresses: addresses,
@@ -261,10 +269,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   'home-loading' when english || dark => (
                     _,
                   ) => const WelcomeHomeLoading(),
-                  'home-loading' => (_) => WelcomeHomeLoading(
-                    routeToHome: false,
-                    offlinePage: (_) => const OfflineScreen(preview: true),
-                  ),
+                  'home-loading' => arabicLightLoading,
                   'sign-in' => signIn,
                   'register' when english || dark => (
                     _,

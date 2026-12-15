@@ -11,10 +11,11 @@ import 'onboarding.dart';
 class WelcomeHomeLoading extends StatefulWidget {
   const WelcomeHomeLoading({
     super.key,
+    this.preview = true,
     this.routeToHome = true,
     this.offlinePage,
   });
-  final bool routeToHome;
+  final bool preview, routeToHome;
   final WidgetBuilder? offlinePage;
 
   @override
@@ -100,14 +101,14 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   right: 24,
                   child: BloomGlyph('signal', size: 66, color: p.text),
                 ),
-              ] else if (arLight)
+              ] else if (arLight && widget.preview)
                 const Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
                   child: BloomPreviewStatus(),
                 )
-              else
+              else if (!arLight)
                 WelcomeClock(color: p.text),
               for (final (x, y, w, h, r) in _blocks)
                 Positioned(
@@ -136,11 +137,11 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   ),
                 ),
               if (p.dark || arLight)
-                const Positioned(
+                Positioned(
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  child: BloomNav(preview: true, count: 2),
+                  child: BloomNav(preview: widget.preview, count: 2),
                 ),
               if (!p.dark && !arLight)
                 Positioned(

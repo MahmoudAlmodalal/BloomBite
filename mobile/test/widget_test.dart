@@ -779,7 +779,12 @@ void main() {
     expect(find.text('يا هلا برجعتك!'), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
     await tap(find.text('تسجيل الدخول'));
-    expect(find.byType(DemoAuthScreen), findsOneWidget);
+    expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+    await tester.tapAt(const Offset(195, 310));
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineScreen), findsOneWidget);
+    await tap(find.text('إعادة المحاولة'));
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -91,9 +91,15 @@ enum DemoAuthScene {
 }
 
 class DemoAuthScreen extends StatefulWidget {
-  const DemoAuthScreen({super.key, required this.scene, this.preview = true});
+  const DemoAuthScreen({
+    super.key,
+    required this.scene,
+    this.preview = true,
+    this.signInLoading,
+  });
   final DemoAuthScene scene;
   final bool preview;
+  final WidgetBuilder? signInLoading;
 
   @override
   State<DemoAuthScreen> createState() => _DemoAuthScreenState();
@@ -150,6 +156,11 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
       DemoAuthScene.otp => _page(DemoAuthScene.newPassword),
       DemoAuthScene.newPassword => _page(DemoAuthScene.signIn),
     };
+    final primaryPage = arLightSignIn
+        ? widget.signInLoading
+        : ar
+        ? null
+        : localAction;
     final arBack = switch (scene) {
       DemoAuthScene.register || DemoAuthScene.forgot => DemoAuthScene.signIn,
       DemoAuthScene.otp => DemoAuthScene.forgot,
@@ -456,7 +467,9 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 color: p.brand,
                 radius: p.dark || arLight ? 27 : 18,
                 shadow: p.dark || arLight ? const [] : bbBrandShadow,
-                onTap: ar ? null : () => showBloomPage(context, localAction),
+                onTap: primaryPage == null
+                    ? null
+                    : () => showBloomPage(context, primaryPage),
                 child: Center(
                   child: Text(
                     bbCopy(context, scene.arAction, scene.enAction),
