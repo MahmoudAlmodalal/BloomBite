@@ -7,6 +7,7 @@ import 'features/account/account_screen.dart';
 import 'features/account/addresses_screen.dart';
 import 'features/account/settings_screen.dart';
 import 'features/account/help_screen.dart';
+import 'features/account/payment_methods_screen.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
@@ -89,11 +90,17 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
         builder: (context) {
           late final WidgetBuilder product;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
+          Widget payments(BuildContext _) =>
+              PaymentMethodsScreen(preview: preview);
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
             onCoupons: !english && !dark ? coupons : null,
-            onCheckout: (_) => CheckoutScreen(preview: preview, cart: _cart),
+            onCheckout: (_) => CheckoutScreen(
+              preview: preview,
+              cart: _cart,
+              onPaymentMethods: dark ? payments : null,
+            ),
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
           late final WidgetBuilder account;
@@ -132,6 +139,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               if (dark) AccountSection.notifications: notifications,
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
+              AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
               AccountSection.settings: (_) => SettingsScreen(preview: preview),

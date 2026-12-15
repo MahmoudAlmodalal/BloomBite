@@ -122,9 +122,13 @@ class AccountFixtureField extends StatelessWidget {
     required this.label,
     required this.value,
     this.dim = false,
+    this.borderColor,
+    this.valueDirection,
   });
   final String label, value;
   final bool dim;
+  final Color? borderColor;
+  final TextDirection? valueDirection;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -139,11 +143,15 @@ class AccountFixtureField extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: p.background,
-            border: Border.all(color: p.border),
+            border: Border.all(
+              color: borderColor ?? p.border,
+              width: borderColor == null ? 1 : 1.5,
+            ),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Text(
             value,
+            textDirection: valueDirection,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: bbText(14, dim ? p.muted : p.text, line: 20),

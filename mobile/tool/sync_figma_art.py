@@ -68,6 +68,8 @@ for group, prefix, count in [
     ('account/dark-support', 'coupons-dark-en', 12),
     ('account/dark-support', 'help-en-dark', 12),
     ('account/dark-ar-help', 'help-ar-dark', 7),
+    ('account/dark-payment', 'payment-en-dark', 3),
+    ('account/dark-ar-payment', 'payment-ar-dark', 5),
     ('account/account', 'profile-en-light', 18),
     ('account/dark-profile', 'profile-en-dark', 15),
     ('account/dark-ar-profile', 'profile-ar-dark', 15),

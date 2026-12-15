@@ -70,3 +70,5 @@ Dark Notifications (`338:2351`, `342:3073`) show seven local Figma examples, lin
 Dark Empty Orders (`338:4447`, `342:5361`) and Order Cancelled (`338:4795`, `342:5749`) are direct preview boards, not state changes. Append `&screen=orders-empty` or `&screen=order-cancelled` to a Dark Flutter preview URL. The cancellation copy is illustrative; no order is changed and no refund is due.
 
 Help & support (`357:6598`, `338:5704`, `342:6786`) is available from Profile, Order Details, Tracking Chat and the Dark Cancelled fixture. The first source FAQ opens and closes locally. Search, call, chat and report controls inside Help do not perform external actions; the shown contact and compensation copy are demo fixtures.
+
+Payment Methods shows only source wallet and masked payment fixtures. The Arabic and English Dark boards (`338:5364`, `342:6433`) open from Profile or the simulated Payment Failed board; Back returns to the entry screen. Dark Add Card (`338:5436`, `342:6505`) contains only masked, read-only example fields and an inactive Save. English Light has the matching Payment Methods board and no Add Card route. No payment information can be entered or saved.

@@ -21,9 +21,15 @@ Widget _glyph(BuildContext context, String name, double size, [Color? color]) {
 }
 
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key, required this.preview, required this.cart});
+  const CheckoutScreen({
+    super.key,
+    required this.preview,
+    required this.cart,
+    this.onPaymentMethods,
+  });
   final bool preview;
   final DemoCart cart;
+  final WidgetBuilder? onPaymentMethods;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -67,7 +73,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   onTap: item == _Method.apple
                       ? () => showBloomPage(
                           context,
-                          (_) => _PaymentFailed(preview: widget.preview),
+                          (_) => _PaymentFailed(
+                            preview: widget.preview,
+                            onPaymentMethods: widget.onPaymentMethods,
+                          ),
                         )
                       : () => setState(() => _method = item),
                 ),
@@ -368,8 +377,9 @@ class _CardMarks extends StatelessWidget {
 }
 
 class _PaymentFailed extends StatelessWidget {
-  const _PaymentFailed({required this.preview});
+  const _PaymentFailed({required this.preview, this.onPaymentMethods});
   final bool preview;
+  final WidgetBuilder? onPaymentMethods;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -394,10 +404,15 @@ class _PaymentFailed extends StatelessWidget {
           : const Color(0xFFFEF2F2),
       extra: SizedBox(
         height: 52,
-        child: Center(
-          child: Text(
-            bbCopy(context, 'تغيير طريقة الدفع', 'Change payment method'),
-            style: bbText(16, p.brand, weight: 700, line: 22),
+        child: BloomAction(
+          onTap: onPaymentMethods == null
+              ? null
+              : () => showBloomPage(context, onPaymentMethods!),
+          child: Center(
+            child: Text(
+              bbCopy(context, 'تغيير طريقة الدفع', 'Change payment method'),
+              style: bbText(16, p.brand, weight: 700, line: 22),
+            ),
           ),
         ),
       ),

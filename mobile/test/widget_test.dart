@@ -1,3 +1,4 @@
+import 'package:bloombite/features/account/payment_methods_screen.dart';
 import 'package:bloombite/features/account/help_screen.dart';
 import 'package:bloombite/features/orders/order_status_screens.dart';
 import 'package:bloombite/features/orders/notifications_screen.dart';
@@ -28,6 +29,46 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
+    testWidgets('Source payment methods and masked card $english $dark', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(english: english, dark: dark, preview: true),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
+      await tester.pumpAndSettle();
+      final payment = find.text(english ? 'Payment methods' : 'طرق الدفع');
+      await tester.ensureVisible(payment);
+      await tester.tap(payment);
+      await tester.pumpAndSettle();
+      expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+      expect(find.text('Visa •••• 4821'), findsOneWidget);
+      final add = find.text(english ? 'Add new card' : 'إضافة بطاقة جديدة');
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      if (dark) {
+        expect(find.byType(AddCardScreen), findsOneWidget);
+        expect(find.text('4821  ••••  ••••  1290'), findsNWidgets(2));
+        expect(find.text('•••'), findsOneWidget);
+        expect(find.byType(EditableText), findsNothing);
+        await tester.tap(find.text(english ? 'Save card' : 'حفظ البطاقة'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AddCardScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Source Help and local FAQ $english $dark', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -823,6 +864,19 @@ void main() {
           find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
           findsOneWidget,
         );
+        if (dark) {
+          await tester.tap(
+            find.text(english ? 'Change payment method' : 'تغيير طريقة الدفع'),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(PaymentMethodsScreen), findsOneWidget);
+          await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
+            findsOneWidget,
+          );
+        }
         await tester.tap(find.text(english ? 'Try again' : 'حاول مرة أخرى'));
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
