@@ -65,3 +65,13 @@
 @media (max-width:365px) { .identity h2 { font-size: 17px; }.highlights > div { grid-template-columns: 1fr 1fr; }.highlights > div > span { padding-inline: 6px; }.review footer button { white-space: nowrap; } }
 @media (max-width:365px) { .highlights > div > span:nth-child(4) { transform: none; } }
 .reviewPhotos .photo { border-radius: 12px; }
+
+/* Arabic Dark About 338:3174 and Reviews 338:3302. */
+.screen[lang="ar"] .headerRow > a { order: -1; }
+.screen[lang="ar"] .headerRow > button { order: 1; }
+.screen[lang="ar"][data-page="about"] .fact { min-height: 36px; }
+.screen[lang="ar"][data-page="about"] .location { min-height: 234px; }
+.screen[lang="ar"] .reviewTitle button { width: 110px; }
+.screen[lang="ar"] .filters { margin-right: 0; margin-left: -20px; }
+.screen[lang="ar"] .highlights > div > span:nth-child(4) { transform: translateX(12px); }
+@media(max-width:365px) { .screen[lang="ar"] .highlights > div > span:nth-child(4) { transform: none; } }
