@@ -10,9 +10,18 @@ String _fixtureName(BuildContext context) =>
     bbCopy(context, 'زينب المدلل', 'Zeinab Almudalal');
 String _initial(BuildContext context) => bbCopy(context, 'ز', 'Z');
 
+bool _arabicLight(BuildContext context) =>
+    !BloomColors.of(context).dark &&
+    Directionality.of(context) == TextDirection.rtl;
+
 String accountIcon(BuildContext context, String key) {
   final dark = BloomColors.of(context).dark;
-  return 'profile-${bbCopy(context, 'ar', 'en')}-${dark ? 'dark' : 'light'}-$key';
+  final lang = bbCopy(context, 'ar', 'en');
+  final mode = dark || lang == 'ar' ? 'dark' : 'light';
+  final asset = _arabicLight(context) && key == 'bellOutline'
+      ? 'outlineBell'
+      : key;
+  return 'profile-$lang-$mode-$asset';
 }
 
 enum AccountSection {
@@ -26,7 +35,7 @@ enum AccountSection {
   favorites,
 }
 
-/// English light profile 357:5606, Arabic dark 338:4837 and English dark 342:5794.
+/// Profile fixtures 269:295, 357:5606, 338:4837 and 342:5794.
 class AccountScreen extends StatelessWidget {
   const AccountScreen({
     super.key,
@@ -43,6 +52,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = _arabicLight(context);
     final heroHeight = preview ? 240.0 : 202.0;
     final notifications = destinations[AccountSection.notifications];
     void open(WidgetBuilder page) => showBloomPage(context, page);
@@ -69,11 +79,11 @@ class AccountScreen extends StatelessWidget {
                             Image.asset(
                               'assets/figma/search/napoli.jpg',
                               fit: BoxFit.cover,
-                              alignment: p.dark
+                              alignment: p.dark || arLight
                                   ? Alignment.center
                                   : const Alignment(0, -.08),
                             ),
-                            if (p.dark)
+                            if (p.dark || arLight)
                               const DecoratedBox(
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
@@ -115,21 +125,19 @@ class AccountScreen extends StatelessWidget {
                                             'Notifications',
                                           ),
                                     onTap: edit
-                                        ? ((p.dark ||
-                                                  Directionality.of(context) ==
-                                                      TextDirection.ltr)
-                                              ? () => open(
-                                                  (_) => EditProfileScreen(
-                                                    preview: preview,
-                                                  ),
-                                                )
-                                              : null)
+                                        ? () => open(
+                                            (_) => EditProfileScreen(
+                                              preview: preview,
+                                            ),
+                                          )
                                         : notifications == null
                                         ? null
                                         : () => open(notifications),
                                     radius: 16,
                                     color: edit
-                                        ? const Color(0xFF1A1A1A)
+                                        ? Color(
+                                            arLight ? 0x661A1A1A : 0xFF1A1A1A,
+                                          )
                                         : p.background,
                                     child: Stack(
                                       alignment: Alignment.center,
@@ -141,15 +149,19 @@ class AccountScreen extends StatelessWidget {
                                               edit ? 'edit' : 'bell',
                                             ),
                                             size: 20,
+                                            color: arLight
+                                                ? (edit ? Colors.white : p.text)
+                                                : null,
                                           ),
                                         ),
                                         if (!edit)
                                           PositionedDirectional(
                                             top: 12,
-                                            end: 11,
+                                            start: arLight ? 11 : null,
+                                            end: arLight ? null : 11,
                                             child: Container(
-                                              width: 9,
-                                              height: 9,
+                                              width: arLight ? 7 : 9,
+                                              height: arLight ? 7 : 9,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 color: p.brand,
@@ -217,9 +229,10 @@ class AccountScreen extends StatelessWidget {
                                 BloomGlyph(
                                   accountIcon(
                                     context,
-                                    p.dark ? 'indicator' : 'chevron',
+                                    p.dark || arLight ? 'indicator' : 'chevron',
                                   ),
                                   size: 20,
+                                  color: arLight ? p.text : null,
                                   flip:
                                       p.dark &&
                                       Directionality.of(context) ==
@@ -252,10 +265,10 @@ class AccountScreen extends StatelessWidget {
                               'orders',
                               '36',
                               bbCopy(context, 'إجمالي الطلبات', 'Total orders'),
-                              p.dark ? null : AccountSection.orders,
+                              p.dark || arLight ? null : AccountSection.orders,
                             ),
                             (
-                              p.dark ? 'location' : 'pin',
+                              p.dark || arLight ? 'location' : 'pin',
                               '5',
                               bbCopy(
                                 context,
@@ -291,6 +304,7 @@ class AccountScreen extends StatelessWidget {
                                       BloomGlyph(
                                         accountIcon(context, glyph),
                                         size: 22,
+                                        color: arLight ? p.brand : null,
                                       ),
                                       Text(
                                         amount,
@@ -333,6 +347,8 @@ class AccountScreen extends StatelessWidget {
                   active: BloomTab.account,
                   activeWidth: Directionality.of(context) == TextDirection.ltr
                       ? 118
+                      : arLight
+                      ? 106
                       : 111,
                   count: cart.count,
                   preview: preview,
@@ -379,7 +395,10 @@ class _Avatar extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       color: p.wash,
-      border: p.dark ? Border.all(color: p.border, width: 5) : null,
+      border: p.dark || _arabicLight(context)
+          ? Border.all(color: p.dark ? p.border : p.background, width: 5)
+          : null,
+      boxShadow: _arabicLight(context) ? bbShadow : null,
     ),
     child: Text(
       _initial(context),
@@ -395,6 +414,7 @@ class _AccountMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
+    final arLight = _arabicLight(context);
     final menu = [
       (
         AccountSection.orders,
@@ -443,15 +463,18 @@ class _AccountMenu extends StatelessWidget {
         bbCopy(context, 'نحن هنا لمساعدتك', "We're here to help"),
       ),
     ];
-    final line = p.dark ? p.border : const Color(0xFFF3F4F6);
+    final line = p.dark || arLight ? p.border : const Color(0xFFF3F4F6);
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: p.dark ? 15 : 0,
+        horizontal: p.dark || arLight ? 15 : 0,
         vertical: p.dark ? 3 : 0,
       ),
       decoration: BoxDecoration(
         color: p.background,
-        border: Border.all(color: p.dark ? Colors.transparent : line),
+        border: Border.all(
+          color: p.dark || arLight ? Colors.transparent : line,
+        ),
+        boxShadow: arLight ? bbShadow : null,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -468,7 +491,9 @@ class _AccountMenu extends StatelessWidget {
                 radius: 8,
                 color: p.background,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: p.dark ? 0 : 16),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: p.dark || arLight ? 0 : 16,
+                  ),
                   child: Row(
                     spacing: 12,
                     children: [
@@ -479,12 +504,13 @@ class _AccountMenu extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: p.dark
                               ? const Color(0xFF22262E)
-                              : const Color(0xFFF3F4F6),
+                              : Color(arLight ? 0xFFF0F1F3 : 0xFFF3F4F6),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: BloomGlyph(
                           accountIcon(context, glyph),
                           size: 20,
+                          color: arLight ? p.text : null,
                         ),
                       ),
                       Expanded(
@@ -509,6 +535,7 @@ class _AccountMenu extends StatelessWidget {
                       BloomGlyph(
                         accountIcon(context, 'chevron'),
                         size: 14,
+                        color: arLight ? p.text : null,
                         flip: p.dark && en,
                       ),
                     ],
@@ -523,13 +550,14 @@ class _AccountMenu extends StatelessWidget {
   }
 }
 
-/// Read-only edit fixtures: 357:5754 (Light EN), 338:4957 and 342:5942 (Dark).
+/// Read-only edit fixtures: 337:576, 357:5754, 338:4957 and 342:5942.
 class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key, required this.preview});
   final bool preview;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = _arabicLight(context);
     final fields = [
       (
         bbCopy(context, 'الاسم الكامل', 'Full name'),
@@ -594,8 +622,8 @@ class EditProfileScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Positioned(
-                                  left: 68,
-                                  top: 72,
+                                  left: arLight ? 4 : 68,
+                                  top: arLight ? 75 : 72,
                                   child: Container(
                                     width: 36,
                                     height: 36,
@@ -640,7 +668,7 @@ class EditProfileScreen extends StatelessWidget {
                           Container(
                             height: 52,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            alignment: ltr
+                            alignment: ltr && !arLight
                                 ? Alignment.centerLeft
                                 : AlignmentDirectional.centerStart,
                             decoration: BoxDecoration(
@@ -666,7 +694,9 @@ class EditProfileScreen extends StatelessWidget {
                         ],
                       ],
                     );
-                    return p.dark ? form : BloomLightTopWash(child: form);
+                    return p.dark
+                        ? form
+                        : BloomLightTopWash(atStart: arLight, child: form);
                   },
                 ),
               ),
@@ -695,6 +725,9 @@ class EditProfileScreen extends StatelessWidget {
                   child: BloomAction(
                     color: p.brand,
                     shadow: bbBrandShadow,
+                    onTap: arLight
+                        ? () => Navigator.of(context).maybePop()
+                        : null,
                     child: Center(
                       child: Text(
                         bbCopy(context, 'حفظ التغييرات', 'Save changes'),

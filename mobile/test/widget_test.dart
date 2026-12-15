@@ -641,6 +641,39 @@ void main() {
     });
   }
 
+  testWidgets('Arabic Light Profile uses prototype-only navigation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BloomBiteApp(preview: true));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.bySemanticsLabel('حسابي'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tap(find.bySemanticsLabel('تعديل الملف'));
+    expect(find.byType(EditProfileScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tap(find.text('حفظ التغييرات'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tap(find.bySemanticsLabel('تعديل الملف'));
+    await tap(find.bySemanticsLabel('رجوع'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tap(find.bySemanticsLabel('الإشعارات').first);
+    expect(find.byType(NotificationsScreen), findsOneWidget);
+    await tap(find.bySemanticsLabel('رجوع'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tap(find.text('طلباتي'));
+    expect(find.byType(OrdersScreen), findsOneWidget);
+    await tap(find.bySemanticsLabel('حسابي'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Arabic Light notifications routes restore their exact source page',
     (tester) async {

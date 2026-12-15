@@ -140,7 +140,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             cart: _cart,
             cartPage: cart,
-            onAccount: english || dark ? account : null,
+            onAccount: account,
             onDetails: details,
             onTracking: tracking,
             onNotifications: notifications,
@@ -160,17 +160,18 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             cart: _cart,
             cartPage: cart,
             destinations: {
-              if (dark || english) AccountSection.notifications: notifications,
+              AccountSection.notifications: notifications,
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
-              AccountSection.favorites: (_) => favorites(),
-              AccountSection.payment: payments,
-              AccountSection.addresses: addresses,
+              if (english || dark) AccountSection.favorites: (_) => favorites(),
+              if (english || dark) AccountSection.payment: payments,
+              if (english || dark) AccountSection.addresses: addresses,
               AccountSection.support: help,
-              AccountSection.settings: (_) => SettingsScreen(
-                preview: preview,
-                onSignIn: dark ? signIn : null,
-              ),
+              if (english || dark)
+                AccountSection.settings: (_) => SettingsScreen(
+                  preview: preview,
+                  onSignIn: dark ? signIn : null,
+                ),
             },
           );
           restaurant = (_) => RestaurantScreen(
@@ -317,11 +318,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   : null,
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,
-              enabledTabs: {
-                BloomTab.cart,
-                BloomTab.orders,
-                if (english || dark) BloomTab.account,
-              },
+              enabledTabs: {BloomTab.cart, BloomTab.orders, BloomTab.account},
               onTab: (tab) => showBloomPage(context, switch (tab) {
                 BloomTab.account => account,
                 BloomTab.orders => (_) => orders(),
