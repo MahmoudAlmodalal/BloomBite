@@ -83,3 +83,9 @@
 .screen[data-theme="dark"] .stepper li > strong { white-space: nowrap; }
 .screen[data-theme="dark"] .stepper[data-step="2"]::before { background: linear-gradient(90deg, var(--bb-brand-primary) 50%, #2a2e37 50%); }
 .screen[data-theme="dark"] .stepper[data-step="2"] li[data-complete="true"] > strong { color: var(--bb-text-primary); }
+
+/* Arabic Dark Cart 365:1292. */
+.screen[lang="ar"][data-theme="dark"] .blob { left: auto; right: -130px; }
+.screen[lang="ar"][data-theme="dark"] .amount { flex-direction: row; }
+.screen[lang="ar"][data-theme="dark"] .primary svg { transform: none; }
+.screen[lang="ar"][data-theme="dark"] .stepper[data-step="2"]::before { background: linear-gradient(90deg,#2a2e37 50%,var(--bb-brand-primary) 50%); }

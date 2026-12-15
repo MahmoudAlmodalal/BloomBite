@@ -8,10 +8,10 @@ import styles from "./cart.module.css";
 const arabicSteps = ["السلة", "الدفع", "تأكيد الطلب"];
 const englishSteps = ["Cart", "Payment", "Confirm order"];
 
-export function CheckoutStepper({ step, locale = "ar" }: { step: 1 | 2 | 3; locale?: "ar" | "en" }) {
+export function CheckoutStepper({ step, arDark, locale = "ar" }: { step: 1 | 2 | 3; arDark?: boolean; locale?: "ar" | "en" }) {
   const steps = locale === "en" ? englishSteps : arabicSteps;
   return (
-    <ol className={styles.stepper} data-step={step} aria-label={locale === "en" ? "Order steps" : "مراحل الطلب"} dir="ltr">
+    <ol className={styles.stepper} data-step={step} aria-label={locale === "en" ? "Order steps" : "مراحل الطلب"} dir={arDark ? "rtl" : "ltr"}>
       {steps.map((label, index) => (
         <li key={label} data-complete={index + 1 <= step} aria-current={index + 1 === step ? "step" : undefined}>
           <span>{index + 1 < step ? <CheckoutGlyph name="stepCheck" /> : index + 1}</span><strong>{label}</strong>
@@ -31,10 +31,10 @@ export function CheckoutShell({ title, step, backHref, children, action, lang = 
       <header className={styles.header}>
         <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
         <h1>{title}</h1>
-        <Link className={styles.back} href={backHref} aria-label={en ? "Back" : "رجوع"}><CartGlyph name="back" /></Link>
+        <Link className={styles.back} href={backHref} aria-label={en ? "Back" : "رجوع"}><CartGlyph arDark={!en && theme === "dark"} name="back" /></Link>
       </header>
       <main className={styles.scroll} tabIndex={0}>
-        <CheckoutStepper step={step} locale={lang} />
+        <CheckoutStepper arDark={!en && theme === "dark"} step={step} locale={lang} />
         <div className={styles.content}>{children}</div>
       </main>
       {action && <footer className={styles.footer}>{action}</footer>}

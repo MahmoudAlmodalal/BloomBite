@@ -1,3 +1,4 @@
+import { CartDarkArGlyph } from "./cart-dark-ar-glyph";
 // Vector paths and paints from the Figma Arabic Cart 261:259.
 const glyphs = {
   // Figma 361:590
@@ -54,7 +55,8 @@ const glyphs = {
 
 export type CartGlyphName = keyof typeof glyphs;
 
-export function CartGlyph({ name }: { name: CartGlyphName }) {
+export function CartGlyph({ name, arDark }: { arDark?: boolean; name: CartGlyphName }) {
+  if (arDark) return <CartDarkArGlyph name={name} />;
   const [width, height, paths] = glyphs[name];
   return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">{paths}</svg>;
 }
