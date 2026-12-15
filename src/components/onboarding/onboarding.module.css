@@ -25,3 +25,26 @@
 .statusHeader { position: absolute; inset: 0 0 auto; height: 110px; background: #fff; }.statusHeader > span { position: absolute; top: 16px; left: 28px; font: 600 15px / 18px var(--font-inter), sans-serif; }.statusHeader h1 { margin-top: 66px; text-align: center; font-size: 20px; line-height: 28px; }.statusHeader a { position: absolute; top: 55px; left: 23px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .08); font-size: 30px; }
 .loading { background: #fff; }.skeleton { position: absolute; border-radius: 12px; background: #f3f4f6; }.skeleton[data-index="0"]{left:322px;top:60px;width:48px}.skeleton[data-index="1"]{left:20px;top:62px;width:148px}.skeleton[data-index="2"]{left:20px;top:86px;width:108px}.skeleton[data-index="3"]{left:308px;top:124px;width:62px}.skeleton[data-index="4"]{left:20px;top:124px;width:276px}.skeleton[data-index="5"]{left:17px;top:196px;width:356px}.skeleton[data-index="6"]{left:20px;top:468px;width:100px}.skeleton[data-index="7"]{left:280px;top:470px;width:90px}.skeleton[data-index="8"]{left:309px;top:505px;width:64px}.skeleton[data-index="9"]{left:236px;top:505px;width:64px}.skeleton[data-index="10"]{left:163px;top:505px;width:64px}.skeleton[data-index="11"]{left:90px;top:505px;width:64px}.skeleton[data-index="12"]{left:17px;top:505px;width:64px}.skeleton[data-index="13"]{left:20px;top:620px;width:120px}.skeleton[data-index="14"]{left:201px;top:656px;width:172px}.skeleton[data-index="15"]{left:17px;top:656px;width:172px}
 .loading footer { position: absolute; inset: auto 16px 36px; display: flex; justify-content: space-between; align-items: center; height: 68px; padding: 4px 9px; border-radius: 24px; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .08); color: #6b7280; font-size: 12px; }.loading footer strong { display: grid; place-items: center; width: 101px; height: 46px; border-radius: 22px; background: #ec0800; color: #fff; font-size: 14px; }
+
+/* Figma Dark EN sources 342:1869 and 342:1912. */
+:global([data-theme="dark"]).statusScreen { background: var(--bb-background-default); color: var(--bb-text-primary); }
+.darkStatusBar { position: absolute; inset: 0 0 auto; height: 110px; background: var(--bb-background-default); }
+.darkStatusBar span { position: absolute; top: 16px; left: 28px; font: 600 15px / 18px var(--font-inter), sans-serif; }
+.darkStatusBar svg { position: absolute; top: 19px; right: 24px; }
+.darkStatusBar path[fill] { fill: var(--bb-text-primary); }
+.darkStatusBar path[stroke] { stroke: var(--bb-text-primary); }
+:global([data-theme="dark"]).statusScreen .blob { background: var(--bb-background-brand); }
+:global([data-theme="dark"]).statusScreen .illustration { background: rgb(42 21 23 / .5); }
+:global([data-theme="dark"]).statusScreen .illustration > span:first-child { background: var(--bb-background-brand); }
+:global([data-theme="dark"]).statusScreen .illustration > span:nth-child(2) { background: var(--bb-background-default); }
+:global([data-theme="dark"]).statusScreen .illustration path { stroke: var(--bb-brand-primary); }
+:global([data-theme="dark"]).statusScreen .illustration i { background: var(--bb-brand-primary); }
+:global([data-theme="dark"]).statusScreen > p { color: var(--bb-text-secondary); }
+:global([data-theme="dark"]).statusScreen .ghost { color: var(--bb-brand-primary); }
+:global([data-theme="dark"]).statusScreen footer { background: linear-gradient(180deg, rgb(255 255 255 / 0), #fff 30%); }
+:global([data-theme="dark"]).statusScreen .statusHeader,
+:global([data-theme="dark"]).statusScreen .statusHeader a { background: var(--bb-background-default); color: var(--bb-text-primary); }
+:global([data-theme="dark"]).statusScreen .statusHeader h1 { position: relative; }
+:global([data-theme="dark"]).statusScreen .primary { background: var(--bb-brand-primary); border-radius: 20px; line-height: 22px; }
+:global([data-theme="dark"]).statusScreen footer .primary svg path { stroke: var(--bb-border-default); }
+:global([data-theme="dark"]).statusScreen .statusHeader h1 { font-weight: 700; }

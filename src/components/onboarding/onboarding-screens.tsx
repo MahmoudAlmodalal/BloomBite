@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { HomeGlyph } from "@/components/home/home-glyph";
 import { Glyph } from "./onboarding-glyph";
 import styles from "./onboarding.module.css";
 
@@ -69,30 +70,38 @@ export function OnboardingSlide({ slide }: { slide: keyof typeof slides }) {
   );
 }
 
-export function LocationPermissionScreen() {
+type LocationTheme = "light" | "dark";
+
+function DarkStatusBar() {
+  return <div className={styles.darkStatusBar} aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>;
+}
+
+export function LocationPermissionScreen({ theme = "light" }: { theme?: LocationTheme }) {
+  const dark = theme === "dark";
   return (
-    <main className={styles.statusScreen} lang="en" dir="ltr">
+    <main className={styles.statusScreen} lang="en" dir="ltr" data-theme={theme}>
       <span className={styles.blob} aria-hidden="true" />
-      <span className={styles.statusTime}>9:41</span>
+      {dark ? <DarkStatusBar /> : <span className={styles.statusTime}>9:41</span>}
       <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="pin" /></span><i /><i /><i /><i /></div>
       <h1>Where should we deliver?</h1>
       <p>Allow location access so we can show nearby restaurants and accurate delivery times.</p>
-      <Link className={styles.ghost} href="/en/account/addresses">Enter address manually</Link>
-      <footer><Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link></footer>
+      {dark ? <button className={styles.ghost} type="button" disabled>Enter address manually</button> : <Link className={styles.ghost} href="/en/account/addresses">Enter address manually</Link>}
+      <footer>{dark ? <button className={styles.primary} type="button" disabled>Use my current location<HomeGlyph name="pin" /></button> : <Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link>}</footer>
     </main>
   );
 }
 
-export function OutOfCoverageScreen() {
+export function OutOfCoverageScreen({ theme = "light" }: { theme?: LocationTheme }) {
+  const dark = theme === "dark";
   return (
-    <main className={styles.statusScreen} lang="en" dir="ltr">
+    <main className={styles.statusScreen} lang="en" dir="ltr" data-theme={theme}>
       <span className={styles.blob} aria-hidden="true" />
-      <header className={styles.statusHeader}><span>9:41</span><h1>Location</h1><Link href="/en/location" aria-label="Back">‹</Link></header>
+      <header className={styles.statusHeader}>{dark ? <DarkStatusBar /> : <span>9:41</span>}<h1>Location</h1><Link href={dark ? "/en/dark/location" : "/en/location"} aria-label="Back">{dark ? <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M15.83 10H4.17m5.83 5.83L4.17 10 10 4.17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg> : "‹"}</Link></header>
       <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="map" /></span><i /><i /><i /><i /></div>
       <h1>We&apos;re not in your area yet</h1>
       <p>We&apos;re expanding our coverage soon. Try another address or let us notify you when we arrive.</p>
       <button className={styles.ghost} type="button" disabled>Notify me when available</button>
-      <footer><Link className={styles.primary} href="/en/account/addresses">Change location</Link></footer>
+      <footer>{dark ? <button className={styles.primary} type="button" disabled>Change location</button> : <Link className={styles.primary} href="/en/account/addresses">Change location</Link>}</footer>
     </main>
   );
 }
