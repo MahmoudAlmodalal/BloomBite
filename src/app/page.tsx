@@ -1,5 +1,6 @@
 import { CategoryStrip } from "@/components/home/category-strip";
 import { HomeDeals } from "@/components/home/home-deals";
+import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
 import { HomeNav } from "@/components/home/home-nav";
 import { PopularDishes } from "@/components/home/popular-dishes";
@@ -17,6 +18,8 @@ export default function Home() {
           <HomeDeals remaining={["02", "14", "36"]} />
           <CategoryStrip />
           <PopularDishes />
+          <DecideForMe />
+          <HomeKitchens />
         </div>
       </main>
       <div className={styles.bottom}><HomeNav cartCount={2} /></div>

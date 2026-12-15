@@ -1,0 +1,73 @@
+import Image from "next/image";
+import type { ReactNode } from "react";
+import { HomeGlyph } from "./home-glyph";
+import styles from "./home-discovery.module.css";
+
+export function DiscoveryHeading({ title, caption, icon, onSeeAll }: {
+  title: string;
+  caption: string;
+  icon: ReactNode;
+  onSeeAll?: () => void;
+}) {
+  return (
+    <div className={styles.heading}>
+      <div className={styles.headingGroup}>
+        <span className={styles.headingIcon} aria-hidden="true">{icon}</span>
+        <div><h2>{title}</h2><p>{caption}</p></div>
+      </div>
+      <button className={styles.seeAll} disabled={!onSeeAll} onClick={onSeeAll} type="button">
+        عرض الكل<HomeGlyph name="back" />
+      </button>
+    </div>
+  );
+}
+
+export function DecideForMe({ onDecide }: { onDecide?: () => void }) {
+  return (
+    <section className={styles.discovery} aria-labelledby="decide-for-me-title">
+      <button className={styles.decide} type="button" onClick={onDecide} disabled={!onDecide}>
+        <span className={styles.decideImage}>
+          <Image src="/bloombite/home/decide-combo.png" width={60} height={60} alt="" />
+        </span>
+        <span className={styles.decideCopy}>
+          <strong id="decide-for-me-title">مش عارف شو تاكل؟</strong>
+          <span>خلّينا نختار عنك حسب مزاجك وميزانيتك</span>
+        </span>
+        <span className={styles.decideArrow}><HomeGlyph name="back" /></span>
+      </button>
+    </section>
+  );
+}
+
+const kitchens = [
+  { id: "mohammad", name: "مطبخ أم محمد", menu: "مقلوبة • مكرونة بالفرن", rating: "٤٫٩ (٢١٠)" },
+  { id: "souad", name: "مطبخ خالتي سعاد", menu: "شاورما بيتي • مسخّن رول", rating: "٤٫٨ (١٥٦)" },
+  { id: "grandma", name: "بيت الجدة", menu: "كبسة دجاج • منسف", rating: "٤٫٧ (٩٨)" },
+] as const;
+
+type KitchenId = (typeof kitchens)[number]["id"];
+
+export function HomeKitchens({ onSeeAll, onKitchen }: {
+  onSeeAll?: () => void;
+  onKitchen?: (id: KitchenId) => void;
+}) {
+  return (
+    <section className={`${styles.discovery} ${styles.kitchens}`} aria-label="مطابخ من الحي">
+      <DiscoveryHeading title="مطابخ من الحي" caption="أكل بيتي متل أكل إمك" icon={<HomeGlyph name="home" />} onSeeAll={onSeeAll} />
+      <ul className={styles.kitchenList} aria-label="مطابخ من الحي" tabIndex={0}>
+        {kitchens.map(({ id, name, menu, rating }) => (
+          <li key={id}>
+            <button className={styles.kitchen} type="button" onClick={onKitchen && (() => onKitchen(id))} disabled={!onKitchen}>
+              <span className={styles.kitchenPhoto}>
+                <Image src={`/bloombite/home/kitchen-${id}.jpg`} fill sizes="160px" alt="" />
+              </span>
+              <strong>{name}</strong>
+              <span className={styles.kitchenMenu}>{menu}</span>
+              <span className={styles.kitchenRating}><HomeGlyph name="star" /><bdi>{rating}</bdi></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

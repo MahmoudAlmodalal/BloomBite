@@ -1,0 +1,37 @@
+/* Arabic light Home, Figma 180:636, Decide For Me and Home Kitchens. */
+.discovery { min-width: 0; font-family: var(--font-app-almarai), sans-serif; }
+.decide {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 96px; padding: 16px;
+  text-align: start; color: #fff; background: #ec0800; border-radius: 24px;
+  box-shadow: 0 8px 20px rgb(237 8 0 / .28);
+}
+.decideImage, .decideArrow, .headingIcon { display: grid; place-items: center; flex: none; }
+.decideImage { width: 64px; height: 64px; border-radius: 50%; background: #fff1f0; }
+.decideArrow { width: 34px; height: 34px; border-radius: 50%; background: #fff; }
+.decideArrow svg { width: 18px; height: 18px; }
+.decideCopy { display: grid; flex: 1; gap: 2px; }
+.decideCopy strong { font-size: 17px; font-weight: 700; line-height: 24px; }
+.decideCopy > span { font-size: 12px; line-height: 16px; }
+.kitchens { display: grid; gap: 12px; }
+.heading, .headingGroup, .seeAll { display: flex; align-items: center; }
+.heading { justify-content: space-between; gap: 4px; min-height: 50px; }
+.headingGroup { gap: 10px; }
+.headingGroup h2 { color: #111827; font-size: 24px; font-weight: 800; line-height: 32px; }
+.headingGroup p { margin-top: 2px; color: #6b7280; font-size: 12px; line-height: 16px; }
+.headingIcon { width: 42px; height: 42px; border-radius: 16px; background: #fff1f0; }
+.headingIcon svg { width: 22px; height: 22px; }
+.headingIcon svg path { stroke: #ec0800; stroke-width: 2; }
+.seeAll { flex: none; justify-content: center; width: 112px; height: 36px; gap: 4px; border-radius: 999px; background: #fff1f0; color: #ec0800; font-size: 14px; font-weight: 700; line-height: 20px; }
+.kitchenList { display: flex; gap: 12px; overflow: auto hidden; scrollbar-width: none; }
+.kitchenList li { flex: 0 0 176px; }
+.kitchen {
+  display: flex; flex-direction: column; align-items: start; gap: 6px; width: 176px; height: 176px; padding: 8px;
+  text-align: start; color: #111827; background: #fff; border-radius: 24px; box-shadow: 0 6px 18px rgb(18 23 38 / .08);
+}
+.kitchenPhoto { position: relative; width: 160px; height: 90px; flex: none; overflow: hidden; border-radius: 20px; }
+.kitchenPhoto img { object-fit: cover; }
+.kitchen strong { font-size: 14px; font-weight: 700; line-height: 20px; }
+.kitchenMenu, .kitchenRating { font-size: 12px; line-height: 16px; }
+.kitchenMenu { color: #6b7280; }
+.kitchenRating { display: flex; align-items: center; gap: 4px; color: #4b5563; }
+.kitchenRating svg { width: 12px; height: 12px; }
