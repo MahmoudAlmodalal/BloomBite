@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'design/bloom_design.dart';
+import 'design/bloom_page.dart';
+import 'features/discovery/categories_screen.dart';
+import 'features/discovery/no_results_screen.dart';
+import 'features/discovery/search_screen.dart';
 import 'features/home/home_screen.dart';
 
 void main() {
@@ -43,7 +47,21 @@ class BloomBiteApp extends StatelessWidget {
           brightness: dark ? Brightness.dark : Brightness.light,
         ),
       ),
-      home: HomeScreen(preview: preview),
+      home: Builder(
+        builder: (context) {
+          Widget categories(BuildContext _) =>
+              CategoriesScreen(preview: preview);
+          Widget empty(BuildContext _) =>
+              NoResultsScreen(preview: preview, onCategories: categories);
+          Widget search(BuildContext _) =>
+              SearchScreen(preview: preview, onEmpty: empty);
+          return HomeScreen(
+            preview: preview,
+            onSearch: () => showBloomPage(context, search),
+            onCategories: () => showBloomPage(context, categories),
+          );
+        },
+      ),
     );
   }
 }

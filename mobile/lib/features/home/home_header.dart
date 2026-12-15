@@ -41,7 +41,7 @@ class HomeHeader extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (preview) const _PreviewStatus(),
+          if (preview) const BloomPreviewStatus(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             child: Column(
@@ -201,40 +201,6 @@ class HomeHeader extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PreviewStatus extends StatelessWidget {
-  const _PreviewStatus();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = BloomColors.of(context);
-    return ExcludeSemantics(
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: SizedBox(
-          height: 46,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 14, 24, 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '9:41',
-                  style: bbText(15, colors.text, weight: 700, line: 18),
-                ),
-                BloomGlyph(
-                  'signal',
-                  size: 66,
-                  color: colors.dark ? colors.text : null,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

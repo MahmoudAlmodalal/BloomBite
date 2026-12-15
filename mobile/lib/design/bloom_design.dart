@@ -248,3 +248,37 @@ class BloomCrop extends StatelessWidget {
     ),
   );
 }
+
+class BloomPreviewStatus extends StatelessWidget {
+  const BloomPreviewStatus({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BloomColors.of(context);
+    return ExcludeSemantics(
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SizedBox(
+          height: 46,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(28, 14, 24, 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '9:41',
+                  style: bbText(15, colors.text, weight: 700, line: 18),
+                ),
+                BloomGlyph(
+                  'signal',
+                  size: 66,
+                  color: colors.dark ? colors.text : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

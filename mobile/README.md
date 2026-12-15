@@ -26,4 +26,8 @@ The web preview starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang
 
 No server calls, sign-in, checkout, payment, geolocation, live tracking, or persistence. Display text, countdown, and initial cart badge are fixtures. The platform project shells are not store-ready releases.
 
-After an intentional change to shared Home art, run `python3 mobile/tool/sync_home_art.py` from the repo root and review the diff.
+After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
+
+### Discovery
+
+The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza results and restaurant navigation are not active until those slices land. No search text leaves the app or is persisted to disk.

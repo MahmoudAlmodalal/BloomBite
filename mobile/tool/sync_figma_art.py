@@ -33,3 +33,26 @@ for name, width, height, paths in glyphs:
         paths = paths.replace(jsx, svg)
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none">\n{paths}\n</svg>\n'
     (icons / f'discovery-{name}.svg').write_text(svg)
+
+for group, names in [('search', ('dessert.png', 'napoli.jpg')), ('categories', None)]:
+    destination = assets / group
+    destination.mkdir(exist_ok=True)
+    for image in (repo / 'public/bloombite' / group).iterdir():
+        if names is None or image.name in names:
+            shutil.copyfile(image, destination / image.name)
+
+for group, prefix, count in [
+    ('search/search', 'search', 7),
+    ('search/no-results', 'no-results', 2),
+    ('search/dark-ar-no-results', 'dark-ar-no-results', 2),
+    ('categories/categories', 'categories', 18),
+]:
+    source = repo / f'src/components/{group}-glyph.tsx'
+    glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
+    if len(glyphs) != count:
+        raise SystemExit(f'Expected {count} vector instances in {group}; found {len(glyphs)}.')
+    for name, width, height, paths in glyphs:
+        for jsx, svg in [('strokeWidth', 'stroke-width'), ('strokeLinecap', 'stroke-linecap'), ('strokeLinejoin', 'stroke-linejoin')]:
+            paths = paths.replace(jsx, svg)
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n{paths}\n</svg>\n'
+        (icons / f'{prefix}-{name}.svg').write_text(svg)
