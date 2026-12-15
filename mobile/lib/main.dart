@@ -6,6 +6,7 @@ import 'design/bloom_page.dart';
 import 'features/account/account_screen.dart';
 import 'features/account/addresses_screen.dart';
 import 'features/account/settings_screen.dart';
+import 'features/account/help_screen.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
@@ -96,13 +97,18 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
           late final WidgetBuilder account;
+          Widget help(BuildContext _) => HelpScreen(preview: preview);
           Widget details(BuildContext _) => OrderDetailsScreen(
             preview: preview,
             cartPage: cart,
-            onTracking: (_) => TrackingScreen(preview: preview),
+            onHelp: help,
+            onTracking: (_) => TrackingScreen(preview: preview, onHelp: help),
           );
-          Widget tracking(BuildContext _) =>
-              TrackingScreen(preview: preview, onDetails: details);
+          Widget tracking(BuildContext _) => TrackingScreen(
+            preview: preview,
+            onDetails: details,
+            onHelp: help,
+          );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,
             onTracking: tracking,
@@ -127,6 +133,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
               AccountSection.addresses: addresses,
+              AccountSection.support: help,
               AccountSection.settings: (_) => SettingsScreen(preview: preview),
             },
           );
@@ -179,6 +186,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                     accountPage: account,
                   ),
                   'order-cancelled' => (_) => OrderCancelledScreen(
+                    onHelp: help,
                     preview: preview,
                     ordersPage: (_) => orders(),
                   ),

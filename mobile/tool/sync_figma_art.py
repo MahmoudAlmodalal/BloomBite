@@ -66,6 +66,8 @@ for group, prefix, count in [
     ('checkout/coupons', 'coupons', 4),
     ('account/dark-ar-coupons', 'coupons-dark-ar', 5),
     ('account/dark-support', 'coupons-dark-en', 12),
+    ('account/dark-support', 'help-en-dark', 12),
+    ('account/dark-ar-help', 'help-ar-dark', 7),
     ('account/account', 'profile-en-light', 18),
     ('account/dark-profile', 'profile-en-dark', 15),
     ('account/dark-ar-profile', 'profile-ar-dark', 15),
@@ -98,6 +100,8 @@ for group, prefix, count in [
     for name, width, height, paths in glyphs:
         if prefix in {'profile-en-light', 'orders-en-light'}:
             paths = re.sub(r' key="[^"]+"', '', paths)
+        if prefix == 'help-en-dark' and name not in {'search', 'chat', 'phone', 'mail', 'down', 'receipt', 'chevron'}:
+            continue
         if prefix == 'coupons-dark-en' and name not in {'promo', 'copy', 'ticket', 'deliveryTicket', 'pizzaTicket'}:
             continue
         for jsx, svg in [('strokeWidth', 'stroke-width'), ('strokeLinecap', 'stroke-linecap'), ('strokeLinejoin', 'stroke-linejoin')]:

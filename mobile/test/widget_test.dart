@@ -1,3 +1,4 @@
+import 'package:bloombite/features/account/help_screen.dart';
 import 'package:bloombite/features/orders/order_status_screens.dart';
 import 'package:bloombite/features/orders/notifications_screen.dart';
 import 'package:bloombite/features/orders/rate_order_screen.dart';
@@ -27,6 +28,48 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
+    testWidgets('Source Help and local FAQ $english $dark', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(english: english, dark: dark, preview: true),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(english ? 'Orders' : 'الطلبات'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(english ? 'Order details' : 'تفاصيل الطلب').first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(english ? 'Get help with order' : 'مساعدة في الطلب'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+      final demo = find.bySemanticsLabel(
+        RegExp(english ? 'Demo answer only' : 'مثال توضيحي فقط'),
+      );
+      expect(demo, findsOneWidget);
+      final q = find.bySemanticsLabel(
+        english ? 'My order is late, what should I do?' : 'طلبي تأخر، شو أعمل؟',
+      );
+      await tester.tap(q);
+      await tester.pumpAndSettle();
+      expect(demo, findsNothing);
+      await tester.tap(q);
+      await tester.pumpAndSettle();
+      expect(demo, findsOneWidget);
+      await tester.tap(find.text(english ? 'Live chat' : 'محادثة مباشرة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrderDetailsScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final english in [true, false]) {
     for (final cancelled in [false, true]) {
       testWidgets('Direct dark order status is a fixture $english $cancelled', (

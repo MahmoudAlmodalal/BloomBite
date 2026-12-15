@@ -63,8 +63,10 @@ Saved Addresses / Add Address (`357:6101`, `357:6177`, `338:5233`, `338:5309`, `
 
 Orders List (`357:4888`, `338:4210`, `342:5096`) opens from Home and Account in English Light and both Dark variants. The Dark filters switch among four fixed example orders. English Light preserves the source filter poses. Reorder only opens Cart; it does not add items or create another order.
 
-Order Details (`357:5365`, `338:4608`, `342:5553`) and Tracking (`357:5220`, `338:4483`, `342:5428`) open the shared `#258741` example. Tracking uses static artwork, with no maps service, geolocation, live delivery or driver contact. Reorder opens the unchanged Cart. Help and Chat stay inactive until the local Help screen lands.
+Order Details (`357:5365`, `338:4608`, `342:5553`) and Tracking (`357:5220`, `338:4483`, `342:5428`) open the shared `#258741` example. Tracking uses static artwork, with no maps service, geolocation, live delivery or driver contact. Reorder opens the unchanged Cart. Help and Chat open the local Help board.
 
 Dark Notifications (`338:2351`, `342:3073`) show seven local Figma examples, linked from the Home, Orders and Profile bells. Tracking opens the static order. The stars open Rate Order (`338:4718`, `342:5663`); Submit review returns to Home without sending anything. No notification permissions, account reads, or messages.
 
 Dark Empty Orders (`338:4447`, `342:5361`) and Order Cancelled (`338:4795`, `342:5749`) are direct preview boards, not state changes. Append `&screen=orders-empty` or `&screen=order-cancelled` to a Dark Flutter preview URL. The cancellation copy is illustrative; no order is changed and no refund is due.
+
+Help & support (`357:6598`, `338:5704`, `342:6786`) is available from Profile, Order Details, Tracking Chat and the Dark Cancelled fixture. The first source FAQ opens and closes locally. Search, call, chat and report controls inside Help do not perform external actions; the shown contact and compensation copy are demo fixtures.
