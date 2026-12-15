@@ -689,7 +689,6 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: column;
-
 align-items: flex-start;
 padding: 0px;
 gap: 3px;
@@ -1401,8 +1400,7 @@ width: 124px;
 height: 32px;
 
 
-/* Inside 
-auto layout */
+/* Inside auto layout */
 flex: none;
 order: 0;
 flex-grow: 0;
@@ -2111,8 +2109,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: column;
-align-items: flex-s
-tart;
+align-items: flex-start;
 padding: 0px;
 gap: 3px;
 
@@ -2823,8 +2820,7 @@ width: 118px;
 height: 32px;
 
 
-/* Inside a
-uto layout */
+/* Inside auto layout */
 flex: none;
 order: 0;
 flex-grow: 0;
@@ -3533,8 +3529,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: column;
-align-items
-: flex-start;
+align-items: flex-start;
 padding: 0px;
 gap: 3px;
 
@@ -4242,8 +4237,7 @@ padding: 0px;
 gap: 12px;
 
 width: 124px;
-height: 
-32px;
+height: 32px;
 
 
 /* Inside auto layout */
@@ -4953,8 +4947,7 @@ flex-grow: 0;
 /* Frame */
 
 /* Auto layout */
-display: fle
-x;
+display: flex;
 flex-direction: column;
 align-items: flex-start;
 padding: 0px;
@@ -5663,8 +5656,7 @@ align-items: center;
 padding: 0px;
 gap: 12px;
 
-width: 
-257px;
+width: 257px;
 height: 32px;
 
 
@@ -6374,7 +6366,6 @@ flex-grow: 0;
 
 /* Frame */
 
-
 /* Auto layout */
 display: flex;
 flex-direction: column;
@@ -7081,8 +7072,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: row;
-align-items: ce
-nter;
+align-items: center;
 padding: 0px;
 gap: 12px;
 
@@ -7791,8 +7781,7 @@ border-radius: 6px;
 /* Inside auto layout */
 flex: none;
 order: 0;
-fl
-ex-grow: 0;
+flex-grow: 0;
 
 
 /* Frame */
@@ -8500,8 +8489,7 @@ flex-grow: 0;
 
 /* Frame */
 
-/* Auto layo
-ut */
+/* Auto layout */
 display: flex;
 flex-direction: row;
 align-items: center;
@@ -9208,8 +9196,7 @@ height: 32px;
 
 background: #22262E;
 border: 1px solid #E5E7EB;
-border-radius:
- 6px;
+border-radius: 6px;
 
 /* Inside auto layout */
 flex: none;
@@ -9916,8 +9903,7 @@ height: 32px;
 
 /* Inside auto layout */
 flex: none;
-or
-der: 1;
+order: 1;
 flex-grow: 0;
 
 
@@ -10628,8 +10614,7 @@ box-sizing: border-box;
 width: 48px;
 height: 32px;
 
-backgro
-und: #FF6B61;
+background: #FF6B61;
 border: 1px solid #E5E7EB;
 border-radius: 6px;
 
@@ -11329,8 +11314,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: row;
-align-items: f
-lex-start;
+align-items: flex-start;
 padding: 0px;
 
 width: 330px;
@@ -12038,7 +12022,6 @@ height: 32px;
 
 
 /* Inside auto layout */
-
 flex: none;
 order: 0;
 flex-grow: 0;
@@ -12743,8 +12726,7 @@ color: #111827;
 /* Inside auto layout */
 flex: none;
 order: 0;
-fle
-x-grow: 0;
+flex-grow: 0;
 
 
 /* Frame */
@@ -13451,8 +13433,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: row;
-align-
-items: center;
+align-items: center;
 padding: 0px;
 gap: 12px;
 
@@ -14157,8 +14138,7 @@ font-style: normal;
 font-weight: 500;
 font-size: 13px;
 line-height: 16px;
-/* ident
-ical to box height */
+/* identical to box height */
 
 color: #111827;
 
@@ -14393,4 +14373,3 @@ color: #6B7280;
 flex: none;
 order: 1;
 flex-grow: 0;
-

@@ -511,8 +511,7 @@ width: 20px;
 height: 20px;
 
 
-/* Inside auto
- layout */
+/* Inside auto layout */
 flex: none;
 order: 2;
 flex-grow: 0;
@@ -1027,8 +1026,7 @@ flex-grow: 0;
 
 /* Size=LG, State=Default
 
-Button Destructive. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional
- icon properties.
+Button Destructive. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
 */
 
 /* Auto layout */
@@ -1531,4 +1529,3 @@ height: 20px;
 flex: none;
 order: 2;
 flex-grow: 0;
-

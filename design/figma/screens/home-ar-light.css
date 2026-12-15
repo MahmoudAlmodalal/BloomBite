@@ -651,8 +651,7 @@ font-weight: 800;
 font-size: 20px;
 line-height: 22px;
 
-c
-olor: #FFFFFF;
+color: #FFFFFF;
 
 
 /* Inside auto layout */
@@ -1305,8 +1304,7 @@ order: 1;
 flex-grow: 0;
 
 
-/* C
-ategory / شاورما */
+/* Category / شاورما */
 
 box-sizing: border-box;
 
@@ -1962,8 +1960,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: row;
-align-items: ce
-nter;
+align-items: center;
 padding: 7px 10px;
 gap: 4px;
 
@@ -2623,8 +2620,7 @@ font-size: 12px;
 line-height: 16px;
 /* identical to box height, or 133% */
 
-color: 
-#EC0800;
+color: #EC0800;
 
 
 /* Inside auto layout */
@@ -3252,8 +3248,7 @@ border-radius: 4px;
 flex: none;
 order: 0;
 flex-grow: 0;
-z
--index: 0;
+z-index: 0;
 
 
 /* Dot */
@@ -3919,8 +3914,7 @@ flex-grow: 0;
 display: flex;
 flex-direction: column;
 align-items: center;
-paddin
-g: 0px;
+padding: 0px;
 gap: 6px;
 
 width: 68px;
@@ -4548,8 +4542,7 @@ height: 208px;
 
 background: #FFFFFF;
 /* BloomBite/Shadow/Soft */
-box-shadow: 0px 6px 18px rgb
-a(18, 23, 38, 0.08);
+box-shadow: 0px 6px 18px rgba(18, 23, 38, 0.08);
 border-radius: 24px;
 
 /* Inside auto layout */
@@ -5182,7 +5175,6 @@ order: 0;
 flex-grow: 0;
 
 
-
 /* Shade */
 
 position: absolute;
@@ -5804,8 +5796,7 @@ flex-grow: 0;
 
 /* Row */
 
-/* Auto layou
-t */
+/* Auto layout */
 display: flex;
 flex-direction: row;
 align-items: center;
@@ -6437,8 +6428,7 @@ background: #F59E0B;
 /* Kitchen / مطبخ أم محمد */
 
 /* Auto layout */
-display
-: flex;
+display: flex;
 flex-direction: column;
 align-items: flex-end;
 padding: 8px;
@@ -7088,7 +7078,6 @@ border: 2px solid #1D4ED8;
 box-sizing: border-box;
 
 /* Auto layout */
-
 display: flex;
 flex-direction: row;
 align-items: center;
@@ -7750,8 +7739,7 @@ flex-grow: 0;
 display: flex;
 flex-direction: row;
 justify-content: flex-end;
-align
--items: center;
+align-items: center;
 padding: 0px;
 gap: 8px;
 
@@ -8412,8 +8400,7 @@ left: 224px;
 top: 12px;
 
 background: #EC0800;
-border-
-radius: 999px;
+border-radius: 999px;
 
 
 /* اشترِ ١ واحصل ١ */
@@ -9082,7 +9069,6 @@ opacity: 0.4;
 
 /* Auto layout */
 display: flex;
-
 flex-direction: row;
 justify-content: space-between;
 align-items: center;
@@ -9752,8 +9738,7 @@ border: 1.9px solid #6B7280;
 /* Vector */
 
 position: absolute;
-left: 
-8.54%;
+left: 8.54%;
 right: 7.96%;
 top: 8.54%;
 bottom: 33.12%;
@@ -9905,4 +9890,3 @@ top: 92px;
 
 background: #111827;
 border-radius: 3px;
-

@@ -647,8 +647,7 @@ border-radius: 10px;
 width: 83px;
 height: 22px;
 
-font-family: 'Almara
-i';
+font-family: 'Almarai';
 font-style: normal;
 font-weight: 800;
 font-size: 20px;
@@ -1291,7 +1290,6 @@ top: 0px;
 background: url();
 
 
-
 /* Burger */
 
 width: 46px;
@@ -1930,8 +1928,7 @@ order: 0;
 flex-grow: 0;
 
 
-/* Add t
-o cart */
+/* Add to cart */
 
 width: 56px;
 height: 16px;
@@ -2593,8 +2590,7 @@ width: 153px;
 height: 46px;
 
 
-/* Inside auto layout *
-/
+/* Inside auto layout */
 flex: none;
 order: 0;
 flex-grow: 0;
@@ -3219,8 +3215,7 @@ line-height: 16px;
 color: #EC0800;
 
 
-/* Inside auto layout
- */
+/* Inside auto layout */
 flex: none;
 order: 1;
 flex-grow: 0;
@@ -3873,7 +3868,6 @@ font-weight: 700;
 font-size: 12px;
 line-height: 16px;
 /* identical to box height, or 133% */
-
 text-align: center;
 
 color: #111827;
@@ -4511,8 +4505,7 @@ width: 28px;
 height: 28px;
 
 background: #EC0800;
-bo
-rder-radius: 999px;
+border-radius: 999px;
 
 /* Inside auto layout */
 flex: none;
@@ -5144,8 +5137,7 @@ position: absolute;
 left: 37.5%;
 right: 37.5%;
 top: 25%;
-botto
-m: 25%;
+bottom: 25%;
 
 border: 2px solid #EC0800;
 transform: matrix(-1, 0, 0, 1, 0, 0);
@@ -5755,8 +5747,7 @@ flex-grow: 0;
 
 /* Auto layout */
 display: flex;
-flex-direction:
- row;
+flex-direction: row;
 justify-content: center;
 align-items: center;
 padding: 0px;
@@ -6387,8 +6378,7 @@ width: 12px;
 height: 12px;
 
 
-/* Inside auto l
-ayout */
+/* Inside auto layout */
 flex: none;
 order: 0;
 flex-grow: 0;
@@ -7029,8 +7019,7 @@ flex-grow: 0;
 
 box-sizing: border-box;
 
-/* Aut
-o layout */
+/* Auto layout */
 display: flex;
 flex-direction: row;
 justify-content: flex-end;
@@ -7690,8 +7679,7 @@ flex-grow: 0;
 
 /* Meta */
 
-/* Auto 
-layout */
+/* Auto layout */
 display: flex;
 flex-direction: row;
 align-items: center;
@@ -8349,8 +8337,7 @@ align-items: flex-start;
 padding: 0px;
 gap: 8px;
 
-widt
-h: 356px;
+width: 356px;
 height: 246px;
 
 
@@ -9019,7 +9006,6 @@ background: #111827;
 
 position: absolute;
 left: 64.39%;
-
 right: 3.79%;
 top: 4.17%;
 bottom: 4.17%;
@@ -9677,7 +9663,6 @@ flex-grow: 0;
 width: 23px;
 height: 16px;
 
-
 /* BloomBite Almarai/Caption */
 font-family: 'Almarai';
 font-style: normal;
@@ -9878,4 +9863,3 @@ top: 92px;
 
 background: #111827;
 border-radius: 3px;
-

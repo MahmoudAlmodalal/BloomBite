@@ -512,8 +512,7 @@ height: 20px;
 
 
 /* Inside auto layout */
-flex:
- none;
+flex: none;
 order: 2;
 flex-grow: 0;
 
@@ -1030,8 +1029,7 @@ flex-grow: 0;
 Button Secondary. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
 */
 
-/* Auto 
-layout */
+/* Auto layout */
 display: flex;
 flex-direction: row;
 justify-content: center;
@@ -1531,4 +1529,3 @@ height: 20px;
 flex: none;
 order: 2;
 flex-grow: 0;
-

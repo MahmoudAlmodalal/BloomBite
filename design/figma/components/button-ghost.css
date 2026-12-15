@@ -516,8 +516,7 @@ flex-grow: 0;
 
 /* Size=MD, State=Default
 
-Button Ghost. Size: SM/MD/LG. State
-s: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
+Button Ghost. Size: SM/MD/LG. States: default, hover, pressed, focused, disabled, loading. Set inherited color mode on parent. Label and optional icon properties.
 */
 
 /* Auto layout */
@@ -1036,8 +1035,7 @@ position: absolute;
 width: 200px;
 height: 56px;
 left: 24px;
-top:
- 168px;
+top: 168px;
 
 border-radius: 12px;
 
@@ -1522,4 +1520,3 @@ height: 20px;
 flex: none;
 order: 2;
 flex-grow: 0;
-

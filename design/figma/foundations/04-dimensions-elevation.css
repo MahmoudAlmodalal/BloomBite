@@ -693,8 +693,7 @@ height: 15px;
 
 font-family: 'Inter';
 font-style: normal;
-fo
-nt-weight: 400;
+font-weight: 400;
 font-size: 12px;
 line-height: 15px;
 /* identical to box height */
@@ -1396,7 +1395,6 @@ order: 0;
 flex-grow: 0;
 
 
-
 /* Spacing/96 */
 
 width: 72px;
@@ -2079,8 +2077,7 @@ flex-grow: 0;
 width: 63px;
 height: 15px;
 
-font-famil
-y: 'Inter';
+font-family: 'Inter';
 font-style: normal;
 font-weight: 500;
 font-size: 12px;
@@ -2716,8 +2713,7 @@ line-height: 17px;
 color: #4B5563;
 
 
-/* Inside auto layout 
-*/
+/* Inside auto layout */
 flex: none;
 order: 33;
 flex-grow: 0;
@@ -3057,4 +3053,3 @@ color: #4B5563;
 flex: none;
 order: 49;
 flex-grow: 0;
-

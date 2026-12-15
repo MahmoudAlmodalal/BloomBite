@@ -656,8 +656,7 @@ width: 69px;
 height: 15px;
 
 font-family: 'Inter';
-font-sty
-le: normal;
+font-style: normal;
 font-weight: 500;
 font-size: 12px;
 line-height: 15px;
@@ -1314,8 +1313,7 @@ flex-grow: 0;
 /* Frame */
 
 /* Auto layout */
-display: fle
-x;
+display: flex;
 flex-direction: row;
 align-items: center;
 padding: 0px;
@@ -1979,7 +1977,6 @@ width: 119px;
 height: 45px;
 
 
-
 /* Inside auto layout */
 flex: none;
 order: 0;
@@ -2638,8 +2635,7 @@ color: #6B7280;
 
 
 /* Inside auto layout */
-f
-lex: none;
+flex: none;
 order: 0;
 flex-grow: 0;
 
@@ -2923,4 +2919,3 @@ color: #111827;
 flex: none;
 order: 1;
 flex-grow: 0;
-

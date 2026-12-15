@@ -512,8 +512,7 @@ flex-grow: 0;
 
 /* Trailing icon
 
-Reusable 24px icon. Lucide outline glyph. Use
- semantic Icon/Primary and swap within components.
+Reusable 24px icon. Lucide outline glyph. Use semantic Icon/Primary and swap within components.
 */
 
 display: none;
@@ -1037,8 +1036,7 @@ width: 20px;
 height: 20px;
 
 
-/* Insi
-de auto layout */
+/* Inside auto layout */
 flex: none;
 order: 2;
 flex-grow: 0;
@@ -1558,4 +1556,3 @@ height: 20px;
 flex: none;
 order: 2;
 flex-grow: 0;
-

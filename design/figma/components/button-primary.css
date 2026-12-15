@@ -514,7 +514,6 @@ height: 20px;
 /* Inside auto layout */
 flex: none;
 order: 2;
-
 flex-grow: 0;
 
 
@@ -1032,8 +1031,7 @@ Button Primary. Size: SM/MD/LG. States: default, hover, pressed, focused, disabl
 
 /* Auto layout */
 display: flex;
-flex-
-direction: row;
+flex-direction: row;
 justify-content: center;
 align-items: center;
 padding: 0px 24px;
@@ -1531,4 +1529,3 @@ height: 20px;
 flex: none;
 order: 2;
 flex-grow: 0;
-

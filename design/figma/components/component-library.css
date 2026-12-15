@@ -631,8 +631,7 @@ flex-direction: row;
 justify-content: center;
 align-items: center;
 padding: 0px 24px;
-g
-ap: 8px;
+gap: 8px;
 
 width: 240px;
 height: 52px;
@@ -1261,8 +1260,7 @@ flex-grow: 0;
 /* Auto layout */
 display: flex;
 flex-direction: row;
-just
-ify-content: flex-end;
+justify-content: flex-end;
 align-items: center;
 padding: 0px 16px;
 gap: 10px;
@@ -1895,8 +1893,7 @@ flex-grow: 0;
 
 /* Minus */
 
-width: 32px
-;
+width: 32px;
 height: 32px;
 
 background: #FFFFFF;
@@ -2528,8 +2525,7 @@ order: 0;
 flex-grow: 0;
 
 
-/* I
-mage */
+/* Image */
 
 position: absolute;
 width: 54px;
@@ -3187,8 +3183,7 @@ height: 24px;
 font-family: 'Almarai';
 font-style: normal;
 font-weight: 700;
-font-size:
- 17px;
+font-size: 17px;
 line-height: 24px;
 /* identical to box height, or 141% */
 
@@ -3864,8 +3859,7 @@ color: #111827;
 
 
 /* Inside auto layout */
-flex: non
-e;
+flex: none;
 order: 0;
 flex-grow: 0;
 
@@ -4527,8 +4521,7 @@ flex-grow: 0;
 /* على جميع أنواع البيتزا */
 
 position: absolute;
-wi
-dth: 90px;
+width: 90px;
 height: 12px;
 left: 16px;
 top: 56px;
@@ -5062,4 +5055,3 @@ top: 92px;
 
 background: #111827;
 border-radius: 3px;
-
