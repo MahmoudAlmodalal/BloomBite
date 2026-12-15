@@ -1,3 +1,4 @@
+import { ProductDarkArGlyph } from "./product-dark-ar-glyphs";
 import { darkGlyphs } from "./product-dark-glyphs";
 
 // Vector paths and paints from the Figma Arabic Product details 260:259.
@@ -116,7 +117,8 @@ const glyphs = {
 
 export type ProductGlyphName = keyof typeof glyphs;
 
-export function ProductGlyph({ name, dark = false }: { dark?: boolean; name: ProductGlyphName }) {
+export function ProductGlyph({ name, dark = false, locale = "en" }: { locale?: "ar" | "en"; dark?: boolean; name: ProductGlyphName }) {
+  if (dark && locale === "ar") return <ProductDarkArGlyph name={name} />;
   const [width, height, paths] = (dark ? darkGlyphs : glyphs)[name];
   return <svg data-source-dark={dark || undefined} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">{paths}</svg>;
 }

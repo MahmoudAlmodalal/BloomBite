@@ -105,3 +105,8 @@
 .screen[data-theme="dark"] .options[data-size="true"] .option:nth-child(1) { padding-left: 15px; gap: 8px; }
 .screen[data-theme="dark"] .options[data-size="true"] .option:nth-child(2) { padding-left: 3px; gap: 8px; }
 .screen[data-theme="dark"] .options[data-size="true"] .option:nth-child(3) { padding-left: 8px; gap: 8px; }
+
+/* Figma Dark AR Product details 338:3541. */
+.screen[lang="ar"][data-theme="dark"] .options[data-size="true"] .option:nth-child(1) { padding: 0 17px 0 0; }
+.screen[lang="ar"][data-theme="dark"] .options[data-size="true"] .option:nth-child(2) { padding: 0 12px 0 0; }
+.screen[lang="ar"][data-theme="dark"] .options[data-size="true"] .option:nth-child(3) { padding: 0 14px 0 0; }

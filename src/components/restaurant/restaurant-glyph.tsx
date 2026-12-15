@@ -1,3 +1,4 @@
+import { RestaurantDarkArGlyph } from "./restaurant-dark-ar-glyphs";
 import { darkGlyphs } from "./restaurant-dark-glyphs";
 
 // Vector paths and paints from the Figma Arabic Restaurant 180:808.
@@ -65,7 +66,8 @@ const glyphs = {
 
 export type RestaurantGlyphName = keyof typeof glyphs;
 
-export function RestaurantGlyph({ name, dark = false }: { dark?: boolean; name: RestaurantGlyphName }) {
+export function RestaurantGlyph({ name, dark = false, locale = "en" }: { locale?: "ar" | "en"; dark?: boolean; name: RestaurantGlyphName }) {
+  if (dark && locale === "ar" && name !== "add") return <RestaurantDarkArGlyph name={name} />;
   const [width, height, paths] = (dark ? darkGlyphs : glyphs)[name];
   return <svg data-source-dark={dark || undefined} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">{paths}</svg>;
 }

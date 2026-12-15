@@ -85,3 +85,7 @@
 .screen[data-theme="dark"] .menuCard { background: #1a1d24; }
 .screen[data-theme="dark"] .cartBar { width: min(calc(100% + 9px),359px); }
 .screen[data-theme="dark"] .indicator { background: var(--bb-text-primary); }
+
+/* Figma Dark AR Restaurant 338:3057. */
+.screen[lang="ar"][data-theme="dark"] .menuBadge { bottom: 27px; }
+.screen[lang="ar"][data-theme="dark"] .cartBar { margin-left: 0; margin-right: auto; }

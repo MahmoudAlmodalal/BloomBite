@@ -26,7 +26,8 @@ export type ExtraId = (typeof productExtras)[number]["id"];
 
 type Choice<Id extends ProductGlyphName> = { id: Id; label: string; caption?: string };
 
-export function ProductChoices<Id extends ProductGlyphName>({ label, options, active, onPick, size, dark = false }: {
+export function ProductChoices<Id extends ProductGlyphName>({ label, options, active, onPick, size, dark = false, locale = "ar" }: {
+  locale?: "ar" | "en";
   dark?: boolean;
   label: string; options: readonly Choice<Id>[]; active: Id; onPick: (id: Id) => void; size?: boolean;
 }) {
@@ -36,9 +37,9 @@ export function ProductChoices<Id extends ProductGlyphName>({ label, options, ac
       <div className={styles.options} data-size={Boolean(size)}>
         {options.map((option) => (
           <button key={option.id} className={styles.option} type="button" aria-pressed={active === option.id} onClick={() => onPick(option.id)}>
-            <ProductGlyph dark={dark} name={option.id} />
+            <ProductGlyph dark={dark} locale={locale} name={option.id} />
             <span><strong>{option.label}</strong>{option.caption && <small>{option.caption}</small>}</span>
-            {active === option.id && <span className={styles.check}><ProductGlyph dark={dark} name="check" /></span>}
+            {active === option.id && <span className={styles.check}><ProductGlyph dark={dark} locale={locale} name="check" /></span>}
           </button>
         ))}
       </div>
@@ -59,7 +60,7 @@ export function ProductExtras({ selected, onToggle, locale = "ar", dark = false 
             <strong>{extra.label}</strong>
             <span dir="ltr">{en ? `+ ₪${extra.price.toFixed(2)}` : `+ ${extra.price.toFixed(2)} ₪`}</span>
             <button type="button" aria-label={extra.label} aria-pressed={selected.includes(extra.id)} onClick={() => onToggle(extra.id)}>
-              <ProductGlyph dark={dark} name={selected.includes(extra.id) ? "check" : "extra"} />
+              <ProductGlyph dark={dark} locale={locale} name={selected.includes(extra.id) ? "check" : "extra"} />
             </button>
           </li>
         ))}

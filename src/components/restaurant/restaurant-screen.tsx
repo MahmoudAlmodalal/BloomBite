@@ -24,6 +24,7 @@ const englishItems: readonly MenuItem[] = [
 
 export function RestaurantScreen({ backHref = "/", itemHref, cartHref, reviewsHref, aboutHref, theme = "light", locale = "ar" }: { backHref?: string; itemHref?: string; cartHref?: string; reviewsHref?: string; aboutHref?: string; theme?: "light" | "dark"; locale?: "ar" | "en" }) {
   const en = locale === "en";
+  const arDark = !en && theme === "dark";
   const menu = en ? "Menu" : "قائمة الطعام";
   return (
     <div className={styles.screen} lang={locale} dir={en ? "ltr" : "rtl"} data-theme={theme}>
@@ -35,15 +36,15 @@ export function RestaurantScreen({ backHref = "/", itemHref, cartHref, reviewsHr
           <div className={styles.menuNav}>
             <div className={styles.tabs}>
               <span aria-current="page">{menu}</span>
-              {reviewsHref ? <Link href={reviewsHref}>Reviews</Link> : <button type="button" disabled>{en ? "Reviews" : "التقييمات"}</button>}
-              {aboutHref ? <Link href={aboutHref}>About</Link> : <button type="button" disabled>{en ? "About" : "عن المطعم"}</button>}
+              {reviewsHref ? <Link href={reviewsHref}>{en ? "Reviews" : "التقييمات"}</Link> : <button type="button" disabled>{en ? "Reviews" : "التقييمات"}</button>}
+              {aboutHref ? <Link href={aboutHref}>{en ? "About" : "عن المطعم"}</Link> : <button type="button" disabled>{en ? "About" : "عن المطعم"}</button>}
             </div>
             <ul className={styles.categoryList} aria-label={en ? "Menu categories" : "أصناف قائمة الطعام"} tabIndex={0}>
               {(en ? englishCategories : categories).map(([name, width], i) => <li key={name} style={{ width }}><button type="button" disabled aria-pressed={i === 0}>{name}</button></li>)}
             </ul>
           </div>
           <section className={styles.menu} aria-label={menu}>
-            {(en ? englishItems : items).map((item) => <RestaurantMenuCard key={item.name} item={item} itemHref={itemHref} locale={locale} dark={theme === "dark"} />)}
+            {(en ? englishItems : items).map((item, index) => <RestaurantMenuCard key={item.name} item={arDark ? { ...item, popular: index === 2 } : item} itemHref={itemHref} locale={locale} dark={theme === "dark"} />)}
           </section>
         </div>
       </main>
