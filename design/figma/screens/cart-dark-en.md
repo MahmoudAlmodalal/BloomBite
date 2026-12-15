@@ -8,4 +8,4 @@ Figma `369:1168`. Step 2 uses the Dark session cart totals, the source's existin
 
 ## Outcome screens
 
-Confirmation `369:1303` and Payment Failed `342:4927` are local fixtures. The confirmation uses the source's visible confetti, status, and timer pose; it does not create an order, run a live timer, or track a driver. The failure screen offers the Figma Try again route back to Checkout. Change payment method stays inactive until its Dark Account destination `342:6433` is built.
+Confirmation `369:1303` and Payment Failed `342:4927` are local fixtures. The confirmation uses the source's visible confetti, status, and timer pose; it does not create an order, run a live timer, or track a driver. The failure screen offers the Figma Try again route back to Checkout. Change payment method opens the source Dark Payment Methods board `342:6433`.
