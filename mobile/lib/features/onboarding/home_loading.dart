@@ -8,7 +8,8 @@ import 'onboarding.dart';
 
 /// Static Home Loading frames (357:1529, 342:2246, 338:1583).
 class WelcomeHomeLoading extends StatefulWidget {
-  const WelcomeHomeLoading({super.key});
+  const WelcomeHomeLoading({super.key, this.routeToHome = true});
+  final bool routeToHome;
 
   @override
   State<WelcomeHomeLoading> createState() => _WelcomeHomeLoadingState();
@@ -34,13 +35,16 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
     (201, 656, 172, 150, 22),
     (17, 656, 172, 150, 22),
   ];
+  static const _navGlyphKeys = <String>['home', 'cart', 'orders', 'account'];
   late final Timer _timer;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer(const Duration(milliseconds: 1600), () {
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      if (widget.routeToHome &&
+          mounted &&
+          ModalRoute.of(context)?.isCurrent == true) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     });
@@ -56,6 +60,7 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
+    final arLight = ar && !p.dark;
     return WelcomeFrame(
       color: p.background,
       child: Semantics(
@@ -124,21 +129,49 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        width: 101,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: p.brand,
-                          borderRadius: BorderRadius.circular(22),
+                      for (final (index, label) in const [
+                        'Home',
+                        'Cart',
+                        'Orders',
+                        'Account',
+                      ].indexed)
+                        SizedBox(
+                          width: index == 0 ? 101 : 68,
+                          height: 46,
+                          child: arLight
+                              ? Container(
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: index == 0 ? p.brand : null,
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  child: BloomGlyph(
+                                    _navGlyphKeys[index],
+                                    color: index == 0 ? Colors.white : p.muted,
+                                  ),
+                                )
+                              : index == 0
+                              ? Container(
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: p.brand,
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  child: Text(
+                                    label,
+                                    style: bbText(
+                                      14,
+                                      Colors.white,
+                                      weight: 700,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  label,
+                                  textAlign: TextAlign.center,
+                                  style: bbText(12, p.muted),
+                                ),
                         ),
-                        child: Text(
-                          'Home',
-                          style: bbText(14, Colors.white, weight: 700),
-                        ),
-                      ),
-                      for (final name in const ['Cart', 'Orders', 'Account'])
-                        Text(name, style: bbText(12, p.muted)),
                     ],
                   ),
                 ),
