@@ -36,3 +36,29 @@
 .actions { position: absolute; top: 712px; inset-inline: 20px; display: grid; gap: 6px; }
 .home { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; color: #111827; font-size: 14px; font-weight: 700; }
 @media (max-width:350px) { .statusCard { padding-inline: 12px; }.live { padding-inline: 5px; }.liveHeading { gap: 4px; }.liveHeading h2 { font-size: 15px; }.eta strong { font-size: 18px; } }
+
+/* Figma English Dark Order confirmed 369:1303. */
+.screen[data-theme="dark"], .screen[data-theme="dark"] :is(.undo,.statusCard,.close,.share) { color: var(--bb-text-primary); background: var(--bb-background-default); }
+.screen[data-theme="dark"] :is(.undo,.statusCard,.statusCard li > span) { border-color: #2a2e37; }
+.screen[data-theme="dark"] .status { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] .status path[fill] { fill: var(--bb-text-primary); }.screen[data-theme="dark"] .status path[stroke] { stroke: var(--bb-text-primary); }
+.screen[data-theme="dark"] .close { left: auto; right: 20px; }.screen[data-theme="dark"] .share { right: auto; left: 20px; }
+.screen[data-theme="dark"] .blob { background: #2a1517; }
+.glow { position: absolute; width: 210px; height: 210px; top: 96px; left: 90px; background: radial-gradient(closest-side, #ffd1d1, #ffebeb00); }
+.screen[data-theme="dark"] .ring { left: 104px; background: #0f2a1c; }.screen[data-theme="dark"] .ring > div { background: #6ee7a0; }
+.screen[data-theme="dark"] .undo { left: 4.5px; transform: none; width: min(318px,calc(100% - 9px)); padding: 0 10px 0 14px; color: #a6abb5; }
+.screen[data-theme="dark"] .undoRing { flex: none; border: 0; background: conic-gradient(#f5c46b 85%, #2a2e37 0); mask-image: radial-gradient(closest-side, transparent 74%, #000 76%); }
+.screen[data-theme="dark"] :is(.undo strong,.statusCard li:is([data-stage="0"],[data-stage="1"]),.home) { color: var(--bb-text-primary); }
+.screen[data-theme="dark"] :is(.message p,.statusCard header p,.note) { color: #a6abb5; }
+.screen[data-theme="dark"] :is(.statusCard .eta p,.statusCard li:not([data-stage="0"],[data-stage="1"])) { color: #7d838e; }
+.screen[data-theme="dark"] .eta { text-align: right; }.screen[data-theme="dark"] .eta strong { flex-direction: row; }
+.screen[data-theme="dark"] :is(.eta strong,.undo button) { color: #ff6b61; }
+.screen[data-theme="dark"] .live { background: #0f2a1c; color: #6ee7a0; }.screen[data-theme="dark"] .live::before { background: #6ee7a0; }
+.screen[data-theme="dark"] .progress { background: #2a2e37; }.screen[data-theme="dark"] .progress::after { left: 0; right: auto; }
+.screen[data-theme="dark"] .statusCard li[data-stage="0"] > span { background: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .progress::after { background: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .statusCard li[data-stage="0"] > span { border-color: var(--bb-brand-primary); }
+.screen[data-theme="dark"] .statusCard li[data-stage="1"] > span { background: #2a1517; border-color: var(--bb-brand-primary); outline: none; }
+.screen[data-theme="dark"] .note { background: #2a1517; }
+.screen[data-theme="dark"] .actions > :first-child { background: var(--bb-brand-primary); }
+@media (max-width:350px) { .screen[data-theme="dark"] .undo { padding-inline: 8px; gap: 3px; }.screen[data-theme="dark"] .statusCard header p { white-space: normal; } }

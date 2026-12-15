@@ -62,3 +62,11 @@
 .screen[data-theme="dark"][data-variant="empty-cart"] .emptyCta { background: var(--bb-brand-primary); color: var(--bb-background-default); }
 .screen[data-theme="dark"][data-variant="empty-cart"] nav [aria-current="page"] { width: 91px; }
 .screen[data-theme="dark"][data-variant="empty-cart"] nav [aria-current="page"] svg { width: 22px; height: 22px; }
+
+/* Figma English Dark Payment failed 342:4927. */
+.screen[data-theme="dark"][data-variant="payment-failed"] .illustration { background: rgb(46 21 23 / .5); }
+.screen[data-theme="dark"][data-variant="payment-failed"] .ring { background: #2e1517; }
+.screen[data-theme="dark"][data-variant="payment-failed"] .illustration > span { background: #ff8a80; }
+.screen[data-theme="dark"][data-variant="payment-failed"] .illustration svg path[stroke] { stroke: #ff8a80; }
+.screen[data-theme="dark"][data-variant="payment-failed"] .bottom { background: linear-gradient(180deg, transparent, #fff 30%); }
+.screen[data-theme="dark"][data-variant="payment-failed"] .changeMethod { color: var(--bb-brand-primary); }
