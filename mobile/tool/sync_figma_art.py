@@ -68,6 +68,8 @@ for group, prefix, count in [
     ('account/dark-support', 'coupons-dark-en', 12),
     ('account/dark-support', 'help-en-dark', 12),
     ('account/dark-ar-help', 'help-ar-dark', 7),
+    ('account/dark-favorites', 'favorites-en-dark', 12),
+    ('account/dark-ar-favorites', 'favorites-ar-dark', 15),
     ('account/dark-payment', 'payment-en-dark', 3),
     ('account/dark-ar-payment', 'payment-ar-dark', 5),
     ('account/account', 'profile-en-light', 18),
@@ -134,7 +136,7 @@ for locale in ['ar', 'en']:
 
 commerce = assets / 'account'
 commerce.mkdir(exist_ok=True)
-for file in ['pasta-alfredo.jpg', 'french-fries.jpg']:
+for file in ['pasta-alfredo.jpg', 'french-fries.jpg', 'crispy-chicken-burger.jpg']:
     shutil.copyfile(repo / 'public/bloombite/account' / file, commerce / file)
 
 for locale in ('ar', 'en'):

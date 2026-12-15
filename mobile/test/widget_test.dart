@@ -1,3 +1,4 @@
+import 'package:bloombite/features/account/favorites_screen.dart';
 import 'package:bloombite/features/account/payment_methods_screen.dart';
 import 'package:bloombite/features/account/help_screen.dart';
 import 'package:bloombite/features/orders/order_status_screens.dart';
@@ -29,6 +30,66 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
+    testWidgets('Source favorites link to shared fixtures $english $dark', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(english: english, dark: dark, preview: true),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(english ? 'Favorites' : 'المفضلة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+      await tester.tap(
+        find.text(english ? 'Italiano Restaurant' : 'مطعم إيطاليانو'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RestaurantScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(english ? 'Pasta Alfredo' : 'باستا ألفريدو'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  for (final english in [true, false]) {
+    testWidgets('Empty Favorites opens All Categories $english', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(
+          english: english,
+          dark: true,
+          preview: true,
+          previewBoard: 'favorites-empty',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
+      await tester.tap(find.text(english ? 'Discover meals' : 'اكتشف الوجبات'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CategoriesScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Source payment methods and masked card $english $dark', (
       tester,

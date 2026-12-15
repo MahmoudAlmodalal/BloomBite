@@ -8,6 +8,7 @@ import 'features/account/addresses_screen.dart';
 import 'features/account/settings_screen.dart';
 import 'features/account/help_screen.dart';
 import 'features/account/payment_methods_screen.dart';
+import 'features/account/favorites_screen.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
@@ -88,7 +89,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       ),
       home: Builder(
         builder: (context) {
-          late final WidgetBuilder product;
+          late final WidgetBuilder product, restaurant;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
@@ -131,6 +132,15 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onNotifications: dark ? notifications : null,
             fromAccount: fromAccount,
           );
+          Widget favorites({bool direct = false}) => FavoritesScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            ordersPage: (_) => orders(),
+            restaurantPage: restaurant,
+            productPage: product,
+            accountPage: direct ? account : null,
+          );
           account = (_) => AccountScreen(
             preview: preview,
             cart: _cart,
@@ -139,13 +149,14 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               if (dark) AccountSection.notifications: notifications,
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
+              AccountSection.favorites: (_) => favorites(),
               AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
               AccountSection.settings: (_) => SettingsScreen(preview: preview),
             },
           );
-          Widget restaurant(BuildContext _) => RestaurantScreen(
+          restaurant = (_) => RestaurantScreen(
             preview: preview,
             onProduct: product,
             onCart: cart,
@@ -186,6 +197,15 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           final WidgetBuilder? previewBoard = !preview || !dark
               ? null
               : switch (widget.previewBoard) {
+                  'favorites-empty' => (_) => EmptyFavoritesScreen(
+                    preview: preview,
+                    cart: _cart,
+                    cartPage: cart,
+                    ordersPage: (_) => orders(),
+                    accountPage: account,
+                    favoritesPage: (_) => favorites(direct: true),
+                    categoriesPage: categories,
+                  ),
                   'orders-empty' => (_) => EmptyOrdersScreen(
                     preview: preview,
                     cart: _cart,
