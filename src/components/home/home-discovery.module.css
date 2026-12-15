@@ -41,4 +41,7 @@
 :global([lang="en"]) .kitchenList li[data-kitchen="mohammad"] { flex-basis: 183px; }
 :global([lang="en"]) .kitchenList li[data-kitchen="souad"] { flex-basis: 192px; }
 :global([lang="en"]) .kitchen { width: 100%; white-space: nowrap; }
-:global([lang="en"]) .decideCopy > span { white-space: nowrap; position: relative; z-index: 1; }
+:global([lang="en"]) .decide { position: relative; overflow: hidden; }
+:global([lang="en"]) .decideCopy { flex: 0 1 calc(100% - 122px); min-width: 0; }
+:global([lang="en"]) .decideCopy > span { overflow: hidden; white-space: nowrap; }
+:global([lang="en"]) .decideArrow { position: absolute; top: 31px; right: 16px; }

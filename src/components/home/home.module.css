@@ -214,6 +214,7 @@
 .add svg { flex: none; }
 
 /* English light Home V4 357:1650. Positions are from the EN frame. */
+.header[lang="en"] { background: #fff; }
 .header[lang="en"] .dot { left: 12px; }
 .deals[lang="en"]::before { left: 186px; }
 .deals[lang="en"]::after { left: -74px; }
@@ -221,7 +222,7 @@
 .deals[lang="en"] .dealRule { right: auto; left: 176px; }
 .deals[lang="en"] .countdown { left: auto; right: 12px; justify-items: end; }
 .deals[lang="en"] .timer { padding-inline: 10px 5px; }
-.deals[lang="en"] .offerShade { transform: scaleX(-1); }
+.deals[lang="en"] .timer svg { border-radius: 50%; }
 .deals[lang="en"] .ribbon { left: auto; right: 12px; width: 107px; }
 .deals[lang="en"] .offerCaption { left: auto; right: 16px; }
 .deals[lang="en"] .offerButton { left: auto; right: 14px; width: 115px; line-height: 24px; }

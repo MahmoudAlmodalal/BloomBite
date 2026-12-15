@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { CategoryStrip } from "@/components/home/category-strip";
+import { HomeDeals } from "@/components/home/home-deals";
+import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
+import { HomeHeader } from "@/components/home/home-header";
+import { HomeNav } from "@/components/home/home-nav";
+import { HomeRestaurants } from "@/components/home/home-restaurants";
+import { PopularDishes } from "@/components/home/popular-dishes";
+import styles from "../home-screen.module.css";
+
+export const metadata: Metadata = { title: "BloomBite | Home" };
+
+export default function EnglishHome() {
+  return <div className={styles.screen} lang="en" dir="ltr" data-theme="light">
+    <div className={styles.blob} aria-hidden="true" />
+    <div className={styles.top}>
+      <HomeHeader locale="en" address="Home – Al Rimal, Al Shuhada St." hasNotifications />
+    </div>
+    <main className={styles.scroll} aria-label="Home" tabIndex={0}>
+      <div className={styles.content}>
+        <HomeDeals locale="en" remaining={["02", "14", "36"]} />
+        <CategoryStrip locale="en" />
+        <PopularDishes locale="en" />
+        <DecideForMe locale="en" />
+        <HomeKitchens locale="en" />
+        <HomeRestaurants locale="en" />
+      </div>
+    </main>
+    <div className={styles.bottom}><HomeNav locale="en" cartCount={2} /></div>
+  </div>;
+}
