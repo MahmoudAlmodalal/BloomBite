@@ -642,6 +642,47 @@ void main() {
   }
 
   testWidgets(
+    'Arabic Light notifications routes restore their exact source page',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const BloomBiteApp(preview: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('الإشعارات'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      expect(
+        find.text('المندوب أحمد على بعد ٥ دقائق من موقعك. جهّز حالك!'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('تتبع الطلب'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackingScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(RegExp('قيّم الطلب')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RateOrderScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('الطلبات'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('الإشعارات'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrdersScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'Arabic Light Home, Orders, Details, Tracking and Help use local boards',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));

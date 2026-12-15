@@ -15,8 +15,9 @@ class TrackingScreen extends StatelessWidget {
     required this.preview,
     this.onDetails,
     this.onHelp,
+    this.backToPrevious = false,
   });
-  final bool preview;
+  final bool preview, backToPrevious;
   final WidgetBuilder? onDetails, onHelp;
   @override
   Widget build(BuildContext context) {
@@ -52,7 +53,8 @@ class TrackingScreen extends StatelessWidget {
                   label: bbCopy(context, 'رجوع', 'Back'),
                   glyph: arLight ? 'cart-back' : detailBack(context),
                   ink: arLight ? p.text : null,
-                  onTap: () => _openDetails(context, onDetails),
+                  onTap: () =>
+                      _openDetails(context, backToPrevious ? null : onDetails),
                 ),
               ),
               if (p.dark || arLight)

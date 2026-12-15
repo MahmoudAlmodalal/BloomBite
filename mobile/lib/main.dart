@@ -126,7 +126,14 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,
-            onTracking: tracking,
+            onTracking: english || dark
+                ? tracking
+                : (_) => TrackingScreen(
+                    preview: preview,
+                    onDetails: details,
+                    onHelp: help,
+                    backToPrevious: true,
+                  ),
             onRating: (_) => RateOrderScreen(preview: preview),
           );
           Widget orders({bool fromAccount = false}) => OrdersScreen(
@@ -136,7 +143,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onAccount: english || dark ? account : null,
             onDetails: details,
             onTracking: tracking,
-            onNotifications: english || dark ? notifications : null,
+            onNotifications: notifications,
             fromAccount: fromAccount,
           );
           Widget favorites({bool direct = false}) => FavoritesScreen(
@@ -297,9 +304,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             listenable: _cart,
             builder: (context, _) => HomeScreen(
               preview: preview,
-              onNotifications: dark || english
-                  ? () => showBloomPage(context, notifications)
-                  : null,
+              onNotifications: () => showBloomPage(context, notifications),
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),
               onDeals: !english && dark

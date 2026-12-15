@@ -86,7 +86,7 @@ const _cards = [
 String _glyph(BuildContext context, String name) =>
     'notices-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-/// Figma 357:2453, 338:2351 and 342:3073. No notification permission or account reads.
+/// Figma 211:762, 357:2453, 338:2351 and 342:3073. No notification permission or account reads.
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({
     super.key,
@@ -134,7 +134,7 @@ class NotificationsScreen extends StatelessWidget {
               preview: preview,
               backGlyph: _glyph(context, 'noticeBack'),
               flipBack: !ar,
-              titleShift: ar ? 8 : -21,
+              titleShift: ar ? (p.dark ? 8 : 2) : -21,
               height: 69,
               titleSize: 24,
               buttonSize: 42,
@@ -264,6 +264,7 @@ class _Notice extends StatelessWidget {
       enHeight,
       arHeight,
     ) = _cards[index];
+    final arLight = ar && !p.dark;
     final unread = index < 3;
     final wash = switch (icon) {
       'bike' => 0xFF2A1517,
@@ -278,7 +279,7 @@ class _Notice extends StatelessWidget {
       'check' ||
       'freeBike' => (const Color(0xfff0fdf4), const Color(0xff15803d)),
       'gift' => (const Color(0xffeff6ff), const Color(0xff1d4ed8)),
-      _ => (const Color(0xfff9fafb), p.muted),
+      _ => (const Color(0xfff9fafb), arLight ? p.text : p.muted),
     };
     return Stack(
       children: [
@@ -289,7 +290,9 @@ class _Notice extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             color: p.dark && unread ? const Color(0xFF1A1D24) : p.background,
             border: !p.dark
-                ? Border.all(color: const Color(0xfff3f4f6))
+                ? (arLight && index >= 5
+                      ? null
+                      : Border.all(color: const Color(0xfff3f4f6)))
                 : unread || index == 3 || index == 4
                 ? Border.all(color: const Color(0xFF20242B))
                 : null,
@@ -336,14 +339,15 @@ class _Notice extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (!p.dark && icon == 'bike')
+                    if ((!p.dark && !ar && icon == 'bike') ||
+                        (arLight && index >= 5))
                       SizedBox(
                         height: 20,
                         child: FittedBox(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            enBody,
+                            ar ? arBody : enBody,
                             maxLines: 1,
                             style: bbText(14, p.secondary, line: 20),
                           ),
