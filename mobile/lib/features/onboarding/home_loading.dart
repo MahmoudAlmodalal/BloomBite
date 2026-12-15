@@ -7,7 +7,7 @@ import '../../design/bloom_page.dart';
 import '../home/home_header.dart';
 import 'onboarding.dart';
 
-/// Static Home Loading frames (357:1529, 342:2246, 338:1583).
+/// Home Loading frames (357:1529, 342:2246, 338:1583, 338:704).
 class WelcomeHomeLoading extends StatefulWidget {
   const WelcomeHomeLoading({
     super.key,
@@ -41,7 +41,6 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
     (201, 656, 172, 150, 22),
     (17, 656, 172, 150, 22),
   ];
-  static const _navGlyphKeys = <String>['home', 'cart', 'orders', 'account'];
   Timer? _timer;
 
   @override
@@ -97,7 +96,14 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   right: 24,
                   child: BloomGlyph('signal', size: 66, color: p.text),
                 ),
-              ] else
+              ] else if (arLight)
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: BloomPreviewStatus(),
+                )
+              else
                 WelcomeClock(color: p.text),
               for (final (x, y, w, h, r) in _blocks)
                 Positioned(
@@ -121,14 +127,14 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                     ),
                   ),
                 ),
-              if (p.dark)
+              if (p.dark || arLight)
                 const Positioned(
                   bottom: 0,
                   left: 0,
                   right: 0,
                   child: BloomNav(preview: true, count: 2),
                 ),
-              if (!p.dark)
+              if (!p.dark && !arLight)
                 Positioned(
                   bottom: 36,
                   left: 16,
@@ -153,21 +159,7 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                           SizedBox(
                             width: index == 0 ? 101 : 68,
                             height: 46,
-                            child: arLight
-                                ? Container(
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: index == 0 ? p.brand : null,
-                                      borderRadius: BorderRadius.circular(22),
-                                    ),
-                                    child: BloomGlyph(
-                                      _navGlyphKeys[index],
-                                      color: index == 0
-                                          ? Colors.white
-                                          : p.muted,
-                                    ),
-                                  )
-                                : index == 0
+                            child: index == 0
                                 ? Container(
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(

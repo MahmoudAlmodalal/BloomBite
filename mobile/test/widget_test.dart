@@ -798,6 +798,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(WelcomeHomeLoading), findsOneWidget);
       expect(find.byType(OfflineScreen), findsNothing);
+      for (final text in ['الرئيسية', 'السلة', 'الطلبات', 'حسابي', '2']) {
+        expect(find.text(text), findsOneWidget);
+      }
       await tester.tapAt(const Offset(195, 310));
       await tester.pumpAndSettle();
       expect(find.text('لا يوجد اتصال بالإنترنت'), findsOneWidget);
