@@ -24,10 +24,17 @@ The web preview starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
 - Offers, categories, most ordered, Decide For Me, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
-No server calls, sign-in, checkout, payment, geolocation, live tracking, or persistence. Display text, countdown, and initial cart badge are fixtures. The platform project shells are not store-ready releases.
+No server calls, real sign-in, checkout submission, payment, geolocation, live tracking, or persistence. Display text, countdown, and initial cart badge are fixtures. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 
 ### Discovery
 
-The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza is the shared Figma results fixture, not a live catalog. Sort, price, rating and delivery choices in the sheet are local and do not change that fixture. The Restaurant and Product boards use the same shared destinations as Figma, without substituting product names or photos. Size, crust, extras and quantity are local and update the price shown. The Cart is a session-only demo seeded with the same Figma fixtures. Product Add to cart opens it with the chosen options, quantities update totals, and removing the final item reaches Empty Cart. Checkout, coupons, Restaurant Reviews and About are not linked until their slices land. No search text leaves the app or is persisted to disk.
+The Home search field opens the Search board, where sample recents can be selected, removed, or cleared. A nonempty submission always opens the original fixed No Results fixture, not a catalog search. The footer and the Home category controls open All Categories. Back returns to the actual previous route. Pizza is the shared Figma results fixture, not a live catalog. Sort, price, rating and delivery choices in the sheet are local and do not change that fixture. The Restaurant and Product boards use the same shared destinations as Figma, without substituting product names or photos. Size, crust, extras and quantity are local and update the price shown. The Cart is a session-only demo seeded with the same Figma fixtures. Product Add to cart opens it with the chosen options, quantities update totals, and removing the final item reaches Empty Cart. Coupons, Restaurant Reviews and About are not linked until their slices land. No search text leaves the app or is persisted to disk.
+
+
+### Checkout fixtures
+
+- Payment boards: Arabic Light `261:403`, English Light `368:1690`, Arabic Dark `365:1427`, English Dark `369:1168`. The payment step reads the session cart total. The address and schedule are fixed. Bank card and cash are local radio choices; no card details or digital wallet are opened.
+- Apple Pay goes straight to the matching mock Payment failed board. Retry and Back restore the in-progress choices. Change payment method is inactive until the applicable account board is implemented.
+- Confirm order opens the fixed Figma confirmation (`261:543`, `368:1827`, `365:1562`, `369:1303`). Close and Back to home return to Home without clearing the fixture cart. Order number, ETA, cancel timer and progress are static. No order, cancellation, message or tracking request is sent.

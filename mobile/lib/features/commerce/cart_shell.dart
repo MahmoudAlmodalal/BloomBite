@@ -16,6 +16,7 @@ class CartShell extends StatelessWidget {
     required this.action,
     this.onAction,
     this.actionGlyph,
+    this.trailingAction,
   });
   final bool preview;
   final String title, action;
@@ -23,6 +24,7 @@ class CartShell extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onAction;
   final String? actionGlyph;
+  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,7 @@ class CartShell extends StatelessWidget {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 9, 20, 115),
+                  padding: EdgeInsets.fromLTRB(20, step == 2 ? 15 : 9, 20, 115),
                   children: [
                     CartStepper(step: step),
                     const SizedBox(height: 20),
@@ -98,6 +100,7 @@ class CartShell extends StatelessWidget {
                             line: 22,
                           ),
                         ),
+                        ?trailingAction,
                         if (actionGlyph case final icon?)
                           BloomGlyph(
                             cartGlyph(context, icon),
@@ -152,7 +155,9 @@ class CartStepper extends StatelessWidget {
                       ? [p.border, p.border]
                       : step == 3
                       ? [p.brand, p.brand]
-                      : [p.brand, p.brand, p.border, p.border],
+                      : p.dark
+                      ? [p.brand, p.brand, p.border, p.border]
+                      : [p.border, p.border, p.brand, p.brand],
                   stops: step == 2 ? [0, .5, .5, 1] : null,
                 ),
               ),
@@ -195,7 +200,7 @@ class CartStepper extends StatelessWidget {
                         label,
                         style: bbText(
                           12,
-                          i + 1 == step ? p.text : p.muted,
+                          i + 1 <= step ? p.text : p.muted,
                           weight: 700,
                           line: 16,
                         ),

@@ -1,3 +1,4 @@
+import 'package:bloombite/features/commerce/checkout_screen.dart';
 import 'package:bloombite/features/commerce/cart_screen.dart';
 import 'package:bloombite/features/commerce/demo_cart.dart';
 import 'package:bloombite/features/commerce/product_screen.dart';
@@ -319,6 +320,82 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(
           find.bySemanticsLabel(english ? 'Cart' : 'السلة'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+      testWidgets('Simulated checkout outcomes $english / $dark', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.bySemanticsLabel(english ? 'Cart (2)' : 'السلة (2)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.bySemanticsLabel(
+            english
+                ? 'Increase quantity of Classic Burger'
+                : 'زيادة كمية برجر كلاسيك',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(english ? 'Continue to payment' : 'متابعة الدفع'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckoutScreen), findsOneWidget);
+        final cash = find.bySemanticsLabel(
+          english ? 'Cash on delivery' : 'الدفع عند الاستلام',
+        );
+        await tester.tap(cash);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(cash).flagsCollection.isSelected.name,
+          'isTrue',
+        );
+        await tester.tap(find.bySemanticsLabel('Apple Pay'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text(english ? 'Try again' : 'حاول مرة أخرى'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckoutScreen), findsOneWidget);
+        expect(
+          tester.getSemantics(cash).flagsCollection.isSelected.name,
+          'isTrue',
+        );
+        final checkoutList = find.descendant(
+          of: find.byType(CheckoutScreen),
+          matching: find.byType(ListView),
+        );
+        await tester.drag(checkoutList, const Offset(0, -363));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english && dark ? '77.00 ₪' : '₪ 77.00'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.text(english ? 'Confirm order' : 'تأكيد الطلب').last,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english ? 'Order confirmed!' : 'تم تأكيد طلبك!'),
+          findsOneWidget,
+        );
+        expect(find.text('0:59'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(english ? 'Close' : 'إغلاق'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(english ? 'Cart (3)' : 'السلة (3)'),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

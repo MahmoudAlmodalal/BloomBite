@@ -14,12 +14,15 @@ class BloomStatusPage extends StatelessWidget {
     required this.backGlyph,
     required this.footer,
     this.extra,
+    this.indicatorColor,
+    this.illustrationWash,
   });
 
   final bool preview;
   final String title, heading, caption, glyph, backGlyph;
   final Widget footer;
   final Widget? extra;
+  final Color? indicatorColor, illustrationWash;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +52,11 @@ class BloomStatusPage extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _StatusIllustration(glyph: glyph),
+                        _StatusIllustration(
+                          glyph: glyph,
+                          color: indicatorColor,
+                          wash: illustrationWash,
+                        ),
                         const SizedBox(height: 38),
                         Semantics(
                           header: true,
@@ -89,12 +96,15 @@ class BloomStatusPage extends StatelessWidget {
 }
 
 class _StatusIllustration extends StatelessWidget {
-  const _StatusIllustration({required this.glyph});
+  const _StatusIllustration({required this.glyph, this.color, this.wash});
   final String glyph;
+  final Color? color, wash;
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final ink = color ?? p.brand;
+    final fill = wash ?? p.wash;
     const dots = [
       (22.0, 40.0, 10.0),
       (160.0, 58.0, 8.0),
@@ -107,8 +117,8 @@ class _StatusIllustration extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           for (final (size, paint) in [
-            (190.0, p.wash.withValues(alpha: .5)),
-            (140.0, p.wash),
+            (190.0, fill.withValues(alpha: .5)),
+            (140.0, fill),
             (84.0, p.background),
           ])
             Container(
@@ -136,12 +146,12 @@ class _StatusIllustration extends StatelessWidget {
                 width: size,
                 height: size,
                 decoration: BoxDecoration(
-                  color: p.brand.withValues(alpha: .35),
+                  color: ink.withValues(alpha: .35),
                   shape: BoxShape.circle,
                 ),
               ),
             ),
-          BloomGlyph(glyph, size: 42, color: p.brand),
+          BloomGlyph(glyph, size: 42, color: ink),
         ],
       ),
     );

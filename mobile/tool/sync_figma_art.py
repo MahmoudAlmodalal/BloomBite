@@ -1,4 +1,5 @@
 """Copy the V4 Home image fills and reproduce the exact Figma vector instances."""
+import ast
 import re
 import shutil
 from pathlib import Path
@@ -59,8 +60,13 @@ for group, prefix, count in [
     ('checkout/cart-dark-ar', 'cart-dark-ar', 13),
     ('checkout/empty-cart', 'empty-cart', 4),
     ('checkout/checkout', 'checkout', 9),
+    ('checkout/checkout-dark-ar', 'checkout-dark-ar', 12),
+    ('checkout/payment-failed', 'payment-failed', 2),
+    ('checkout/confirmation', 'confirmation', 10),
+    ('checkout/confirmation-dark', 'confirmation-dark-en', 10),
+    ('checkout/confirmation-dark-ar', 'confirmation-dark-ar', 10),
 ]:
-    suffix = 'glyphs' if '-dark' in group and group.split('/')[0] in {'restaurant', 'product'} else 'glyph'
+    suffix = 'glyphs' if ('-dark' in group and group.split('/')[0] in {'restaurant', 'product'}) or group == 'checkout/confirmation-dark' else 'glyph'
     source = repo / f'src/components/{group}-{suffix}.tsx'
     glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
     if len(glyphs) != count:
@@ -70,3 +76,14 @@ for group, prefix, count in [
             paths = paths.replace(jsx, svg)
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n{paths}\n</svg>\n'
         (icons / f'{prefix}-{name}.svg').write_text(svg)
+
+source = repo / 'src/components/checkout/confirmation-confetti.ts'
+for mode in ['CONFETTI', 'DARK_CONFETTI', 'DARK_AR_CONFETTI']:
+    values = re.search(rf'export const {mode} = (\[.*?\]) as const;', source.read_text(), re.S)
+    if values is None:
+        raise SystemExit(f'Missing Figma confetti geometry for {mode}.')
+    rects = []
+    for x, y, width, height, a, b, c, d, opacity, color in ast.literal_eval(values[1]):
+        rects.append(f'  <rect width="{width}" height="{height}" rx="{min(width, height) / 2}" transform="matrix({a} {b} {c} {d} {x} {y})" fill="{color}" opacity="{opacity}"/>')
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="390" height="310" viewBox="0 0 390 310">\n' + '\n'.join(rects) + '\n</svg>\n'
+    (icons / f'confirmation-{mode.lower().replace("_", "-")}.svg').write_text(svg)

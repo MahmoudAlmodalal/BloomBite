@@ -5,6 +5,7 @@ import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/cart_screen.dart';
+import 'features/commerce/checkout_screen.dart';
 import 'features/commerce/demo_cart.dart';
 import 'features/home/home_header.dart';
 import 'features/commerce/product_screen.dart';
@@ -71,8 +72,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       home: Builder(
         builder: (context) {
           late final WidgetBuilder product;
-          Widget cart(BuildContext _) =>
-              CartScreen(cart: _cart, preview: preview);
+          Widget cart(BuildContext _) => CartScreen(
+            cart: _cart,
+            preview: preview,
+            onCheckout: (_) => CheckoutScreen(preview: preview, cart: _cart),
+          );
           Widget restaurant(BuildContext _) => RestaurantScreen(
             preview: preview,
             onProduct: product,
