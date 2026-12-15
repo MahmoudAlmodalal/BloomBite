@@ -4,7 +4,11 @@ import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import 'order_details_screen.dart';
 
-/// Local demo board 357:5220, 338:4483 and 342:5428. Never resolves location.
+bool _arabicLight(BuildContext context) =>
+    !BloomColors.of(context).dark &&
+    Directionality.of(context) == TextDirection.rtl;
+
+/// Local demo board 278:347, 357:5220, 338:4483 and 342:5428. Never resolves location.
 class TrackingScreen extends StatelessWidget {
   const TrackingScreen({
     super.key,
@@ -17,6 +21,7 @@ class TrackingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = _arabicLight(context);
     final start = preview ? 0.0 : -30.0;
     final label = bbCopy(context, 'تتبع الطلب', 'Track order');
     return BloomPage(
@@ -40,30 +45,35 @@ class TrackingScreen extends StatelessWidget {
                   child: BloomPreviewStatus(),
                 ),
               PositionedDirectional(
-                start: 20,
+                start: arLight ? null : 20,
+                end: arLight ? 20 : null,
                 top: 56 + start,
                 child: DetailIcon(
                   label: bbCopy(context, 'رجوع', 'Back'),
-                  glyph: detailBack(context),
+                  glyph: arLight ? 'cart-back' : detailBack(context),
+                  ink: arLight ? p.text : null,
                   onTap: () => _openDetails(context, onDetails),
                 ),
               ),
-              if (p.dark)
+              if (p.dark || arLight)
                 PositionedDirectional(
-                  end: 20,
+                  end: arLight ? null : 20,
+                  start: arLight ? 20 : null,
                   top: 56 + start,
                   child: DetailIcon(
                     label: bbCopy(context, 'مشاركة', 'Share'),
                     glyph: detailGlyph(context, 'share'),
+                    ink: arLight ? p.text : null,
                   ),
                 ),
-              if (p.dark)
+              if (p.dark || arLight)
                 PositionedDirectional(
                   start: 20,
                   top: 420 + start,
                   child: DetailIcon(
                     label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
                     glyph: detailGlyph(context, 'recenter'),
+                    ink: arLight ? p.text : null,
                   ),
                 ),
               Positioned(
@@ -127,6 +137,7 @@ class _Map extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
+    final arLight = _arabicLight(context);
     return Semantics(
       image: true,
       label: bbCopy(
@@ -142,10 +153,10 @@ class _Map extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (p.dark)
+                if (p.dark || arLight)
                   Center(
                     child: BloomGlyph(
-                      'tracking-${ar ? 'ar' : 'en'}-dark-map',
+                      'tracking-${ar ? 'ar' : 'en'}-${arLight ? 'light' : 'dark'}-map',
                       size: 520,
                     ),
                   )
@@ -174,23 +185,32 @@ class _Map extends StatelessWidget {
                 ],
                 PositionedDirectional(
                   start: 40,
-                  top: 66,
+                  top: arLight ? 65 : 66,
                   child: _MapDot(size: 40, fill: p.brand, glyph: 'mapChef'),
                 ),
                 PositionedDirectional(
-                  start: 87,
+                  start: arLight ? null : 87,
+                  end: arLight ? 142 : null,
                   top: 287,
                   child: _MapDot(
-                    size: p.dark ? 46 : 40,
+                    size: p.dark || arLight ? 46 : 40,
                     fill: p.background,
                     glyph: 'rider',
                     rider: true,
                   ),
                 ),
                 Positioned(
-                  left: ar ? 140 : 210,
+                  left: arLight
+                      ? 142
+                      : ar
+                      ? 140
+                      : 210,
                   top: 430,
-                  child: _MapDot(size: 40, fill: p.text, glyph: 'mapHome'),
+                  child: _MapDot(
+                    size: arLight ? 36 : 40,
+                    fill: p.text,
+                    glyph: 'mapHome',
+                  ),
                 ),
               ],
             ),
@@ -215,6 +235,7 @@ class _MapDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = _arabicLight(context);
     return Container(
       width: size,
       height: size,
@@ -222,12 +243,20 @@ class _MapDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: fill,
-        border: rider && p.dark ? Border.all(color: p.brand, width: 3) : null,
+        border: rider && (p.dark || arLight)
+            ? Border.all(color: p.brand, width: 3)
+            : null,
         boxShadow: rider
             ? [const BoxShadow(color: Color(0x44E33B45), spreadRadius: 11)]
             : null,
       ),
-      child: p.dark ? BloomGlyph(detailGlyph(context, glyph), size: 20) : null,
+      child: p.dark || arLight
+          ? BloomGlyph(
+              detailGlyph(context, glyph),
+              size: 20,
+              color: arLight ? (rider ? p.brandText : Colors.white) : null,
+            )
+          : null,
     );
   }
 }
@@ -238,6 +267,7 @@ class _Sheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final arLight = _arabicLight(context);
     final wash = Color(p.dark ? 0xFF2A1517 : 0xFFFFF1F0);
     final steps = [
       bbCopy(context, 'تم الطلب', 'Ordered'),
@@ -355,13 +385,13 @@ class _Sheet extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: i < 3 ? p.brand : p.border),
-                          color: (p.dark ? i < 2 : i < 3)
+                          color: ((p.dark || arLight) ? i < 2 : i < 3)
                               ? p.brand
                               : i == 2
                               ? wash
                               : p.background,
                         ),
-                        child: p.dark
+                        child: p.dark || arLight
                             ? BloomGlyph(
                                 detailGlyph(
                                   context,
@@ -373,6 +403,13 @@ class _Sheet extends StatelessWidget {
                                   ][i],
                                 ),
                                 size: 17,
+                                color: arLight
+                                    ? (i < 2
+                                          ? Colors.white
+                                          : i == 2
+                                          ? p.brandText
+                                          : p.muted)
+                                    : null,
                               )
                             : null,
                       ),
@@ -400,7 +437,7 @@ class _Sheet extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: p.dark ? wash : p.background,
+                      color: p.dark || arLight ? wash : p.background,
                     ),
                     child: Text(
                       bbCopy(context, 'أ', 'A'),
@@ -425,7 +462,7 @@ class _Sheet extends StatelessWidget {
                         Row(
                           spacing: 4,
                           children: [
-                            if (p.dark)
+                            if (p.dark || arLight)
                               BloomGlyph(
                                 detailGlyph(context, 'driverStar'),
                                 size: 12,
@@ -476,8 +513,12 @@ class _Sheet extends StatelessWidget {
                   child: Row(
                     spacing: 10,
                     children: [
-                      if (p.dark)
-                        BloomGlyph(detailGlyph(context, 'receipt'), size: 20),
+                      if (p.dark || arLight)
+                        BloomGlyph(
+                          detailGlyph(context, 'receipt'),
+                          size: 20,
+                          color: arLight ? p.text : null,
+                        ),
                       Expanded(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -498,8 +539,12 @@ class _Sheet extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (p.dark)
-                        BloomGlyph(detailGlyph(context, 'chevron'), size: 16),
+                      if (p.dark || arLight)
+                        BloomGlyph(
+                          detailGlyph(context, 'chevron'),
+                          size: 16,
+                          color: arLight ? p.text : null,
+                        ),
                     ],
                   ),
                 ),
@@ -530,8 +575,18 @@ class _DriverAction extends StatelessWidget {
       onTap: onTap,
       color: color,
       radius: 99,
-      child: BloomColors.of(context).dark
-          ? Center(child: BloomGlyph(detailGlyph(context, glyph), size: 20))
+      child: BloomColors.of(context).dark || _arabicLight(context)
+          ? Center(
+              child: BloomGlyph(
+                detailGlyph(context, glyph),
+                size: 20,
+                color: _arabicLight(context)
+                    ? (glyph == 'chat'
+                          ? Colors.white
+                          : BloomColors.of(context).brandText)
+                    : null,
+              ),
+            )
           : const SizedBox.expand(),
     ),
   );

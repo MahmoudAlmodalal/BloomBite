@@ -5,7 +5,7 @@ import '../../design/bloom_page.dart';
 import '../commerce/cart_screen.dart';
 
 String detailBack(BuildContext context) => !BloomColors.of(context).dark
-    ? 'cart-back'
+    ? bbCopy(context, 'order-details-ar-dark-back', 'cart-back')
     : bbCopy(context, 'order-details-ar-dark-back', 'orders-en-dark-back');
 
 String detailGlyph(BuildContext context, String name) =>
@@ -15,7 +15,7 @@ bool _englishLight(BuildContext context) =>
     !BloomColors.of(context).dark &&
     Directionality.of(context) == TextDirection.ltr;
 
-/// Shared reference order, Figma 357:5365, 338:4608 and 342:5553.
+/// Shared reference order, Figma 278:492, 357:5365, 338:4608 and 342:5553.
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({
     super.key,
@@ -71,7 +71,8 @@ class OrderDetailsScreen extends StatelessWidget {
                     glyph: englishLight
                         ? detailGlyph(context, 'help')
                         : detailBack(context),
-                    ink: englishLight ? p.text : null,
+                    ink: p.dark ? null : p.text,
+                    flip: !p.dark && !englishLight,
                     onTap: englishLight
                         ? (onHelp == null
                               ? null
@@ -79,12 +80,13 @@ class OrderDetailsScreen extends StatelessWidget {
                         : () => Navigator.of(context).maybePop(),
                   ),
                 ),
-                if (p.dark)
+                if (!englishLight)
                   PositionedDirectional(
                     end: 20,
                     child: DetailIcon(
                       label: help,
                       glyph: detailGlyph(context, 'help'),
+                      ink: p.dark ? null : p.text,
                       onTap: onHelp == null
                           ? null
                           : () => showBloomPage(context, onHelp!),
@@ -156,10 +158,12 @@ class DetailIcon extends StatelessWidget {
     this.onTap,
     this.fill,
     this.ink,
+    this.flip = false,
   });
   final String label, glyph;
   final VoidCallback? onTap;
   final Color? fill, ink;
+  final bool flip;
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 44,
@@ -169,7 +173,9 @@ class DetailIcon extends StatelessWidget {
       color: fill ?? BloomColors.of(context).background,
       radius: 16,
       shadow: bbShadow,
-      child: Center(child: BloomGlyph(glyph, size: 20, color: ink)),
+      child: Center(
+        child: BloomGlyph(glyph, size: 20, color: ink, flip: flip),
+      ),
     ),
   );
 }
@@ -289,12 +295,13 @@ class _Link extends StatelessWidget {
                   line: 20,
                 ),
               ),
-              if (BloomColors.of(context).dark || _englishLight(context))
-                BloomGlyph(
-                  detailGlyph(context, glyph),
-                  size: _englishLight(context) ? (height == 32 ? 14 : 18) : 16,
-                  color: ink,
-                ),
+              BloomGlyph(
+                detailGlyph(context, glyph),
+                size: BloomColors.of(context).dark
+                    ? 16
+                    : (height == 32 ? 14 : 18),
+                color: ink,
+              ),
             ],
           ),
         ),
@@ -371,13 +378,10 @@ class _Items extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (p.dark || _englishLight(context))
-                      Text(
-                        price.toStringAsFixed(2),
-                        style: bbText(14, p.text, weight: 700, line: 17),
-                      )
-                    else
-                      CartAmount(price),
+                    Text(
+                      price.toStringAsFixed(2),
+                      style: bbText(14, p.text, weight: 700, line: 17),
+                    ),
                     Text('x1', style: bbText(12, p.muted, line: 15)),
                   ],
                 ),
@@ -450,7 +454,7 @@ class _SummaryAmount extends StatelessWidget {
         ? Color(p.dark ? 0xFF6EE7A0 : 0xFF15803D)
         : p.text;
     final size = total ? 20.0 : 14.0;
-    if (!_englishLight(context)) {
+    if (p.dark) {
       return CartAmount(amount, color: ink, size: size, discount: discount);
     }
     return Row(
@@ -460,6 +464,7 @@ class _SummaryAmount extends StatelessWidget {
       children: [
         Text(
           '${amount.toStringAsFixed(2)}${discount ? '-' : ''}',
+          textDirection: TextDirection.ltr,
           style: bbText(size, ink, weight: 700, line: size + 4),
         ),
         Text(
@@ -517,13 +522,11 @@ class _Info extends StatelessWidget {
                     color: Color(p.dark ? 0xFF2A1517 : 0xFFFFF1F0),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: p.dark || _englishLight(context)
-                      ? BloomGlyph(
-                          detailGlyph(context, glyph),
-                          size: 18,
-                          color: p.dark ? null : p.brandText,
-                        )
-                      : null,
+                  child: BloomGlyph(
+                    detailGlyph(context, glyph),
+                    size: 18,
+                    color: p.dark ? null : p.brandText,
+                  ),
                 ),
                 Expanded(
                   child: Column(

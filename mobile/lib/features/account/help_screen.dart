@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import 'account_shell.dart';
 
-/// Local support preview 357:6598, 338:5704 and 342:6786.
+/// Local support preview 279:679, 357:6598, 338:5704 and 342:6786.
 class HelpScreen extends StatefulWidget {
   const HelpScreen({super.key, required this.preview});
   final bool preview;
@@ -50,7 +50,13 @@ class _HelpScreenState extends State<HelpScreen> {
             'تقدر تتابع المندوب مباشرة من صفحة التتبع، وإذا تأخر أكثر من 15 دقيقة عن الوقت المتوقع رح نعوضك بكوبون خصم.',
             "You can follow your driver live from the tracking page, and if it's more than 15 minutes late we'll compensate you with a coupon.",
           )
-        : 'You can follow your driver live from the tracking page, and if it is more than 15 minutes late we will compensate you.';
+        : bbCopy(
+            context,
+            'تقدر تتابع المندوب مباشرة من صفحة التتبع، وإذا تأخر أكثر من 15 دقيقة عن الوقت المتوقع رح نعوضك بكوبون خصم.',
+            'You can follow your driver live from the tracking page, and if it is more than 15 minutes late we will compensate you.',
+          );
+    final arabicLight =
+        !p.dark && Directionality.of(context) == TextDirection.rtl;
     return AccountShell(
       preview: widget.preview,
       title: bbCopy(context, 'المساعدة والدعم', 'Help & support'),
@@ -75,7 +81,7 @@ class _HelpScreenState extends State<HelpScreen> {
             ),
           ),
         ),
-        SizedBox(height: p.dark ? 33 : 14),
+        SizedBox(height: p.dark || arabicLight ? 33 : 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 10,
@@ -86,7 +92,7 @@ class _HelpScreenState extends State<HelpScreen> {
               ),
           ],
         ),
-        SizedBox(height: p.dark ? 33 : 14),
+        SizedBox(height: p.dark || arabicLight ? 33 : 14),
         Semantics(
           header: true,
           child: Text(
@@ -272,6 +278,18 @@ class _HelpGlyph extends StatelessWidget {
       return BloomGlyph(
         'help-${bbCopy(context, 'ar', 'en')}-dark-$kind',
         size: size,
+      );
+    }
+    if (Directionality.of(context) == TextDirection.rtl) {
+      return BloomGlyph(
+        'help-ar-dark-$kind',
+        size: size,
+        color: switch (kind) {
+          'phone' => const Color(0xFF15803D),
+          'search' || 'chevron' => p.text,
+          'down' => p.muted,
+          _ => p.brandText,
+        },
       );
     }
     final name = switch (kind) {

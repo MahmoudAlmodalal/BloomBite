@@ -133,7 +133,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             cart: _cart,
             cartPage: cart,
-            onAccount: account,
+            onAccount: english || dark ? account : null,
             onDetails: details,
             onTracking: tracking,
             onNotifications: english || dark ? notifications : null,
@@ -311,7 +311,8 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               count: _cart.count,
               enabledTabs: {
                 BloomTab.cart,
-                if (english || dark) ...{BloomTab.orders, BloomTab.account},
+                BloomTab.orders,
+                if (english || dark) BloomTab.account,
               },
               onTab: (tab) => showBloomPage(context, switch (tab) {
                 BloomTab.account => account,

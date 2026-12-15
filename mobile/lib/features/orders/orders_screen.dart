@@ -72,7 +72,8 @@ typedef _Order = ({
 
 String ordersGlyph(BuildContext context, String name) {
   final p = BloomColors.of(context);
-  return 'orders-${bbCopy(context, 'ar', 'en')}-${p.dark ? 'dark' : 'light'}-$name';
+  final lang = bbCopy(context, 'ar', 'en');
+  return 'orders-$lang-${p.dark || lang == 'ar' ? 'dark' : 'light'}-$name';
 }
 
 List<String> _labels(BuildContext context) => [
@@ -82,7 +83,7 @@ List<String> _labels(BuildContext context) => [
   bbCopy(context, 'مكتمل', 'Completed'),
 ];
 
-/// Figma Orders 357:4888, 338:4210 and 342:5096, with stable demo IDs.
+/// Figma Orders 268:295, 357:4888, 338:4210 and 342:5096.
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({
     super.key,
@@ -304,7 +305,7 @@ class _OrderFilters extends StatelessWidget {
             : EdgeInsets.zero,
         scrollDirection: Axis.horizontal,
         itemCount: 4,
-        separatorBuilder: (_, _) => SizedBox(width: p.dark ? 6 : 8),
+        separatorBuilder: (_, _) => SizedBox(width: p.dark || ar ? 6 : 8),
         itemBuilder: (context, i) {
           final label = _labels(context)[i];
           final current = selected == i;
@@ -315,7 +316,7 @@ class _OrderFilters extends StatelessWidget {
                         ? 40
                         : 42
                   : 36,
-              width: p.dark && ar ? [70.0, 113.0, 126.0, 86.0][i] : null,
+              width: ar ? [70.0, 113.0, 126.0, 86.0][i] : null,
               child: BloomAction(
                 label: label,
                 selected: current,
@@ -324,13 +325,15 @@ class _OrderFilters extends StatelessWidget {
                 radius: 99,
                 onTap: onSelect == null ? null : () => onSelect!(i),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: p.dark ? 10 : 14),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: p.dark || ar ? 10 : 14,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     spacing: 4,
                     children: [
-                      if (p.dark)
+                      if (p.dark || ar)
                         BloomGlyph(
                           ordersGlyph(
                             context,
@@ -481,6 +484,7 @@ class _OrderCard extends StatelessWidget {
                                   : 'check',
                             ),
                             size: 15,
+                            color: !p.dark && ar ? ink : null,
                           ),
                           Text(
                             _labels(context)[status],
@@ -550,11 +554,14 @@ class _OrderCard extends StatelessWidget {
                       bbCopy(context, 'الإجمالي', 'Total'),
                       style: bbText(12, p.secondary, line: 16),
                     ),
-                    if (ar || p.dark)
+                    if (p.dark)
                       CartAmount(amount, color: p.brandText, size: 19)
                     else
                       Row(
                         spacing: 3,
+                        textDirection: ar
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [

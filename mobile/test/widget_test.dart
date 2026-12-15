@@ -596,6 +596,50 @@ void main() {
     });
   }
 
+  testWidgets(
+    'Arabic Light Home, Orders, Details, Tracking and Help use local boards',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(english: false, dark: false, preview: true),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('الطلبات'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrdersScreen), findsOneWidget);
+      expect(find.text('#258630'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('قيد التحضير').first);
+      await tester.pumpAndSettle();
+      expect(find.text('#258741'), findsOneWidget);
+      await tester.tap(find.text('تفاصيل الطلب').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(OrderDetailsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('المساعدة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تتبع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackingScreen), findsOneWidget);
+      expect(find.bySemanticsLabel('خريطة ثابتة للعرض فقط'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('دردشة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackingScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrderDetailsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('رجوع'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrdersScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets(
       'Source orders, navigation and fixture filters $english / $dark',
