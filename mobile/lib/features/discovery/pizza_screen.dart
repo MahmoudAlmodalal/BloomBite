@@ -47,9 +47,16 @@ const _cards = [
 
 /// V4 Pizza results 257:879 / 368:1332 / 365:1104 / 369:816.
 class PizzaScreen extends StatefulWidget {
-  const PizzaScreen({super.key, required this.preview, this.onProduct});
+  const PizzaScreen({
+    super.key,
+    required this.preview,
+    this.onProduct,
+    this.onCart,
+    this.cartCount = 2,
+  });
   final bool preview;
-  final WidgetBuilder? onProduct;
+  final WidgetBuilder? onProduct, onCart;
+  final int cartCount;
   @override
   State<PizzaScreen> createState() => _PizzaScreenState();
 }
@@ -373,7 +380,11 @@ class _PizzaScreenState extends State<PizzaScreen> {
             bottom: 0,
             child: BloomNav(
               preview: widget.preview,
-              count: 2,
+              count: widget.cartCount,
+              enabledTabs: const {BloomTab.cart},
+              onTab: widget.onCart == null
+                  ? null
+                  : (_) => showBloomPage(context, widget.onCart!),
               onActive: () =>
                   Navigator.of(context).popUntil((route) => route.isFirst),
             ),

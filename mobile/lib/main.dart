@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
 import 'features/commerce/restaurant_screen.dart';
+import 'features/commerce/cart_screen.dart';
+import 'features/commerce/demo_cart.dart';
+import 'features/home/home_header.dart';
 import 'features/commerce/product_screen.dart';
 import 'features/discovery/categories_screen.dart';
 import 'features/discovery/no_results_screen.dart';
@@ -23,7 +26,7 @@ void main() {
   );
 }
 
-class BloomBiteApp extends StatelessWidget {
+class BloomBiteApp extends StatefulWidget {
   const BloomBiteApp({
     super.key,
     this.english = false,
@@ -33,7 +36,22 @@ class BloomBiteApp extends StatelessWidget {
   final bool english, dark, preview;
 
   @override
+  State<BloomBiteApp> createState() => _BloomBiteAppState();
+}
+
+class _BloomBiteAppState extends State<BloomBiteApp> {
+  late final _cart = DemoCart(english: widget.english);
+  @override
+  void dispose() {
+    _cart.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final preview = widget.preview,
+        english = widget.english,
+        dark = widget.dark;
     final p = BloomColors(dark);
     return MaterialApp(
       title: 'BloomBite',
@@ -53,12 +71,27 @@ class BloomBiteApp extends StatelessWidget {
       home: Builder(
         builder: (context) {
           late final WidgetBuilder product;
-          Widget restaurant(BuildContext _) =>
-              RestaurantScreen(preview: preview, onProduct: product);
-          product = (_) =>
-              ProductScreen(preview: preview, onRestaurant: restaurant);
-          Widget pizza(BuildContext _) =>
-              PizzaScreen(preview: preview, onProduct: product);
+          Widget cart(BuildContext _) =>
+              CartScreen(cart: _cart, preview: preview);
+          Widget restaurant(BuildContext _) => RestaurantScreen(
+            preview: preview,
+            onProduct: product,
+            onCart: cart,
+          );
+          product = (pageContext) => ProductScreen(
+            preview: preview,
+            onRestaurant: restaurant,
+            onAdd: (configuration) {
+              _cart.addPizza(configuration);
+              showBloomPage(pageContext, cart);
+            },
+          );
+          Widget pizza(BuildContext _) => PizzaScreen(
+            preview: preview,
+            onProduct: product,
+            onCart: !english || dark ? cart : null,
+            cartCount: _cart.count,
+          );
           Widget categories(BuildContext _) => CategoriesScreen(
             preview: preview,
             onPizza: pizza,
@@ -72,13 +105,22 @@ class BloomBiteApp extends StatelessWidget {
             onPizza: pizza,
             onRestaurant: english || dark ? restaurant : null,
           );
-          return HomeScreen(
-            preview: preview,
-            onSearch: () => showBloomPage(context, search),
-            onResults: () => showBloomPage(context, pizza),
-            onRestaurant: () => showBloomPage(context, restaurant),
-            onProduct: () => showBloomPage(context, product),
-            onCategories: () => showBloomPage(context, categories),
+          return ListenableBuilder(
+            listenable: _cart,
+            builder: (context, _) => HomeScreen(
+              preview: preview,
+              onSearch: () => showBloomPage(context, search),
+              onResults: () => showBloomPage(context, pizza),
+              onRestaurant: () => showBloomPage(context, restaurant),
+              onProduct: english || dark
+                  ? () => showBloomPage(context, product)
+                  : null,
+              onCategories: () => showBloomPage(context, categories),
+              count: _cart.count,
+              enabledTabs: const {BloomTab.cart},
+              onTab: (_) => showBloomPage(context, cart),
+              onCartAdd: dark ? (_) => showBloomPage(context, cart) : null,
+            ),
           );
         },
       ),

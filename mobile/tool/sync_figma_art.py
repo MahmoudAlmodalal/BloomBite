@@ -55,8 +55,12 @@ for group, prefix, count in [
     ('product/product', 'product', 24),
     ('product/product-dark', 'product-dark-en', 24),
     ('product/product-dark-ar', 'product-dark-ar', 24),
+    ('checkout/cart', 'cart', 11),
+    ('checkout/cart-dark-ar', 'cart-dark-ar', 13),
+    ('checkout/empty-cart', 'empty-cart', 4),
+    ('checkout/checkout', 'checkout', 9),
 ]:
-    suffix = 'glyphs' if '-dark' in group and not group.startswith('search') else 'glyph'
+    suffix = 'glyphs' if '-dark' in group and group.split('/')[0] in {'restaurant', 'product'} else 'glyph'
     source = repo / f'src/components/{group}-{suffix}.tsx'
     glyphs = re.findall(r'(\w+): \[(\d+), (\d+), <>\s*(.*?)\s*</>\]', source.read_text(), re.S)
     if len(glyphs) != count:

@@ -20,6 +20,7 @@ class HomeScreen extends StatelessWidget {
     this.onAddress,
     this.onNotifications,
     this.onTab,
+    this.enabledTabs,
   });
 
   final bool preview;
@@ -33,6 +34,7 @@ class HomeScreen extends StatelessWidget {
       onNotifications;
   final ValueChanged<String>? onCartAdd;
   final ValueChanged<BloomTab>? onTab;
+  final Set<BloomTab>? enabledTabs;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +116,12 @@ class HomeScreen extends StatelessWidget {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: BloomNav(preview: preview, count: count, onTab: onTab),
+                  child: BloomNav(
+                    preview: preview,
+                    count: count,
+                    onTab: onTab,
+                    enabledTabs: enabledTabs,
+                  ),
                 ),
               ],
             ),

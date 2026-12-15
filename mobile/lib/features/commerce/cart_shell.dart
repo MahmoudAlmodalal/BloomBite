@@ -1,0 +1,213 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import '../../design/bloom_page.dart';
+
+String cartGlyph(BuildContext context, String name) =>
+    '${BloomColors.of(context).dark && Directionality.of(context) == TextDirection.rtl ? 'cart-dark-ar' : 'cart'}-$name';
+
+class CartShell extends StatelessWidget {
+  const CartShell({
+    super.key,
+    required this.preview,
+    required this.title,
+    required this.step,
+    required this.children,
+    required this.action,
+    this.onAction,
+    this.actionGlyph,
+  });
+  final bool preview;
+  final String title, action;
+  final int step;
+  final List<Widget> children;
+  final VoidCallback? onAction;
+  final String? actionGlyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return BloomPage(
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              BloomPageTitle(
+                title: title,
+                preview: preview,
+                backGlyph: cartGlyph(context, 'back'),
+                titleSize: 20,
+                flipBack: Directionality.of(context) == TextDirection.rtl,
+                height: 64,
+                buttonSize: 44,
+                backRadius: 16,
+                buttonShadow: bbShadow,
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 9, 20, 115),
+                  children: [
+                    CartStepper(step: step),
+                    const SizedBox(height: 20),
+                    for (final (i, child) in children.indexed) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      child,
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              height: preview ? 94 : 74,
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0),
+                    Colors.white,
+                    Colors.white,
+                  ],
+                  stops: [0, p.dark ? .30 : .35, 1],
+                ),
+              ),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: 54,
+                  child: BloomAction(
+                    color: p.brand,
+                    shadow: bbBrandShadow,
+                    onTap: onAction,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(
+                          action,
+                          style: bbText(
+                            16,
+                            Colors.white,
+                            weight: 700,
+                            line: 22,
+                          ),
+                        ),
+                        if (actionGlyph case final icon?)
+                          BloomGlyph(
+                            cartGlyph(context, icon),
+                            size: 20,
+                            flip:
+                                p.dark &&
+                                Directionality.of(context) == TextDirection.ltr,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CartStepper extends StatelessWidget {
+  const CartStepper({super.key, required this.step});
+  final int step;
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final labels = rtl
+        ? ['السلة', 'الدفع', 'تأكيد الطلب']
+        : ['Cart', 'Payment', 'Confirm order'];
+    return SizedBox(
+      height: 58,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 48,
+            right: 48,
+            top: 13.5,
+            child: Container(
+              height: 3,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                gradient: LinearGradient(
+                  begin: rtl && p.dark
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  end: rtl && p.dark
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  colors: step == 1
+                      ? [p.border, p.border]
+                      : step == 3
+                      ? [p.brand, p.brand]
+                      : [p.brand, p.brand, p.border, p.border],
+                  stops: step == 2 ? [0, .5, .5, 1] : null,
+                ),
+              ),
+            ),
+          ),
+          Row(
+            textDirection: rtl && p.dark
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final (i, label) in labels.indexed)
+                SizedBox(
+                  width: 96,
+                  child: Column(
+                    spacing: 6,
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < step ? p.brand : p.border,
+                          boxShadow: i < step ? bbBrandShadow : null,
+                        ),
+                        child: i + 1 < step
+                            ? const BloomGlyph('checkout-stepCheck', size: 16)
+                            : Text(
+                                '${i + 1}',
+                                style: bbText(
+                                  14,
+                                  Colors.white,
+                                  weight: 700,
+                                  line: 17,
+                                ),
+                              ),
+                      ),
+                      Text(
+                        label,
+                        style: bbText(
+                          12,
+                          i + 1 == step ? p.text : p.muted,
+                          weight: 700,
+                          line: 16,
+                        ),
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

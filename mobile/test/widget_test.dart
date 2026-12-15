@@ -1,3 +1,5 @@
+import 'package:bloombite/features/commerce/cart_screen.dart';
+import 'package:bloombite/features/commerce/demo_cart.dart';
 import 'package:bloombite/features/commerce/product_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_screen.dart';
 import 'package:bloombite/features/discovery/pizza_filters.dart';
@@ -13,6 +15,35 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Demo cart merges identical configurations, adds distinct lines and removes only the chosen items', () {
+    final cart = DemoCart(english: true);
+    addTearDown(cart.dispose);
+    expect(cart.total, 52);
+    cart.addPizza((
+      key: 'pizza:medium:classic:',
+      description: 'Medium • Classic crust',
+      unitPrice: 22,
+      quantity: 2,
+    ));
+    expect(cart.items.length, 2);
+    expect(cart.count, 4);
+    expect(cart.total, 96);
+    cart.addPizza((
+      key: 'pizza:medium:classic:cheese',
+      description: 'Medium • Classic crust • Extra cheese',
+      unitPrice: 26,
+      quantity: 1,
+    ));
+    expect(cart.items.length, 3);
+    expect(cart.total, 122);
+    cart.change('burger', -1);
+    expect(cart.items.length, 2);
+    expect(cart.total, 97);
+    cart.change('pizza:medium:classic:cheese', -1);
+    cart.change('pizza:medium:classic:', -3);
+    expect(cart.items, isEmpty);
+    expect(cart.total, 0);
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     final font = FontLoader('Almarai');
@@ -237,6 +268,59 @@ void main() {
         Navigator.of(tester.element(find.byType(ProductScreen))).pop();
         await tester.pumpAndSettle();
         expect(find.byType(RestaurantScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+      testWidgets('Seeded cart, remove and empty $english / $dark', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.bySemanticsLabel(english ? 'Cart (2)' : 'السلة (2)'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(CartScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Order summary' : 'ملخص الطلب'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.bySemanticsLabel(
+            english
+                ? 'Decrease quantity of Margherita Pizza'
+                : 'تقليل كمية بيتزا مارغريتا',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english ? 'Classic Burger' : 'برجر كلاسيك'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.bySemanticsLabel(
+            english
+                ? 'Decrease quantity of Classic Burger'
+                : 'تقليل كمية برجر كلاسيك',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english ? 'Your cart is empty' : 'سلتك فاضية'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.text(english ? 'Browse restaurants' : 'تصفّح المطاعم'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(english ? 'Cart' : 'السلة'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       });
     }

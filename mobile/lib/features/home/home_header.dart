@@ -216,6 +216,7 @@ class BloomNav extends StatelessWidget {
     required this.preview,
     this.onTab,
     this.onActive,
+    this.enabledTabs,
   });
 
   final BloomTab active;
@@ -223,6 +224,7 @@ class BloomNav extends StatelessWidget {
   final bool preview;
   final ValueChanged<BloomTab>? onTab;
   final VoidCallback? onActive;
+  final Set<BloomTab>? enabledTabs;
 
   String _name(BuildContext context, BloomTab tab) => switch (tab) {
     BloomTab.home => bbCopy(context, 'الرئيسية', 'Home'),
@@ -306,7 +308,11 @@ class BloomNav extends StatelessWidget {
                           label: tab == BloomTab.cart && count > 0
                               ? '${_name(context, tab)} ($count)'
                               : _name(context, tab),
-                          onTap: onTab == null ? null : () => onTab!(tab),
+                          onTap:
+                              onTab == null ||
+                                  !(enabledTabs?.contains(tab) ?? true)
+                              ? null
+                              : () => onTab!(tab),
                           radius: 16,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
