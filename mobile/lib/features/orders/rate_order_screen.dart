@@ -6,7 +6,7 @@ import '../../design/bloom_page.dart';
 String feedbackGlyph(BuildContext context, String name) =>
     'order-feedback-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-/// Figma 338:4718 / 342:5663. Submitting returns Home without writing a review.
+/// Figma 357:5475, 338:4718 and 342:5663. Submitting returns Home without writing a review.
 class RateOrderScreen extends StatelessWidget {
   const RateOrderScreen({super.key, required this.preview});
   final bool preview;
@@ -34,6 +34,22 @@ class RateOrderScreen extends StatelessWidget {
     return BloomPage(
       child: Stack(
         children: [
+          if (!p.dark)
+            Positioned(
+              top: preview ? 110 : 64,
+              left: 0,
+              width: 160,
+              height: 40,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.topLeft,
+                    radius: 1,
+                    colors: [Color(0xb3fff1f0), Color(0x00fff1f0)],
+                  ),
+                ),
+              ),
+            ),
           Column(
             children: [
               BloomPageTitle(
@@ -56,7 +72,9 @@ class RateOrderScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(20, 29, 20, 114),
                     children: [
                       _Panel(
+                        minHeight: p.dark ? 0 : 208,
                         child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           spacing: 12,
                           children: [
                             Row(
@@ -199,15 +217,18 @@ class RateOrderScreen extends StatelessWidget {
                           border: Border.all(color: p.border),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(
-                          bbCopy(
-                            context,
-                            'الأكل كان رائع والمندوب لطيف جدًا 👌',
-                            'The food was amazing and the driver was very kind 👌',
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            bbCopy(
+                              context,
+                              'الأكل كان رائع والمندوب لطيف جدًا 👌',
+                              'The food was amazing and the driver was very kind 👌',
+                            ),
+                            maxLines: 1,
+                            style: bbText(14, p.muted, line: 20),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: bbText(14, p.muted, line: 20),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -215,11 +236,7 @@ class RateOrderScreen extends StatelessWidget {
                         child: Row(
                           spacing: 10,
                           children: [
-                            const _Badge(
-                              'bike',
-                              size: 40,
-                              fill: Color(0xFF2A1517),
-                            ),
+                            _Badge('bike', size: 40, fill: p.wash),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +285,7 @@ class RateOrderScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Colors.white, Colors.white],
+                  colors: [Color(0x00ffffff), Colors.white, Colors.white],
                   stops: [0, .3, 1],
                 ),
               ),
@@ -300,13 +317,15 @@ class RateOrderScreen extends StatelessWidget {
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
+  const _Panel({required this.child, this.minHeight = 0});
   final Widget child;
+  final double minHeight;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
+      constraints: BoxConstraints(minHeight: minHeight),
       decoration: BoxDecoration(
         color: p.background,
         borderRadius: BorderRadius.circular(22),
@@ -331,7 +350,15 @@ class _Badge extends StatelessWidget {
       color: fill,
       borderRadius: BorderRadius.circular(size == 52 ? 16 : 12),
     ),
-    child: BloomGlyph(feedbackGlyph(context, glyph), size: 22),
+    child: BloomGlyph(
+      feedbackGlyph(context, glyph),
+      size: 22,
+      color: BloomColors.of(context).dark
+          ? null
+          : glyph == 'rated'
+          ? Colors.white
+          : BloomColors.of(context).brand,
+    ),
   );
 }
 
@@ -359,6 +386,9 @@ class _Stars extends StatelessWidget {
                   : 'star',
             ),
             size: driver ? 17 : 32,
+            color: !BloomColors.of(context).dark && !driver && i == 4
+                ? BloomColors.of(context).border
+                : null,
           ),
       ],
     ),

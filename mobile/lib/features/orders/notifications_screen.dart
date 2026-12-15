@@ -86,7 +86,7 @@ const _cards = [
 String _glyph(BuildContext context, String name) =>
     'notices-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-/// Figma 338:2351 and 342:3073. No notification permission or account reads.
+/// Figma 357:2453, 338:2351 and 342:3073. No notification permission or account reads.
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({
     super.key,
@@ -138,6 +138,7 @@ class NotificationsScreen extends StatelessWidget {
               height: 69,
               titleSize: 24,
               buttonSize: 42,
+              border: p.dark ? null : const Color(0xfff3f4f6),
             ),
             if (ar)
               const Padding(
@@ -204,7 +205,7 @@ class _NoticeTabs extends StatelessWidget {
       height: 40,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFF15181E),
+        color: p.dark ? const Color(0xFF15181E) : const Color(0xfff9fafb),
         borderRadius: BorderRadius.circular(99),
       ),
       child: Row(
@@ -220,6 +221,15 @@ class _NoticeTabs extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == 0 ? p.background : Colors.transparent,
+                    boxShadow: !p.dark && i == 0
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x0f121726),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -262,6 +272,14 @@ class _Notice extends StatelessWidget {
       'gift' => 0xFF142036,
       _ => 0xFF15181E,
     };
+    final (lightWash, lightInk) = switch (icon) {
+      'bike' => (p.wash, p.brand),
+      'tag' || 'star' => (const Color(0xfffffbeb), const Color(0xff92400e)),
+      'check' ||
+      'freeBike' => (const Color(0xfff0fdf4), const Color(0xff15803d)),
+      'gift' => (const Color(0xffeff6ff), const Color(0xff1d4ed8)),
+      _ => (const Color(0xfff9fafb), p.muted),
+    };
     return Stack(
       children: [
         Container(
@@ -269,8 +287,10 @@ class _Notice extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            color: unread ? const Color(0xFF1A1D24) : p.background,
-            border: unread || index == 3 || index == 4
+            color: p.dark && unread ? const Color(0xFF1A1D24) : p.background,
+            border: !p.dark
+                ? Border.all(color: const Color(0xfff3f4f6))
+                : unread || index == 3 || index == 4
                 ? Border.all(color: const Color(0xFF20242B))
                 : null,
           ),
@@ -284,9 +304,13 @@ class _Notice extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Color(wash),
+                  color: p.dark ? Color(wash) : lightWash,
                 ),
-                child: BloomGlyph(_glyph(context, icon), size: 20),
+                child: BloomGlyph(
+                  _glyph(context, icon),
+                  size: p.dark ? 20 : 22,
+                  color: p.dark ? null : lightInk,
+                ),
               ),
               Expanded(
                 child: Column(
@@ -312,10 +336,24 @@ class _Notice extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Text(
-                      ar ? arBody : enBody,
-                      style: bbText(14, p.secondary, line: 20),
-                    ),
+                    if (!p.dark && icon == 'bike')
+                      SizedBox(
+                        height: 20,
+                        child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            enBody,
+                            maxLines: 1,
+                            style: bbText(14, p.secondary, line: 20),
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        ar ? arBody : enBody,
+                        style: bbText(14, p.secondary, line: 20),
+                      ),
                     if (icon == 'bike')
                       Align(
                         alignment: AlignmentDirectional.centerStart,
@@ -340,6 +378,7 @@ class _Notice extends StatelessWidget {
                                   _glyph(context, 'track'),
                                   flip: ar,
                                   size: 14,
+                                  color: p.dark ? null : Colors.white,
                                 ),
                               ],
                             ),
@@ -378,7 +417,11 @@ class _Notice extends StatelessWidget {
                         spacing: 4,
                         children: [
                           for (int n = 0; n < 5; n++)
-                            BloomGlyph(_glyph(context, 'rating'), size: 18),
+                            BloomGlyph(
+                              _glyph(context, 'rating'),
+                              size: p.dark ? 18 : 20,
+                              color: p.dark ? null : p.border,
+                            ),
                         ],
                       ),
                   ],

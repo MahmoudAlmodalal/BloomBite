@@ -153,7 +153,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             cart: _cart,
             cartPage: cart,
             destinations: {
-              if (dark) AccountSection.notifications: notifications,
+              if (dark || english) AccountSection.notifications: notifications,
               AccountSection.orders: (_) => orders(fromAccount: true),
               AccountSection.coupons: coupons,
               AccountSection.favorites: (_) => favorites(),
@@ -291,7 +291,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             listenable: _cart,
             builder: (context, _) => HomeScreen(
               preview: preview,
-              onNotifications: dark
+              onNotifications: dark || english
                   ? () => showBloomPage(context, notifications)
                   : null,
               onSearch: () => showBloomPage(context, search),

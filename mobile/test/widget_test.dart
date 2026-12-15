@@ -35,6 +35,41 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'Light English notifications follow both source entry points and rating',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.tap(find.text('Track order'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackingScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TrackingScreen))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -220));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('Rate order')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RateOrderScreen), findsOneWidget);
+      expect(find.text('Excellent! 4 out of 5'), findsOneWidget);
+      await tester.tap(find.text('Submit review'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final english in [true, false]) {
     testWidgets('Offline preview only retries to source Home $english', (
       tester,
