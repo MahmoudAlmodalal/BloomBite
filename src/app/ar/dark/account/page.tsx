@@ -1,2 +1,2 @@
 import { DarkProfile } from "@/components/account/dark-profile";
-export default function Page() { return <DarkProfile locale="ar" enabled={["help", "settings"]} />; }
+export default function Page() { return <DarkProfile locale="ar" enabled={["help", "settings", "coupons"]} />; }

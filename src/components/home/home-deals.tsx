@@ -4,20 +4,22 @@ import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
 type HomeDealsProps = {
+  titleHref?: string;
   locale?: "ar" | "en";
   remaining: readonly [hours: string, minutes: string, seconds: string];
   orderHref?: string;
   onOrder?: () => void;
 };
 
-export function HomeDeals({ remaining, orderHref, onOrder, locale = "ar" }: HomeDealsProps) {
+export function HomeDeals({ remaining, orderHref, onOrder, titleHref, locale = "ar" }: HomeDealsProps) {
   const en = locale === "en";
   const title = en ? "Today's Deals" : "عروض اليوم";
   const order = en ? "Order now" : "اطلب الآن";
   const [hours, minutes, seconds] = remaining;
+  const heading = <><HomeGlyph name="tag" /><div><h2>{title}</h2><p>{en ? "Limited-time special offers" : "عروض خاصة لفترة محدودة"}</p></div></>;
   return (
     <section className={styles.deals} lang={locale} dir={en ? "ltr" : "rtl"} aria-label={title}>
-      <div className={styles.dealTitle}><HomeGlyph name="tag" /><div><h2>{title}</h2><p>{en ? "Limited-time special offers" : "عروض خاصة لفترة محدودة"}</p></div></div>
+      {titleHref ? <Link className={styles.dealTitle} href={titleHref}>{heading}</Link> : <div className={styles.dealTitle}>{heading}</div>}
       <span className={styles.dealRule} aria-hidden="true" />
       <div className={styles.countdown} dir="ltr">
         <span dir={en ? "ltr" : "rtl"}>{en ? "Ends in" : "ينتهي خلال"}</span>

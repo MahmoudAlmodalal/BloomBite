@@ -4,3 +4,4 @@
 - `338:4957` Edit Profile: read-only source fields with inactive photo and save actions.
 - `338:5704` Help & Support: source contacts and FAQ with no chat, call, report or backend search action. The Arabic Dark order support affordances link to this local fixture only.
 - `338:5558` Settings and `338:5661` Language: source switch positions and Arabic-selected RTL language board. Language opens the local fixture, Apply returns to Settings, and sign-out opens the local sign-in demo without changing any account or session.
+- `338:5477` Coupons: Home's deals heading and the Account menu open the source Arabic coupon cards. Copy places a demo code on the local clipboard when supported. Apply is disabled; no code changes the Cart or represents a live offer.

@@ -13,7 +13,7 @@ export function DarkArHome({ categories, results, product, restaurant, cart, not
     <div className={styles.blob} aria-hidden="true"/>
     <div className={styles.top}><HomeHeader address="البيت – حي الرمال، شارع الشهداء" hasNotifications searchHref={`${root}/search`} filtersHref={categories} notificationsHref={notifications}/></div>
     <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}><div className={styles.content}>
-      <HomeDeals remaining={["02","14","36"]} orderHref={results}/><CategoryStrip categoryHref={results} seeAllHref={categories}/>
+      <HomeDeals titleHref="/ar/dark/account/coupons" remaining={["02","14","36"]} orderHref={results}/><CategoryStrip categoryHref={results} seeAllHref={categories}/>
       <PopularDishes seeAllHref={categories} dishHref={product} cartHref={cart}/><DecideForMe decideHref={results}/>
       <HomeKitchens kitchenHref={restaurant}/><HomeRestaurants restaurantHref={restaurant}/>
     </div></main>
