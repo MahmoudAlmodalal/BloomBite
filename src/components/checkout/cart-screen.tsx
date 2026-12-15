@@ -46,11 +46,11 @@ export function CartScreen({ checkoutHref }: { checkoutHref?: string }) {
     <CheckoutShell title="السلة" step={1} backHref="/" action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
       <CartGroup kind="pizza" items={items.filter((item) => item.kind === "pizza")} />
       <CartGroup kind="burger" items={items.filter((item) => item.kind === "burger")} />
-      <button className={styles.coupon} type="button" disabled>
+      <Link className={styles.coupon} href="/cart/coupons">
         <span className={styles.couponIcon}><CartGlyph name="coupon" /></span>
         <strong>لديك كوبون خصم؟</strong>
         <CartGlyph name="chevron" />
-      </button>
+      </Link>
       <CartSummary {...cartTotals(items)} />
     </CheckoutShell>
   );
