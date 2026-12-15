@@ -1,0 +1,114 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { Glyph } from "./onboarding-glyph";
+import styles from "./onboarding.module.css";
+
+export function SplashScreen() {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = window.setTimeout(() => router.replace("/en/onboarding/restaurants"), 2600);
+    return () => window.clearTimeout(timer);
+  }, [router]);
+  return (
+    <main className={styles.splash} lang="en" dir="ltr">
+      <span className={styles.time}>9:41</span>
+      <div className={styles.logo}><Image src="/bloombite/onboarding/splash-logo.png" alt="BloomBite" fill priority sizes="324px" /></div>
+      <p>Your favorite food… in one tap</p>
+      <div className={styles.loader} aria-label="Loading"><span /><span /><span /></div>
+      <span className={styles.indicator} aria-hidden="true" />
+    </main>
+  );
+}
+
+const slides = {
+  restaurants: {
+    image: "/bloombite/onboarding/restaurants.jpg",
+    step: 1,
+    title: "All your restaurants in one place",
+    text: "Discover a wide range of restaurants and signature dishes, and enjoy new flavors that suit your taste and satisfy every craving.",
+    action: "Next",
+    href: "/en/onboarding/customize",
+  },
+  customize: {
+    image: "/bloombite/onboarding/customize.jpg",
+    step: 2,
+    title: "Your meal, your way",
+    text: "Pick your favorite meal, customize its ingredients and add-ons, and order in a few simple steps to enjoy every bite.",
+    action: "Next",
+    href: "/en/onboarding/delivery",
+  },
+  delivery: {
+    image: "/bloombite/onboarding/delivery.jpg",
+    step: 3,
+    title: "Delicious food, delivered with ease",
+    text: "Enjoy your favorite meal effortlessly and follow your order live, from preparation until it reaches your door.",
+    action: "Let's start",
+    href: "/en/location",
+  },
+} as const;
+
+export function OnboardingSlide({ slide }: { slide: keyof typeof slides }) {
+  const source = slides[slide];
+  return (
+    <main className={styles.slide} lang="en" dir="ltr">
+      <div className={styles.photo}><Image src={source.image} alt="" fill priority sizes="390px" /></div>
+      <span className={styles.slideTime}>9:41</span>
+      <div className={styles.pagination} data-step={source.step} aria-label={`Onboarding step ${source.step} of 3`}><span /><span /><span /></div>
+      <Link className={styles.skip} href="/en/location">Skip</Link>
+      <section className={styles.panel} data-step={source.step}>
+        <h1>{source.title}</h1>
+        <p>{source.text}</p>
+      </section>
+      <Link className={styles.primary} href={source.href}>{source.action}</Link>
+      <span className={styles.indicator} aria-hidden="true" />
+    </main>
+  );
+}
+
+export function LocationPermissionScreen() {
+  return (
+    <main className={styles.statusScreen} lang="en" dir="ltr">
+      <span className={styles.blob} aria-hidden="true" />
+      <span className={styles.statusTime}>9:41</span>
+      <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="pin" /></span><i /><i /><i /><i /></div>
+      <h1>Where should we deliver?</h1>
+      <p>Allow location access so we can show nearby restaurants and accurate delivery times.</p>
+      <Link className={styles.ghost} href="/en/account/addresses">Enter address manually</Link>
+      <footer><Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link></footer>
+    </main>
+  );
+}
+
+export function OutOfCoverageScreen() {
+  return (
+    <main className={styles.statusScreen} lang="en" dir="ltr">
+      <span className={styles.blob} aria-hidden="true" />
+      <header className={styles.statusHeader}><span>9:41</span><h1>Location</h1><Link href="/en/location" aria-label="Back">‹</Link></header>
+      <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="map" /></span><i /><i /><i /><i /></div>
+      <h1>We&apos;re not in your area yet</h1>
+      <p>We&apos;re expanding our coverage soon. Try another address or let us notify you when we arrive.</p>
+      <button className={styles.ghost} type="button" disabled>Notify me when available</button>
+      <footer><Link className={styles.primary} href="/en/account/addresses">Change location</Link></footer>
+    </main>
+  );
+}
+
+export function HomeLoadingScreen() {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = window.setTimeout(() => router.replace("/en"), 1600);
+    return () => window.clearTimeout(timer);
+  }, [router]);
+  const blocks = [48,14,12,54,54,250,20,14,92,92,92,92,92,20,150,150];
+  return (
+    <main className={styles.loading} lang="en" dir="ltr" aria-label="Home loading">
+      <span className={styles.statusTime}>9:41</span>
+      {blocks.map((height, index) => <span className={styles.skeleton} data-index={index} style={{ height }} key={index} />)}
+      <footer><strong>Home</strong><span>Cart</span><span>Orders</span><span>Account</span></footer>
+    </main>
+  );
+}
