@@ -871,7 +871,7 @@ void main() {
     },
   );
 
-  testWidgets('Light Language shows the pending direction and preserves cart', (
+  testWidgets('Light Language applies at once and preserves cart', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -894,13 +894,14 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     await tap(find.text('اللغة'));
     expect(find.text('اختر لغة التطبيق'), findsOneWidget);
+    // Tapping a Light option applies it at once, like the source boards'
+    // direct links between the Arabic and English boards.
     await tap(find.text('English'));
     expect(find.text('Choose app language'), findsOneWidget);
     await tap(find.bySemanticsLabel('Back'));
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('اللغة'), findsOneWidget);
-    await tap(find.text('اللغة'));
-    await tap(find.text('English'));
+    expect(find.text('Language'), findsOneWidget);
+    await tap(find.text('Language'));
     await tap(find.text('Apply'));
     expect(find.bySemanticsLabel(RegExp(r'^Cart \(3\)$')), findsOneWidget);
     await tap(find.bySemanticsLabel(RegExp(r'^Cart \(3\)$')));
@@ -2173,12 +2174,9 @@ void main() {
                 )
                 .toList();
             expect(radios, hasLength(2));
-            // Both Dark source boards select the Arabic radio, while Light
-            // shows the radio of the applied language.
-            expect(radios.map((radio) => radio.selected), [
-              dark || !english,
-              !dark && english,
-            ]);
+            // Every source board, Light and Dark, selects the Arabic radio,
+            // while the outline marks the board's displayed language.
+            expect(radios.map((radio) => radio.selected), [true, false]);
             if (dark) {
               if (!english) {
                 final subtitle = tester.widget<Text>(
@@ -2190,13 +2188,25 @@ void main() {
               await tester.pumpAndSettle();
               expect(find.byType(LanguageScreen), findsOneWidget);
               expect(find.text(english ? 'Apply' : 'تطبيق'), findsOneWidget);
+              await tester.tap(find.text(english ? 'Apply' : 'تطبيق'));
+              await tester.pumpAndSettle();
+              expect(find.byType(SettingsScreen), findsOneWidget);
+            } else {
+              // Light options apply the tapped language at once, matching
+              // the source boards' direct links.
+              await tester.tap(find.text(english ? 'العربية' : 'English'));
+              await tester.pumpAndSettle();
+              expect(find.byType(LanguageScreen), findsOneWidget);
+              expect(
+                find.text(
+                  english ? 'اختر لغة التطبيق' : 'Choose app language',
+                ),
+                findsOneWidget,
+              );
+              await tester.tap(find.text(english ? 'تطبيق' : 'Apply'));
+              await tester.pumpAndSettle();
+              expect(find.byType(HomeScreen), findsOneWidget);
             }
-            await tester.tap(find.text(english ? 'Apply' : 'تطبيق'));
-            await tester.pumpAndSettle();
-            expect(
-              dark ? find.byType(SettingsScreen) : find.byType(HomeScreen),
-              findsOneWidget,
-            );
             expect(tester.takeException(), isNull);
           },
         );

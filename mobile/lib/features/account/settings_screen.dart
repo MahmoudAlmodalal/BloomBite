@@ -235,8 +235,10 @@ class _SettingRow extends StatelessWidget {
   }
 }
 
-/// Light language poses 337:903 and 357:6555; Apply only changes this session.
-class LanguageScreen extends StatefulWidget {
+/// Light language poses 337:903 and 357:6555; Apply only changes this
+/// session. Light options apply the tapped language at once, matching the
+/// source boards' direct links between the Arabic and English boards.
+class LanguageScreen extends StatelessWidget {
   const LanguageScreen({
     super.key,
     required this.preview,
@@ -246,35 +248,16 @@ class LanguageScreen extends StatefulWidget {
   final ValueChanged<bool>? onApplyLanguage;
 
   @override
-  State<LanguageScreen> createState() => _LanguageScreenState();
-}
-
-class _LanguageScreenState extends State<LanguageScreen> {
-  bool? _pendingArabic;
-
-  @override
   Widget build(BuildContext context) {
-    final activeArabic = Directionality.of(context) == TextDirection.rtl;
-    final shownArabic = _pendingArabic ?? activeArabic;
-    final interactive = widget.onApplyLanguage != null;
-    return Directionality(
-      textDirection: shownArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: Builder(
-        builder: (context) =>
-            _buildBoard(context, shownArabic, activeArabic, interactive),
-      ),
-    );
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final interactive = onApplyLanguage != null;
+    return _buildBoard(context, ar, interactive);
   }
 
-  Widget _buildBoard(
-    BuildContext context,
-    bool ar,
-    bool activeArabic,
-    bool interactive,
-  ) {
+  Widget _buildBoard(BuildContext context, bool ar, bool interactive) {
     final p = BloomColors.of(context);
     return AccountShell(
-      preview: widget.preview,
+      preview: preview,
       title: bbCopy(context, 'اللغة', 'Language'),
       topPadding: p.dark || interactive ? 29 : 14,
       lightTopWashAtStart: interactive,
@@ -285,7 +268,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
           nav.maybePop();
         } else {
           nav.popUntil((route) => route.isFirst);
-          widget.onApplyLanguage?.call(!ar);
+          onApplyLanguage?.call(!ar);
         }
       },
       children: [
@@ -335,7 +318,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
             child: BloomAction(
               radius: 22,
               onTap: interactive
-                  ? () => setState(() => _pendingArabic = isArabic)
+                  ? () => onApplyLanguage?.call(!isArabic)
                   : null,
               child: Container(
                 height: 79,
@@ -402,10 +385,10 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       ),
                     ),
                     AccountFixtureRadio(
-                      // Both Dark source boards show the Arabic option's
-                      // radio selected, while the outline marks the current
-                      // language; Light keeps the applied-language radio.
-                      selected: p.dark ? isArabic : isArabic == activeArabic,
+                      // Every source board, Light and Dark, fills the Arabic
+                      // option's radio, while the red outline marks the
+                      // board's displayed language.
+                      selected: isArabic,
                       size: 24,
                     ),
                   ],
