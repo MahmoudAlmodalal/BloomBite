@@ -304,29 +304,12 @@ class _OrdersHeader extends StatelessWidget {
                     color: p.background,
                     radius: 16,
                     shadow: p.dark ? bbShadow : const [],
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Center(
-                          child: BloomGlyph(
-                            p.dark ? ordersGlyph(context, 'bell') : 'bell',
-                            size: 22,
-                            color: p.text,
-                          ),
-                        ),
-                        PositionedDirectional(
-                          start: 13,
-                          top: 12,
-                          child: Container(
-                            width: 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: p.brand,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Center(
+                      child: BloomGlyph(
+                        p.dark ? ordersGlyph(context, 'bell') : 'bell',
+                        size: 22,
+                        color: p.text,
+                      ),
                     ),
                   ),
                 ),

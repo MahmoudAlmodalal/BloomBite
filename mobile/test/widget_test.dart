@@ -60,9 +60,9 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Notifications'));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
-      await tester.drag(find.byType(ListView), const Offset(0, -220));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel(RegExp('Rate order')));
+      final rating = find.bySemanticsLabel('Preview rating');
+      await tester.ensureVisible(rating);
+      await tester.tap(rating);
       await tester.pumpAndSettle();
       expect(find.byType(RateOrderScreen), findsOneWidget);
       expect(find.text('Excellent! 4 out of 5'), findsOneWidget);
@@ -72,6 +72,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final english in [false, true]) {
+    for (final dark in [false, true]) {
+      for (final size in [const Size(280, 653), const Size(1440, 900)]) {
+        testWidgets(
+          'Sample inbox filters and restores selection $english $dark $size',
+          (tester) async {
+            await tester.binding.setSurfaceSize(size);
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            Future<void> tap(String label) async {
+              final finder = find.bySemanticsLabel(label);
+              expect(finder, findsOneWidget);
+              await tester.ensureVisible(finder);
+              await tester.tap(finder);
+              await tester.pumpAndSettle();
+            }
+
+            final notifications = english ? 'Notifications' : 'الإشعارات';
+            final order = english ? 'Orders' : 'الطلبات';
+            final offers = english ? 'Offers' : 'العروض';
+            final account = english ? 'Account' : 'الحساب';
+            final all = english ? 'All' : 'الكل';
+            final tracking = english ? 'Preview tracking' : 'معاينة التتبع';
+            final rating = english ? 'Preview rating' : 'معاينة التقييم';
+            final receipt = english
+                ? 'Sample payment receipt'
+                : 'إيصال دفع تجريبي';
+            final offer = english
+                ? 'Restaurant offer example'
+                : 'مثال لعرض مطعم';
+            final signIn = english
+                ? 'Sign-in alert example'
+                : 'مثال لتنبيه تسجيل الدخول';
+            final back = english ? 'Back' : 'رجوع';
+            await tap(notifications);
+            expect(
+              find.text(english ? 'Sample notifications' : 'إشعارات تجريبية'),
+              findsOneWidget,
+            );
+            expect(
+              find.bySemanticsLabel(english ? 'Unread' : 'غير مقروء'),
+              findsNothing,
+            );
+            await tap(offers);
+            expect(find.text(offer), findsOneWidget);
+            expect(find.text(receipt), findsNothing);
+            expect(find.text(signIn), findsNothing);
+            expect(find.bySemanticsLabel(tracking), findsNothing);
+            await tap(account);
+            expect(find.text(signIn), findsOneWidget);
+            expect(find.text(offer), findsNothing);
+            await tap(order);
+            expect(find.text(receipt), findsOneWidget);
+            expect(find.text(signIn), findsNothing);
+            await tap(tracking);
+            expect(find.byType(TrackingScreen), findsOneWidget);
+            await tap(back);
+            expect(find.byType(NotificationsScreen), findsOneWidget);
+            expect(find.text(receipt), findsOneWidget);
+            expect(find.text(offer), findsNothing);
+            await tap(rating);
+            expect(find.byType(RateOrderScreen), findsOneWidget);
+            await tap(back);
+            expect(find.byType(NotificationsScreen), findsOneWidget);
+            await tap(all);
+            expect(find.text(receipt), findsOneWidget);
+            await tester.scrollUntilVisible(find.text(offer), 90);
+            expect(find.text(offer), findsOneWidget);
+            await tap(back);
+            expect(find.byType(HomeScreen), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
   for (final english in [true, false]) {
     testWidgets('Offline preview only retries to source Home $english', (
       tester,
@@ -1044,10 +1124,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
       final rate = find.bySemanticsLabel(
-        RegExp(english ? 'Rate order' : 'قيّم الطلب'),
+        english ? 'Preview rating' : 'معاينة التقييم',
       );
-      await tester.drag(find.byType(ListView), const Offset(0, -280));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(rate);
       await tester.tap(rate);
       await tester.pumpAndSettle();
       expect(find.byType(RateOrderScreen), findsOneWidget);
@@ -1694,7 +1773,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('رجوع'));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(RegExp('قيّم الطلب')));
+      await tester.tap(find.bySemanticsLabel('معاينة التقييم'));
       await tester.pumpAndSettle();
       expect(find.byType(RateOrderScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('رجوع'));

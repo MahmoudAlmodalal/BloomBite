@@ -114,28 +114,8 @@ class HomeHeader extends StatelessWidget {
                         child: SizedBox(
                           width: 52,
                           height: 52,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              BloomGlyph('bell', color: colors.text),
-                              PositionedDirectional(
-                                start: 12,
-                                top: 11,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: colors.brand,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: colors.dark
-                                          ? colors.border
-                                          : colors.background,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: const SizedBox.square(dimension: 10),
-                                ),
-                              ),
-                            ],
+                          child: Center(
+                            child: BloomGlyph('bell', color: colors.text),
                           ),
                         ),
                       ),
