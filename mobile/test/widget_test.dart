@@ -2117,62 +2117,152 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
-      testWidgets('Pizza results and local filter $english / $dark', (
+      testWidgets(
+        'Pizza results apply filters and use the matching product $english/$dark',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 844));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          Future<void> tap(Finder finder) async {
+            await tester.ensureVisible(finder);
+            await tester.pumpAndSettle();
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
+
+          await tap(find.text(english ? 'Order now' : 'اطلب الآن'));
+          expect(find.byType(PizzaScreen), findsOneWidget);
+          final filter = find.bySemanticsLabel(
+            english ? 'Sort and filter' : 'الفلترة والترتيب',
+          );
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          final pepperoni = find.text(
+            english ? 'Pepperoni Pizza' : 'بيتزا بيبروني',
+          );
+          final margherita = find.text(
+            english ? 'Margherita Pizza' : 'بيتزا مارغريتا',
+          );
+          expect(
+            find.text(english ? 'Results: 3' : 'النتائج: 3'),
+            findsOneWidget,
+          );
+          await tap(pepperoni);
+          expect(find.byType(ProductScreen), findsNothing);
+          await tap(filter);
+          expect(find.byType(PizzaFilters), findsOneWidget);
+          await tap(find.text(english ? 'Top rated' : 'الأعلى تقييمًا'));
+          await tap(find.text(english ? 'Under 25' : 'أقل من 25'));
+          await tap(
+            find.text(english ? 'Show results (2)' : 'عرض النتائج (2)'),
+          );
+          expect(find.byType(PizzaFilters), findsNothing);
+          expect(pepperoni, findsNothing);
+          expect(
+            find.text(english ? 'Results: 2' : 'النتائج: 2'),
+            findsOneWidget,
+          );
+          final veggie = find.text(
+            english ? 'Homemade Veggie Pizza' : 'بيتزا خضار منزلية',
+          );
+          expect(
+            tester.getTopLeft(veggie).dy,
+            lessThan(tester.getTopLeft(margherita).dy),
+          );
+          await tap(margherita);
+          expect(find.byType(ProductScreen), findsOneWidget);
+          await tap(back);
+          await tap(filter);
+          await tap(find.text(english ? 'Over 40' : 'أكثر من 40'));
+          await tap(
+            find.text(english ? 'Show results (0)' : 'عرض النتائج (0)'),
+          );
+          expect(
+            find.text(english ? 'Results: 0' : 'النتائج: 0'),
+            findsOneWidget,
+          );
+          await tap(
+            find.text(
+              english ? 'Reset search and filters' : 'إعادة ضبط البحث والفلاتر',
+            ),
+          );
+          expect(pepperoni, findsOneWidget);
+          await tester.enterText(
+            find.byType(TextField).first,
+            english ? 'Margh' : 'مارغ',
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text(english ? 'Results: 1' : 'النتائج: 1'),
+            findsOneWidget,
+          );
+          expect(margherita, findsOneWidget);
+          expect(pepperoni, findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+      testWidgets('Categories links only to matching demos $english/$dark', (
         tester,
       ) async {
         await tester.binding.setSurfaceSize(const Size(390, 844));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await tester.pumpWidget(
-          BloomBiteApp(english: english, dark: dark, preview: true),
+          BloomBiteApp(
+            english: english,
+            dark: dark,
+            preview: true,
+            previewBoard: 'categories',
+          ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text(english ? 'Order now' : 'اطلب الآن'));
-        await tester.pumpAndSettle();
-        expect(find.byType(PizzaScreen), findsOneWidget);
-        expect(
-          find.text(english ? 'Pepperoni Pizza' : 'بيتزا بيبروني'),
-          findsOneWidget,
-        );
-        if (dark) {
-          // Source dark boards leave the filter button inactive; only
-          // submitting the search field opens the Filter & Sort sheet.
-          await tester.tap(
-            find.bySemanticsLabel(
-              english ? 'Sort and filter' : 'الفلترة والترتيب',
-            ),
-          );
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
           await tester.pumpAndSettle();
-          expect(find.byType(PizzaFilters), findsNothing);
-          await tester.enterText(find.byType(TextField).first, 'pizza');
-          await tester.testTextInput.receiveAction(TextInputAction.search);
+          await tester.tap(finder);
           await tester.pumpAndSettle();
-          expect(find.byType(PizzaFilters), findsOneWidget);
-        } else {
-          await tester.tap(
-            find.bySemanticsLabel(
-              english ? 'Sort and filter' : 'الفلترة والترتيب',
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(PizzaFilters), findsOneWidget);
         }
-        await tester.tap(find.text(english ? 'Top rated' : 'الأعلى تقييمًا'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(english ? 'Clear all' : 'مسح الكل'));
-        await tester.pumpAndSettle();
-        final apply = find.text(english ? 'Show 12 results' : 'عرض 12 نتيجة');
-        await tester.ensureVisible(apply);
-        await tester.tap(apply);
-        await tester.pumpAndSettle();
-        expect(find.byType(PizzaFilters), findsNothing);
-        expect(find.text(english ? '23 items' : '23 منتج'), findsOneWidget);
+
+        final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+        await tap(find.text(english ? 'View burgers' : 'عرض البرغر'));
+        expect(find.byType(SearchScreen), findsOneWidget);
         expect(
-          find.text(english ? 'Pepperoni Pizza' : 'بيتزا بيبروني'),
+          find.text(english ? 'Classic Burger' : 'برجر كلاسيك'),
           findsOneWidget,
         );
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        expect(
+          find.text(english ? 'Margherita Pizza' : 'بيتزا مارغريتا'),
+          findsNothing,
+        );
+        await tap(back);
+        await tap(find.text(english ? 'Pizza' : 'البيتزا'));
+        expect(find.byType(PizzaScreen), findsOneWidget);
+        await tap(back);
+        final scrolling = find
+            .descendant(
+              of: find.byType(CategoriesScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        tester.state<ScrollableState>(scrolling).position.jumpTo(0);
         await tester.pumpAndSettle();
-        expect(find.byType(HomeScreen), findsOneWidget);
+        await tap(find.text(english ? 'Samboro Ramen' : 'سامبورو رامن'));
+        expect(find.byType(RestaurantScreen), findsOneWidget);
+        await tap(back);
+        final pasta = find.text(english ? 'Pasta & Noodles' : 'مكرونة ونودلز');
+        await tester.scrollUntilVisible(pasta, 220, scrollable: scrolling);
+        await tap(pasta);
+        expect(find.byType(SearchScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Pasta Bolognese' : 'باستا بولونيز'),
+          findsOneWidget,
+        );
+        await tap(back);
+        final dessert = find.text(english ? 'Desserts' : 'حلويات');
+        await tester.scrollUntilVisible(dessert, 160, scrollable: scrolling);
+        await tap(dessert);
+        expect(find.byType(CategoriesScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
       testWidgets(

@@ -332,9 +332,9 @@ const homeCategories = [
 ];
 
 class HomeCategories extends StatelessWidget {
-  const HomeCategories({super.key, this.onCategory, this.onSeeAll});
+  const HomeCategories({super.key, this.actions = const {}, this.onSeeAll});
 
-  final ValueChanged<String>? onCategory;
+  final Map<String, VoidCallback?> actions;
   final VoidCallback? onSeeAll;
 
   @override
@@ -364,7 +364,7 @@ class HomeCategories extends StatelessWidget {
             for (final item in categories)
               Expanded(
                 child: BloomAction(
-                  onTap: onCategory == null ? null : () => onCategory!(item.id),
+                  onTap: actions[item.id],
                   radius: 18,
                   color: colors.dark
                       ? colors.elevated

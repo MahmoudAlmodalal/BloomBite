@@ -16,6 +16,7 @@ class HomeScreen extends StatelessWidget {
     this.onSearch,
     this.onCategories,
     this.onResults,
+    this.onBurger,
     this.onRestaurant,
     this.onCartAdd,
     this.onDeals,
@@ -30,6 +31,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onSearch,
       onCategories,
       onResults,
+      onBurger,
       onRestaurant,
       onAddress,
       onDeals,
@@ -45,7 +47,7 @@ class HomeScreen extends StatelessWidget {
     final desktop = BloomPage.desktop(width);
     final deals = HomeDeals(onOrder: onResults, onTitle: onDeals);
     final categories = HomeCategories(
-      onCategory: onResults == null ? null : (_) => onResults!(),
+      actions: {'pizza': onResults, 'burger': onBurger},
       onSeeAll: onCategories,
     );
     final dishes = HomeDishes(onSeeAll: onCategories, onAdd: onCartAdd);

@@ -262,15 +262,21 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               showBloomPage(pageContext, cart);
             },
           );
-          Widget pizza(BuildContext _) => PizzaScreen(
-            preview: preview,
-            onProduct: product,
-            onCart: cart,
-            cartCount: _cart.count,
+          Widget pizza(BuildContext _) => ListenableBuilder(
+            listenable: _cart,
+            builder: (context, _) => PizzaScreen(
+              preview: preview,
+              onProduct: product,
+              onCart: cart,
+              cartCount: _cart.count,
+            ),
           );
+          late final WidgetBuilder burger, pasta;
           Widget categories(BuildContext _) => CategoriesScreen(
             preview: preview,
             onPizza: pizza,
+            onBurger: burger,
+            onPasta: pasta,
             onRestaurant: restaurant,
           );
           Widget empty(BuildContext _) =>
@@ -280,13 +286,19 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             showBloomPage(context, cart);
           }
 
-          Widget search(BuildContext pageContext) => SearchScreen(
-            preview: preview,
-            onCategories: categories,
-            onProduct: product,
-            onRestaurant: restaurant,
-            onQuickAdd: (dish) => addPopular(pageContext, dish),
-          );
+          Widget search(BuildContext pageContext, {String initialQuery = ''}) =>
+              SearchScreen(
+                preview: preview,
+                onCategories: categories,
+                initialQuery: initialQuery,
+                onProduct: product,
+                onRestaurant: restaurant,
+                onQuickAdd: (dish) => addPopular(pageContext, dish),
+              );
+          burger = (context) =>
+              search(context, initialQuery: bbCopy(context, 'برجر', 'burger'));
+          pasta = (context) =>
+              search(context, initialQuery: bbCopy(context, 'باستا', 'pasta'));
           emptyFavorites = ({bool direct = false}) => EmptyFavoritesScreen(
             preview: preview,
             cart: _cart,
@@ -420,6 +432,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onNotifications: () => showBloomPage(context, notifications),
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),
+              onBurger: () => showBloomPage(context, burger),
               onDeals: () => showBloomPage(context, coupons),
               onRestaurant: () => showBloomPage(context, restaurant),
               onAddress: () => showBloomPage(context, addresses),

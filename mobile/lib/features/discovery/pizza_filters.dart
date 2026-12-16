@@ -3,23 +3,41 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 
 class PizzaFilterDraft {
-  int sort = 0;
-  int? price = 1;
-  int rating = 0;
-  List<bool> delivery = [true, false, false];
+  PizzaFilterDraft({
+    this.sort = 0,
+    this.price,
+    this.rating = 2,
+    this.homeKitchen = false,
+  });
+  int sort;
+  int? price;
+  int rating;
+  bool homeKitchen;
+
+  PizzaFilterDraft copy() => PizzaFilterDraft(
+    sort: sort,
+    price: price,
+    rating: rating,
+    homeKitchen: homeKitchen,
+  );
 
   void clear() {
     sort = 0;
     price = null;
     rating = 2;
-    delivery = [false, false, false];
+    homeKitchen = false;
   }
 }
 
 /// Figma 338:485 / 357:2970 / 338:2812 / 342:3590.
 class PizzaFilters extends StatefulWidget {
-  const PizzaFilters({super.key, required this.draft});
+  const PizzaFilters({
+    super.key,
+    required this.draft,
+    required this.resultCount,
+  });
   final PizzaFilterDraft draft;
+  final int Function(PizzaFilterDraft) resultCount;
 
   @override
   State<PizzaFilters> createState() => _PizzaFiltersState();
@@ -32,31 +50,29 @@ class _PizzaFiltersState extends State<PizzaFilters> {
     final en = Directionality.of(context) == TextDirection.ltr;
     final sort = en
         ? [
-            'Most ordered',
+            'Default order',
             'Top rated',
             'Fastest delivery',
             'Price: low to high',
           ]
         : [
-            'الأكثر طلبًا',
+            'الترتيب الافتراضي',
             'الأعلى تقييمًا',
             'الأقرب وقت توصيل',
             'السعر: من الأقل للأعلى',
           ];
     final prices = en
-        ? ['Under 25', '₪25–40', '₪40+']
-        : ['أقل من 25', '25–40 ₪', '+40 ₪'];
+        ? ['Under 25', '₪25–40', 'Over 40']
+        : ['أقل من 25', '25–40 ₪', 'أكثر من 40'];
     final ratings = ['+4.5 ★', '+4.0 ★', en ? 'All' : 'الكل'];
-    final deliveries = en
-        ? ['Free delivery', 'Offers & discounts', 'Home kitchens only']
-        : ['توصيل مجاني', 'عروض وخصومات', 'أعمال بيت فقط'];
     final draft = widget.draft;
+    final count = widget.resultCount(draft);
     final foreground = p.dark ? p.background : Colors.white;
     return SafeArea(
       top: false,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: ColoredBox(
+        child: Material(
           color: p.background,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 698),
@@ -141,7 +157,9 @@ class _PizzaFiltersState extends State<PizzaFilters> {
                   prices,
                   draft.price,
                   p,
-                  (index) => setState(() => draft.price = index),
+                  (index) => setState(
+                    () => draft.price = draft.price == index ? null : index,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 _title(bbCopy(context, 'التقييم', 'Rating'), p),
@@ -152,63 +170,32 @@ class _PizzaFiltersState extends State<PizzaFilters> {
                   p,
                   (index) => setState(() => draft.rating = index),
                 ),
-                for (final (i, label) in deliveries.indexed) ...[
-                  const SizedBox(height: 14),
-                  Semantics(
-                    toggled: draft.delivery[i],
-                    child: BloomAction(
-                      label: label,
-                      onTap: () => setState(
-                        () => draft.delivery[i] = !draft.delivery[i],
-                      ),
-                      radius: 8,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(label, style: bbText(14, p.text, line: 20)),
-                          Container(
-                            width: 48,
-                            height: 28,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            alignment: draft.delivery[i]
-                                ? AlignmentDirectional.centerEnd
-                                : AlignmentDirectional.centerStart,
-                            decoration: BoxDecoration(
-                              color: draft.delivery[i] ? p.brand : p.border,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: p.background,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 14),
-                Semantics(
-                  hint: bbCopy(
-                    context,
-                    'إعدادات تجريبية محلية. لا تتغير النتائج.',
-                    'Local demo settings. The sample results do not change.',
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    bbCopy(context, 'أعمال بيت فقط', 'Home kitchens only'),
+                    style: bbText(14, p.text, line: 20),
                   ),
-                  child: SizedBox(
-                    height: 52,
-                    child: BloomAction(
-                      onTap: () => Navigator.of(context).pop(true),
-                      color: p.brand,
-                      radius: 26,
-                      child: Center(
-                        child: Text(
-                          bbCopy(context, 'عرض 12 نتيجة', 'Show 12 results'),
-                          style: bbText(16, foreground, weight: 700, line: 22),
+                  value: draft.homeKitchen,
+                  onChanged: (value) =>
+                      setState(() => draft.homeKitchen = value),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 52,
+                  child: BloomAction(
+                    onTap: () => Navigator.of(context).pop(true),
+                    color: p.brand,
+                    radius: 26,
+                    child: Center(
+                      child: Text(
+                        bbCopy(
+                          context,
+                          'عرض النتائج ($count)',
+                          'Show results ($count)',
                         ),
+                        style: bbText(16, foreground, weight: 700, line: 22),
                       ),
                     ),
                   ),

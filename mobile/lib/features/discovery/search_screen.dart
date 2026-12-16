@@ -32,9 +32,11 @@ class SearchScreen extends StatefulWidget {
     required this.onProduct,
     required this.onRestaurant,
     required this.onQuickAdd,
+    this.initialQuery = '',
   });
 
   final bool preview;
+  final String initialQuery;
   final WidgetBuilder onCategories, onProduct, onRestaurant;
   final ValueChanged<DemoDish> onQuickAdd;
 
@@ -43,7 +45,7 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final _query = TextEditingController();
+  late final _query = TextEditingController(text: widget.initialQuery);
   final _focus = FocusNode();
   final _recent = <String>[];
 

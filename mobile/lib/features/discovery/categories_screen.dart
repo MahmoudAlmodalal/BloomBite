@@ -85,28 +85,23 @@ class CategoriesScreen extends StatelessWidget {
     super.key,
     required this.preview,
     this.onPizza,
+    this.onBurger,
+    this.onPasta,
     this.onRestaurant,
   });
   final bool preview;
-  final WidgetBuilder? onPizza, onRestaurant;
+  final WidgetBuilder? onPizza, onBurger, onPasta, onRestaurant;
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
-    final openPizza = onPizza == null
-        ? null
-        : () => showBloomPage(context, onPizza!);
-    final openRestaurant = onRestaurant == null
-        ? null
-        : () => showBloomPage(context, onRestaurant!);
+    VoidCallback? open(WidgetBuilder? page) =>
+        page == null ? null : () => showBloomPage(context, page);
     final width = MediaQuery.sizeOf(context).width;
     final desktop = BloomPage.desktop(width);
     const columns = 3;
     final seq = en ? [2, 1, 0, 5, 4, 3, 8, 7, 6] : [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    final chips = en
-        ? ['All', 'Most ordered', 'New', 'Filter']
-        : ['الكل', 'الأكثر طلبًا', 'جديد', 'تصفية'];
     const gap = SizedBox(height: 18);
     final sources = Row(
       spacing: 12,
@@ -114,82 +109,23 @@ class CategoriesScreen extends StatelessWidget {
         Expanded(
           child: _SourceTile(
             icon: 'store',
-            title: bbCopy(context, 'المطاعم', 'Restaurants'),
-            caption: bbCopy(
-              context,
-              'من أفضل مطاعم المدينة',
-              "From the city's best restaurants",
-            ),
-            onTap: p.dark ? null : openPizza,
+            title: bbCopy(context, 'سامبورو رامن', 'Samboro Ramen'),
+            caption: bbCopy(context, 'معاينة المطعم', 'Restaurant preview'),
+            onTap: open(onRestaurant),
           ),
         ),
         Expanded(
           child: _SourceTile(
             icon: 'pot',
             title: bbCopy(context, 'أعمال بيت', 'Home kitchens'),
-            caption: bbCopy(
-              context,
-              'أطباق منزلية بطعم أصيل',
-              'Authentic home-style dishes',
-            ),
-            onTap: p.dark ? null : openPizza,
+            caption: bbCopy(context, 'معاينة فقط', 'Preview only'),
+            onTap: null,
           ),
         ),
       ],
     );
-    final filters = SizedBox(
-      height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: 4,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, i) {
-          final foreground = i == 0 ? Colors.white : p.text;
-          return Container(
-            width: en
-                ? [64.0, 136.0, 77.0, 83.0][i]
-                : [74.0, 109.0, 76.0, 88.0][i],
-            decoration: BoxDecoration(
-              color: i == 0 ? p.brand : p.background,
-              border: Border.all(color: i == 0 ? p.brand : p.border),
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 4,
-              children: [
-                BloomGlyph(
-                  'categories-${['all', 'popular', 'new', 'filter'][i]}',
-                  size: 18,
-                  color: foreground,
-                ),
-                Text(
-                  chips[i],
-                  style: bbText(14, foreground, weight: 700, line: 20),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-    final dots = Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 6,
-      children: [
-        for (final i in [0, 1, 2])
-          Container(
-            width: i == 0 ? 22 : 14,
-            height: 7,
-            decoration: BoxDecoration(
-              color: i == 0 ? p.brand : p.border,
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
-      ],
-    );
     final banner = _CategoryBanner(
-      onTap: p.dark ? null : openRestaurant,
+      onTap: open(onBurger),
       height: desktop ? 280 : 170,
     );
     final grid = <Widget>[
@@ -207,7 +143,12 @@ class CategoriesScreen extends StatelessWidget {
                         seq[offset + column],
                         en,
                         p,
-                        p.dark ? null : openPizza,
+                        open(switch (seq[offset + column]) {
+                          0 => onPizza,
+                          1 => onBurger,
+                          4 => onPasta,
+                          _ => null,
+                        }),
                       ),
               ),
           ],
@@ -246,7 +187,7 @@ class CategoriesScreen extends StatelessWidget {
                         flex: 5,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [banner, gap, sources, gap, filters],
+                          children: [banner, gap, sources],
                         ),
                       ),
                       Expanded(
@@ -261,11 +202,7 @@ class CategoriesScreen extends StatelessWidget {
                 else ...[
                   sources,
                   gap,
-                  filters,
-                  gap,
                   banner,
-                  gap,
-                  dots,
                   gap,
                   ...grid,
                 ],
@@ -330,7 +267,9 @@ class CategoriesScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        en ? '${item.count}+ dishes' : '+${item.count} طبق',
+                        onTap == null
+                            ? bbCopy(context, 'معاينة فقط', 'Preview only')
+                            : bbCopy(context, 'عرض', 'Browse'),
                         maxLines: 1,
                         style: bbText(12, p.muted, line: 16),
                       ),
@@ -496,8 +435,8 @@ class _CategoryBanner extends StatelessWidget {
                   Text(
                     bbCopy(
                       context,
-                      'من أفضل المطاعم',
-                      'From the best restaurants',
+                      'من القائمة التجريبية',
+                      'From the demo menu',
                     ),
                     style: bbText(14, Colors.white, line: 20),
                   ),
@@ -513,7 +452,7 @@ class _CategoryBanner extends StatelessWidget {
                       spacing: 6,
                       children: [
                         Text(
-                          bbCopy(context, 'اطلب الآن', 'Order now'),
+                          bbCopy(context, 'عرض البرغر', 'View burgers'),
                           style: bbText(14, p.brandText, weight: 700, line: 20),
                         ),
                         BloomGlyph(

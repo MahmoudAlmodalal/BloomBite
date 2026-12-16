@@ -63,17 +63,61 @@ class PizzaScreen extends StatefulWidget {
 
 class _PizzaScreenState extends State<PizzaScreen> {
   final _scroll = ScrollController();
-  final _draft = PizzaFilterDraft();
+  var _applied = PizzaFilterDraft();
+  final _query = TextEditingController();
   bool _showing = false;
 
   @override
   void dispose() {
     _scroll.dispose();
+    _query.dispose();
     super.dispose();
+  }
+
+  List<int> _matches(PizzaFilterDraft draft) {
+    String normalize(String value) =>
+        value.toLowerCase().replaceAll(RegExp(r'[\u064B-\u065F]'), '').trim();
+    final query = normalize(_query.text);
+    final terms = query.split(RegExp(r'\s+'));
+    double price(int i) => double.parse(_cards[i].price);
+    double rating(int i) => double.parse(_cards[i].rating);
+    int eta(int i) => int.parse(_cards[i].time.split(' ').first);
+    final matches = [
+      for (var i = 0; i < _cards.length; i++)
+        if ((!draft.homeKitchen || i == 2) &&
+            terms.every(
+              normalize(
+                '${_cards[i].ar} ${_cards[i].en} ${_cards[i].arMaker} ${_cards[i].enMaker}',
+              ).contains,
+            ) &&
+            (switch (draft.price) {
+              0 => price(i) < 25,
+              1 => price(i) >= 25 && price(i) <= 40,
+              2 => price(i) > 40,
+              _ => true,
+            }) &&
+            (switch (draft.rating) {
+              0 => rating(i) >= 4.5,
+              1 => rating(i) >= 4.0,
+              _ => true,
+            }))
+          i,
+    ];
+    matches.sort((a, b) {
+      final order = switch (draft.sort) {
+        1 => rating(b).compareTo(rating(a)),
+        2 => eta(a).compareTo(eta(b)),
+        3 => price(a).compareTo(price(b)),
+        _ => 0,
+      };
+      return order == 0 ? a.compareTo(b) : order;
+    });
+    return matches;
   }
 
   Future<void> _filter() async {
     FocusScope.of(context).unfocus();
+    final draft = _applied.copy();
     setState(() => _showing = true);
     final applied = await showModalBottomSheet<bool>(
       context: context,
@@ -81,11 +125,16 @@ class _PizzaScreenState extends State<PizzaScreen> {
       constraints: const BoxConstraints(maxWidth: 480),
       backgroundColor: Colors.transparent,
       barrierColor: const Color(0x8C0D0D14),
-      builder: (_) => PizzaFilters(draft: _draft),
+      builder: (_) => PizzaFilters(
+        draft: draft,
+        resultCount: (value) => _matches(value).length,
+      ),
     );
     if (!mounted) return;
-    setState(() => _showing = false);
-    if (applied == true) _scroll.jumpTo(0);
+    setState(() {
+      _showing = false;
+      if (applied == true) _applied = draft;
+    });
   }
 
   @override
@@ -94,14 +143,12 @@ class _PizzaScreenState extends State<PizzaScreen> {
     final en = Directionality.of(context) == TextDirection.ltr;
     final darkAr = !en && p.dark;
     final prompt = bbCopy(context, 'ابحث عن بيتزا...', 'Search pizza...');
-    final children = en
-        ? ['All', 'Classic pizza', 'Italian pizza', 'Specialty pizza', 'Offers']
-        : ['الكل', 'بيتزا كلاسيك', 'بيتزا إيطالية', 'بيتزا خاصة', 'عروض'];
+    final matches = _matches(_applied);
     final heroTop = widget.preview ? 0.0 : -27.0;
     Widget result(int i, {bool showcase = false}) => _PizzaCard(
       showcase: showcase,
       index: i,
-      onTap: widget.onProduct == null || p.dark
+      onTap: widget.onProduct == null || i != 1
           ? null
           : () => showBloomPage(context, widget.onProduct!),
     );
@@ -255,7 +302,10 @@ class _PizzaScreenState extends State<PizzaScreen> {
                                         child: TextField(
                                           textInputAction:
                                               TextInputAction.search,
-                                          onSubmitted: (_) => _filter(),
+                                          controller: _query,
+                                          onChanged: (_) => setState(() {}),
+                                          onSubmitted: (_) =>
+                                              FocusScope.of(context).unfocus(),
                                           style: bbText(14, p.text, line: 20),
                                           cursorColor: p.brand,
                                           decoration: InputDecoration(
@@ -282,7 +332,7 @@ class _PizzaScreenState extends State<PizzaScreen> {
                                     'الفلترة والترتيب',
                                     'Sort and filter',
                                   ),
-                                  onTap: p.dark ? null : _filter,
+                                  onTap: _filter,
                                   color: p.wash,
                                   child: Center(
                                     child: BloomGlyph(
@@ -297,115 +347,90 @@ class _PizzaScreenState extends State<PizzaScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          height: 38,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: children.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 6),
-                            itemBuilder: (context, i) => Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: i == 0 ? p.brand : p.background,
-                                border: Border.all(
-                                  color: i == 0 ? p.brand : p.border,
-                                ),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                children[i],
-                                style: bbText(
-                                  14,
-                                  i == 0 ? Colors.white : p.text,
-                                  weight: 700,
-                                  line: 20,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              bbCopy(context, '23 منتج', '23 items'),
-                              style: bbText(
-                                14,
-                                p.secondary,
-                                weight: 700,
-                                line: 20,
+                              bbCopy(
+                                context,
+                                'النتائج: ${matches.length}',
+                                'Results: ${matches.length}',
                               ),
+                              style: bbText(14, p.text, weight: 700, line: 20),
                             ),
-                            Row(
-                              spacing: 4,
+                            Text(
+                              bbCopy(context, 'القائمة التجريبية', 'Demo menu'),
+                              style: bbText(13, p.secondary, line: 20),
+                            ),
+                          ],
+                        ),
+                        if (matches.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 18),
+                            child: Column(
                               children: [
                                 Text(
                                   bbCopy(
                                     context,
-                                    'الأكثر طلبًا',
-                                    'Most ordered',
+                                    'ما في بيتزا بتطابق بحثك أو الفلاتر',
+                                    'No pizza matches your search or filters',
                                   ),
+                                  textAlign: TextAlign.center,
                                   style: bbText(
-                                    14,
+                                    16,
                                     p.text,
                                     weight: 700,
-                                    line: 20,
+                                    line: 22,
                                   ),
                                 ),
-                                BloomGlyph(
-                                  'results-sort',
-                                  size: 16,
-                                  color: p.text,
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    _query.clear();
+                                    _applied.clear();
+                                  }),
+                                  child: Text(
+                                    bbCopy(
+                                      context,
+                                      'إعادة ضبط البحث والفلاتر',
+                                      'Reset search and filters',
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
+                          ),
                         LayoutBuilder(
                           builder: (context, constraints) {
                             final width = constraints.maxWidth;
-                            final columns = width >= 1110
+                            final maxColumns = width >= 1110
                                 ? 3
                                 : (width >= 600 ? 2 : 1);
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (
-                                  var offset = 0;
-                                  offset < 3;
-                                  offset += columns
-                                ) ...[
-                                  const SizedBox(height: 16),
-                                  if (columns == 1)
-                                    result(offset)
-                                  else
-                                    Row(
-                                      spacing: 16,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (
-                                          var i = offset;
-                                          i < offset + columns;
-                                          i++
-                                        )
-                                          Expanded(
-                                            child: i < 3
-                                                ? result(
-                                                    i,
-                                                    showcase: columns == 3,
-                                                  )
-                                                : const SizedBox.shrink(),
-                                          ),
-                                      ],
+                            final columns = matches.isEmpty
+                                ? 1
+                                : matches.length.clamp(1, maxColumns);
+                            final cardWidth =
+                                ((width - 16 * (columns - 1)) / columns)
+                                    .clamp(0, 760)
+                                    .toDouble();
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                top: matches.isEmpty ? 0 : 16,
+                              ),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 16,
+                                runSpacing: 16,
+                                children: [
+                                  for (final index in matches)
+                                    SizedBox(
+                                      width: cardWidth,
+                                      child: result(
+                                        index,
+                                        showcase: width >= 1110,
+                                      ),
                                     ),
                                 ],
-                              ],
+                              ),
                             );
                           },
                         ),
@@ -573,35 +598,12 @@ class _PizzaCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           spacing: 4,
           children: [
-            if (index == 0)
+            if (onTap == null)
               Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.wash,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 2,
-                      children: [
-                        BloomGlyph(
-                          'results-flame',
-                          size: 12,
-                          color: p.brandText,
-                        ),
-                        Text(
-                          bbCopy(context, 'الأكثر طلبًا', 'Most ordered'),
-                          style: bbText(12, p.brandText, line: 16),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: Text(
+                  bbCopy(context, 'معاينة فقط', 'Preview only'),
+                  textAlign: TextAlign.end,
+                  style: bbText(12, p.secondary, line: 16),
                 ),
               ),
             Text(
@@ -609,13 +611,21 @@ class _PizzaCard extends StatelessWidget {
               textDirection: TextDirection.ltr,
               style: bbText(16, p.brandText, weight: 700, line: 22),
             ),
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.brand, shape: BoxShape.circle),
-              child: const BloomGlyph('results-plus', size: 18),
-            ),
+            if (onTap != null)
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.brand,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
           ],
         ),
       ],
