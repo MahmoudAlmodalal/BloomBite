@@ -1998,18 +1998,27 @@ void main() {
         );
         await tester.tap(find.text(english ? 'Clear all' : 'مسح الكل'));
         await tester.pumpAndSettle();
-        if (english) {
-          // Verified inactive on the English light source board: the chips
-          // stay, and the mic opens the fixed no-results example instead.
-          expect(find.text('Recent searches'), findsOneWidget);
-          await tester.tap(find.bySemanticsLabel('Voice search'));
+        if (dark) {
+          // Dark boards are pending verification; local removal preserved.
+          expect(
+            find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
+            findsNothing,
+          );
+        } else {
+          // Verified inactive on both light source boards: the chips stay,
+          // and the mic opens the fixed no-results example instead.
+          expect(
+            find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
+            findsOneWidget,
+          );
+          await tester.tap(
+            find.bySemanticsLabel(english ? 'Voice search' : 'البحث الصوتي'),
+          );
           await tester.pumpAndSettle();
           expect(find.byType(NoResultsScreen), findsOneWidget);
           await tester.tap(back);
           await tester.pumpAndSettle();
           expect(find.byType(SearchScreen), findsOneWidget);
-        } else {
-          expect(find.text('عمليات البحث الأخيرة'), findsNothing);
         }
         expect(tester.takeException(), isNull);
       });

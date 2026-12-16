@@ -163,11 +163,11 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       ),
-                      // The English light source wires the mic to the
-                      // fixed no-results example; other variants keep it
-                      // inactive until their boards are verified.
+                      // Both light source boards wire the mic to the fixed
+                      // no-results example; dark boards keep it inactive
+                      // until they are verified.
                       BloomAction(
-                        onTap: en ? () => _open(widget.onEmpty) : null,
+                        onTap: p.dark ? null : () => _open(widget.onEmpty),
                         radius: 99,
                         label: bbCopy(context, 'البحث الصوتي', 'Voice search'),
                         child: BloomGlyph(
@@ -192,9 +192,9 @@ class _SearchScreenState extends State<SearchScreen> {
                           'Recent searches',
                         ),
                         action: BloomAction(
-                          // Verified inactive on the English light board;
-                          // Arabic boards keep local removal until verified.
-                          onTap: en ? null : () => setState(recent.clear),
+                          // Verified inactive on both light boards; dark
+                          // keeps local removal until verified.
+                          onTap: p.dark ? () => setState(recent.clear) : null,
                           radius: 6,
                           child: Text(
                             bbCopy(context, 'مسح الكل', 'Clear all'),
@@ -256,13 +256,13 @@ class _SearchScreenState extends State<SearchScreen> {
                                       ),
                                     ),
                                     BloomAction(
-                                      // Inactive on the verified English
-                                      // light board; Arabic stays local.
-                                      onTap: en
-                                          ? null
-                                          : () => setState(
+                                      // Inactive on the verified light
+                                      // boards; dark stays local.
+                                      onTap: p.dark
+                                          ? () => setState(
                                               () => recent.remove(word),
-                                            ),
+                                            )
+                                          : null,
                                       radius: 99,
                                       label:
                                           '${bbCopy(context, 'حذف', 'Remove')} $word',
