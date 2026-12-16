@@ -103,20 +103,18 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
           Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
+          Widget checkout(BuildContext _) => CheckoutScreen(
+            preview: preview,
+            cart: _cart,
+            onAddresses: !dark ? addresses : null,
+            onTracking: !english && !dark ? trackingHome : null,
+            onCancelled: !dark ? cancelled : null,
+          );
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
             onCoupons: !dark ? coupons : null,
-            onCheckout: dark
-                ? null
-                : (_) => CheckoutScreen(
-                    preview: preview,
-                    cart: _cart,
-                    onPaymentMethods: payments,
-                    onAddresses: !dark ? addresses : null,
-                    onTracking: !english && !dark ? trackingHome : null,
-                    onCancelled: !dark ? cancelled : null,
-                  ),
+            onCheckout: checkout,
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
@@ -375,14 +373,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                         preview: preview,
                         cart: DemoCart.empty(),
                       ),
-                      'checkout' => (_) => CheckoutScreen(
-                        preview: preview,
-                        cart: _cart,
-                        onPaymentMethods: payments,
-                        onAddresses: addresses,
-                        onCancelled: cancelled,
-                        onTracking: trackingHome,
-                      ),
+                      'checkout' => checkout,
                       'order-confirmed' => (_) => OrderConfirmedScreen(
                         preview: preview,
                         onCancelled: cancelled,

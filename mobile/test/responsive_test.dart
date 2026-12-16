@@ -51,7 +51,7 @@ void main() {
               final destination = find.byType(screen);
               expect(destination, findsOneWidget);
               expect(tester.takeException(), isNull, reason: '$label layout');
-              if (!dark && screen == CartScreen) {
+              if (screen == CartScreen) {
                 await tester.tap(
                   find.text(english ? 'Continue to payment' : 'متابعة الدفع'),
                 );

@@ -2499,14 +2499,6 @@ void main() {
           find.text(english ? 'Continue to payment' : 'متابعة الدفع'),
         );
         await tester.pumpAndSettle();
-        if (dark) {
-          // The dark commerce boards are static in the Figma source: the
-          // dark cart CTA has no prototype route, so checkout stays closed.
-          expect(find.byType(CheckoutScreen), findsNothing);
-          expect(find.byType(CartScreen), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          return;
-        }
         expect(find.byType(CheckoutScreen), findsOneWidget);
         if (english) {
           expect(
@@ -2551,48 +2543,48 @@ void main() {
             );
           }
         }
-        await tester.tap(find.bySemanticsLabel('Apple Pay'));
+        final apple = find.bySemanticsLabel('Apple Pay');
+        final confirmOrder =
+            find.text(english ? 'Confirm order' : 'تأكيد الطلب').last;
+        final failure = find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع');
+        await tester.tap(apple);
         await tester.pumpAndSettle();
-        expect(
-          find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
-          findsOneWidget,
-        );
+        expect(find.byType(CheckoutScreen), findsOneWidget);
+        expect(failure, findsNothing);
+        expect(tester.getSemantics(apple).flagsCollection.isSelected.name,
+            'isTrue');
+        await tester.tap(confirmOrder);
+        await tester.pumpAndSettle();
+        expect(failure, findsOneWidget);
         await tester.tap(
           find.text(english ? 'Change payment method' : 'تغيير طريقة الدفع'),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-        expect(find.byType(EditableText), findsNothing);
-        if (english && !dark) {
-          await tester.tap(find.text('Add new card'));
-          await tester.pumpAndSettle();
-          expect(find.byType(AddCardScreen), findsOneWidget);
-          expect(find.byType(EditableText), findsNothing);
-          await tester.tap(find.text('Save card'));
-          await tester.pumpAndSettle();
-          expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-          expect(find.text('Visa •••• 4821'), findsOneWidget);
-        }
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text(english ? 'Try again' : 'حاول مرة أخرى'));
-        await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
-        expect(
-          tester.getSemantics(cash).flagsCollection.isSelected.name,
-          'isTrue',
-        );
+        expect(tester.getSemantics(apple).flagsCollection.isSelected.name,
+            'isTrue');
+        await tester.tap(cash);
+        await tester.pumpAndSettle();
+        expect(tester.getSemantics(cash).flagsCollection.isSelected.name,
+            'isTrue');
         final checkoutList = find.descendant(
           of: find.byType(CheckoutScreen),
           matching: find.byType(ListView),
         );
         await tester.drag(checkoutList, const Offset(0, -363));
         await tester.pumpAndSettle();
-        expect(find.text(english ? '77.00 ₪' : '₪ 77.00'), findsOneWidget);
+        expect(
+          find.text(english ? '77.00 ₪' : '₪ 77.00'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            english
+                ? 'Demo only. No order will be placed and you won’t be charged.'
+                : 'طلب تجريبي فقط. لن يتم إرسال طلب أو خصم أي مبلغ.',
+          ),
+          findsOneWidget,
+        );
         await tester.tap(
           find.text(english ? 'Confirm order' : 'تأكيد الطلب').last,
         );
@@ -2611,6 +2603,13 @@ void main() {
             tester.getCenter(find.bySemanticsLabel('Close')).dx,
             greaterThan(tester.getCenter(find.bySemanticsLabel('Share')).dx),
           );
+        }
+        if (dark) {
+          await tester.tap(find.bySemanticsLabel(english ? 'Close' : 'إغلاق'));
+          await tester.pumpAndSettle();
+          expect(find.byType(HomeScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          return;
         }
         // Both light variants wire Cancel to the Order cancelled board
         // (EN 357:5561, AR 336:995) and Contact support to Help.

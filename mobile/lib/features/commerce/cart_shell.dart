@@ -140,9 +140,9 @@ class CartShell extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.white.withValues(alpha: 0),
-                      Colors.white,
-                      Colors.white,
+                      p.background.withValues(alpha: 0),
+                      p.background,
+                      p.background,
                     ],
                     stops: [0, p.dark ? .30 : .35, 1],
                   ),

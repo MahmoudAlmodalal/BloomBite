@@ -25,14 +25,13 @@ class CheckoutScreen extends StatefulWidget {
     super.key,
     required this.preview,
     required this.cart,
-    this.onPaymentMethods,
     this.onTracking,
     this.onAddresses,
     this.onCancelled,
   });
   final bool preview;
   final DemoCart cart;
-  final WidgetBuilder? onPaymentMethods, onAddresses, onCancelled, onTracking;
+  final WidgetBuilder? onAddresses, onCancelled, onTracking;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -52,15 +51,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         step: 2,
         action: bbCopy(context, 'تأكيد الطلب', 'Confirm order'),
         trailingAction: _glyph(context, 'shield', 20),
-        onAction: widget.cart.items.isEmpty || p.dark
+        onAction: widget.cart.items.isEmpty
             ? null
             : () => showBloomPage(
                 context,
-                (_) => OrderConfirmedScreen(
-                  preview: widget.preview,
-                  onCancelled: widget.onCancelled,
-                  onTracking: widget.onTracking,
-                ),
+                (_) => _method == _Method.apple
+                    ? _PaymentFailed(preview: widget.preview)
+                    : OrderConfirmedScreen(
+                        preview: widget.preview,
+                        onCancelled: widget.onCancelled,
+                        onTracking: widget.onTracking,
+                      ),
               ),
         children: [
           _Address(
@@ -82,21 +83,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 _PaymentChoice(
                   method: item,
                   selected: _method == item,
-                  onTap: item == _Method.apple
-                      ? p.dark
-                          ? null
-                          : () => showBloomPage(
-                              context,
-                              (_) => _PaymentFailed(
-                                preview: widget.preview,
-                                onPaymentMethods: widget.onPaymentMethods,
-                              ),
-                            )
-                      : () => setState(() => _method = item),
+                  onTap: () => setState(() => _method = item),
                 ),
             ],
           ),
-          CartSummary(cart: widget.cart),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              CartSummary(cart: widget.cart),
+              Text(
+                bbCopy(
+                  context,
+                  'طلب تجريبي فقط. لن يتم إرسال طلب أو خصم أي مبلغ.',
+                  'Demo only. No order will be placed and you won’t be charged.',
+                ),
+                style: bbText(13, p.secondary, line: 20),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -165,12 +171,13 @@ class _Address extends StatelessWidget {
                       style: bbText(14, p.text, weight: 700, line: 20),
                     ),
                   ),
-                  BloomGlyph(
-                    cartGlyph(context, 'chevron'),
-                    size: 18,
-                    color: p.text,
-                    flip: Directionality.of(context) == TextDirection.ltr,
-                  ),
+                  if (onTap != null)
+                    BloomGlyph(
+                      cartGlyph(context, 'chevron'),
+                      size: 18,
+                      color: p.text,
+                      flip: Directionality.of(context) == TextDirection.ltr,
+                    ),
                 ],
               ),
             ),
@@ -317,7 +324,7 @@ class _PaymentChoice extends StatelessWidget {
       },
       child: BloomAction(
         label: label,
-        selected: method == _Method.apple ? null : selected,
+        selected: selected,
         onTap: onTap,
         color: selected ? p.wash : p.background,
         border: selected ? const Color(0xFFFFBCB7) : p.border,
@@ -412,9 +419,8 @@ class _CardMarks extends StatelessWidget {
 }
 
 class _PaymentFailed extends StatelessWidget {
-  const _PaymentFailed({required this.preview, this.onPaymentMethods});
+  const _PaymentFailed({required this.preview});
   final bool preview;
-  final WidgetBuilder? onPaymentMethods;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -426,8 +432,8 @@ class _PaymentFailed extends StatelessWidget {
       heading: bbCopy(context, 'تعذّر إتمام الدفع', 'Payment failed'),
       caption: bbCopy(
         context,
-        'ما تم خصم أي مبلغ من بطاقتك. جرّب بطاقة ثانية أو اختر الدفع عند الاستلام.',
-        'No amount was charged to your card. Try another card or choose cash on delivery.',
+        'تعذّر الدفع بـ Apple Pay في هذا الطلب التجريبي. لم يُخصم أي مبلغ. اختر البطاقة أو الدفع عند الاستلام.',
+        'Apple Pay did not go through in this demo. Nothing was charged. Choose bank card or cash on delivery.',
       ),
       glyph: '$prefix-alert',
       backGlyph: '$prefix-back',
@@ -437,20 +443,6 @@ class _PaymentFailed extends StatelessWidget {
       illustrationWash: p.dark
           ? const Color(0xFF2E1517)
           : const Color(0xFFFEF2F2),
-      extra: SizedBox(
-        height: 52,
-        child: BloomAction(
-          onTap: onPaymentMethods == null
-              ? null
-              : () => showBloomPage(context, onPaymentMethods!),
-          child: Center(
-            child: Text(
-              bbCopy(context, 'تغيير طريقة الدفع', 'Change payment method'),
-              style: bbText(16, p.brand, weight: 700, line: 22),
-            ),
-          ),
-        ),
-      ),
       footer: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         height: preview ? 96 : 76,
@@ -459,9 +451,9 @@ class _PaymentFailed extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Colors.white.withValues(alpha: 0),
-              Colors.white,
-              Colors.white,
+              p.background.withValues(alpha: 0),
+              p.background,
+              p.background,
             ],
             stops: const [0, .3, 1],
           ),
@@ -477,7 +469,7 @@ class _PaymentFailed extends StatelessWidget {
               onTap: () => Navigator.of(context).maybePop(),
               child: Center(
                 child: Text(
-                  bbCopy(context, 'حاول مرة أخرى', 'Try again'),
+                  bbCopy(context, 'تغيير طريقة الدفع', 'Change payment method'),
                   style: bbText(16, Colors.white, weight: 700, line: 22),
                 ),
               ),
