@@ -8,6 +8,15 @@ bool _arabicLight(BuildContext context) =>
     !BloomColors.of(context).dark &&
     Directionality.of(context) == TextDirection.rtl;
 
+bool _englishLight(BuildContext context) =>
+    !BloomColors.of(context).dark &&
+    Directionality.of(context) == TextDirection.ltr;
+
+String _trackingGlyph(BuildContext context, String name) =>
+    _englishLight(context)
+    ? 'tracking-en-light-${name == 'phone' ? 'call' : name}'
+    : detailGlyph(context, name);
+
 /// Local demo board 278:347, 357:5220, 338:4483 and 342:5428. Never resolves location.
 class TrackingScreen extends StatelessWidget {
   const TrackingScreen({
@@ -73,7 +82,7 @@ class TrackingScreen extends StatelessWidget {
                 top: 56 + start,
                 child: DetailIcon(
                   label: bbCopy(context, 'مشاركة', 'Share'),
-                  glyph: detailGlyph(context, 'share'),
+                  glyph: _trackingGlyph(context, 'share'),
                   ink: p.dark ? null : p.text,
                 ),
               ),
@@ -82,7 +91,7 @@ class TrackingScreen extends StatelessWidget {
                 top: 420 + start,
                 child: DetailIcon(
                   label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
-                  glyph: detailGlyph(context, 'recenter'),
+                  glyph: _trackingGlyph(context, 'recenter'),
                   ink: p.dark ? null : p.text,
                 ),
               ),
@@ -148,6 +157,7 @@ class _Map extends StatelessWidget {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
     final arLight = _arabicLight(context);
+    final enLight = _englishLight(context);
     return Semantics(
       image: true,
       label: bbCopy(
@@ -156,76 +166,72 @@ class _Map extends StatelessWidget {
         'Static demo map, no live location',
       ),
       child: ColoredBox(
-        color: Color(p.dark ? 0xFF15181E : 0xFFEDEBE5),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (p.dark || arLight)
-                  Center(
-                    child: BloomGlyph(
-                      'tracking-${ar ? 'ar' : 'en'}-${arLight ? 'light' : 'dark'}-map',
-                      size: 520,
-                    ),
-                  )
-                else ...[
-                  const Positioned(
-                    top: 180,
-                    left: 0,
-                    right: 0,
-                    height: 14,
-                    child: ColoredBox(color: Colors.white),
-                  ),
-                  const Positioned(
-                    top: 0,
-                    bottom: 0,
-                    left: 216,
-                    width: 14,
-                    child: ColoredBox(color: Colors.white),
-                  ),
-                  const Positioned(
-                    top: 400,
-                    left: 0,
-                    right: 0,
-                    height: 10,
-                    child: ColoredBox(color: Colors.white),
-                  ),
-                ],
-                PositionedDirectional(
-                  start: 40,
-                  top: arLight ? 65 : 66,
-                  child: _MapDot(size: 40, fill: p.brand, glyph: 'mapChef'),
-                ),
-                PositionedDirectional(
-                  start: arLight ? null : 87,
-                  end: arLight ? 142 : null,
-                  top: 287,
-                  child: _MapDot(
-                    size: p.dark || arLight ? 46 : 40,
-                    fill: p.background,
-                    glyph: 'rider',
-                    rider: true,
-                  ),
-                ),
-                Positioned(
-                  left: arLight
-                      ? 142
-                      : ar
-                      ? 140
-                      : 210,
-                  top: 430,
-                  child: _MapDot(
-                    size: arLight ? 36 : 40,
-                    fill: p.text,
-                    glyph: 'mapHome',
-                  ),
-                ),
-              ],
-            ),
-          ),
+        color: Color(
+          p.dark
+              ? 0xFF15181E
+              : enLight
+              ? 0xFFF3F1EE
+              : 0xFFEDEBE5,
         ),
+        child: enLight
+            ? Center(
+                child: Image.asset(
+                  'assets/figma/home/tracking-en-light-map.png',
+                  width: 390,
+                  height: 520,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
+              )
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 390),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Center(
+                        child: BloomGlyph(
+                          'tracking-${ar ? 'ar' : 'en'}-${arLight ? 'light' : 'dark'}-map',
+                          size: 520,
+                        ),
+                      ),
+                      PositionedDirectional(
+                        start: 40,
+                        top: arLight ? 65 : 66,
+                        child: _MapDot(
+                          size: 40,
+                          fill: p.brand,
+                          glyph: 'mapChef',
+                        ),
+                      ),
+                      PositionedDirectional(
+                        start: arLight ? null : 87,
+                        end: arLight ? 142 : null,
+                        top: 287,
+                        child: _MapDot(
+                          size: p.dark || arLight ? 46 : 40,
+                          fill: p.background,
+                          glyph: 'rider',
+                          rider: true,
+                        ),
+                      ),
+                      Positioned(
+                        left: arLight
+                            ? 142
+                            : ar
+                            ? 140
+                            : 210,
+                        top: 430,
+                        child: _MapDot(
+                          size: arLight ? 36 : 40,
+                          fill: p.text,
+                          glyph: 'mapHome',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -278,6 +284,7 @@ class _Sheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final arLight = _arabicLight(context);
+    final enLight = _englishLight(context);
     final wash = Color(p.dark ? 0xFF2A1517 : 0xFFFFF1F0);
     final steps = [
       bbCopy(context, 'تم الطلب', 'Ordered'),
@@ -322,14 +329,28 @@ class _Sheet extends StatelessWidget {
                         ),
                         style: bbText(20, p.text, weight: 700, line: 28),
                       ),
-                      Text(
-                        bbCopy(
-                          context,
-                          'وصل المطعم واستلم طلبك قبل 4 دقائق',
-                          'Picked up your order from the restaurant 4 min ago',
+                      if (enLight)
+                        SizedBox(
+                          height: 16,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Picked up your order from the restaurant 4 min ago',
+                              maxLines: 1,
+                              style: bbText(12, p.secondary, line: 16),
+                            ),
+                          ),
+                        )
+                      else
+                        Text(
+                          bbCopy(
+                            context,
+                            'وصل المطعم واستلم طلبك قبل 4 دقائق',
+                            'Picked up your order from the restaurant 4 min ago',
+                          ),
+                          style: bbText(12, p.secondary, line: 16),
                         ),
-                        style: bbText(12, p.secondary, line: 16),
-                      ),
                     ],
                   ),
                 ),
@@ -388,41 +409,42 @@ class _Sheet extends StatelessWidget {
                   Column(
                     spacing: 4,
                     children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: i < 3 ? p.brand : p.border),
-                          color: ((p.dark || arLight) ? i < 2 : i < 3)
-                              ? p.brand
-                              : i == 2
-                              ? wash
-                              : p.background,
+                      if (enLight)
+                        BloomGlyph(
+                          'tracking-en-light-${['ordered', 'preparing', 'on-way', 'delivery'][i]}',
+                          size: 34,
+                        )
+                      else
+                        Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: i < 3 ? p.brand : p.border,
+                            ),
+                            color: i < 2
+                                ? p.brand
+                                : i == 2
+                                ? wash
+                                : p.background,
+                          ),
+                          child: BloomGlyph(
+                            detailGlyph(
+                              context,
+                              ['done', 'done', 'activeBike', 'stageHome'][i],
+                            ),
+                            size: 17,
+                            color: arLight
+                                ? (i < 2
+                                      ? Colors.white
+                                      : i == 2
+                                      ? p.brandText
+                                      : p.muted)
+                                : null,
+                          ),
                         ),
-                        child: p.dark || arLight
-                            ? BloomGlyph(
-                                detailGlyph(
-                                  context,
-                                  [
-                                    'done',
-                                    'done',
-                                    'activeBike',
-                                    'stageHome',
-                                  ][i],
-                                ),
-                                size: 17,
-                                color: arLight
-                                    ? (i < 2
-                                          ? Colors.white
-                                          : i == 2
-                                          ? p.brandText
-                                          : p.muted)
-                                    : null,
-                              )
-                            : null,
-                      ),
                       Text(
                         steps[i],
                         style: bbText(12, i == 3 ? p.muted : p.text, line: 16),
@@ -442,12 +464,12 @@ class _Sheet extends StatelessWidget {
                 spacing: 8,
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: enLight ? 52 : 48,
+                    height: enLight ? 52 : 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: p.dark || arLight ? wash : p.background,
+                      color: wash,
                     ),
                     child: Text(
                       bbCopy(context, 'أ', 'A'),
@@ -472,11 +494,12 @@ class _Sheet extends StatelessWidget {
                         Row(
                           spacing: 4,
                           children: [
-                            if (p.dark || arLight)
-                              BloomGlyph(
-                                detailGlyph(context, 'driverStar'),
-                                size: 12,
-                              ),
+                            BloomGlyph(
+                              enLight
+                                  ? 'tracking-en-light-star'
+                                  : detailGlyph(context, 'driverStar'),
+                              size: enLight ? 13 : 12,
+                            ),
                             Expanded(
                               child: Text(
                                 bbCopy(
@@ -523,12 +546,11 @@ class _Sheet extends StatelessWidget {
                   child: Row(
                     spacing: 10,
                     children: [
-                      if (p.dark || arLight)
-                        BloomGlyph(
-                          detailGlyph(context, 'receipt'),
-                          size: 20,
-                          color: arLight ? p.text : null,
-                        ),
+                      BloomGlyph(
+                        _trackingGlyph(context, 'receipt'),
+                        size: 20,
+                        color: arLight ? p.text : null,
+                      ),
                       Expanded(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -549,12 +571,11 @@ class _Sheet extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (p.dark || arLight)
-                        BloomGlyph(
-                          detailGlyph(context, 'chevron'),
-                          size: 16,
-                          color: arLight ? p.text : null,
-                        ),
+                      BloomGlyph(
+                        _trackingGlyph(context, 'chevron'),
+                        size: 16,
+                        color: arLight ? p.text : null,
+                      ),
                     ],
                   ),
                 ),
@@ -584,20 +605,18 @@ class _DriverAction extends StatelessWidget {
       label: label,
       onTap: onTap,
       color: color,
-      radius: 99,
-      child: BloomColors.of(context).dark || _arabicLight(context)
-          ? Center(
-              child: BloomGlyph(
-                detailGlyph(context, glyph),
-                size: 20,
-                color: _arabicLight(context)
-                    ? (glyph == 'chat'
-                          ? Colors.white
-                          : BloomColors.of(context).brandText)
-                    : null,
-              ),
-            )
-          : const SizedBox.expand(),
+      radius: _englishLight(context) ? 16 : 99,
+      child: Center(
+        child: BloomGlyph(
+          _trackingGlyph(context, glyph),
+          size: 20,
+          color: _arabicLight(context)
+              ? (glyph == 'chat'
+                    ? Colors.white
+                    : BloomColors.of(context).brandText)
+              : null,
+        ),
+      ),
     ),
   );
 }

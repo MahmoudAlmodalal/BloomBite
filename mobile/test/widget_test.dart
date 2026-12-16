@@ -1729,6 +1729,25 @@ void main() {
           expect(find.bySemanticsLabel('Share'), findsOneWidget);
           expect(find.bySemanticsLabel('Recenter'), findsOneWidget);
           expect(find.bySemanticsLabel('Back'), findsNothing);
+          if (!dark) {
+            expect(
+              find.byWidgetPredicate(
+                (w) => w is Image &&
+                    w.image is AssetImage &&
+                    (w.image as AssetImage).assetName ==
+                        'assets/figma/home/tracking-en-light-map.png',
+              ),
+              findsOneWidget,
+            );
+            for (final glyph in ['ordered', 'on-way', 'chat', 'call']) {
+              expect(
+                find.byWidgetPredicate(
+                  (w) => w is BloomGlyph && w.name == 'tracking-en-light-$glyph',
+                ),
+                findsOneWidget,
+              );
+            }
+          }
         }
         final detailRow = find.text(english ? 'Order details' : 'تفاصيل الطلب');
         await tester.ensureVisible(detailRow);
