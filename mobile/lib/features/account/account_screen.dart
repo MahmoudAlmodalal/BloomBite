@@ -272,11 +272,11 @@ class AccountScreen extends StatelessWidget {
                             ),
                             (
                               p.dark || arLight ? 'location' : 'pin',
-                              '5',
+                              '3',
                               bbCopy(
                                 context,
-                                'العناوين المحفوظة',
-                                'Saved addresses',
+                                'عناوين تجريبية',
+                                'Sample addresses',
                               ),
                               AccountSection.addresses,
                             ),

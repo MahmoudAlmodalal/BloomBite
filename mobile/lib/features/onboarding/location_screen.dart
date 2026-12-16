@@ -38,7 +38,7 @@ class WelcomeLocation extends StatelessWidget {
             'Allow location access so we can show nearby restaurants and accurate delivery times.',
           );
     final button = outside
-        ? bbCopy(context, 'تغيير الموقع', 'Change location')
+        ? bbCopy(context, 'عرض عناوين تجريبية', 'View sample addresses')
         : bbCopy(context, 'استخدم موقعي الحالي', 'Use my current location');
     return WelcomeFrame(
       desktopHero: true,
@@ -184,8 +184,8 @@ class WelcomeLocation extends StatelessWidget {
                         )
                       : bbCopy(
                           context,
-                          'أدخل العنوان يدويًا',
-                          'Enter address manually',
+                          'عرض عناوين تجريبية',
+                          'View sample addresses',
                         ),
                   style: bbText(16, p.brand, weight: 700, line: 22),
                 ),

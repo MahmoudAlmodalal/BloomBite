@@ -79,6 +79,7 @@ class BloomPageTitle extends StatelessWidget {
     this.backColor,
     this.buttonShadow = const [],
     this.titleShift = 0,
+    this.reserveBackSpace = false,
     this.onBack,
   });
 
@@ -86,6 +87,7 @@ class BloomPageTitle extends StatelessWidget {
   final bool preview, flipBack;
   final double height, buttonSize, titleSize, backRadius, titleShift;
   final int titleWeight;
+  final bool reserveBackSpace;
   final VoidCallback? onBack;
   final Color? border, background, backColor;
   final List<BoxShadow> buttonShadow;
@@ -93,6 +95,22 @@ class BloomPageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final heading = Transform.translate(
+      offset: Offset(titleShift, 0),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: bbText(
+            titleSize,
+            p.text,
+            weight: titleWeight,
+            line: titleSize + 4,
+          ),
+        ),
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background ?? p.background,
@@ -113,22 +131,20 @@ class BloomPageTitle extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Transform.translate(
-                  offset: Offset(titleShift, 0),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: bbText(
-                        titleSize,
-                        p.text,
-                        weight: titleWeight,
-                        line: titleSize + 4,
-                      ),
+                if (reserveBackSpace)
+                  LayoutBuilder(
+                    builder: (context, constraints) => Padding(
+                      padding: constraints.maxWidth <= 360
+                          ? EdgeInsetsDirectional.only(
+                              start: 26 + buttonSize,
+                              end: 14,
+                            )
+                          : EdgeInsets.zero,
+                      child: heading,
                     ),
-                  ),
-                ),
+                  )
+                else
+                  heading,
                 PositionedDirectional(
                   start: 20,
                   child: SizedBox.square(

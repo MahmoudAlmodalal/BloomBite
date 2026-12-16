@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
+import '../account/demo_addresses.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
@@ -61,7 +62,11 @@ class HomeHeader extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  bbCopy(context, 'التوصيل إلى', 'Deliver to'),
+                                  bbCopy(
+                                    context,
+                                    'عنوان توصيل تجريبي',
+                                    'Sample delivery address',
+                                  ),
                                   style: bbText(14, colors.muted, line: 20),
                                 ),
                                 const SizedBox(height: 4),
@@ -76,11 +81,7 @@ class HomeHeader extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
-                                        bbCopy(
-                                          context,
-                                          'البيت – حي الرمال، شارع الشهداء',
-                                          'Home – Al Rimal, Al Shuhada St.',
-                                        ),
+                                        DemoAddress.home.shortLabel(context),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: bbText(

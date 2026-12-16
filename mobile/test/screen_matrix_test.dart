@@ -71,7 +71,7 @@ const boards = <String, Type>{
   'favorites': FavoritesScreen,
   'favorites-empty': EmptyFavoritesScreen,
   'addresses': AddressesScreen,
-  'add-address': AddAddressScreen,
+  'add-address': AddressMapPreviewScreen,
   'payment-methods': PaymentMethodsScreen,
   'add-card': AddCardScreen,
   'coupons': CouponsScreen,

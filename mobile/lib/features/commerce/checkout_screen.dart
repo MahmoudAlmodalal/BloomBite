@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../../design/bloom_status.dart';
+import '../account/demo_addresses.dart';
 import 'cart_screen.dart';
 import 'cart_shell.dart';
 import 'demo_cart.dart';
@@ -118,7 +119,9 @@ class _Heading extends StatelessWidget {
         spacing: 8,
         children: [
           _glyph(context, glyph, 20, p.brand),
-          Text(text, style: bbText(17, p.text, weight: 700, line: 24)),
+          Flexible(
+            child: Text(text, style: bbText(17, p.text, weight: 700, line: 24)),
+          ),
         ],
       ),
     );
@@ -131,11 +134,7 @@ class _Address extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final address = bbCopy(
-      context,
-      'البيت - حي الرمال، شارع الشهداء',
-      'Home - Al Rimal, Al Shuhada St.',
-    );
+    final address = DemoAddress.home.shortLabel(context);
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -143,7 +142,11 @@ class _Address extends StatelessWidget {
         children: [
           _Heading(
             glyph: 'pin',
-            text: bbCopy(context, 'عنوان التوصيل', 'Delivery address'),
+            text: bbCopy(
+              context,
+              'عنوان توصيل تجريبي',
+              'Sample delivery address',
+            ),
           ),
           _link(
             address,

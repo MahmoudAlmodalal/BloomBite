@@ -15,8 +15,9 @@ class AccountShell extends StatelessWidget {
     this.onFooter,
     this.backGlyph = 'coupons-back',
     this.lightTopWashAtStart = false,
+    this.reserveTitleSpace = false,
   });
-  final bool preview, lightTopWashAtStart;
+  final bool preview, lightTopWashAtStart, reserveTitleSpace;
   final String title, backGlyph;
   final List<Widget> children;
   final double topPadding;
@@ -41,6 +42,7 @@ class AccountShell extends StatelessWidget {
                   height: 64,
                   titleSize: 20,
                   buttonSize: 44,
+                  reserveBackSpace: reserveTitleSpace,
                   backRadius: 16,
                   backColor: p.background,
                   buttonShadow: bbShadow,

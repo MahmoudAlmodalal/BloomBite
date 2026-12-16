@@ -3,161 +3,64 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
-import 'account_screen.dart';
 import 'account_shell.dart';
+import 'demo_addresses.dart';
 
-String _darkIcon(BuildContext context, String name) =>
+String _addressArt(BuildContext context, String name) =>
     'addresses-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-bool _arabicLight(BuildContext context) =>
-    !BloomColors.of(context).dark &&
-    Directionality.of(context) == TextDirection.rtl;
-
-/// V4 Saved Addresses 279:347, 357:6101, 338:5233, 342:6289. Read-only fixture.
 class AddressesScreen extends StatelessWidget {
   const AddressesScreen({super.key, required this.preview});
+
   final bool preview;
+
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final addresses = arLight
-        ? const [
-            (
-              'home',
-              'البيت',
-              'حي الرمال، شارع الشهداء، عمارة 12',
-              'الطابق 3 • مقابل صيدلية الشفاء',
-            ),
-            (
-              'work',
-              'العمل',
-              'الرمال الجنوبي، برج الأمل، الطابق 7',
-              'مكتب 703',
-            ),
-            (
-              'family',
-              'بيت الأهل',
-              'تل الهوا، شارع الجامعة، عمارة 4',
-              'جنب مسجد الهدى',
-            ),
-          ]
-        : p.dark
-        ? [
-            (
-              'home',
-              bbCopy(context, 'البيت', 'Home'),
-              bbCopy(
-                context,
-                'حي المثال، شارع ألف، مبنى ١',
-                'Example District, Sample Lane A, Building 1',
-              ),
-              bbCopy(
-                context,
-                'الطابق ٢ • عنوان تجريبي',
-                'Floor 2 · Fictional address',
-              ),
-            ),
-            (
-              'work',
-              bbCopy(context, 'العمل', 'Work'),
-              bbCopy(
-                context,
-                'حي المثال، شارع باء، مبنى ٢',
-                'Example District, Sample Lane B, Building 2',
-              ),
-              bbCopy(context, 'مكتب تجريبي ٣', 'Sample Office 3'),
-            ),
-            (
-              'family',
-              bbCopy(context, 'بيت الأهل', 'Family home'),
-              bbCopy(
-                context,
-                'حي المثال، شارع جيم، مبنى ٣',
-                'Example District, Sample Lane C, Building 3',
-              ),
-              bbCopy(
-                context,
-                'بجانب الساحة التجريبية',
-                'Beside the sample plaza',
-              ),
-            ),
-          ]
-        : [
-            (
-              'home',
-              'Home',
-              'Al Rimal, Al Shuhada St., Building 12',
-              'Floor 3 • Opposite Al Shifa Pharmacy',
-            ),
-            (
-              'work',
-              'Work',
-              'South Rimal, Al Amal Tower, Floor 7',
-              'Office 703',
-            ),
-            (
-              'family',
-              'Family home',
-              'Tal Al Hawa, University St., Building 4',
-              'Next to Al Huda Mosque',
-            ),
-          ];
+    final map = bbCopy(context, 'عرض الخريطة التجريبية', 'View sample map');
     return AccountShell(
       preview: preview,
-      title: bbCopy(context, 'العناوين المحفوظة', 'Saved addresses'),
-      topPadding: 21,
+      title: bbCopy(context, 'عناوين تجريبية', 'Sample addresses'),
+      topPadding: 18,
+      reserveTitleSpace: true,
       lightTopWashAtStart: !p.dark,
-      // Return to the entry screen without changing the fixture address.
-      onFooter: () => Navigator.of(context).maybePop(),
-      footer: bbCopy(context, 'تأكيد العنوان', 'Confirm address'),
-      footerIcon: BloomGlyph(
-        p.dark || arLight
-            ? _darkIcon(context, 'confirm')
-            : accountIcon(context, 'pin'),
-        size: 20,
-        color: Colors.white,
-      ),
       children: [
-        for (final (i, (icon, title, description, note))
-            in addresses.indexed) ...[
-          _AddressCard(
-            icon: icon,
-            title: title,
-            description: description,
-            note: note,
-            selected: i == 0,
+        _PreviewNotice(
+          bbCopy(
+            context,
+            'هذه عناوين للمعاينة فقط. لا يمكنك اختيار عنوان أو حفظه هنا.',
+            'Preview only. You can’t select or save an address here.',
           ),
-          const SizedBox(height: 14),
+        ),
+        const SizedBox(height: 16),
+        for (final address in DemoAddress.values) ...[
+          _AddressCard(address),
+          const SizedBox(height: 12),
         ],
-        SizedBox(
-          height: 54,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              CustomPaint(painter: _DashedBorder(p.brand)),
-              BloomAction(
-                onTap: () => showBloomPage(
-                  context,
-                  (_) => AddAddressScreen(preview: preview),
+        BloomAction(
+          label: map,
+          border: p.border,
+          color: p.background,
+          onTap: () => showBloomPage(
+            context,
+            (_) => AddressMapPreviewScreen(preview: preview),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 8,
+              children: [
+                BloomGlyph('pin', size: 18, color: p.brandText),
+                Flexible(
+                  child: Text(
+                    map,
+                    textAlign: TextAlign.center,
+                    style: bbText(14, p.text, weight: 700, line: 20),
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      bbCopy(context, 'إضافة عنوان جديد', 'Add new address'),
-                      style: bbText(14, p.brandText, weight: 700, line: 20),
-                    ),
-                    BloomGlyph(
-                      _darkIcon(context, 'plus'),
-                      size: 18,
-                      color: p.dark ? null : p.brand,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -165,115 +68,73 @@ class AddressesScreen extends StatelessWidget {
   }
 }
 
-class _AddressCard extends StatelessWidget {
-  const _AddressCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.note,
-    required this.selected,
-  });
-  final String icon, title, description, note;
-  final bool selected;
+class _PreviewNotice extends StatelessWidget {
+  const _PreviewNotice(this.message);
+
+  final String message;
+
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final enLight = !p.dark && !arLight;
-    final iconName = _darkIcon(context, icon);
-    final editName = _darkIcon(context, 'edit');
-    final edit = Container(
-      width: 34,
-      height: 34,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: p.background,
-        borderRadius: BorderRadius.circular(12),
-        border: p.dark ? null : Border.all(color: p.border),
-        boxShadow: p.dark ? bbShadow : null,
-      ),
-      child: BloomGlyph(editName, size: 16, color: p.dark ? null : p.text),
-    );
     return Container(
-      constraints: const BoxConstraints(minHeight: 114),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: selected ? p.wash : p.background,
-        border: Border.all(
-          color: selected ? const Color(0xFFFFBCB7) : p.border,
-          width: selected && p.dark ? 1.5 : 1,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: p.wash,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(message, style: bbText(14, p.text, line: 20)),
+    );
+  }
+}
+
+class _AddressCard extends StatelessWidget {
+  const _AddressCard(this.address);
+
+  final DemoAddress address;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.background,
+        border: Border.all(color: p.border),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
         children: [
-          AccountFixtureRadio(selected: selected),
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: p.wash,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: BloomGlyph(
+              _addressArt(context, address.name),
+              size: 20,
+              color: p.brandText,
+            ),
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 3,
+              spacing: 4,
               children: [
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      style: bbText(17, p.text, weight: 700, line: 24),
-                    ),
-                    if (selected)
-                      Container(
-                        height: 20,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: enLight ? 4 : 8,
-                        ),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: p.dark
-                              ? const Color(0xFF0F2A1C)
-                              : const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        width: enLight ? 52 : 59,
-                        child: Text(
-                          bbCopy(context, 'الافتراضي', 'Default'),
-                          style: bbText(
-                            12,
-                            p.dark
-                                ? const Color(0xFF6EE7A0)
-                                : const Color(0xFF15803D),
-                            line: 16,
-                          ),
-                        ),
-                      ),
-                  ],
+                Text(
+                  address.title(context),
+                  style: bbText(16, p.text, weight: 700, line: 22),
                 ),
-                Text(description, style: bbText(12, p.secondary, line: 16)),
-                Text(note, style: bbText(12, p.muted, line: 16)),
+                Text(
+                  address.fullLabel(context),
+                  style: bbText(13, p.secondary, line: 18),
+                ),
               ],
             ),
-          ),
-          Column(
-            spacing: 8,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: p.wash,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: BloomGlyph(
-                  iconName,
-                  size: 20,
-                  color: p.dark ? null : p.brand,
-                ),
-              ),
-              edit,
-            ],
           ),
         ],
       ),
@@ -281,234 +142,60 @@ class _AddressCard extends StatelessWidget {
   }
 }
 
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(.5),
-          const Radius.circular(20),
-        ),
-      );
-    final ink = Paint()
-      ..color = color
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-    for (final metric in path.computeMetrics()) {
-      for (double x = 0; x < metric.length; x += 6) {
-        final end = x + 3 < metric.length ? x + 3 : metric.length;
-        canvas.drawPath(metric.extractPath(x, end), ink);
-      }
-    }
-  }
+class AddressMapPreviewScreen extends StatelessWidget {
+  const AddressMapPreviewScreen({super.key, required this.preview});
 
-  @override
-  bool shouldRepaint(_DashedBorder oldDelegate) => color != oldDelegate.color;
-}
-
-/// Address entry is a source pose, not a form with writable personal data.
-class AddAddressScreen extends StatelessWidget {
-  const AddAddressScreen({super.key, required this.preview});
   final bool preview;
+
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
-    final arLight = _arabicLight(context);
-    final fields = arLight
-        ? const [
-            ('الحي والشارع', 'حي الرمال، شارع الشهداء'),
-            ('رقم المبنى والطابق', 'عمارة 12، الطابق 3'),
-            ('علامة مميزة (اختياري)', 'مقابل صيدلية الشفاء'),
-          ]
-        : p.dark
-        ? [
-            (
-              bbCopy(context, 'الحي والشارع', 'Area & street'),
-              bbCopy(
-                context,
-                'حي المثال، شارع ألف',
-                'Example District, Sample Lane A',
-              ),
-            ),
-            (
-              bbCopy(context, 'رقم المبنى والطابق', 'Building & floor'),
-              bbCopy(context, 'مبنى ١، الطابق ٢', 'Building 1 · Floor 2'),
-            ),
-            (
-              bbCopy(context, 'علامة مميزة (اختياري)', 'Landmark (optional)'),
-              bbCopy(
-                context,
-                'بجانب الساحة التجريبية',
-                'Beside the sample plaza',
-              ),
-            ),
-          ]
-        : [
-            ('Area & street', 'Al Rimal, Al Shuhada St.'),
-            ('Building & floor', 'Building 12 · Floor 3'),
-            ('Landmark (optional)', 'Opposite Al Shifa Pharmacy'),
-          ];
+    final address = DemoAddress.home;
     return AccountShell(
       preview: preview,
-      title: bbCopy(context, 'إضافة عنوان', 'Add address'),
-      topPadding: p.dark || arLight ? 29 : 14,
-      lightTopWashAtStart: arLight,
-      footer: bbCopy(context, 'حفظ العنوان', 'Save address'),
-      // The prototype returns to the list without saving data.
-      onFooter: () => Navigator.of(context).maybePop(),
+      title: bbCopy(context, 'خريطة تجريبية', 'Sample map'),
+      topPadding: 18,
+      reserveTitleSpace: true,
       children: [
+        _PreviewNotice(
+          bbCopy(
+            context,
+            'هذه رسمة للمعاينة فقط. لا يتم استخدام موقعك.',
+            'This illustration is for preview only. Your location isn’t used.',
+          ),
+        ),
+        const SizedBox(height: 16),
         ClipRRect(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           child: SizedBox(
-            height: 190,
+            height: 210,
             child: Stack(
-              alignment: Alignment.topCenter,
+              alignment: Alignment.center,
+              fit: StackFit.expand,
               children: [
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: const Color(0xFFEDEBE5),
-                    child: p.dark || arLight
-                        ? SvgPicture.asset(
-                            arLight
-                                ? 'assets/figma/home-icons/addresses-ar-light-map.svg'
-                                : 'assets/figma/home-icons/${_darkIcon(context, 'map')}.svg',
-                            fit: BoxFit.cover,
-                            semanticsLabel: bbCopy(
-                              context,
-                              'رسمة لخريطة تجريبية',
-                              'Illustration of a sample map',
-                            ),
-                          )
-                        : const Stack(
-                            children: [
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: 60,
-                                height: 14,
-                                child: ColoredBox(color: Colors.white),
-                              ),
-                              Positioned(
-                                left: 216,
-                                top: 0,
-                                bottom: 0,
-                                width: 14,
-                                child: ColoredBox(color: Colors.white),
-                              ),
-                              Positioned(
-                                left: 88,
-                                top: 0,
-                                bottom: 0,
-                                width: 12,
-                                child: ColoredBox(color: Colors.white),
-                              ),
-                            ],
-                          ),
+                SvgPicture.asset(
+                  'assets/figma/home-icons/${ar && !p.dark ? 'addresses-ar-light-map' : _addressArt(context, 'map')}.svg',
+                  fit: BoxFit.cover,
+                  semanticsLabel: bbCopy(
+                    context,
+                    'رسمة لخريطة تجريبية',
+                    'Illustration of a sample map',
                   ),
                 ),
-                Positioned(
-                  top: p.dark ? 56 : 60,
-                  child: p.dark || arLight
-                      ? BloomGlyph(
-                          _darkIcon(context, 'mapPin'),
-                          size: 44,
-                          color: arLight ? p.brand : null,
-                        )
-                      : Container(
-                          width: 70,
-                          height: 70,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: p.brand,
-                          ),
-                        ),
-                ),
-                if (p.dark || arLight)
-                  PositionedDirectional(
-                    start: 12,
-                    bottom: 10,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: p.background,
-                      ),
-                      child: BloomGlyph(
-                        _darkIcon(context, 'globe'),
-                        size: 20,
-                        color: arLight ? p.text : null,
-                      ),
-                    ),
+                Center(
+                  child: BloomGlyph(
+                    _addressArt(context, 'mapPin'),
+                    size: 46,
+                    color: p.brand,
                   ),
+                ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 16),
-        Text(
-          bbCopy(context, 'نوع العنوان', 'Address type'),
-          style: bbText(17, p.text, weight: 700, line: 24),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          spacing: 8,
-          children: [
-            for (final (index, title) in [
-              bbCopy(context, 'البيت', 'Home'),
-              bbCopy(context, 'العمل', 'Work'),
-              bbCopy(context, 'أخرى', 'Other'),
-            ].indexed)
-              Container(
-                width: ar ? (index == 1 ? 72 : 64) : 71,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: index == 0 ? p.brand : p.background,
-                  border: Border.all(color: index == 0 ? p.brand : p.border),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  title,
-                  style: bbText(
-                    14,
-                    index == 0
-                        ? p.dark
-                              ? p.background
-                              : Colors.white
-                        : p.text,
-                    weight: 700,
-                    line: 20,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        for (final (i, (label, value)) in fields.indexed) ...[
-          const SizedBox(height: 16),
-          AccountFixtureField(
-            label: label,
-            value: value,
-            dim: arLight ? i != 1 : !p.dark || i != 1,
-            borderColor: arLight && i == 1 ? p.brand : null,
-          ),
-        ],
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              bbCopy(context, 'تعيين كعنوان افتراضي', 'Set as default address'),
-              style: bbText(14, p.text, line: 20),
-            ),
-            const AccountFixtureSwitch(checked: true),
-          ],
-        ),
+        _AddressCard(address),
       ],
     );
   }

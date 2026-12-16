@@ -332,7 +332,7 @@ void main() {
       matching: find.byType(BloomAction),
     );
     expect(tester.widget<BloomAction>(totalOrders).onTap, isNull);
-    await tester.tap(find.text('Saved addresses'));
+    await tester.tap(find.text('Sample addresses'));
     await tester.pumpAndSettle();
     expect(find.byType(AddressesScreen), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back'));
@@ -464,7 +464,7 @@ void main() {
       await tester.tap(find.text("Let's start"));
       await tester.pumpAndSettle();
       expect(find.byType(WelcomeLocation), findsOneWidget);
-      await tester.tap(find.text('Enter address manually'));
+      await tester.tap(find.text('View sample addresses'));
       await tester.pumpAndSettle();
       expect(find.byType(AddressesScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Back'));
@@ -512,7 +512,7 @@ void main() {
       await tester.tap(find.text('Notify me when available'));
       await tester.pumpAndSettle();
       expect(find.text("We're not in your area yet"), findsOneWidget);
-      await tester.tap(find.text('Change location'));
+      await tester.tap(find.text('View sample addresses'));
       await tester.pumpAndSettle();
       expect(find.byType(AddressesScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Back'));
@@ -550,21 +550,16 @@ void main() {
         same(route),
       );
     }
-    for (final returnControl in [
-      find.text('تأكيد العنوان'),
-      find.bySemanticsLabel('رجوع'),
-    ]) {
-      await tester.tap(find.text('تغيير الموقع'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddressesScreen), findsOneWidget);
-      expect(find.byType(EditableText), findsNothing);
-      await tester.tap(returnControl);
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<WelcomeLocation>(find.byType(WelcomeLocation)),
-        same(route),
-      );
-    }
+    await tester.tap(find.text('عرض عناوين تجريبية'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.bySemanticsLabel('رجوع'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<WelcomeLocation>(find.byType(WelcomeLocation)),
+      same(route),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -1038,9 +1033,9 @@ void main() {
     expect(find.text('طعم يوصلك وأنت مرتاح'), findsOneWidget);
     await tap(find.text('يلا نبدأ'));
     expect(find.byType(WelcomeLocation), findsOneWidget);
-    await tap(find.text('أدخل العنوان يدويًا'));
+    await tap(find.text('عرض عناوين تجريبية'));
     expect(find.byType(AddressesScreen), findsOneWidget);
-    await tap(find.text('تأكيد العنوان'));
+    await tap(find.bySemanticsLabel('رجوع'));
     expect(find.byType(WelcomeLocation), findsOneWidget);
     await tap(find.text('استخدم موقعي الحالي'));
     expect(find.byType(DemoAuthScreen), findsOneWidget);
@@ -1291,7 +1286,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final address = find.text('البيت – حي الرمال، شارع الشهداء');
+    final address = find.text('البيت · شارع المثال ألف');
     final back = find.bySemanticsLabel('رجوع');
     await tap(address);
     expect(find.byType(AddressesScreen), findsOneWidget);
@@ -1299,7 +1294,7 @@ void main() {
     await tap(back);
     expect(find.byType(HomeScreen), findsOneWidget);
     await tap(address);
-    await tap(find.text('تأكيد العنوان'));
+    await tap(find.bySemanticsLabel('رجوع'));
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(address, findsOneWidget);
     await tap(find.bySemanticsLabel('كوبونات تجريبية'));
@@ -1317,39 +1312,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('English Light Saved Addresses keeps its source icon column', (
+  testWidgets('English Light Sample addresses and map have no editing controls', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.binding.setSurfaceSize(const Size(280, 653));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home – Al Rimal, Al Shuhada St.'));
+    final sampleAddress = find.text('Home · Sample Lane A');
+    await tester.tap(sampleAddress);
     await tester.pumpAndSettle();
-
-    Finder icon(String name) => find.byWidgetPredicate(
-      (w) => w is BloomGlyph && w.name == 'addresses-en-dark-$name',
-    );
-    final edit = icon('edit');
-    expect(edit, findsNWidgets(3));
-    for (final (index, name) in ['home', 'work', 'family'].indexed) {
-      final badge = tester.getCenter(icon(name));
-      final pencil = tester.getCenter(edit.at(index));
-      expect(badge.dx, pencil.dx);
-      expect(badge.dy, lessThan(pencil.dy));
-    }
-    expect(icon('plus'), findsOneWidget);
-    expect(tester.getSize(find.text('Default')).height, closeTo(16, 1));
-    final description = find.text('Al Rimal, Al Shuhada St., Building 12');
-    expect(tester.getSize(description).height, closeTo(16, 1));
-    await tester.tap(find.text('Add new address'));
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    final back = find.bySemanticsLabel('Back');
+    expect(tester.getRect(find.text('Sample addresses')).overlaps(tester.getRect(back)), isFalse);
+    expect(find.text('Example District, Sample Lane A, Building 1'), findsOneWidget);
+    expect(find.text('Confirm address'), findsNothing);
+    expect(find.byType(AccountFixtureRadio), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is BloomGlyph && w.name.endsWith('-edit')), findsNothing);
+    final map = find.bySemanticsLabel('View sample map');
+    await tester.ensureVisible(map);
     await tester.pumpAndSettle();
-    expect(find.byType(AddAddressScreen), findsOneWidget);
+    await tester.tap(map);
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressMapPreviewScreen), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
+    expect(find.text('Save address'), findsNothing);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(sampleAddress, findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final (english, dark) in [(false, true), (true, true), (true, false)]) {
-    testWidgets('Confirm address returns to its entry $english / $dark', (
+    testWidgets('Sample addresses returns to its entry $english / $dark', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -1365,23 +1363,23 @@ void main() {
 
       final homeAddress = find.text(
         english
-            ? 'Home – Al Rimal, Al Shuhada St.'
-            : 'البيت – حي الرمال، شارع الشهداء',
+            ? 'Home · Sample Lane A'
+            : 'البيت · شارع المثال ألف',
       );
-      final confirm = find.text(english ? 'Confirm address' : 'تأكيد العنوان');
+      final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
       await tap(homeAddress);
       expect(find.byType(AddressesScreen), findsOneWidget);
       expect(find.byType(EditableText), findsNothing);
-      await tap(confirm);
+      await tap(back);
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(homeAddress, findsOneWidget);
       await tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
       final saved = find.text(
-        english ? 'Saved addresses' : 'العناوين المحفوظة',
+        english ? 'Sample addresses' : 'عناوين تجريبية',
       );
       await tap(saved);
       expect(find.byType(AddressesScreen), findsOneWidget);
-      await tap(confirm);
+      await tap(back);
       expect(find.byType(AccountScreen), findsOneWidget);
       expect(saved, findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -1428,18 +1426,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final address = find.text('Home – Al Rimal, Al Shuhada St.');
+    final address = find.text('Home · Sample Lane A');
     final back = find.bySemanticsLabel('Back');
-    for (final exit in [back, find.text('Confirm address')]) {
-      await tap(address);
-      expect(find.byType(AddressesScreen), findsOneWidget);
-      expect(find.byType(EditableText), findsNothing);
-      expect(find.text('Work'), findsOneWidget);
-      await tap(find.text('Work'));
-      await tap(exit);
-      expect(find.byType(HomeScreen), findsOneWidget);
-      expect(address, findsOneWidget);
-    }
+    await tap(address);
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    final work = find.text('Work');
+    expect(work, findsOneWidget);
+    await tap(work);
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    await tap(back);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(address, findsOneWidget);
     await tap(find.bySemanticsLabel('Sample coupons'));
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
@@ -1554,16 +1552,16 @@ void main() {
     await tap(find.text('العناوين'));
     expect(find.byType(AddressesScreen), findsOneWidget);
     expect(find.text('بيت الأهل'), findsOneWidget);
-    await tap(find.text('إضافة عنوان جديد'));
-    expect(find.byType(AddAddressScreen), findsOneWidget);
+    await tap(find.text('عرض الخريطة التجريبية'));
+    expect(find.byType(AddressMapPreviewScreen), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
-    await tap(find.text('حفظ العنوان'));
+    await tap(find.bySemanticsLabel('رجوع'));
     expect(find.byType(AddressesScreen), findsOneWidget);
     expect(find.text('البيت'), findsOneWidget);
-    expect(find.text('الافتراضي'), findsOneWidget);
-    await tap(find.text('تأكيد العنوان'));
+    expect(find.text('الافتراضي'), findsNothing);
+    await tap(find.bySemanticsLabel('رجوع'));
     expect(find.byType(AccountScreen), findsOneWidget);
-    await tap(find.text('العناوين المحفوظة'));
+    await tap(find.text('عناوين تجريبية'));
     expect(find.byType(AddressesScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -2817,22 +2815,22 @@ void main() {
             await tester.tap(account);
             await tester.pumpAndSettle();
             await tester.tap(
-              find.text(english ? 'Saved addresses' : 'العناوين المحفوظة'),
+              find.text(english ? 'Sample addresses' : 'عناوين تجريبية'),
             );
             await tester.pumpAndSettle();
             expect(find.byType(AddressesScreen), findsOneWidget);
             final add = find.text(
-              english ? 'Add new address' : 'إضافة عنوان جديد',
+              english ? 'View sample map' : 'عرض الخريطة التجريبية',
             );
             await tester.tap(add);
             await tester.pumpAndSettle();
-            expect(find.byType(AddAddressScreen), findsOneWidget);
+            expect(find.byType(AddressMapPreviewScreen), findsOneWidget);
             expect(find.byType(TextField), findsNothing);
-            final save = find.text(english ? 'Save address' : 'حفظ العنوان');
-            await tester.tap(save);
-            await tester.pumpAndSettle();
+            expect(find.text(english ? 'Save address' : 'حفظ العنوان'), findsNothing);
             final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
-            expect(find.byType(AddAddressScreen), findsNothing);
+            await tester.tap(back);
+            await tester.pumpAndSettle();
+            expect(find.byType(AddressMapPreviewScreen), findsNothing);
             expect(find.byType(AddressesScreen), findsOneWidget);
             if (!dark) expect(find.text('Work'), findsOneWidget);
             await tester.tap(back);
@@ -3164,31 +3162,21 @@ void main() {
           tester.getSemantics(cash).flagsCollection.isSelected.name,
           'isTrue',
         );
-        if (!dark) {
-          final address = find.bySemanticsLabel(
-            english
-                ? 'Home - Al Rimal, Al Shuhada St.'
-                : 'البيت - حي الرمال، شارع الشهداء',
-          );
-          for (final confirm in [false, true]) {
-            await tester.tap(address);
-            await tester.pumpAndSettle();
-            expect(find.byType(AddressesScreen), findsOneWidget);
-            expect(find.byType(EditableText), findsNothing);
-            await tester.tap(
-              confirm
-                  ? find.text(english ? 'Confirm address' : 'تأكيد العنوان')
-                  : find.bySemanticsLabel(english ? 'Back' : 'رجوع'),
-            );
-            await tester.pumpAndSettle();
-            expect(find.byType(CheckoutScreen), findsOneWidget);
-            expect(address, findsOneWidget);
-            expect(
-              tester.getSemantics(cash).flagsCollection.isSelected.name,
-              'isTrue',
-            );
-          }
-        }
+        final address = find.bySemanticsLabel(
+          english ? 'Home · Sample Lane A' : 'البيت · شارع المثال ألف',
+        );
+        await tester.tap(address);
+        await tester.pumpAndSettle();
+        expect(find.byType(AddressesScreen), findsOneWidget);
+        expect(find.byType(EditableText), findsNothing);
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckoutScreen), findsOneWidget);
+        expect(address, findsOneWidget);
+        expect(
+          tester.getSemantics(cash).flagsCollection.isSelected.name,
+          'isTrue',
+        );
         final apple = find.bySemanticsLabel('Apple Pay');
         final confirmOrder = find
             .text(english ? 'Simulate checkout' : 'محاكاة الدفع')

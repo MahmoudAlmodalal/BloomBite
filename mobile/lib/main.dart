@@ -105,7 +105,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget checkout(BuildContext _) => CheckoutScreen(
             preview: preview,
             cart: _cart,
-            onAddresses: !dark ? addresses : null,
+            onAddresses: addresses,
           );
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
@@ -395,7 +395,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                       ),
                       'favorites' => (_) => favorites(direct: true),
                       'addresses' => addresses,
-                      'add-address' => (_) => AddAddressScreen(
+                      'add-address' => (_) => AddressMapPreviewScreen(
                         preview: preview,
                       ),
                       'payment-methods' => payments,
