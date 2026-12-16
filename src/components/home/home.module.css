@@ -378,3 +378,10 @@
 .category small { margin-top: -5px; color: var(--bb-text-secondary); font-size: 10px; line-height: 1.2; }
 .category .roundPhoto { object-fit: cover; }
 a.category:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
+
+.dealTitle, .deals[lang="en"] .dealTitle { inset-inline: 12px; }
+.dealTitle h2 { line-height: 1.25; }
+.dealTitle > div { gap: 4px; }
+.ribbon, .deals[lang="en"] .ribbon { width: auto; }
+.offerButton, .deals[lang="en"] .offerButton { width: auto; min-height: 40px; padding-inline: 12px; }
+.offerButton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

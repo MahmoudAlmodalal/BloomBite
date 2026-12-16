@@ -8,14 +8,11 @@ import { quickPicks, type QuickPickId } from "@/lib/demo-quick-picks";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
-const dishes = [
-  { id: "burger", rank: 1, rating: "4.8 (12,340)" },
-  { id: "pasta", rank: 2, rating: "4.7 (8,921)" },
-] as const;
+const dishes = ["burger", "pasta"] as const;
 
 export function PopularDishes({ locale = "ar", theme = "light", seeAllHref, cartHref }: { locale?: "ar" | "en"; theme?: "light" | "dark"; seeAllHref?: string; cartHref: string }) {
   const en = locale === "en";
-  const title = en ? "Most ordered" : "الأكثر طلبًا";
+  const title = en ? "Quick picks" : "اختيارات سريعة";
   const add = en ? "Add to cart" : "أضف إلى السلة";
   const order = en ? [...dishes].reverse() : dishes;
   const [lastAdded, setLastAdded] = useState<{ id: QuickPickId; count: number }>();
@@ -26,12 +23,12 @@ export function PopularDishes({ locale = "ar", theme = "light", seeAllHref, cart
       <div className={`${styles.sectionHeader} ${styles.popularHeader}`}>
         <div className={styles.sectionTitle}>
           <h2><HomeGlyph name="flame" />{title}</h2>
-          <p>{en ? "Meals our customers love" : "الوجبات التي يفضلها عملاؤنا"}</p>
+          <p>{en ? "Add these demo dishes straight to your cart" : "أضف هذه الوجبات التجريبية مباشرة إلى السلة"}</p>
         </div>
         {seeAllHref && <Link className={styles.seeAll} href={seeAllHref}>{en ? "See all" : "عرض الكل"}<HomeGlyph name="back" /></Link>}
       </div>
       <ul className={styles.dishList} dir="ltr">
-        {order.map(({ id, rank, rating }) => {
+        {order.map((id) => {
           const pick = quickPicks[id];
           const name = pick.name[locale];
           return (
@@ -41,11 +38,9 @@ export function PopularDishes({ locale = "ar", theme = "light", seeAllHref, cart
                   <div className={styles.dishImage} data-dish={id}>
                     <Image src={pick.photo} alt="" fill unoptimized sizes="(min-width: 1000px) 25vw, (min-width: 768px) 46vw, 170px" />
                   </div>
-                  <span className={styles.rank}>#{rank}<HomeGlyph name="crown" /></span>
                 </div>
                 <div className={styles.dishInfo}>
                   <h3 dir={en ? "ltr" : "rtl"}>{name}</h3>
-                  <div className={styles.rating}>{rating}<HomeGlyph name="star" /></div>
                   <div className={styles.buyRow} dir={en ? "ltr" : "rtl"}>
                     <bdi className={styles.price} dir="ltr">{pick.unitPrice}<small>₪</small></bdi>
                     <button className={styles.add} type="button" onClick={() => setLastAdded({ id, count: addDemoQuickPick(id, locale, theme) })} aria-label={`${add}: ${name}`}><HomeGlyph name="addCart" />{add}</button>

@@ -16,12 +16,12 @@ export default function Home() {
       </div>
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
-          <HomeDeals remaining={["02", "14", "36"]} orderHref="/search/results" />
+          <HomeDeals />
           <CategoryStrip />
           <PopularDishes cartHref="/cart" seeAllHref="/categories" />
-          <DecideForMe decideHref="/search/results" />
-          <HomeKitchens kitchenHref="/restaurant" />
-          <HomeRestaurants restaurantHref="/restaurant" />
+          <DecideForMe />
+          <HomeKitchens />
+          <HomeRestaurants />
         </div>
       </main>
       <div className={styles.bottom}><CartAwareHomeNav /></div>
