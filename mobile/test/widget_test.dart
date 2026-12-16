@@ -1720,7 +1720,14 @@ void main() {
           ),
           findsOneWidget,
         );
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        if (english) {
+          expect(find.bySemanticsLabel('Share'), findsOneWidget);
+          expect(find.bySemanticsLabel('Recenter'), findsOneWidget);
+          expect(find.bySemanticsLabel('Back'), findsNothing);
+        }
+        final detailRow = find.text(english ? 'Order details' : 'تفاصيل الطلب');
+        await tester.ensureVisible(detailRow);
+        await tester.tap(detailRow);
         await tester.pumpAndSettle();
         expect(find.byType(OrderDetailsScreen), findsOneWidget);
         expect(
@@ -1730,12 +1737,16 @@ void main() {
         await tester.tap(find.text(english ? 'Track' : 'تتبع'));
         await tester.pumpAndSettle();
         expect(find.byType(TrackingScreen), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.ensureVisible(detailRow);
+        await tester.tap(detailRow);
         await tester.pumpAndSettle();
         expect(find.byType(OrderDetailsScreen), findsOneWidget);
-        if (english && !dark) {
-          expect(find.text('22.00'), findsOneWidget);
-          expect(find.text('52.00'), findsOneWidget);
+        if (english) {
+          if (!dark) {
+            expect(find.text('22.00'), findsOneWidget);
+            expect(find.text('52.00'), findsOneWidget);
+          }
+          expect(find.bySemanticsLabel('Back'), findsNothing);
           for (final control in [
             find.bySemanticsLabel('Help'),
             find.text('Get help with order'),

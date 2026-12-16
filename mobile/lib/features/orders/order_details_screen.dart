@@ -11,10 +11,6 @@ String detailBack(BuildContext context) => !BloomColors.of(context).dark
 String detailGlyph(BuildContext context, String name) =>
     'order-details-${bbCopy(context, 'ar', 'en')}-dark-$name';
 
-bool _englishLight(BuildContext context) =>
-    !BloomColors.of(context).dark &&
-    Directionality.of(context) == TextDirection.ltr;
-
 /// Shared reference order, Figma 278:492, 357:5365, 338:4608 and 342:5553.
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({
@@ -32,7 +28,8 @@ class OrderDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final title = bbCopy(context, 'تفاصيل الطلب', 'Order details');
-    final englishLight = _englishLight(context);
+    final english = Directionality.of(context) == TextDirection.ltr;
+    final backOnLeft = english || p.dark;
     final help = bbCopy(context, 'المساعدة', 'Help');
     return BloomPage(
       child: Column(
@@ -62,27 +59,27 @@ class OrderDetailsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                PositionedDirectional(
-                  start: 20,
+                Positioned(
+                  left: backOnLeft ? 20 : null,
+                  right: backOnLeft ? null : 20,
                   child: DetailIcon(
-                    label: englishLight
-                        ? help
-                        : bbCopy(context, 'رجوع', 'Back'),
-                    glyph: englishLight
+                    label: english ? help : bbCopy(context, 'رجوع', 'Back'),
+                    glyph: english
                         ? detailGlyph(context, 'help')
                         : detailBack(context),
                     ink: p.dark ? null : p.text,
-                    flip: !p.dark && !englishLight,
-                    onTap: englishLight
+                    flip: !p.dark && !english,
+                    onTap: english
                         ? (onHelp == null
                               ? null
                               : () => showBloomPage(context, onHelp!))
                         : () => Navigator.of(context).maybePop(),
                   ),
                 ),
-                if (!englishLight)
-                  PositionedDirectional(
-                    end: 20,
+                if (!english)
+                  Positioned(
+                    right: backOnLeft ? 20 : null,
+                    left: backOnLeft ? null : 20,
                     child: DetailIcon(
                       label: help,
                       glyph: detailGlyph(context, 'help'),

@@ -24,6 +24,7 @@ class TrackingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final arLight = _arabicLight(context);
+    final english = Directionality.of(context) == TextDirection.ltr;
     final start = preview ? 0.0 : -30.0;
     final label = bbCopy(context, 'تتبع الطلب', 'Track order');
     return BloomPage(
@@ -46,49 +47,45 @@ class TrackingScreen extends StatelessWidget {
                   top: 0,
                   child: BloomPreviewStatus(),
                 ),
-              PositionedDirectional(
-                start: arLight ? null : 20,
-                end: arLight ? 20 : null,
-                top: 56 + start,
-                child: DetailIcon(
-                  label: bbCopy(context, 'رجوع', 'Back'),
-                  glyph: arLight ? 'cart-back' : detailBack(context),
-                  ink: arLight ? p.text : null,
-                  onTap: () {
-                    if (backToHome) {
-                      Navigator.of(
-                        context,
-                      ).popUntil((route) => route.isFirst);
-                    } else {
-                      _openDetails(
-                        context,
-                        backToPrevious ? null : onDetails,
-                      );
-                    }
-                  },
-                ),
-              ),
-              if (p.dark || arLight)
-                PositionedDirectional(
-                  end: arLight ? null : 20,
-                  start: arLight ? 20 : null,
+              if (!english)
+                Positioned(
+                  left: 20,
                   top: 56 + start,
                   child: DetailIcon(
-                    label: bbCopy(context, 'مشاركة', 'Share'),
-                    glyph: detailGlyph(context, 'share'),
-                    ink: arLight ? p.text : null,
+                    label: 'رجوع',
+                    glyph: arLight ? 'cart-back' : detailBack(context),
+                    ink: p.dark ? null : p.text,
+                    onTap: () {
+                      if (backToHome) {
+                        Navigator.of(context)
+                            .popUntil((route) => route.isFirst);
+                      } else {
+                        _openDetails(
+                          context,
+                          backToPrevious ? null : onDetails,
+                        );
+                      }
+                    },
                   ),
                 ),
-              if (p.dark || arLight)
-                PositionedDirectional(
-                  start: 20,
-                  top: 420 + start,
-                  child: DetailIcon(
-                    label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
-                    glyph: detailGlyph(context, 'recenter'),
-                    ink: arLight ? p.text : null,
-                  ),
+              PositionedDirectional(
+                start: 20,
+                top: 56 + start,
+                child: DetailIcon(
+                  label: bbCopy(context, 'مشاركة', 'Share'),
+                  glyph: detailGlyph(context, 'share'),
+                  ink: p.dark ? null : p.text,
                 ),
+              ),
+              PositionedDirectional(
+                start: 20,
+                top: 420 + start,
+                child: DetailIcon(
+                  label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
+                  glyph: detailGlyph(context, 'recenter'),
+                  ink: p.dark ? null : p.text,
+                ),
+              ),
               Positioned(
                 left: 68,
                 right: 68,
