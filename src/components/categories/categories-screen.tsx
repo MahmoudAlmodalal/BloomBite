@@ -25,7 +25,7 @@ function CategoriesLayout({ fromEmpty = false, fromFavorites = false, locale, th
       <header className={styles.header}>
         <div className={cart.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
         <div className={styles.titleRow}>
-          <Link href={fromFavorites && dark && !en ? "/ar/dark/account/favorites/empty" : fromEmpty ? `${prefix}/search/no-results` : (prefix || "/")} className={styles.back} aria-label={en ? "Back" : "رجوع"}><CategoriesGlyph name="back" /></Link>
+          <Link href={fromFavorites && dark ? `${prefix}/account/favorites/empty` : fromEmpty ? `${prefix}/search/no-results` : (prefix || "/")} className={styles.back} aria-label={en ? "Back" : "رجوع"}><CategoriesGlyph name="back" /></Link>
           <h1>{en ? "All categories" : "كل الأصناف"}</h1>
         </div>
       </header>

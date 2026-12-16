@@ -18,7 +18,7 @@ function ProductBack({ fallbackHref, locale, dark }: { fallbackHref: string; dar
   const pizzaParams = pizzaFilterParams(readPizzaFilters(params), cleanSearchTerm(params.get("q")));
   if (categoryFrom) pizzaParams.set("from", categoryFrom);
   const href = from === "search-query" ? demoSearchHref(prefix, params.get("q") ?? "", readDemoSearchOrigin(params.get("origin"))) :
-    locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" :
+    prefix && from === "favorites" ? `${prefix}/account/favorites` :
     categoryFrom || from === "category" ? `${prefix}/search/results${pizzaParams.size ? `?${pizzaParams}` : ""}` :
     from === "home" && prefix ? prefix : fallbackHref;
   return <ProductBackLink href={href} locale={locale} dark={dark} />;
