@@ -362,7 +362,7 @@ class _PizzaScreenState extends State<PizzaScreen> {
                           const SizedBox(height: 16),
                           _PizzaCard(
                             index: i,
-                            onTap: widget.onProduct == null || darkAr
+                            onTap: widget.onProduct == null || p.dark
                                 ? null
                                 : () =>
                                       showBloomPage(context, widget.onProduct!),
