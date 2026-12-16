@@ -368,9 +368,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 BloomTab.orders => (_) => orders(),
                 _ => cart,
               }),
-              onCartAdd: dark || !english
-                  ? (_) => showBloomPage(context, cart)
-                  : null,
+              onCartAdd: (_) => showBloomPage(context, cart),
             ),
           );
         },
