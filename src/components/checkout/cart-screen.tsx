@@ -56,7 +56,7 @@ export function CartScreen({ checkoutHref, locale = "ar", theme = "light" }: { t
     <CheckoutShell title={en ? "Cart" : "السلة"} step={1} backHref={en ? (dark ? "/en/dark" : "/en") : arDark ? "/ar/dark" : "/"} lang={locale} theme={theme} action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
       <CartGroup kind="pizza" en={en} dark={dark} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "pizza")} />
       <CartGroup kind="burger" en={en} dark={dark} info={restaurantInfo[locale]} items={items.filter((item) => item.kind === "burger")} />
-      {dark ? <button className={styles.coupon} type="button" disabled><span className={styles.couponIcon}><CartGlyph arDark={arDark} name="coupon" /></span><strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong><CartGlyph arDark={arDark} name="chevron" /></button> : <Link className={styles.coupon} href={en ? "/en/cart" : "/cart/coupons"}>
+      {dark ? <button className={styles.coupon} type="button" disabled><span className={styles.couponIcon}><CartGlyph arDark={arDark} name="coupon" /></span><strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong><CartGlyph arDark={arDark} name="chevron" /></button> : <Link className={styles.coupon} href={en ? "/en/cart/coupons" : "/cart/coupons"}>
         <span className={styles.couponIcon}><CartGlyph arDark={arDark} name="coupon" /></span>
         <strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong>
         <CartGlyph arDark={arDark} name="chevron" />
