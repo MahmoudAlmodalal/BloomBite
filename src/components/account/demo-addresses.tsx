@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { demoAddresses } from "@/lib/demo-addresses";
 import { DemoAccountPage, demoAccountRoot, type AccountLocale, type AccountTheme } from "./demo-account-page";
 import page from "./demo-account-page.module.css";
 import styles from "./demo-addresses.module.css";
@@ -17,15 +18,7 @@ function AddressPreview({ locale, theme, map = false, origin }: AddressProps & {
   const addresses = `${account}/addresses`;
   const query = origin ? `?from=${origin}` : "";
   const back = map ? addresses + query : origin ? root + originPaths[origin] : account;
-  const examples = ar ? [
-    ["البيت", "حي المثال، شارع ألف، مبنى ١", "الطابق ٢"],
-    ["العمل", "حي المثال، شارع باء، مبنى ٢", "المكتب ٣"],
-    ["بيت الأهل", "حي المثال، شارع جيم، مبنى ٣", "بجانب الساحة التجريبية"],
-  ] : [
-    ["Home", "Example District, Sample Lane A, Building 1", "Floor 2"],
-    ["Work", "Example District, Sample Lane B, Building 2", "Office 3"],
-    ["Family home", "Example District, Sample Lane C, Building 3", "Beside the sample plaza"],
-  ];
+  const examples = demoAddresses[locale];
   const title = map ? (ar ? "معاينة خريطة العنوان" : "Address map preview") : (ar ? "عناوين تجريبية" : "Sample addresses");
   return <DemoAccountPage locale={locale} theme={theme} title={title} back={back} view={map ? "demo-address-map" : "demo-addresses"}>
     <div className={page.notice}><strong>{ar ? "معاينة تجريبية" : "Demo preview"}</strong>{ar ? "العناوين خيالية. لا يمكنك إدخال عنوان أو حفظه، ولا نطلب إذن الموقع." : "These addresses are fictional. You can’t enter or save an address, and the demo doesn’t ask for your location."}</div>

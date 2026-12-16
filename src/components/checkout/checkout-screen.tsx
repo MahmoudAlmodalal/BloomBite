@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { demoAddresses } from "@/lib/demo-addresses";
 import { cartTotals, demoCartScope, useDemoCart } from "@/lib/demo-cart";
 import { recordDemoReceipt } from "@/lib/demo-checkout-receipt";
 import { CartGlyph } from "./cart-glyph";
@@ -52,6 +53,7 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
       </section>
     </CheckoutShell>;
   }
+  const [home, address] = demoAddresses[locale][0];
   const apple = method === "apple";
   const totals = cartTotals(items);
   function finishDemo() {
@@ -75,7 +77,7 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
       </aside>
       <section className={styles.address} aria-labelledby="delivery-address">
         <h2 id="delivery-address"><CheckoutGlyph arDark={arDark} name="pin" />{en ? "Delivery address" : "عنوان التوصيل"}</h2>
-        <div className={styles.detail}><CheckoutGlyph arDark={arDark} name="address" /><div><strong>{en ? "Home · Al Rimal, Al Shuhada St." : "البيت · حي الرمال، شارع الشهداء"}</strong><small>{en ? "Sample address · can’t be changed" : "عنوان تجريبي غير قابل للتعديل"}</small></div></div>
+        <div className={styles.detail}><CheckoutGlyph arDark={arDark} name="address" /><div><strong>{home} · {address}</strong><small>{en ? "Sample address · can’t be changed" : "عنوان تجريبي غير قابل للتعديل"}</small></div></div>
       </section>
       <section className={styles.time} aria-labelledby="delivery-time">
         <h2 id="delivery-time"><CheckoutGlyph arDark={arDark} name="clock" />{en ? "Delivery time" : "وقت التوصيل"}</h2>

@@ -5,8 +5,8 @@ import { CartGlyph } from "./cart-glyph";
 import { CheckoutGlyph } from "./checkout-glyph";
 import styles from "./cart.module.css";
 
-const arabicSteps = ["السلة", "الدفع", "تأكيد الطلب"];
-const englishSteps = ["Cart", "Payment", "Confirm order"];
+const arabicSteps = ["السلة", "الدفع", "نتيجة التجربة"];
+const englishSteps = ["Cart", "Payment", "Demo result"];
 
 export function CheckoutStepper({ step, arDark, locale = "ar" }: { step: 1 | 2 | 3; arDark?: boolean; locale?: "ar" | "en" }) {
   const steps = locale === "en" ? englishSteps : arabicSteps;
