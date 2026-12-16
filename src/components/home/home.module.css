@@ -372,3 +372,9 @@
 @media (max-width: 425px) {
   .popular[lang] .add { flex: 1 0 100%; }
 }
+
+.categoryList li { min-width: 0; }
+.category { height: 100%; text-align: center; }
+.category small { margin-top: -5px; color: var(--bb-text-secondary); font-size: 10px; line-height: 1.2; }
+.category .roundPhoto { object-fit: cover; }
+a.category:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }

@@ -17,7 +17,7 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
         <HomeDeals locale="en" remaining={["02", "14", "36"]} orderHref={dark ? "/en/dark/search/results" : "/en/search/results"} />
-        <CategoryStrip locale="en" categoryHref={dark ? "/en/dark/search/results" : "/en/search/results"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
+        <CategoryStrip locale="en" root={dark ? "/en/dark" : "/en"} />
         <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
         <DecideForMe locale="en" decideHref={dark ? "/en/dark/search/results" : "/en/search/results"} />
         <HomeKitchens locale="en" kitchenHref={dark ? "/en/dark/restaurant" : "/en/restaurant"} />
