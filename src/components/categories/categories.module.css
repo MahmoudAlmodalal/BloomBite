@@ -10,7 +10,12 @@
 .bannerCopy { display: grid; gap: 8px; justify-items: start; position: absolute; top: 17px; right: 18px; font-size: 14px; line-height: 20px; }.bannerCopy strong { font-size: 24px; line-height: 32px; font-weight: 800; }.tag { display: flex; align-items: center; gap: 4px; height: 24px; padding-inline: 10px; border-radius: 999px; background: rgb(255 255 255 / .2); font-size: 12px; line-height: 16px; }.order { display: flex; align-items: center; justify-content: center; gap: 6px; width: 114px; height: 36px; border-radius: 999px; background: #fff; color: #ec0800; font-weight: 700; }
 
 .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px 13px; margin-top: 18px; }.card { position: relative; display: block; height: 148px; border-radius: 18px; overflow: hidden; background: #fff1f0; }.photo { position: relative; display: block; height: 90px; overflow: hidden; border-radius: 16px; }.photo img { object-fit: cover; }.photo[data-kind="bowl"] { background: #ebdddc; }.photo[data-kind="bowl"] img { object-fit: contain; }.cardIcon { position: absolute; left: 8px; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgb(18 23 38 / .08); display: grid; place-items: center; }.cardIcon[data-kind="bowl"] { left: 10px; }.cardCopy { display: grid; gap: 2px; padding: 8px 10px 0; }.cardCopy strong { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }.cardCopy small { font-size: 12px; line-height: 16px; color: #6b7280; }
-@media(max-width:373px) { .cards { column-gap: 8px; }.cardCopy { padding-inline: 6px; }.cardCopy strong { font-size: 12px; }.source { gap: 5px; padding-inline: 7px; }.source strong { font-size: 15px; } }
+@media(max-width:373px) { .cards { column-gap: 8px; }.cardCopy { padding-inline: 6px; }.cardCopy strong { font-size: 12px; }.source { gap: 5px; padding-inline: 7px; }.source strong { font-size: 15px; }
+  .screen[lang="en"] .sourceIcon { width: 30px; height: 30px; border-radius: 10px; }
+  .screen[lang="en"] .source { gap: 3px; padding-inline: 5px; }
+  .screen[lang="en"] .source > span:not(.sourceIcon) { min-width: 0; flex: 1; }
+  .screen[lang="en"] .source strong { font-size: 12px; }
+  .screen[lang="en"] .source strong, .screen[lang="en"] .source small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 
 /* English light All Categories 368:1158. */
 .screen[lang="en"] .blob { right: auto; left: -140px; }

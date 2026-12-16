@@ -1,10 +1,8 @@
 // Dark English source paints and transforms.
 export const darkGlyphs = {
-  // Figma 342:4410
+  // Figma 342:4410. Unflipped so the LTR back arrow points left, matching the other English screens.
   back: [22, 22, <>
-    <g transform="translate(22 0) scale(-1 1)">
     <path d="M17.41667 11 L4.58333 11 M11 17.41667 L4.58333 11 L11 4.58333" fill="none" stroke="#ecedef" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
   </>],
   // Figma 342:4413
   heart: [22, 22, <>

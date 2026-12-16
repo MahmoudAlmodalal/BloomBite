@@ -1,8 +1,10 @@
 // Vectors and paints from the Figma Dark AR boards.
 const glyphs = {
-  // Figma 338:3556
+  // Figma 338:3556. Flipped so the RTL back arrow points right, matching the other Arabic screens.
   back: [22, 22, <>
+    <g transform="translate(22 0) scale(-1 1)">
     <path d="M17.41667 11 L4.58333 11 M11 17.41667 L4.58333 11 L11 4.58333" fill="none" stroke="#ecedef" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
   </>],
   // Figma 338:3559
   heart: [22, 22, <>
