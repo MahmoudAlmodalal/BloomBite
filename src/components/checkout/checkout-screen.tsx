@@ -56,6 +56,9 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
           </label>)}
         </div>
       </fieldset>
+      <aside className={cart.desktopNote}>
+        <div><strong>{en ? "Demo checkout" : "دفع تجريبي"}</strong><p>{en ? "No order is sent and no payment is made in this preview." : "ما رح ينرسل طلب أو ينسحب مبلغ في هالمعاينة."}</p></div>
+      </aside>
     </CheckoutShell>
   );
 }

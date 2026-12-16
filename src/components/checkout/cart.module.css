@@ -107,3 +107,42 @@
   .group { padding: 18px; }
   .footer, .screen[data-theme="dark"] .footer { position: static; height: auto; background: none; padding: 0; }
 }
+
+.desktopNote { display: none; }
+@media (min-width: 768px) {
+  .screen, .screen[data-theme="dark"] { background: var(--bb-wide-canvas); }
+  .content { grid-template-columns: minmax(0, 1.5fr) minmax(270px, 1fr); }
+  .summaryColumn { grid-row: 1 / span 4; }
+  .summary, .screen[data-theme="dark"] .summary { background: var(--bb-wide-panel); }
+  .group, .screen[data-theme="dark"] .group, .coupon, .screen[data-theme="dark"] .coupon { background: var(--bb-wide-panel); }
+  .group { border-color: var(--bb-border-default); }
+  .item { height: 88px; }
+  .photo { width: 94px; height: 84px; }
+  .qty { width: 100px; height: 34px; }
+  .qty button { width: 28px; height: 32px; }
+  .desktopNote { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; border: 1px solid var(--bb-border-default); border-radius: 20px; background: var(--bb-wide-panel); }
+  .desktopNote strong { font-size: 15px; }
+  .desktopNote p { color: var(--bb-text-secondary); font-size: 13px; margin-top: 4px; }
+  .desktopNote a { display: inline-flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 14px;
+    border-radius: 14px; background: var(--bb-background-brand); color: var(--bb-text-brand); font-weight: 700; font-size: 14px; }
+  .desktopNote a svg { width: 14px; }
+}
+
+@media (min-width: 1200px) {
+  .screen:has(.desktopNote) .scroll { padding-bottom: 48px; }
+  .screen:has(.desktopNote) .stepper { margin-top: clamp(115px, 10vh, 156px); margin-bottom: clamp(24px, 3vh, 48px); }
+  .content:has(.desktopNote) { gap: 22px clamp(24px, 2.3vw, 48px); }
+  .content:has(.desktopNote) .group { padding: clamp(22px, 2vw, 36px); }
+  .content:has(.desktopNote) .group h2 { font-size: 19px; gap: 12px; }
+  .content:has(.desktopNote) .item { gap: 20px; margin-top: 16px; }
+  .content:has(.desktopNote) .photo { width: clamp(92px, 7vw, 152px); height: clamp(84px, 6.5vw, 136px); }
+  .content:has(.desktopNote) .itemCopy h3 { font-size: 19px; line-height: 1.35; }
+  .content:has(.desktopNote) .itemCopy p { font-size: 14px; line-height: 1.45; }
+  .content:has(.desktopNote) .qty { width: 116px; height: 44px; }
+  .content:has(.desktopNote) .qty button { width: 36px; height: 36px; }
+  .content:has(.desktopNote) .summary { gap: 22px; padding: clamp(24px, 2.6vw, 46px); }
+  .content:has(.desktopNote) .summary h2 { font-size: 22px; }
+  .content:has(.desktopNote) .summaryLine > span { font-size: 16px; }
+  .content:has(.desktopNote) .coupon, .desktopNote { min-height: 72px; }
+}

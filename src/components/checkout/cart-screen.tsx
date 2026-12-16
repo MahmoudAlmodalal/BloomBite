@@ -61,6 +61,10 @@ export function CartScreen({ checkoutHref, locale = "ar", theme = "light" }: { t
         <strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong>
         <CartGlyph arDark={arDark} name="chevron" />
       </Link>}
+      <aside className={styles.desktopNote}>
+        <div><strong>{en ? "Want to add something?" : "بدك تضيف شي للسلة؟"}</strong><p>{en ? "Browse categories and keep your current cart." : "تصفّح الأصناف ومحتويات سلتك بتضل موجودة."}</p></div>
+        <Link href={en ? (dark ? "/en/dark/categories" : "/en/categories") : (dark ? "/ar/dark/categories" : "/categories")}>{en ? "Browse categories" : "تصفّح الأصناف"}<CartGlyph arDark={arDark} name="chevron" /></Link>
+      </aside>
     </CheckoutShell>
   );
 }

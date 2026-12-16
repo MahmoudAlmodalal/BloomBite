@@ -99,3 +99,23 @@
   .order > header { gap: 6px; }
   .order > header > div:nth-child(2) { margin-inline-start: 0; }
 }
+
+@media (min-width: 768px) {
+  .screen, .darkOrders { background: var(--bb-wide-canvas); }
+  .darkOrders .filters, .darkOrders[lang="ar"] .filters { background: var(--bb-wide-canvas); }
+  .order, .darkOrders .order { border-color: var(--bb-border-default); background: var(--bb-wide-panel);
+    align-content: space-between; min-height: 240px; padding: clamp(14px, 1.5vw, 24px); }
+  .darkOrders .bell { inset-inline-end: var(--bb-wide-edge); }
+}
+
+@media (min-width: 1200px) {
+  .scroll, .darkOrders .scroll { grid-auto-rows: max-content; gap: 24px clamp(24px, 2.3vw, 44px); }
+  .darkOrders .scroll { top: 176px; }
+  .order, .darkOrders .order { min-height: clamp(265px, 25vh, 372px); padding: clamp(23px, 2vw, 38px); }
+  .order > header strong { font-size: 20px; }
+  .order > header p, .darkOrders .order > header p, .items > div:nth-child(2) p, .total > span { font-size: 14px; line-height: 20px; }
+  .thumbs span { width: clamp(70px, 4.3vw, 106px); height: clamp(62px, 4vw, 96px); }
+  .items > div:nth-child(2) strong { font-size: 20px; }
+  .total bdi { font-size: 23px; }
+  .actions a, .darkOrders .actions button { min-height: 52px; font-size: 15px; }
+}

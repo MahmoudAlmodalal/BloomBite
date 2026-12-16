@@ -130,3 +130,23 @@
   .dock { height: 82px; border-radius: 0; border-top: 1px solid var(--bb-border-default); padding: 12px var(--bb-wide-edge);
     grid-template-columns: minmax(180px, 360px) minmax(120px, 155px); justify-content: end; }
 }
+
+@media (max-width: 767px) {
+  .dock { position: fixed; width: min(100%,390px); margin-inline: auto; z-index: 2; }
+}
+@media (min-width: 768px) {
+  .screen, .screen[data-theme="dark"] { background: var(--bb-wide-canvas); }
+  .scroll { align-content: start; padding-bottom: 32px; }
+  .hero { height: clamp(370px, 48vw, 750px); }
+  .content, .screen[data-theme="dark"] .content { padding: clamp(18px, 2.4vw, 34px); border: 1px solid var(--bb-border-default);
+    background: var(--bb-wide-panel); border-radius: 26px; }
+  .dock, .screen[data-theme="dark"] .dock { position: static; height: auto; border: 0; background: transparent; box-shadow: none;
+    grid-template-columns: minmax(0,1fr) minmax(96px,150px); padding: 8px 0 0; margin-block-start: 4px; }
+  .extras { gap: 7px; grid-template-columns: repeat(auto-fit,minmax(min(100%,74px),1fr)); }
+}
+
+@media (min-width: 768px) {
+  .content { gap: 14px; }
+  .grouped { gap: 13px; }
+  .dock { margin-block: 0 2px; }
+}

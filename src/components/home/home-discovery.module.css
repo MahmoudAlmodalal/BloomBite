@@ -79,3 +79,12 @@
   .decide { min-height: 166px; padding-inline: 20px; }
   .decideCopy strong { font-size: 20px; }
 }
+
+@media (min-width: 1000px) {
+  .discovery:has(.decide) { margin-top: 0; }
+  .decide { min-height: 86px; height: auto; box-shadow: none; }
+  .kitchenList { gap: 10px; }
+  .kitchen { border: 1px solid var(--bb-border-default); box-shadow: none; border-radius: 16px; }
+  .kitchenPhoto { height: clamp(72px, 7vw, 130px); border-radius: 11px; }
+  .kitchenMenu { overflow-wrap: anywhere; }
+}

@@ -29,5 +29,5 @@ Cart and checkout use local sample data. Payment choices and order confirmation 
 Phone previews keep the Figma layout. At 768 CSS pixels and up, the web app
 switches to tablet and desktop layouts: wider navigation, multi-column lists,
 side-by-side product/checkout panes, and split onboarding and sign-in views.
-Reading and shopping areas grow up to 1320px rather than stretching on ultra-wide
+Reading and shopping areas grow up to 1660px rather than stretching on ultra-wide
 screens. Both writing directions and themes use the same breakpoints.

@@ -343,3 +343,16 @@
   .categoryList { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .categories { height: 100%; align-content: start; }
 }
+
+@media (min-width: 768px) {
+  .deals { height: 276px; }
+  .dishPhoto { height: clamp(145px, 15vw, 225px); }
+  .dishList { overflow: visible; }
+  .category { min-height: 91px; }
+  .navFade, :global([data-theme="dark"]) .navFade { border-block-start: 1px solid var(--bb-border-default); }
+}
+@media (min-width: 1000px) { .popular { align-content: center; } }
+
+@media (min-width: 1000px) {
+  .deals { height: auto; min-height: 310px; align-self: stretch; }
+}

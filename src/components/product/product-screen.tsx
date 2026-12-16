@@ -50,6 +50,17 @@ export function ProductScreen({ locale = "ar", englishCartHref, arabicCartHref, 
           <ProductChoices label={en ? "Size" : "الحجم"} options={sizes} active={size} onPick={setSize} dark={dark} locale={locale} size />
           <ProductChoices label={en ? "Crust type" : "نوع العجينة"} options={doughs} active={dough} onPick={setDough} dark={dark} locale={locale} />
           <ProductExtras locale={locale} dark={dark} selected={extras} onToggle={toggleExtra} />
+          <footer className={styles.dock}>
+            <button className={styles.cta} onClick={addToCart} type="button" disabled={!cartHref}>
+              <span><strong>{en ? "Add to cart" : "أضف إلى السلة"}</strong><span className={styles.ctaPrice} dir="ltr">{en ? <>{total}<small>₪</small></> : <><small>₪</small>{total}</>}</span></span>
+              <ProductGlyph dark={dark} locale={locale} name="cart" />
+            </button>
+            <div className={styles.quantity} aria-label={quantity}>
+              <button aria-label={en ? "Increase quantity" : "زيادة الكمية"} type="button" onClick={() => setCount((value) => value + 1)}><ProductGlyph dark={dark} locale={locale} name="plus" /></button>
+              <output aria-label={quantity}>{count}</output>
+              <button aria-label={en ? "Decrease quantity" : "تقليل الكمية"} disabled={count <= 1} type="button" onClick={() => setCount((value) => Math.max(1, value - 1))}><ProductGlyph dark={dark} locale={locale} name="minus" /></button>
+            </div>
+          </footer>
           <div className={styles.info}>
             <strong><ProductGlyph dark={dark} locale={locale} name="info" />{en ? "More info" : "معلومات إضافية"}</strong>
             <span className={styles.rule} aria-hidden="true" />
@@ -62,17 +73,6 @@ export function ProductScreen({ locale = "ar", englishCartHref, arabicCartHref, 
           </div>
         </div>
       </main>
-      <footer className={styles.dock}>
-        <button className={styles.cta} onClick={addToCart} type="button" disabled={!cartHref}>
-          <span><strong>{en ? "Add to cart" : "أضف إلى السلة"}</strong><span className={styles.ctaPrice} dir="ltr">{en ? <>{total}<small>₪</small></> : <><small>₪</small>{total}</>}</span></span>
-          <ProductGlyph dark={dark} locale={locale} name="cart" />
-        </button>
-        <div className={styles.quantity} aria-label={quantity}>
-          <button aria-label={en ? "Increase quantity" : "زيادة الكمية"} type="button" onClick={() => setCount((value) => value + 1)}><ProductGlyph dark={dark} locale={locale} name="plus" /></button>
-          <output aria-label={quantity}>{count}</output>
-          <button aria-label={en ? "Decrease quantity" : "تقليل الكمية"} disabled={count <= 1} type="button" onClick={() => setCount((value) => Math.max(1, value - 1))}><ProductGlyph dark={dark} locale={locale} name="minus" /></button>
-        </div>
-      </footer>
     </div>
   );
 }
