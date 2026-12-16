@@ -12,7 +12,7 @@ class HelpScreen extends StatefulWidget {
 }
 
 class _HelpScreenState extends State<HelpScreen> {
-  bool _expanded = true;
+  final bool _expanded = true;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -44,17 +44,11 @@ class _HelpScreenState extends State<HelpScreen> {
       ),
     ];
     final search = bbCopy(context, 'ابحث عن مشكلتك...', 'Search your issue...');
-    final answer = p.dark
-        ? bbCopy(
-            context,
-            'تقدر تتابع المندوب مباشرة من صفحة التتبع، وإذا تأخر أكثر من 15 دقيقة عن الوقت المتوقع رح نعوضك بكوبون خصم.',
-            "You can follow your driver live from the tracking page, and if it's more than 15 minutes late we'll compensate you with a coupon.",
-          )
-        : bbCopy(
-            context,
-            'تقدر تتابع المندوب مباشرة من صفحة التتبع، وإذا تأخر أكثر من 15 دقيقة عن الوقت المتوقع رح نعوضك بكوبون خصم.',
-            'You can follow your driver live from the tracking page, and if it is more than 15 minutes late we will compensate you.',
-          );
+    final answer = bbCopy(
+      context,
+      'تقدر تتابع المندوب مباشرة من صفحة التتبع، وإذا تأخر أكثر من 15 دقيقة عن الوقت المتوقع رح نعوضك بكوبون خصم.',
+      "You can follow your driver live from the tracking page, and if it's more than 15 minutes late we'll compensate you with a coupon.",
+    );
     final arabicLight =
         !p.dark && Directionality.of(context) == TextDirection.rtl;
     return AccountShell(
@@ -120,9 +114,6 @@ class _HelpScreenState extends State<HelpScreen> {
                   label: questions[i],
                   selected: i == 0 ? _expanded : null,
                   radius: 10,
-                  onTap: i == 0 && !p.dark
-                      ? () => setState(() => _expanded = !_expanded)
-                      : null,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight: i == 0 && _expanded ? 42 : 48,
@@ -150,7 +141,7 @@ class _HelpScreenState extends State<HelpScreen> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
                       answer,
-                      style: bbText(p.dark ? 11 : 12, p.secondary, line: 16),
+                      style: bbText(11, p.secondary, line: 16),
                       semanticsLabel:
                           '${bbCopy(context, 'مثال توضيحي فقط، لا توجد خدمة أو تعويض فعلي.', 'Demo answer only, no live service or compensation.')} $answer',
                     ),
@@ -295,10 +286,13 @@ class _HelpGlyph extends StatelessWidget {
         color: switch (kind) {
           'phone' => const Color(0xFF15803D),
           'search' || 'chevron' => p.text,
-          'down' => p.muted,
+          'down' => mutedDark ? p.muted : p.brand,
           _ => p.brandText,
         },
       );
+    }
+    if (kind == 'search') {
+      return BloomGlyph('help-en-dark-search', size: size, color: p.text);
     }
     final name = switch (kind) {
       'chat' => 'headset',
@@ -309,11 +303,14 @@ class _HelpGlyph extends StatelessWidget {
     final glyph = BloomGlyph(
       'profile-en-light-$name',
       size: size,
-      color: kind == 'phone'
-          ? const Color(0xFF15803D)
-          : kind == 'chat' || kind == 'mail'
-          ? p.brand
-          : null,
+      flip: kind == 'chevron',
+      color: switch (kind) {
+        'phone' => const Color(0xFF15803D),
+        'chat' || 'mail' => p.brand,
+        'chevron' => p.text,
+        'down' => mutedDark ? null : p.brand,
+        _ => null,
+      },
     );
     return kind == 'down' ? RotatedBox(quarterTurns: 3, child: glyph) : glyph;
   }

@@ -598,14 +598,7 @@ void main() {
       );
       await tester.tap(q);
       await tester.pumpAndSettle();
-      if (dark) {
-        expect(demo, findsOneWidget);
-      } else {
-        expect(demo, findsNothing);
-        await tester.tap(q);
-        await tester.pumpAndSettle();
-        expect(demo, findsOneWidget);
-      }
+      expect(demo, findsOneWidget);
       await tester.tap(find.text(english ? 'Live chat' : 'محادثة مباشرة'));
       await tester.pumpAndSettle();
       expect(find.byType(HelpScreen), findsOneWidget);
