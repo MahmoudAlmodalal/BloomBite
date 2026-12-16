@@ -28,6 +28,8 @@ Home quick add updates the local cart in place and offers a View cart link. Clas
 
 Search matches a small local catalog in Arabic or English. Results distinguish configurable dishes, quick-add items, restaurants and preview-only cards; it does not query a live catalog.
 
+The restaurant menu is view-only, with filters for the dishes shown. Its cart dock reflects the current demo cart count and total, not a restaurant-specific offer.
+
 ## Responsive layout
 
 Phone previews keep the Figma layout. At 768 CSS pixels and up, the web app
