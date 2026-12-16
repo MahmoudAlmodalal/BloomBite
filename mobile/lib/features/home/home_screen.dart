@@ -95,7 +95,7 @@ class HomeScreen extends StatelessWidget {
                       HomeHeader(
                         preview: preview,
                         onSearch: onSearch,
-                        onFilters: onCategories,
+                        onCategories: onCategories,
                         onAddress: onAddress,
                         onNotifications: onNotifications,
                       ),

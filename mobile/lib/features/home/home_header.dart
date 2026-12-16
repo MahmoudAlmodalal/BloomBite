@@ -7,14 +7,14 @@ class HomeHeader extends StatelessWidget {
     super.key,
     required this.preview,
     this.onSearch,
-    this.onFilters,
+    this.onCategories,
     this.onAddress,
     this.onNotifications,
   });
 
   final bool preview;
   final VoidCallback? onSearch;
-  final VoidCallback? onFilters;
+  final VoidCallback? onCategories;
   final VoidCallback? onAddress;
   final VoidCallback? onNotifications;
 
@@ -179,18 +179,35 @@ class HomeHeader extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       BloomAction(
-                        onTap: onFilters,
-                        label: bbCopy(context, 'الفلترة والترتيب', 'Filters'),
-                        color: colors.brand,
-                        shadow: bbBrandShadow,
-                        child: SizedBox.square(
-                          dimension: 54,
-                          child: Center(
-                            child: BloomGlyph(
-                              'filter',
-                              size: 22,
-                              color: colors.dark ? colors.border : Colors.white,
-                            ),
+                        onTap: onCategories,
+                        label: bbCopy(
+                          context,
+                          'تصفّح الأصناف',
+                          'Browse categories',
+                        ),
+                        color: colors.wash,
+                        border: colors.border,
+                        child: SizedBox(
+                          width: 84,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: 3,
+                            children: [
+                              BloomGlyph(
+                                'grid',
+                                size: 20,
+                                color: colors.brandText,
+                              ),
+                              Text(
+                                bbCopy(context, 'الأصناف', 'Categories'),
+                                style: bbText(
+                                  11,
+                                  colors.text,
+                                  weight: 700,
+                                  line: 14,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

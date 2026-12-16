@@ -1309,7 +1309,7 @@ void main() {
     await tap(back);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.bySemanticsLabel('السلة (2)'), findsOneWidget);
-    await tap(find.bySemanticsLabel('الفلترة والترتيب'));
+    await tap(find.bySemanticsLabel('تصفّح الأصناف'));
     expect(find.byType(CategoriesScreen), findsOneWidget);
     await tap(back);
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -1945,7 +1945,7 @@ void main() {
           find.text(english ? 'Featured pizza' : 'بيتزا مميزة'),
           findsOneWidget,
         );
-        expect(find.text(english ? 'Categories' : 'الأصناف'), findsOneWidget);
+        expect(find.text(english ? 'Categories' : 'الأصناف'), findsNWidgets(2));
         expect(
           find.text(english ? 'Most ordered' : 'الأكثر طلبًا'),
           findsOneWidget,
@@ -2083,6 +2083,34 @@ void main() {
           );
           expect(tester.takeException(), isNull);
         });
+      }
+      for (final width in [280.0, 1440.0]) {
+        testWidgets(
+          'Home header Categories button opens the full catalog $english/$dark $width',
+          (tester) async {
+            await tester.binding.setSurfaceSize(Size(width, 820));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.bySemanticsLabel(english ? 'Filters' : 'الفلترة والترتيب'),
+              findsNothing,
+            );
+            final entry = find.bySemanticsLabel(
+              english ? 'Browse categories' : 'تصفّح الأصناف',
+            );
+            await tester.tap(entry);
+            await tester.pumpAndSettle();
+            expect(find.byType(CategoriesScreen), findsOneWidget);
+            expect(find.byType(PizzaFilters), findsNothing);
+            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+            await tester.pumpAndSettle();
+            expect(entry, findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
       testWidgets(
         'Pizza results apply filters and use the matching product $english/$dark',
