@@ -45,3 +45,13 @@
   .menu { grid-column: 2; grid-row: 1 / span 2; }
   .copy small { white-space: normal; }
 }
+
+.identity, .stats, .menu { width: 100%; min-width: 0; }
+.identity { min-height: 53px; height: auto; }
+.identity h1, .copy small { white-space: normal; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; height: auto; }
+.stat { width: auto; height: auto; min-height: 80px; padding: 6px; text-align: center; }
+@media (max-width: 767px) { .avatar { left: auto; right: 20px; width: 80px; height: 80px; } }
+
+.nav { position: absolute; inset: auto 0 0; z-index: 2; }
+.item > svg:last-child { transform: scaleX(-1); }

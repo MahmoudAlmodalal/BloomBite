@@ -30,3 +30,5 @@
     align-items: start; gap: 20px; padding-inline: var(--bb-wide-edge); }
   .version { grid-column: 1 / -1; }
 }
+
+.note { grid-column: 1 / -1; margin-bottom: 12px; color: #4b5563; font-size: 14px; line-height: 1.5; }

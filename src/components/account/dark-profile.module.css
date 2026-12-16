@@ -31,3 +31,5 @@
   .identity p { overflow-wrap: anywhere; }
   .menu { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+.stat { height: auto; min-height: 80px; padding: 6px; text-align: center; }

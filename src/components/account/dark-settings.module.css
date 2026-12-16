@@ -18,3 +18,5 @@
   .languageGroup > p { width: auto; white-space: normal; }
   .languageGroup > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.note { grid-column: 1 / -1; margin-bottom: 12px; color: #a6abb5; font-size: 14px; line-height: 1.5; }

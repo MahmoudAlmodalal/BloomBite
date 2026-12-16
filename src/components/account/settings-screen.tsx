@@ -20,6 +20,7 @@ export function SettingsScreen() {
         <Link className={styles.back} href="/en/account" aria-label="Back"><AccountGlyph name="chevron" /></Link>
       </header>
       <main className={styles.scroll} tabIndex={0}>
+        <p className={styles.note}>Settings preview. You can switch the preview language, but changes aren’t saved.</p>
         {groups.map(([title, rows], index) => (
           <section className={styles.group} aria-label={title || "Account actions"} key={title || index}>
             {title && <h2>{title}</h2>}

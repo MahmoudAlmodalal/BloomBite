@@ -1,2 +1,2 @@
-import { DarkAddCard } from "@/components/account/dark-payment-methods";
-export default function Page() { return <DarkAddCard locale="ar" />; }
+import { DemoCardPreview } from "@/components/account/demo-payment-methods";
+export default function Page() { return <DemoCardPreview locale="ar" theme="dark" />; }

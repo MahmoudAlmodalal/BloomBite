@@ -1,23 +1,22 @@
 import Link from "next/link";
 import Image from "next/image";
 import { HomeGlyph } from "../home/home-glyph";
-import { HomeNav } from "../home/home-nav";
-import home from "../home/home.module.css";
+import { CartAwareHomeNav } from "../home/cart-aware-home-nav";
 import { AccountGlyph, type AccountGlyphName } from "./account-glyph";
 import styles from "./account.module.css";
 
-const stats: ReadonlyArray<readonly [AccountGlyphName, string, string, string]> = [
-  ["orders", "36", "Total orders", "/en/orders"],
-  ["pin", "5", "Saved addresses", "/en/account/addresses"],
-  ["heart", "28", "Favorites", "/en/account/favorites"],
+const stats: ReadonlyArray<readonly [AccountGlyphName, string, string]> = [
+  ["orders", "Sample orders", "/en/orders"],
+  ["pin", "Addresses", "/en/account/addresses"],
+  ["heart", "Favorites", "/en/account/favorites"],
 ];
 const menu: ReadonlyArray<readonly [AccountGlyphName, string, string, string | undefined]> = [
-  ["bag", "My orders", "Track and manage your orders", "/en/orders"],
-  ["pin", "Addresses", "Manage delivery addresses", "/en/account/addresses"],
-  ["card", "Payment methods", "Cards & digital wallets", "/en/account/payment-methods"],
-  ["ticket", "Offers & coupons", "Discover the latest offers", "/en/cart/coupons"],
+  ["bag", "Orders", "Browse sample orders", "/en/orders"],
+  ["pin", "Addresses", "Browse address examples", "/en/account/addresses"],
+  ["card", "Payment methods", "Preview sample cards and wallet", "/en/account/payment-methods"],
+  ["ticket", "Offers & coupons", "Browse sample coupons", "/en/cart/coupons"],
   ["bellOutline", "Notifications", "Browse sample notifications", "/en/notifications?from=account"],
-  ["settings", "Settings", "Language, appearance, more", "/en/account/settings"],
+  ["settings", "Settings", "Language preview and demo settings", "/en/account/settings"],
   ["headset", "Help & support", "We're here to help", "/en/account/help"],
 ];
 
@@ -29,17 +28,15 @@ export function AccountScreen() {
           <Image src="/bloombite/search/napoli.jpg" alt="" fill priority sizes="390px" />
           <span className={styles.overlay} aria-hidden="true" />
           <div className={styles.status} aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
-          <button className={styles.edit} type="button" disabled aria-label="Edit profile"><AccountGlyph name="edit" /></button>
           <Link className={styles.bell} href="/en/notifications?from=account" aria-label="Notifications"><AccountGlyph name="bell" /></Link>
         </header>
-        <div className={styles.avatar} aria-hidden="true">Z</div>
+        <div className={styles.avatar} aria-hidden="true">B</div>
         <div className={styles.content}>
           <div className={styles.identity}>
-            <div><h1>Zeinab Almudalal</h1><p>zeinab@almudalal.com</p></div>
-            <button type="button" disabled aria-label="Open profile details"><AccountGlyph name="chevron" /></button>
+            <div><h1>Demo account</h1><p>Explore example account screens.</p></div>
           </div>
-          <section className={styles.stats} aria-label="Profile summary">
-            {stats.map(([icon, value, label, href]) => <Link href={href} className={styles.stat} key={label}><AccountGlyph name={icon} /><strong>{value}</strong><span>{label}</span></Link>)}
+          <section className={styles.stats} aria-label="Account shortcuts">
+            {stats.map(([icon, label, href]) => <Link href={href} className={styles.stat} key={label}><AccountGlyph name={icon} /><span>{label}</span></Link>)}
           </section>
           <nav className={styles.menu} aria-label="Account menu">
             {menu.map(([icon, label, detail, href]) => {
@@ -49,7 +46,7 @@ export function AccountScreen() {
           </nav>
         </div>
       </main>
-      <div className={home.navFade}><HomeNav locale="en" active="account" homeHref="/en" cartHref="/en/cart" ordersHref="/en/orders" cartCount={2} /><span className={home.homeIndicator} aria-hidden="true" /></div>
+      <div className={styles.nav}><CartAwareHomeNav locale="en" active="account" homeHref="/en" cartHref="/en/cart" ordersHref="/en/orders" /></div>
     </div>
   );
 }

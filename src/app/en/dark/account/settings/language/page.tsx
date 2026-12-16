@@ -1,2 +1,2 @@
-import { DarkLanguage } from "@/components/account/dark-settings";
-export default function Page() { return <DarkLanguage/>; }
+import { DemoLanguage } from "@/components/account/demo-language";
+export default function Page() { return <DemoLanguage locale="en" theme="dark" />; }
