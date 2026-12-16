@@ -65,10 +65,13 @@ void main() {
       await tester.tap(rating);
       await tester.pumpAndSettle();
       expect(find.byType(RateOrderScreen), findsOneWidget);
-      expect(find.text('Excellent! 4 out of 5'), findsOneWidget);
-      await tester.tap(find.text('Submit review'));
+      expect(find.text('4 out of 5 stars'), findsOneWidget);
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -137,8 +140,27 @@ void main() {
             expect(find.text(offer), findsNothing);
             await tap(rating);
             expect(find.byType(RateOrderScreen), findsOneWidget);
+            expect(
+              find.text(
+                english ? 'Read-only rating example' : 'تقييم تجريبي للعرض فقط',
+              ),
+              findsOneWidget,
+            );
+            expect(find.byType(EditableText), findsNothing);
+            expect(
+              find.bySemanticsLabel(
+                english ? 'Submit review' : 'إرسال التقييم',
+              ),
+              findsNothing,
+            );
+            await tap(english ? 'Done' : 'تم');
+            expect(find.byType(NotificationsScreen), findsOneWidget);
+            expect(find.text(receipt), findsOneWidget);
+            expect(find.text(offer), findsNothing);
+            await tap(rating);
             await tap(back);
             expect(find.byType(NotificationsScreen), findsOneWidget);
+            expect(find.text(receipt), findsOneWidget);
             await tap(all);
             expect(find.text(receipt), findsOneWidget);
             await tester.scrollUntilVisible(find.text(offer), 90);
@@ -967,7 +989,7 @@ void main() {
   for (final (board, heading, action) in [
     ('orders-empty', 'لا توجد طلبات بعد', 'اطلب الآن'),
     ('order-cancelled', 'تم إلغاء طلبك', 'العودة إلى الرئيسية'),
-    ('rate-order', 'كيف كان طلبك؟', 'إرسال التقييم'),
+    ('rate-order', 'معاينة التقييم', 'تم'),
   ]) {
     testWidgets('Direct Arabic light order fixture $board', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -996,8 +1018,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(OrderCancelledScreen), findsOneWidget);
       } else {
-        expect(find.text('ممتاز! 4 من 5'), findsOneWidget);
-        expect(find.text('قيّم المندوب'), findsOneWidget);
+        expect(find.text('٤ من ٥ نجوم'), findsOneWidget);
+        expect(find.text('تقييم التوصيل'), findsOneWidget);
+        expect(find.byType(EditableText), findsNothing);
       }
       await tester.tap(find.text(action));
       await tester.pumpAndSettle();
@@ -1175,12 +1198,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(RateOrderScreen), findsOneWidget);
       expect(
-        find.bySemanticsLabel(
-          RegExp(english ? '4 out of 5 stars' : '٤ من ٥ نجوم'),
-        ),
+        find.text(english ? '4 out of 5 stars' : '٤ من ٥ نجوم'),
         findsOneWidget,
       );
-      await tester.tap(find.text(english ? 'Submit review' : 'إرسال التقييم'));
+      await tester.tap(find.text(english ? 'Done' : 'تم'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(orders));

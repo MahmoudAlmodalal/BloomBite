@@ -133,6 +133,7 @@ void main() {
             'categories' => 'desktop-category-columns',
             'account' => 'desktop-account-grid',
             'tracking' => 'desktop-tracking-columns',
+            'rate-order' => 'desktop-rating-columns',
             'orders' => 'desktop-order-grid',
             'cart' || 'checkout' => 'desktop-cart-columns',
             _ => null,
