@@ -2,248 +2,211 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
-import 'onboarding.dart';
 
-/// These Figma boards route only to local samples. They do not access location.
+/// Local onboarding previews. Neither screen looks up an address or location.
 class WelcomeLocation extends StatelessWidget {
   const WelcomeLocation({
     super.key,
     required this.addresses,
     this.signIn,
     this.outside = false,
-    this.location,
     this.preview = true,
   });
+
   final bool outside, preview;
   final WidgetBuilder addresses;
-  final WidgetBuilder? signIn, location;
+  final WidgetBuilder? signIn;
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
-    final arLight = ar && !p.dark;
+    final map = bbCopy(context, 'عرض عناوين تجريبية', 'View sample addresses');
     final title = outside
-        ? bbCopy(context, 'لسا ما وصلنا لمنطقتك', "We're not in your area yet")
-        : bbCopy(context, 'وين بدك نوصّلك؟', 'Where should we deliver?');
+        ? bbCopy(context, 'معاينة التغطية', 'Coverage preview')
+        : bbCopy(context, 'معاينة الموقع', 'Location preview');
+    final heading = outside
+        ? bbCopy(context, 'لم يتم فحص التغطية', 'No coverage check was run')
+        : bbCopy(
+            context,
+            'تصفّح بدون مشاركة موقعك',
+            'Browse without sharing your location',
+          );
     final body = outside
         ? bbCopy(
             context,
-            'نعمل على توسيع التغطية قريبًا. جرّب عنوانًا آخر أو خلّينا نبلغك أول ما نوصل.',
-            "We're expanding our coverage soon. Try another address or let us notify you when we arrive.",
+            'هذه شاشة تجريبية. لا تتحقق من توفر التوصيل ولا ترسل تنبيهات.',
+            'This is a sample screen. It doesn’t check delivery availability or send alerts.',
           )
         : bbCopy(
             context,
-            'اسمح بالوصول لموقعك عشان نعرض لك المطاعم القريبة ووقت التوصيل الدقيق.',
-            'Allow location access so we can show nearby restaurants and accurate delivery times.',
+            'لا تطلب هذه النسخة التجريبية إذن الموقع ولا تفحص توفر التوصيل.',
+            'This demo doesn’t request your location or check delivery availability.',
           );
-    final button = outside
-        ? bbCopy(context, 'عرض عناوين تجريبية', 'View sample addresses')
-        : bbCopy(context, 'استخدم موقعي الحالي', 'Use my current location');
-    return WelcomeFrame(
-      desktopHero: true,
-      color: p.background,
-      child: Stack(
+    void openAddresses() => showBloomPage(context, addresses);
+    return BloomPage(
+      child: Column(
         children: [
-          PositionedDirectional(
-            start: -70,
-            top: -130,
-            width: 260,
-            height: 260,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: p.wash,
-                boxShadow: [
-                  BoxShadow(color: p.wash, blurRadius: 26, spreadRadius: 12),
-                ],
-              ),
-            ),
+          BloomPageTitle(
+            title: title,
+            preview: preview,
+            backGlyph: 'onboarding-ar-dark-back',
+            flipBack: ar,
+            reserveBackSpace: true,
+            height: 64,
+            buttonSize: 44,
+            titleSize: 20,
+            backRadius: 16,
           ),
-          if (outside || arLight)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 110,
-              child: ColoredBox(color: p.background),
-            ),
-          if (preview && arLight) ...[
-            const WelcomeClock(color: Color(0xff111827)),
-            Positioned(
-              top: 19,
-              right: 24,
-              child: BloomGlyph('signal', size: 66, color: p.text),
-            ),
-          ] else if (preview && (p.dark || outside)) ...[
-            PositionedDirectional(
-              top: 16,
-              start: 28,
-              child: Text(
-                '9:41',
-                textDirection: TextDirection.ltr,
-                style: bbText(15, p.text, weight: 700, line: 18),
-              ),
-            ),
-            if (p.dark)
-              PositionedDirectional(
-                top: 19,
-                end: 24,
-                child: BloomGlyph('signal', size: 66, color: p.text),
-              ),
-          ] else if (preview)
-            WelcomeClock(color: p.text),
-          if (outside) ...[
-            Positioned(
-              top: 66,
-              left: 85,
-              right: 85,
-              child: Text(
-                bbCopy(context, 'الموقع', 'Location'),
-                textAlign: TextAlign.center,
-                style: bbText(20, p.text, weight: 700, line: 28),
-              ),
-            ),
-            PositionedDirectional(
-              top: 55,
-              start: 23,
-              width: 44,
-              height: 44,
-              child: BloomAction(
-                color: p.background,
-                radius: 16,
-                shadow: p.dark ? const [] : bbShadow,
-                label: bbCopy(context, 'رجوع', 'Back'),
-                onTap: arLight && location == null
-                    ? null
-                    : () {
-                        final screen = location;
-                        if (screen == null) {
-                          Navigator.of(context).maybePop();
-                        } else {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute<void>(builder: screen),
-                          );
-                        }
-                      },
-                child: Center(
-                  child: BloomGlyph(
-                    'onboarding-ar-dark-back',
-                    size: 20,
-                    flip: ar,
-                    color: p.text,
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, viewport) {
+                final wide = viewport.maxWidth >= 620;
+                final compact =
+                    viewport.maxHeight < 400 || viewport.maxWidth < 320;
+                final illustration = SizedBox.square(
+                  dimension: compact ? 150 : 190,
+                  child: FittedBox(
+                    child: SizedBox.square(
+                      dimension: 190,
+                      child: _LocationArtwork(outside: outside, arabic: ar),
+                    ),
                   ),
-                ),
-              ),
-            ),
-          ],
-          Positioned(
-            top: 237.5,
-            left: 100,
-            width: 190,
-            height: 190,
-            child: _LocationArtwork(outside: outside, arabic: ar),
-          ),
-          Positioned(
-            top: 465.5,
-            left: 30,
-            right: 30,
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: bbText(24, p.text, weight: 800, line: 32),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 513.5,
-            left: 35,
-            right: 35,
-            child: Text(
-              body,
-              textAlign: TextAlign.center,
-              style: bbText(14, p.secondary, line: 20),
-            ),
-          ),
-          Positioned(
-            top: 569.5,
-            left: 75,
-            right: 75,
-            height: 52,
-            child: BloomAction(
-              onTap: outside ? null : () => showBloomPage(context, addresses),
-              child: Center(
-                child: Text(
-                  outside
-                      ? bbCopy(
-                          context,
-                          'أعلمني عند التوفر',
-                          'Notify me when available',
-                        )
-                      : bbCopy(
-                          context,
-                          'عرض عناوين تجريبية',
-                          'View sample addresses',
+                );
+                final details = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        heading,
+                        textAlign: wide ? TextAlign.start : TextAlign.center,
+                        style: bbText(
+                          compact ? 20 : (wide ? 26 : 22),
+                          p.text,
+                          weight: 800,
+                          line: compact ? 26 : (wide ? 34 : 28),
                         ),
-                  style: bbText(16, p.brand, weight: 700, line: 22),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 96,
-            child: p.dark
-                ? const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: [0, .3],
-                        colors: [Color(0x00ffffff), Colors.white],
                       ),
                     ),
-                  )
-                : const ColoredBox(color: Colors.white),
-          ),
-          Positioned(
-            bottom: 30,
-            left: 20,
-            right: 20,
-            height: 54,
-            child: BloomAction(
-              color: p.brand,
-              radius: p.dark ? 20 : 18,
-              shadow: bbBrandShadow,
-              onTap: outside
-                  ? () => showBloomPage(context, addresses)
-                  : signIn == null
-                  ? null
-                  : () => showBloomPage(context, signIn!),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    button,
-                    style: bbText(16, Colors.white, weight: 700, line: 22),
-                  ),
-                  if (!outside) ...[
-                    const SizedBox(width: 8),
-                    BloomGlyph(
-                      'onboarding-ar-dark-pinAction',
-                      size: 20,
-                      color: p.dark ? p.border : Colors.white,
+                    SizedBox(height: compact ? 8 : 10),
+                    Text(
+                      body,
+                      textAlign: wide ? TextAlign.start : TextAlign.center,
+                      style: bbText(14, p.secondary, line: compact ? 19 : 21),
                     ),
+                    SizedBox(height: compact ? 14 : 22),
+                    _LocationAction(
+                      label: map,
+                      onTap: openAddresses,
+                      primary: outside,
+                      compact: compact,
+                    ),
+                    if (!outside && signIn != null) ...[
+                      SizedBox(height: compact ? 8 : 10),
+                      _LocationAction(
+                        label: bbCopy(
+                          context,
+                          'متابعة إلى تسجيل الدخول التجريبي',
+                          'Continue to demo sign-in',
+                        ),
+                        onTap: () => showBloomPage(context, signIn!),
+                        primary: true,
+                        compact: compact,
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                );
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: viewport.maxHeight),
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: compact ? 8 : 20,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: wide ? 720 : 430,
+                          ),
+                          child: Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(
+                              compact ? 16 : (wide ? 30 : 18),
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.card,
+                              border: Border.all(color: p.border),
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: bbShadow,
+                            ),
+                            child: wide
+                                ? Row(
+                                    spacing: compact ? 22 : 30,
+                                    children: [
+                                      illustration,
+                                      Expanded(child: details),
+                                    ],
+                                  )
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: compact ? 12 : 16,
+                                    children: [illustration, details],
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LocationAction extends StatelessWidget {
+  const _LocationAction({
+    required this.label,
+    required this.onTap,
+    required this.primary,
+    required this.compact,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool primary, compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final fill = p.dark ? const Color(0xFFC71009) : p.brand;
+    return BloomAction(
+      label: label,
+      onTap: onTap,
+      color: primary ? fill : p.background,
+      border: primary ? null : p.border,
+      radius: 16,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: compact ? 11 : 13,
+          horizontal: 10,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: bbText(
+            14,
+            primary ? Colors.white : p.text,
+            weight: 700,
+            line: 22,
+          ),
+        ),
       ),
     );
   }

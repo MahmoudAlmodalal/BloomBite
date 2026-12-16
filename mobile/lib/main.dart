@@ -350,7 +350,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   'location-out-of-coverage' => (_) => WelcomeLocation(
                     preview: preview,
                     outside: true,
-                    location: english || dark ? location : null,
                     addresses: addresses,
                   ),
                   _ => null,

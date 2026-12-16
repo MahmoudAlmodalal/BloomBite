@@ -158,7 +158,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use my current location'));
+      await tester.tap(find.text('Continue to demo sign-in'));
       await tester.pumpAndSettle();
       expect(find.text('Welcome back!'), findsOneWidget);
       expect(find.byType(EditableText), findsNothing);
@@ -212,7 +212,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use my current location'));
+    await tester.tap(find.text('Continue to demo sign-in'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back!'), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
@@ -495,73 +495,106 @@ void main() {
     expect(find.byType(WelcomeLocation), findsNothing);
   });
 
-  testWidgets(
-    'Coverage only changes to local addresses or returns to Location',
-    (tester) async {
+  for (final (english, dark) in [
+    (false, false),
+    (true, false),
+    (false, true),
+    (true, true),
+  ]) {
+    testWidgets('Location and coverage are local previews $english/$dark', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        const BloomBiteApp(
-          english: true,
-          dark: true,
-          preview: true,
-          previewBoard: 'location-out-of-coverage',
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Notify me when available'));
-      await tester.pumpAndSettle();
-      expect(find.text("We're not in your area yet"), findsOneWidget);
-      await tester.tap(find.text('View sample addresses'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddressesScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Back'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Back'));
-      await tester.pumpAndSettle();
-      expect(find.text('Where should we deliver?'), findsOneWidget);
-    },
-  );
-
-  testWidgets('Arabic Light coverage confirms only the local fixture', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      const BloomBiteApp(
-        preview: true,
-        previewBoard: 'location-out-of-coverage',
-      ),
+      for (final outside in [false, true]) {
+        await tester.pumpWidget(
+          BloomBiteApp(
+            key: ValueKey(outside),
+            english: english,
+            dark: dark,
+            preview: true,
+            previewBoard: outside ? 'location-out-of-coverage' : 'location',
+          ),
+        );
+        await tester.pumpAndSettle();
+        final heading = outside
+            ? (english ? 'Coverage preview' : 'معاينة التغطية')
+            : (english ? 'Location preview' : 'معاينة الموقع');
+        expect(find.text(heading), findsOneWidget);
+        expect(
+          find.text(english ? 'Notify me when available' : 'أعلمني عند التوفر'),
+          findsNothing,
+        );
+        expect(
+          find.text(
+            english ? 'Use my current location' : 'استخدم موقعي الحالي',
+          ),
+          findsNothing,
+        );
+        final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+        final map = find.bySemanticsLabel(
+          english ? 'View sample addresses' : 'عرض عناوين تجريبية',
+        );
+        final signIn = find.bySemanticsLabel(
+          english
+              ? 'Continue to demo sign-in'
+              : 'متابعة إلى تسجيل الدخول التجريبي',
+        );
+        await tester.ensureVisible(map);
+        await tester.pumpAndSettle();
+        await tester.tap(map);
+        await tester.pumpAndSettle();
+        expect(find.byType(AddressesScreen), findsOneWidget);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.text(heading), findsOneWidget);
+        if (outside) {
+          expect(signIn, findsNothing);
+        } else {
+          await tester.ensureVisible(signIn);
+          await tester.pumpAndSettle();
+          await tester.tap(signIn);
+          await tester.pumpAndSettle();
+          expect(find.byType(DemoAuthScreen), findsOneWidget);
+          expect(find.byType(EditableText), findsNothing);
+          Navigator.of(tester.element(find.byType(DemoAuthScreen))).pop();
+          await tester.pumpAndSettle();
+          expect(find.text(heading), findsOneWidget);
+        }
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+    testWidgets(
+      'Short Location preview keeps both actions visible $english/$dark',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(667, 375);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(
+          BloomBiteApp(
+            english: english,
+            dark: dark,
+            preview: true,
+            previewBoard: 'location',
+          ),
+        );
+        await tester.pumpAndSettle();
+        final actions = english
+            ? ['View sample addresses', 'Continue to demo sign-in']
+            : ['عرض عناوين تجريبية', 'متابعة إلى تسجيل الدخول التجريبي'];
+        for (final label in actions) {
+          final bounds = tester.getRect(find.bySemanticsLabel(label));
+          expect(bounds.top, greaterThan(90));
+          expect(bounds.bottom, lessThanOrEqualTo(375));
+        }
+        expect(tester.takeException(), isNull);
+      },
     );
-    await tester.pumpAndSettle();
-    final route = tester.widget<WelcomeLocation>(find.byType(WelcomeLocation));
-    expect(route.outside, isTrue);
-    expect(find.text('لسا ما وصلنا لمنطقتك'), findsOneWidget);
-    for (final inactive in [
-      find.text('أعلمني عند التوفر'),
-      find.bySemanticsLabel('رجوع'),
-    ]) {
-      await tester.tap(inactive);
-      await tester.pumpAndSettle();
-      expect(find.byType(AddressesScreen), findsNothing);
-      expect(
-        tester.widget<WelcomeLocation>(find.byType(WelcomeLocation)),
-        same(route),
-      );
-    }
-    await tester.tap(find.text('عرض عناوين تجريبية'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressesScreen), findsOneWidget);
-    expect(find.byType(EditableText), findsNothing);
-    await tester.tap(find.bySemanticsLabel('رجوع'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<WelcomeLocation>(find.byType(WelcomeLocation)),
-      same(route),
-    );
-    expect(tester.takeException(), isNull);
-  });
+  }
 
   for (final (english, dark) in [
     (false, false),
@@ -1037,7 +1070,7 @@ void main() {
     expect(find.byType(AddressesScreen), findsOneWidget);
     await tap(find.bySemanticsLabel('رجوع'));
     expect(find.byType(WelcomeLocation), findsOneWidget);
-    await tap(find.text('استخدم موقعي الحالي'));
+    await tap(find.text('متابعة إلى تسجيل الدخول التجريبي'));
     expect(find.byType(DemoAuthScreen), findsOneWidget);
     expect(find.text('يا هلا برجعتك!'), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
