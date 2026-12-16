@@ -13,7 +13,7 @@ import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
 import 'features/commerce/checkout_screen.dart';
-import 'features/commerce/order_confirmed_screen.dart';
+import 'features/commerce/checkout_result_screen.dart';
 import 'features/commerce/coupons_screen.dart';
 import 'features/commerce/demo_cart.dart';
 import 'features/home/home_header.dart';
@@ -97,8 +97,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           late final WidgetBuilder product,
               restaurant,
               cancelled,
-              tracking,
-              trackingHome;
+              tracking;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
@@ -107,8 +106,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             cart: _cart,
             onAddresses: !dark ? addresses : null,
-            onTracking: !english && !dark ? trackingHome : null,
-            onCancelled: !dark ? cancelled : null,
           );
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
@@ -165,14 +162,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onDetails: details,
             onHelp: help,
-          );
-          // Entered from the Arabic light order confirmation: the source
-          // tracking board's back arrow returns to Home (180:636).
-          trackingHome = (_) => TrackingScreen(
-            preview: preview,
-            onDetails: details,
-            onHelp: help,
-            backToHome: true,
           );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,
@@ -393,10 +382,8 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                         cart: DemoCart.empty(),
                       ),
                       'checkout' => checkout,
-                      'order-confirmed' => (_) => OrderConfirmedScreen(
+                      'order-confirmed' => (_) => CheckoutResultScreen(
                         preview: preview,
-                        onCancelled: cancelled,
-                        onTracking: trackingHome,
                       ),
                       'orders' => (_) => orders(),
                       'order-details' => details,

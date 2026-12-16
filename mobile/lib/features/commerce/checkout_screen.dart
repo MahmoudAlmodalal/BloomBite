@@ -6,7 +6,7 @@ import '../../design/bloom_status.dart';
 import 'cart_screen.dart';
 import 'cart_shell.dart';
 import 'demo_cart.dart';
-import 'order_confirmed_screen.dart';
+import 'checkout_result_screen.dart';
 
 enum _Method { card, apple, cash }
 
@@ -25,13 +25,11 @@ class CheckoutScreen extends StatefulWidget {
     super.key,
     required this.preview,
     required this.cart,
-    this.onTracking,
     this.onAddresses,
-    this.onCancelled,
   });
   final bool preview;
   final DemoCart cart;
-  final WidgetBuilder? onAddresses, onCancelled, onTracking;
+  final WidgetBuilder? onAddresses;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -49,7 +47,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         preview: widget.preview,
         title: bbCopy(context, 'الدفع', 'Payment'),
         step: 2,
-        action: bbCopy(context, 'تأكيد الطلب', 'Confirm order'),
+        action: bbCopy(context, 'محاكاة الدفع', 'Simulate checkout'),
         trailingAction: _glyph(context, 'shield', 20),
         onAction: widget.cart.items.isEmpty
             ? null
@@ -57,10 +55,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 context,
                 (_) => _method == _Method.apple
                     ? _PaymentFailed(preview: widget.preview)
-                    : OrderConfirmedScreen(
+                    : CheckoutResultScreen(
                         preview: widget.preview,
-                        onCancelled: widget.onCancelled,
-                        onTracking: widget.onTracking,
+                        fromPayment: true,
                       ),
               ),
         children: [
@@ -384,11 +381,15 @@ class _PaymentFailed extends StatelessWidget {
     return BloomStatusPage(
       preview: preview,
       title: bbCopy(context, 'الدفع', 'Payment'),
-      heading: bbCopy(context, 'تعذّر إتمام الدفع', 'Payment failed'),
+      heading: bbCopy(
+        context,
+        'محاكاة تعذّر الدفع',
+        'Simulated payment failure',
+      ),
       caption: bbCopy(
         context,
-        'تعذّر الدفع بـ Apple Pay في هذا الطلب التجريبي. لم يُخصم أي مبلغ. اختر البطاقة أو الدفع عند الاستلام.',
-        'Apple Pay did not go through in this demo. Nothing was charged. Choose bank card or cash on delivery.',
+        'هذه محاكاة لتعذّر الدفع عبر Apple Pay. لم يُخصم أي مبلغ. اختر البطاقة أو الدفع عند الاستلام لمتابعة التجربة.',
+        'This demo simulates an Apple Pay failure. Nothing was charged. Choose bank card or cash on delivery to continue the simulation.',
       ),
       glyph: '$prefix-alert',
       backGlyph: '$prefix-back',

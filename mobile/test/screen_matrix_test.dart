@@ -9,7 +9,7 @@ import 'package:bloombite/features/commerce/restaurant_screen.dart';
 import 'package:bloombite/features/commerce/restaurant_info.dart';
 import 'package:bloombite/features/commerce/cart_screen.dart';
 import 'package:bloombite/features/commerce/checkout_screen.dart';
-import 'package:bloombite/features/commerce/order_confirmed_screen.dart';
+import 'package:bloombite/features/commerce/checkout_result_screen.dart';
 import 'package:bloombite/features/commerce/coupons_screen.dart';
 import 'package:bloombite/features/commerce/product_screen.dart';
 import 'package:bloombite/features/discovery/categories_screen.dart';
@@ -58,7 +58,7 @@ const boards = <String, Type>{
   'cart': CartScreen,
   'cart-empty': CartScreen,
   'checkout': CheckoutScreen,
-  'order-confirmed': OrderConfirmedScreen,
+  'order-confirmed': CheckoutResultScreen,
   'orders': OrdersScreen,
   'order-details': OrderDetailsScreen,
   'orders-empty': EmptyOrdersScreen,

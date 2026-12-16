@@ -167,8 +167,8 @@ class CartStepper extends StatelessWidget {
     final p = BloomColors.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final labels = rtl
-        ? ['السلة', 'الدفع', 'تأكيد الطلب']
-        : ['Cart', 'Payment', 'Confirm order'];
+        ? ['السلة', 'الدفع', 'النتيجة']
+        : ['Cart', 'Payment', 'Result'];
     final compact = MediaQuery.sizeOf(context).width <= 330;
     return SizedBox(
       height: compact ? 72 : 58,

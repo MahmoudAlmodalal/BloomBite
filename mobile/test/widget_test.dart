@@ -8,6 +8,7 @@ import 'package:bloombite/features/orders/order_details_screen.dart';
 import 'package:bloombite/features/orders/tracking_screen.dart';
 import 'package:bloombite/features/orders/orders_screen.dart';
 import 'package:bloombite/features/commerce/checkout_screen.dart';
+import 'package:bloombite/features/commerce/checkout_result_screen.dart';
 import 'package:bloombite/features/commerce/cart_screen.dart';
 import 'package:bloombite/features/commerce/demo_cart.dart';
 import 'package:bloombite/features/commerce/product_screen.dart';
@@ -2959,7 +2960,7 @@ void main() {
             2,
           );
           expect(
-            find.text(english ? 'Order confirmed!' : 'تم تأكيد طلبك!'),
+            find.byType(CheckoutResultScreen),
             findsNothing,
           );
           expect(tester.takeException(), isNull);
@@ -3190,10 +3191,10 @@ void main() {
         }
         final apple = find.bySemanticsLabel('Apple Pay');
         final confirmOrder = find
-            .text(english ? 'Confirm order' : 'تأكيد الطلب')
+            .text(english ? 'Simulate checkout' : 'محاكاة الدفع')
             .last;
         final failure = find.text(
-          english ? 'Payment failed' : 'تعذّر إتمام الدفع',
+          english ? 'Simulated payment failure' : 'محاكاة تعذّر الدفع',
         );
         await tester.tap(apple);
         await tester.pumpAndSettle();
@@ -3237,61 +3238,65 @@ void main() {
           findsOneWidget,
         );
         await tester.tap(
-          find.text(english ? 'Confirm order' : 'تأكيد الطلب').last,
+          find.text(english ? 'Simulate checkout' : 'محاكاة الدفع').last,
         );
         await tester.pumpAndSettle();
+        expect(find.byType(CheckoutResultScreen), findsOneWidget);
         expect(
-          find.text(english ? 'Order confirmed!' : 'تم تأكيد طلبك!'),
+          find.text(
+            english ? 'Checkout simulation complete' : 'اكتملت محاكاة الدفع',
+          ),
           findsOneWidget,
         );
-        expect(find.text('0:59'), findsOneWidget);
-        if (english) {
-          expect(
-            tester.getCenter(find.text('25 - 35')).dx,
-            lessThan(tester.getCenter(find.text('min')).dx),
-          );
-          expect(
-            tester.getCenter(find.bySemanticsLabel('Close')).dx,
-            greaterThan(tester.getCenter(find.bySemanticsLabel('Share')).dx),
-          );
+        expect(
+          find.text(
+            english
+                ? 'No order was placed and you weren’t charged.'
+                : 'لم يُرسل أي طلب ولم يُخصم أي مبلغ.',
+          ),
+          findsOneWidget,
+        );
+        for (final label
+            in english
+                ? [
+                    'Cancel',
+                    'Track order live',
+                    'Order confirmed!',
+                    '0:59',
+                    '25 - 35',
+                  ]
+                : [
+                    'إلغاء',
+                    'تتبع الطلب مباشرة',
+                    'تم تأكيد طلبك!',
+                    '0:59',
+                    '25 - 35',
+                  ]) {
+          expect(find.text(label), findsNothing);
         }
-        if (dark) {
-          await tester.tap(find.bySemanticsLabel(english ? 'Close' : 'إغلاق'));
-          await tester.pumpAndSettle();
-          expect(find.byType(HomeScreen), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          return;
-        }
-        // Both light variants wire Cancel to the Order cancelled board
-        // (EN 357:5561, AR 336:995) and Contact support to Help.
-        await tester.tap(find.bySemanticsLabel(english ? 'Cancel' : 'إلغاء'));
-        await tester.pumpAndSettle();
-        expect(find.byType(OrderCancelledScreen), findsOneWidget);
+        expect(
+          find.textContaining('#258741', findRichText: true),
+          findsNothing,
+        );
         await tester.tap(
-          find.text(english ? 'Contact support' : 'تواصل مع الدعم'),
+          find.text(english ? 'Back to payment' : 'العودة للدفع'),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(HelpScreen), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-        await tester.pumpAndSettle();
-        expect(find.byType(OrderCancelledScreen), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text(english ? 'Order confirmed!' : 'تم تأكيد طلبك!'),
-          findsOneWidget,
+        expect(find.byType(CheckoutScreen), findsOneWidget);
+        final selectedAfterResult = tester.widget<BloomAction>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is BloomAction &&
+                w.label ==
+                    (english ? 'Cash on delivery' : 'الدفع عند الاستلام'),
+          ),
         );
-        if (english) {
-          await tester.tap(find.bySemanticsLabel('Close'));
-        } else {
-          // Arabic light: Track order live opens the tracking board 278:347
-          // and its back arrow returns Home (both verified in-flow). The
-          // English confirmation leaves tracking inactive.
-          await tester.tap(find.text('تتبع الطلب مباشرة'));
-          await tester.pumpAndSettle();
-          expect(find.byType(TrackingScreen), findsOneWidget);
-          await tester.tap(find.bySemanticsLabel('رجوع'));
-        }
+        expect(selectedAfterResult.selected, isTrue);
+        await tester.tap(confirmOrder);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(english ? 'Back to home' : 'العودة للرئيسية'),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(
