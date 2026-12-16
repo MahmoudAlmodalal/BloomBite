@@ -228,7 +228,7 @@ class CategoriesScreen extends StatelessWidget {
                             index,
                             en,
                             p,
-                            !p.dark || (en && index == 0) ? openPizza : null,
+                            p.dark ? null : openPizza,
                           ),
                         ),
                     ],
