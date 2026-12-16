@@ -186,7 +186,7 @@ class OrderCancelledScreen extends StatelessWidget {
           onTap: onHelp == null ? null : () => showBloomPage(context, onHelp!),
           child: Center(
             child: Text(
-              bbCopy(context, 'تواصل مع الدعم', 'Contact support'),
+              bbCopy(context, 'عرض المساعدة التجريبية', 'View demo help'),
               style: bbText(16, p.brand, weight: 700),
             ),
           ),

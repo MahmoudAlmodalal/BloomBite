@@ -150,7 +150,15 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             next: (_) => slide(WelcomeStep.restaurants),
           );
           late final WidgetBuilder account;
-          Widget help(BuildContext _) => HelpScreen(preview: preview);
+          Widget help(BuildContext _) => HelpScreen(
+            preview: preview,
+            onCart: cart,
+            onAddresses: addresses,
+            onTracking: (_) => TrackingScreen(
+              preview: preview,
+              backToPrevious: true,
+            ),
+          );
           Widget details(BuildContext _) => OrderDetailsScreen(
             preview: preview,
             cart: _cart,

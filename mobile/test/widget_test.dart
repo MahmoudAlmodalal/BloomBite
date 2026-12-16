@@ -724,43 +724,87 @@ void main() {
     });
   }
 
-  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
-    testWidgets('Source Help and local FAQ $english $dark', (tester) async {
+  for (final (english, dark) in [(false, false), (true, false), (true, true), (false, true)]) {
+    testWidgets('Demo FAQ toggles and preserves its order entry $english $dark', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        BloomBiteApp(english: english, dark: dark, preview: true),
+      await tester.pumpWidget(BloomBiteApp(english: english, dark: dark, preview: true));
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tap(find.bySemanticsLabel(english ? 'Orders' : 'الطلبات'));
+      await tap(find.text(english ? 'Order details' : 'تفاصيل الطلب').first);
+      await tap(
+        !english && !dark
+            ? find.bySemanticsLabel('المساعدة')
+            : find.text(english ? 'Get help with order' : 'مساعدة في الطلب'),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel(english ? 'Orders' : 'الطلبات'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.text(english ? 'Order details' : 'تفاصيل الطلب').first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.text(english ? 'Get help with order' : 'مساعدة في الطلب'),
-      );
-      await tester.pumpAndSettle();
       expect(find.byType(HelpScreen), findsOneWidget);
-      final demo = find.bySemanticsLabel(
-        RegExp(english ? 'Demo answer only' : 'مثال توضيحي فقط'),
-      );
-      expect(demo, findsOneWidget);
-      final q = find.bySemanticsLabel(
-        english ? 'My order is late, what should I do?' : 'طلبي تأخر، شو أعمل؟',
-      );
-      await tester.tap(q);
-      await tester.pumpAndSettle();
-      expect(demo, findsOneWidget);
-      await tester.tap(find.text(english ? 'Live chat' : 'محادثة مباشرة'));
-      await tester.pumpAndSettle();
-      expect(find.byType(HelpScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-      await tester.pumpAndSettle();
+      expect(find.text(english ? 'Live chat' : 'محادثة مباشرة'), findsNothing);
+      expect(find.text('8001234567'), findsNothing);
+      final cart = find.text(english ? 'Open demo cart' : 'افتح السلة التجريبية');
+      final order = find.text(english ? 'Can I place an order or pay?' : 'هل يمكنني الطلب أو الدفع؟');
+      final tracking = find.text(english ? 'Is order tracking live?' : 'هل التتبّع مباشر؟');
+      final trackingLink = find.text(english ? 'View sample tracking' : 'عرض مثال للتتبّع');
+      final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+      expect(cart, findsOneWidget);
+      await tap(order);
+      expect(cart, findsNothing);
+      await tap(order);
+      await tap(cart);
+      expect(find.byType(CartScreen), findsOneWidget);
+      await tap(back);
+      await tap(tracking);
+      expect(cart, findsNothing);
+      await tap(trackingLink);
+      expect(find.byType(TrackingScreen), findsOneWidget);
+      await tap(back);
+      expect(trackingLink, findsOneWidget);
+      await tap(back);
       expect(find.byType(OrderDetailsScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final english in [false, true]) {
+    for (final dark in [false, true]) {
+      for (final size in [const Size(280, 653), const Size(1440, 900)]) {
+        testWidgets('Demo FAQ address and refund answers $english/$dark $size', (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          await tester.pumpWidget(BloomBiteApp(english: english, dark: dark, preview: true, previewBoard: 'help'));
+          await tester.pumpAndSettle();
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          final address = find.text(english ? 'Can I save an address?' : 'هل يمكنني حفظ عنوان؟');
+          final addressLink = find.text(english ? 'View sample addresses' : 'عرض عناوين تجريبية');
+          final refund = find.text(english ? 'Can I cancel an order or get a refund?' : 'هل توجد إلغاءات أو مبالغ مستردة؟');
+          Future<void> tap(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+          await tap(address);
+          await tap(addressLink);
+          expect(find.byType(AddressesScreen), findsOneWidget);
+          await tap(back);
+          expect(addressLink, findsOneWidget);
+          await tap(refund);
+          final answer = find.textContaining(english ? 'There are no real orders' : 'لا توجد طلبات أو دفعات حقيقية');
+          expect(answer, findsOneWidget);
+          expect(addressLink, findsNothing);
+          await tap(refund);
+          expect(answer, findsNothing);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
   }
 
   for (final (board, heading, action) in [
@@ -788,7 +832,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        await tester.tap(find.text('تواصل مع الدعم'));
+        await tester.tap(find.text('عرض المساعدة التجريبية'));
         await tester.pumpAndSettle();
         expect(find.byType(HelpScreen), findsOneWidget);
         await tester.tap(find.bySemanticsLabel('رجوع'));
@@ -878,7 +922,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Contact support'));
+      await tester.tap(find.text('View demo help'));
       await tester.pumpAndSettle();
       expect(find.byType(HelpScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Back'));
@@ -1701,7 +1745,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TrackingScreen), findsOneWidget);
       expect(find.bySemanticsLabel('خريطة ثابتة للعرض فقط'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('دردشة'));
+      await tester.tap(find.bySemanticsLabel('مساعدة تجريبية'));
       await tester.pumpAndSettle();
       expect(find.byType(HelpScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('رجوع'));

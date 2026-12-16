@@ -88,6 +88,8 @@ class BloomAction extends StatelessWidget {
     this.onTap,
     this.label,
     this.selected,
+    this.expanded,
+    this.semanticContainer = false,
     this.color = Colors.transparent,
     this.radius = 20,
     this.border,
@@ -97,7 +99,8 @@ class BloomAction extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final String? label;
-  final bool? selected;
+  final bool? selected, expanded;
+  final bool semanticContainer;
   final Color color;
   final double radius;
   final Color? border;
@@ -107,10 +110,12 @@ class BloomAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final outline = BorderRadius.circular(radius);
     return Semantics(
+      container: semanticContainer || expanded != null,
       button: true,
       enabled: onTap != null,
       label: label,
       selected: selected,
+      expanded: expanded,
       excludeSemantics: label != null,
       onTap: label == null ? null : onTap,
       child: DecoratedBox(

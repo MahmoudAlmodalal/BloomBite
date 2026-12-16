@@ -52,12 +52,12 @@ class TrackingScreen extends StatelessWidget {
           top: 0,
           child: BloomPreviewStatus(),
         ),
-      if (!english)
+      if (!english || backToPrevious)
         Positioned(
           left: 20,
           top: 56 + start,
           child: DetailIcon(
-            label: 'رجوع',
+            label: bbCopy(context, 'رجوع', 'Back'),
             glyph: arLight ? 'cart-back' : detailBack(context),
             ink: p.dark ? null : p.text,
             onTap: () {
@@ -69,15 +69,16 @@ class TrackingScreen extends StatelessWidget {
             },
           ),
         ),
-      PositionedDirectional(
-        start: 20,
-        top: 56 + start,
-        child: DetailIcon(
-          label: bbCopy(context, 'مشاركة', 'Share'),
-          glyph: _trackingGlyph(context, 'share'),
-          ink: p.dark ? null : p.text,
+      if (!english || !backToPrevious)
+        PositionedDirectional(
+          start: 20,
+          top: 56 + start,
+          child: DetailIcon(
+            label: bbCopy(context, 'مشاركة', 'Share'),
+            glyph: _trackingGlyph(context, 'share'),
+            ink: p.dark ? null : p.text,
+          ),
         ),
-      ),
       PositionedDirectional(
         start: 20,
         top: 420 + start,
@@ -548,19 +549,10 @@ class _Sheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  _DriverAction(
-                    label: bbCopy(context, 'دردشة', 'Chat'),
-                    glyph: 'chat',
-                    color: p.brand,
-                    onTap: onHelp == null
-                        ? null
-                        : () => showBloomPage(context, onHelp!),
-                  ),
-                  _DriverAction(
-                    label: bbCopy(context, 'اتصال', 'Call'),
-                    glyph: 'phone',
-                    color: wash,
-                  ),
+                  if (onHelp != null)
+                    _TrackingHelpAction(
+                      onTap: () => showBloomPage(context, onHelp!),
+                    ),
                 ],
               ),
             ),
@@ -619,35 +611,30 @@ class _Sheet extends StatelessWidget {
   }
 }
 
-class _DriverAction extends StatelessWidget {
-  const _DriverAction({
-    required this.label,
-    required this.glyph,
-    required this.color,
-    this.onTap,
-  });
-  final String label, glyph;
-  final Color color;
-  final VoidCallback? onTap;
+class _TrackingHelpAction extends StatelessWidget {
+  const _TrackingHelpAction({required this.onTap});
+
+  final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 44,
-    child: BloomAction(
-      label: label,
-      onTap: onTap,
-      color: color,
-      radius: _englishLight(context) ? 16 : 99,
-      child: Center(
-        child: BloomGlyph(
-          _trackingGlyph(context, glyph),
-          size: 20,
-          color: _arabicLight(context)
-              ? (glyph == 'chat'
-                    ? Colors.white
-                    : BloomColors.of(context).brandText)
-              : null,
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final label = bbCopy(context, 'مساعدة تجريبية', 'Demo help');
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: SizedBox.square(
+        dimension: 44,
+        child: BloomAction(
+          label: label,
+          onTap: onTap,
+          color: p.wash,
+          radius: _englishLight(context) ? 16 : 99,
+          child: Center(
+            child: Icon(Icons.help_outline, size: 20, color: p.brandText),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
