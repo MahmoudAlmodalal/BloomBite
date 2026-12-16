@@ -406,7 +406,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                         preview: preview,
                       ),
                       'payment-methods' => payments,
-                      'add-card' => (_) => AddCardScreen(preview: preview),
+                      'add-card' => (_) => PaymentCardPreviewScreen(preview: preview),
                       'coupons' => coupons,
                       'help' => help,
                       'settings' => accountSettings,

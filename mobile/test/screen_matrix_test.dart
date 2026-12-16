@@ -73,7 +73,7 @@ const boards = <String, Type>{
   'addresses': AddressesScreen,
   'add-address': AddressMapPreviewScreen,
   'payment-methods': PaymentMethodsScreen,
-  'add-card': AddCardScreen,
+  'add-card': PaymentCardPreviewScreen,
   'coupons': CouponsScreen,
   'help': HelpScreen,
   'settings': SettingsScreen,

@@ -687,41 +687,74 @@ void main() {
     });
   }
 
-  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
-    testWidgets('Source payment methods and masked card $english $dark', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        BloomBiteApp(english: english, dark: dark, preview: true),
+  for (final (english, dark) in [
+    (false, false),
+    (true, false),
+    (true, true),
+    (false, true),
+  ]) {
+    for (final size in [const Size(280, 653), const Size(1440, 900)]) {
+      testWidgets(
+        'Sample payment methods and card preview $english/$dark $size',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          Future<void> tap(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          await tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
+          final route = find.text(english ? 'Payment methods' : 'طرق الدفع');
+          if (route.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(
+              route,
+              150,
+              scrollable: find.byType(Scrollable).last,
+            );
+          }
+          await tap(route);
+          final list = find.byType(PaymentMethodsScreen);
+          final mark = find.text('Visa •••• 4821');
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          expect(list, findsOneWidget);
+          expect(mark, findsOneWidget);
+          expect(find.text(english ? 'Top up' : 'شحن'), findsNothing);
+          expect(
+            find.text(english ? 'Add new card' : 'إضافة بطاقة جديدة'),
+            findsNothing,
+          );
+          final preview = find.text(
+            english
+                ? 'View masked card example'
+                : 'عرض نموذج بطاقة مخفية البيانات',
+          );
+          await tap(preview);
+          expect(find.byType(PaymentCardPreviewScreen), findsOneWidget);
+          expect(find.text('•••• 4821'), findsOneWidget);
+          expect(find.byType(EditableText), findsNothing);
+          expect(find.byType(AccountFixtureField), findsNothing);
+          expect(
+            find.text(english ? 'Save card' : 'حفظ البطاقة'),
+            findsNothing,
+          );
+          await tap(back);
+          expect(list, findsOneWidget);
+          expect(mark, findsOneWidget);
+          await tap(back);
+          expect(find.byType(AccountScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
-      await tester.pumpAndSettle();
-      final payment = find.text(english ? 'Payment methods' : 'طرق الدفع');
-      await tester.ensureVisible(payment);
-      await tester.tap(payment);
-      await tester.pumpAndSettle();
-      expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-      expect(find.text('Visa •••• 4821'), findsOneWidget);
-      final add = find.text(english ? 'Add new card' : 'إضافة بطاقة جديدة');
-      await tester.tap(add);
-      await tester.pumpAndSettle();
-      expect(find.byType(AddCardScreen), findsOneWidget);
-      expect(find.text('4821  ••••  ••••  1290'), findsNWidgets(2));
-      expect(find.text('•••'), findsOneWidget);
-      expect(find.byType(EditableText), findsNothing);
-      await tester.tap(find.text(english ? 'Save card' : 'حفظ البطاقة'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddCardScreen), findsNothing);
-      expect(find.text('Visa •••• 4821'), findsOneWidget);
-      expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AccountScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+    }
   }
 
   for (final (english, dark) in [(false, false), (true, false), (true, true), (false, true)]) {
@@ -1319,36 +1352,6 @@ void main() {
       expect(find.byType(WelcomeLocation), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
-  });
-
-  testWidgets('Arabic Light card preview returns without storing data', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const BloomBiteApp(preview: true));
-    await tester.pumpAndSettle();
-    Future<void> tap(Finder target) async {
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-
-    await tap(find.bySemanticsLabel('حسابي'));
-    await tap(find.text('طرق الدفع'));
-    expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-    expect(find.text('Visa •••• 4821'), findsOneWidget);
-    await tap(find.text('شحن'));
-    expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-    await tap(find.text('إضافة بطاقة جديدة'));
-    expect(find.byType(AddCardScreen), findsOneWidget);
-    expect(find.byType(EditableText), findsNothing);
-    expect(find.text(AddCardScreen.masked), findsNWidgets(2));
-    await tap(find.text('حفظ البطاقة'));
-    expect(find.byType(PaymentMethodsScreen), findsOneWidget);
-    expect(find.text('Visa •••• 4821'), findsOneWidget);
-    await tap(find.bySemanticsLabel('رجوع'));
-    expect(find.byType(AccountScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Arabic Light Home opens the source address and sample coupons', (
