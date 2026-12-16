@@ -24,6 +24,7 @@ import 'package:bloombite/design/bloom_design.dart';
 import "package:bloombite/features/discovery/categories_screen.dart";
 import "package:bloombite/features/discovery/search_screen.dart";
 import 'package:bloombite/features/home/home_screen.dart';
+import 'package:bloombite/features/home/home_feed.dart';
 import 'package:bloombite/features/onboarding/onboarding.dart';
 import 'package:bloombite/features/onboarding/home_loading.dart';
 import 'package:bloombite/features/onboarding/demo_auth_screen.dart';
@@ -2302,6 +2303,78 @@ void main() {
             await tester.pumpAndSettle();
             expect(home, findsOneWidget);
             expect(tester.getTopLeft(browse), before);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+      for (final width in [280.0, 1440.0]) {
+        testWidgets(
+          'Home category shortcuts and no fake heart $english/$dark $width',
+          (tester) async {
+            await tester.binding.setSurfaceSize(Size(width, 820));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            final home = find.byType(HomeScreen);
+            final scroll = find
+                .descendant(of: home, matching: find.byType(Scrollable))
+                .first;
+            final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+            Future<void> tap(Finder target) async {
+              await tester.ensureVisible(target);
+              await tester.pumpAndSettle();
+              await tester.tap(target);
+              await tester.pumpAndSettle();
+            }
+
+            final pizza = find.bySemanticsLabel(english ? 'Pizza' : 'بيتزا');
+            final burger = find.bySemanticsLabel(english ? 'Burgers' : 'برجر');
+            final pasta = find.bySemanticsLabel(english ? 'Pasta' : 'باستا');
+            await tester.scrollUntilVisible(pizza, 180, scrollable: scroll);
+            for (final label
+                in english
+                    ? ['Fish', 'Chicken', 'Shawarma']
+                    : ['سمك', 'دجاج', 'شاورما']) {
+              expect(find.text(label), findsNothing);
+            }
+            await tap(pizza);
+            expect(find.byType(PizzaScreen), findsOneWidget);
+            await tap(back);
+            await tap(burger);
+            expect(find.byType(SearchScreen), findsOneWidget);
+            expect(
+              find.text(english ? 'Classic Burger' : 'برجر كلاسيك'),
+              findsOneWidget,
+            );
+            expect(
+              find.text(english ? 'Pasta Bolognese' : 'باستا بولونيز'),
+              findsNothing,
+            );
+            await tap(back);
+            await tap(pasta);
+            expect(find.byType(SearchScreen), findsOneWidget);
+            expect(
+              find.text(english ? 'Pasta Bolognese' : 'باستا بولونيز'),
+              findsOneWidget,
+            );
+            expect(
+              find.text(english ? 'Classic Burger' : 'برجر كلاسيك'),
+              findsNothing,
+            );
+            await tap(back);
+            final dishes = find.byType(HomeDishes);
+            await tester.scrollUntilVisible(dishes, 130, scrollable: scroll);
+            expect(
+              find.descendant(
+                of: dishes,
+                matching: find.byWidgetPredicate(
+                  (w) => w is BloomGlyph && w.name == 'heart',
+                ),
+              ),
+              findsNothing,
+            );
             expect(tester.takeException(), isNull);
           },
         );

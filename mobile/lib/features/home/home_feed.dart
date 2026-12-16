@@ -152,12 +152,10 @@ class HomeFeaturedPizza extends StatelessWidget {
   }
 }
 
-const homeCategories = [
-  (id: 'pizza', ar: 'بيتزا', en: 'Pizza', round: false),
-  (id: 'burger', ar: 'برجر', en: 'Burger', round: false),
-  (id: 'fish', ar: 'سمك', en: 'Fish', round: true),
-  (id: 'chicken', ar: 'دجاج', en: 'Chicken', round: true),
-  (id: 'shawarma', ar: 'شاورما', en: 'Shawarma', round: true),
+const _homeCategories = [
+  (id: 'pizza', ar: 'بيتزا', en: 'Pizza'),
+  (id: 'burger', ar: 'برجر', en: 'Burgers'),
+  (id: 'pasta', ar: 'باستا', en: 'Pasta'),
 ];
 
 class HomeCategories extends StatelessWidget {
@@ -169,8 +167,8 @@ class HomeCategories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BloomColors.of(context);
-    final en = Directionality.of(context) == TextDirection.ltr;
-    final categories = en ? homeCategories.reversed : homeCategories;
+    final items = _homeCategories.where((item) => actions[item.id] != null);
+    if (items.isEmpty && onSeeAll == null) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -178,64 +176,62 @@ class HomeCategories extends StatelessWidget {
           title: bbCopy(context, 'الأصناف', 'Categories'),
           subtitle: bbCopy(
             context,
-            'استكشف مطاعمك المفضلة حسب الصنف',
-            'Explore your favorite restaurants by\ncategory',
+            'تصفّح أطباق القائمة التجريبية',
+            'Browse the demo by category',
           ),
           glyph: 'grid',
           link: bbCopy(context, 'عرض كل الأصناف', 'See all categories'),
           onTap: onSeeAll,
         ),
-        const SizedBox(height: 14),
-        Row(
-          textDirection: TextDirection.ltr,
-          spacing: 8,
-          children: [
-            for (final item in categories)
-              Expanded(
-                child: BloomAction(
-                  onTap: actions[item.id],
-                  radius: 18,
-                  color: colors.dark
-                      ? colors.elevated
-                      : colors.wash.withValues(alpha: .5),
-                  border: colors.dark
-                      ? colors.border
-                      : colors.border.withValues(alpha: .4),
-                  child: SizedBox(
-                    height: 112,
+        if (items.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Row(
+            spacing: 8,
+            children: [
+              for (final item in items)
+                Expanded(
+                  child: BloomAction(
+                    onTap: actions[item.id],
+                    label: bbCopy(context, item.ar, item.en),
+                    radius: 18,
+                    color: colors.dark
+                        ? colors.elevated
+                        : colors.wash.withValues(alpha: .5),
+                    border: colors.dark
+                        ? colors.border
+                        : colors.border.withValues(alpha: .4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 4,
+                      ),
                       child: Column(
+                        spacing: 6,
                         children: [
-                          SizedBox(
-                            height: 58,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                item.round ? 999 : 0,
-                              ),
-                              child: Image.asset(
-                                '${homeArt}category-${item.id}.png',
-                                width: 58,
-                                height: 58,
-                                fit: BoxFit.contain,
-                                excludeFromSemantics: true,
-                              ),
-                            ),
+                          SizedBox.square(
+                            dimension: 58,
+                            child: item.id == 'pasta'
+                                ? ClipOval(
+                                    child: Image.asset(
+                                      DemoDish.pasta.photo,
+                                      fit: BoxFit.cover,
+                                      excludeFromSemantics: true,
+                                    ),
+                                  )
+                                : Image.asset(
+                                    '${homeArt}category-${item.id}.png',
+                                    fit: BoxFit.contain,
+                                    excludeFromSemantics: true,
+                                  ),
                           ),
-                          const SizedBox(height: 8),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                en ? item.en : item.ar,
-                                maxLines: 1,
-                                style: bbText(
-                                  14,
-                                  colors.text,
-                                  weight: 700,
-                                  line: 20,
-                                ),
-                              ),
+                          Text(
+                            bbCopy(context, item.ar, item.en),
+                            textAlign: TextAlign.center,
+                            style: bbText(
+                              14,
+                              colors.text,
+                              weight: 700,
+                              line: 20,
                             ),
                           ),
                         ],
@@ -243,9 +239,9 @@ class HomeCategories extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -323,27 +319,6 @@ class HomeDishes extends StatelessWidget {
                               height: imageHeight,
                               scale: desktop ? 1 : item.scale,
                               shift: desktop ? 0 : item.shift,
-                            ),
-                            PositionedDirectional(
-                              end: 10,
-                              top: 10,
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: p.dark
-                                      ? p.background
-                                      : const Color(0xD9FFFFFF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: BloomGlyph(
-                                    'heart',
-                                    size: 16,
-                                    color: p.text,
-                                  ),
-                                ),
-                              ),
                             ),
                             PositionedDirectional(
                               start: 15,

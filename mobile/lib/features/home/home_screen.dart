@@ -17,6 +17,7 @@ class HomeScreen extends StatelessWidget {
     this.onCategories,
     this.onResults,
     this.onBurger,
+    this.onPasta,
     this.onRestaurant,
     this.onCartAdd,
     this.onCoupons,
@@ -32,6 +33,7 @@ class HomeScreen extends StatelessWidget {
       onCategories,
       onResults,
       onBurger,
+      onPasta,
       onRestaurant,
       onAddress,
       onCoupons,
@@ -50,7 +52,7 @@ class HomeScreen extends StatelessWidget {
       onCoupons: onCoupons,
     );
     final categories = HomeCategories(
-      actions: {'pizza': onResults, 'burger': onBurger},
+      actions: {'pizza': onResults, 'burger': onBurger, 'pasta': onPasta},
       onSeeAll: onCategories,
     );
     final dishes = HomeDishes(onSeeAll: onCategories, onAdd: onCartAdd);
