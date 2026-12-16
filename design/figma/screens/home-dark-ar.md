@@ -12,5 +12,5 @@ Verified in the live source prototype (December 16, 2026): the bell opens Notifi
 ## Category discovery
 
 - `365:942` All categories: source RTL layout and nine original category photos. Home's filter icon and see-all controls land here; the no-results CTA lands here with a back route to that pose. Tiles and banner have no active prototype targets on this board.
-- `365:1104` Pizza: source card photos and RTL hero. Home's source-linked categories and Search's source-linked trend/category rows open this local fixture. Its three cards have no active prototype targets on this board.
+- `365:1104` Pizza: source card photos and RTL hero. Home's source-linked categories and Search's source-linked trend/category rows open this local fixture. Its three cards have no active prototype targets on this board. The filter button is inactive here; submitting the search field opens the Dark Filter & Sort sheet `338:2812` (verified in the live source 2026-12-16).
 - `338:2812` Filter and Sort: uses the source alternate hero, scrim and 698 px sheet. The selections are local UI state; the apply button returns to the unchanged source result fixture. There is no search service or live ranking.

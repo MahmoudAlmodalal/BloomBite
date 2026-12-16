@@ -274,7 +274,7 @@ class _PizzaScreenState extends State<PizzaScreen> {
                                     'الفلترة والترتيب',
                                     'Sort and filter',
                                   ),
-                                  onTap: _filter,
+                                  onTap: p.dark ? null : _filter,
                                   color: p.wash,
                                   child: Center(
                                     child: BloomGlyph(

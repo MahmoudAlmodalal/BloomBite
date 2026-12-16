@@ -2020,13 +2020,29 @@ void main() {
           find.text(english ? 'Pepperoni Pizza' : 'بيتزا بيبروني'),
           findsOneWidget,
         );
-        await tester.tap(
-          find.bySemanticsLabel(
-            english ? 'Sort and filter' : 'الفلترة والترتيب',
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(PizzaFilters), findsOneWidget);
+        if (dark) {
+          // Source dark boards leave the filter button inactive; only
+          // submitting the search field opens the Filter & Sort sheet.
+          await tester.tap(
+            find.bySemanticsLabel(
+              english ? 'Sort and filter' : 'الفلترة والترتيب',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(PizzaFilters), findsNothing);
+          await tester.enterText(find.byType(TextField).first, 'pizza');
+          await tester.testTextInput.receiveAction(TextInputAction.search);
+          await tester.pumpAndSettle();
+          expect(find.byType(PizzaFilters), findsOneWidget);
+        } else {
+          await tester.tap(
+            find.bySemanticsLabel(
+              english ? 'Sort and filter' : 'الفلترة والترتيب',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(PizzaFilters), findsOneWidget);
+        }
         await tester.tap(find.text(english ? 'Top rated' : 'الأعلى تقييمًا'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(english ? 'Clear all' : 'مسح الكل'));
