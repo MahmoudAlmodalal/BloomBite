@@ -10,7 +10,6 @@
 .edit,.bell { position: absolute; top: 56px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; }
 .edit { left: 20px; background: #1a1a1a; }
 .bell { right: 20px; background: #fff; }
-.bell > span { position: absolute; top: 12px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: #ec0800; }
 .avatar { position: absolute; top: 160px; left: 266px; z-index: 1; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: #fff1f0; color: #ec0800; font-size: 44px; font-weight: 800; line-height: 40px; }
 .content { position: relative; z-index: 1; display: grid; gap: 12px; padding: 24px 20px 0; background: #fff; border-radius: 24px 24px 0 0; margin-top: -40px; }
 .identity { display: flex; align-items: center; justify-content: space-between; width: 350px; height: 53px; }
@@ -34,7 +33,7 @@
   .scroll { padding-bottom: 90px; }
   .hero { height: clamp(175px, 15vw, 230px); }
   .status { display: none; }
-  .avatar { top: calc(clamp(175px, 15vw, 230px) - 145px); left: auto; inset-inline-end: var(--bb-wide-edge); }
+  .avatar { top: calc(clamp(175px, 15vw, 230px) - 145px); left: auto; inset-inline-end: calc(var(--bb-wide-edge) + 64px); }
   .edit, .bell { top: 22px; }
   .edit { left: var(--bb-wide-edge); }
   .bell { right: var(--bb-wide-edge); }

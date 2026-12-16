@@ -14,12 +14,12 @@ const menu = [
   ["pin","Addresses","Manage delivery addresses","addresses"],
   ["card","Payment methods","Cards & digital wallets","payment-methods"],
   ["ticket","Offers & coupons","Discover the latest offers","coupons"],
-  ["outlineBell","Notifications","Manage order and offer alerts","/en/dark/notifications"],
+  ["outlineBell","Notifications","Browse sample notifications","/en/dark/notifications?from=account"],
   ["settings","Settings","Language, appearance, more","settings"],
   ["headset","Help & support","We're here to help","help"],
 ] as const;
 const arStats = [["orders", "36", "إجمالي الطلبات", null], ["location", "5", "العناوين المحفوظة", "addresses"], ["heart", "28", "المفضلة", "favorites"]] as const;
-const arMenu = [["bag", "طلباتي", "تتبع وإدارة طلباتك", "/ar/dark/orders"], ["pin", "العناوين", "إدارة عناوين التوصيل", "addresses"], ["card", "طرق الدفع", "البطاقات والمحافظ الرقمية", "payment-methods"], ["ticket", "العروض والكوبونات", "اكتشف أحدث العروض", "coupons"], ["outlineBell", "الإشعارات", "إدارة تنبيهات الطلبات والعروض", "/ar/dark/notifications"], ["settings", "الإعدادات", "اللغة، المظهر، المزيد", "settings"], ["headset", "المساعدة والدعم", "نحن هنا لمساعدتك", "help"]] as const;
+const arMenu = [["bag", "طلباتي", "تتبع وإدارة طلباتك", "/ar/dark/orders"], ["pin", "العناوين", "إدارة عناوين التوصيل", "addresses"], ["card", "طرق الدفع", "البطاقات والمحافظ الرقمية", "payment-methods"], ["ticket", "العروض والكوبونات", "اكتشف أحدث العروض", "coupons"], ["outlineBell", "الإشعارات", "تصفّح أمثلة على الإشعارات", "/ar/dark/notifications?from=account"], ["settings", "الإعدادات", "اللغة، المظهر، المزيد", "settings"], ["headset", "المساعدة والدعم", "نحن هنا لمساعدتك", "help"]] as const;
 const arFields = [["الاسم الكامل", "زينب المدلل"], ["البريد الإلكتروني", "zeinab@almudalal.com"], ["رقم الجوال", "+970 59 123 4567"], ["تاريخ الميلاد (اختياري)", "يوم / شهر / سنة"]] as const;
 const fullName = "Zeinab Almudalal";
 const email = "zeinab@almudalal.com";
@@ -34,7 +34,7 @@ export function DarkProfile({ enabled = [], locale = "en" }: { enabled?: readonl
     <main className={styles.scroll} tabIndex={0}>
       <header className={styles.hero}><Image src="/bloombite/search/napoli.jpg" alt="" fill priority sizes="390px"/><div className={styles.overlay}/><DarkOrderStatusBar/>
         <Link href={`${root}/edit`} className={styles.edit} aria-label={ar ? "تعديل الملف" : "Edit profile"}><Glyph name="edit"/></Link>
-        <Link href={`${home}/notifications`} className={styles.bell} aria-label={ar ? "الإشعارات" : "Notifications"}><Glyph name="bell"/></Link>
+        <Link href={`${home}/notifications?from=account`} className={styles.bell} aria-label={ar ? "الإشعارات" : "Notifications"}><Glyph name="bell"/></Link>
       </header>
       <div className={styles.content}><span className={styles.avatar} aria-hidden="true">{ar ? "ز" : "Z"}</span><div className={styles.identity}><div><h1>{ar ? "زينب المدلل" : fullName}</h1><p>{email}</p></div><Glyph name="indicator"/></div>
         <section className={styles.stats} aria-label={ar ? "ملخص الحساب" : "Profile summary"}>{(ar ? arStats : stats).map(([icon,amount,label,path])=>{const body=<><Glyph name={icon}/><strong>{amount}</strong><span>{label}</span></>;const link=href(path);return link?<Link href={link} className={styles.stat} key={label}>{body}</Link>:<div className={styles.stat} key={label}>{body}</div>;})}</section>

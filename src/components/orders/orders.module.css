@@ -47,7 +47,6 @@
 .darkOrders .header h1 { margin:20px 0 0; }
 .darkOrders .status path[fill] { fill:#ecedef; }.darkOrders .status path[stroke] { stroke:#ecedef; }
 .bell { position:absolute;right:16px;top:54px;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;box-shadow:0 6px 18px rgb(18 23 38 / .08); }
-.bell::before { content:"";position:absolute;top:12px;left:13px;width:9px;height:9px;background:#e5342a;border-radius:50%; }
 .darkOrders .filters { position:absolute;z-index:1;top:122px;left:6px;right:0;display:flex;align-items:center;gap:6px;height:58px;margin:0;padding:0 8px;background:#0e1014;overflow:auto;scrollbar-width:none; }
 .darkOrders .filters button { display:flex;flex:none;align-items:center;gap:4px;height:42px;border:1px solid #2a2e37;background:#0e1014;color:#ecedef;padding:0 10px;white-space:nowrap; }
 .darkOrders .filters button[aria-pressed="true"] { height:40px;border-color:#e5342a;background:#e5342a;color:white; }
