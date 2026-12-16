@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { demoSearchHref } from "@/lib/demo-search";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { HomeGlyph } from "../home/home-glyph";
@@ -9,9 +10,10 @@ import { ProductGlyph } from "./product-glyph";
 import styles from "./product.module.css";
 
 function ProductBack({ fallbackHref, locale, dark }: { fallbackHref: string; dark: boolean; locale: "ar" | "en" }) {
-  const from = useSearchParams().get("from");
+  const params = useSearchParams();
+  const from = params.get("from");
   const prefix = locale === "en" ? (dark ? "/en/dark" : "/en") : dark ? "/ar/dark" : "";
-  const href = locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" : from === "category-search" ? `${prefix}/search/results?from=search` :
+  const href = from === "search-query" ? demoSearchHref(prefix, params.get("q") ?? "") : locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" : from === "category-search" ? `${prefix}/search/results?from=search` :
     from === "category-categories" ? `${prefix}/search/results?from=categories` :
     from === "category-categories-empty" ? `${prefix}/search/results?from=categories-empty` :
     from === "category" ? `${prefix}/search/results` : from === "home" && prefix ? prefix : fallbackHref;

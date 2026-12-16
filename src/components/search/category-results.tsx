@@ -8,7 +8,8 @@ import { CartAwareHomeNav } from "../home/cart-aware-home-nav";
 import { DarkArResultsGlyph } from "./dark-ar-results-glyph";
 import { FiltersGlyph } from "./filters-glyph";
 import { FiltersSheet } from "./filters-sheet";
-import { ResultsCard, resultCards, resultCardsEnglish } from "./results-card";
+import { resultCards, resultCardsEnglish } from "@/lib/demo-pizza-results";
+import { ResultsCard } from "./results-card";
 import { ResultsGlyph } from "./results-glyph";
 import styles from "./results.module.css";
 

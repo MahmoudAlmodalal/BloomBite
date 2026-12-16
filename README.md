@@ -26,6 +26,8 @@ Cart and checkout use local sample data. Payment choices and order confirmation 
 
 Home quick add updates the local cart in place and offers a View cart link. Classic Burger uses the same ₪25 demo price on Home and in Cart. The pizza results link only Margherita to a matching product page; the other two sample cards are previews. Apple Pay only opens the simulated failure screen after the user chooses that option and activates the separate simulation button. Change payment method returns to the options in checkout. An empty session cart cannot be checked out.
 
+Search matches a small local catalog in Arabic or English. Results distinguish configurable dishes, quick-add items, restaurants and preview-only cards; it does not query a live catalog.
+
 ## Responsive layout
 
 Phone previews keep the Figma layout. At 768 CSS pixels and up, the web app

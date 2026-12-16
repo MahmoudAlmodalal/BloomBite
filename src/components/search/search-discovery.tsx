@@ -2,150 +2,131 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { addDemoQuickPick } from "@/lib/demo-cart";
+import { cleanSearchTerm, demoSearchHref, findDemoItems, searchCatalog, searchMaxLength } from "@/lib/demo-search";
 import { HomeGlyph } from "../home/home-glyph";
 import { SearchGlyph } from "./search-glyph";
 import styles from "./search-discovery.module.css";
 
-const recentSearches = [
-  { title: "كنافة", width: 91 }, { title: "شاورما", width: 101 },
-  { title: "رامن", width: 87 }, { title: "بيتزا مارغريتا", width: 123 },
-];
-const trending = [
-  ["١", 25, "برجر", "+٢٣٪ هالأسبوع"], ["٢", 28, "شاورما دجاج", "الأكثر طلبًا بالليل"],
-  ["٣", 31, "رامن", "جديد بحيّك"], ["٤", 28, "كنافة نابلسية", "بوقت الحلو"],
-  ["٥", 28, "سلطة سيزر", "خيار خفيف"],
+type Props = { locale?: "ar" | "en"; theme?: "light" | "dark" };
+
+const suggested = [
+  { id: "margherita", label: { ar: "بيتزا", en: "Pizza" } },
+  { id: "burger", label: { ar: "برجر", en: "Burger" } },
+  { id: "pasta", label: { ar: "باستا", en: "Pasta" } },
+  { id: "samboro", label: { ar: "رامن", en: "Ramen" } },
 ] as const;
-const categories = [
-  { title: "برجر", src: "/bloombite/search/burger.png", inset: true },
-  { title: "شاورما", src: "/bloombite/home/kitchen-souad.jpg" },
-  { title: "بيتزا", src: "/bloombite/search/pizza.png", inset: true },
-  { title: "آسيوي", src: "/bloombite/home/restaurant-ramen.png" },
-  { title: "حلويات", src: "/bloombite/search/dessert.png" },
-];
-const recentlyViewed = [
-  { title: "رامن هاوس", time: "4.8 • ٢٥ د", src: "/bloombite/home/restaurant-ramen.png" },
-  { title: "بيتزا نابولي", time: "4.6 • ٣٠ د", src: "/bloombite/search/napoli.jpg" },
-];
 
-const enRecent = [
-  { title: "Margherita Pizza", width: 155 }, { title: "Kunafa", width: 102 },
-  { title: "Shawarma", width: 121 }, { title: "Ramen", width: 102 },
-];
-const enTrending = [
-  ["1", 26, "Burger", "+23% this week"], ["2", 27, "Chicken Shawarma", "Most ordered at night"],
-  ["3", 27, "Ramen", "New nearby"], ["4", 28, "Nablusi Kunafa", "Dessert time"],
-  ["5", 27, "Caesar Salad", "Light option"],
-] as const;
-const enCategoryLabels = ["Burger", "Shawarma", "Pizza", "Asian", "Desserts"] as const;
-const enViewed = [
-  { ...recentlyViewed[0], title: "Ramen House", time: "4.8 • 25 min" },
-  { ...recentlyViewed[1], title: "Napoli Pizza", time: "4.6 • 30 min" },
-];
-
-function ResultItem({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
-  return href ? <Link className={className} href={href}>{children}</Link> : <span className={className}>{children}</span>;
-}
-
-export function SearchDiscovery({ locale = "ar", englishResultsHref, englishRestaurantHref, arabicResultsHref, arabicRestaurantHref, theme = "light" }: {
-  locale?: "ar" | "en";
-  theme?: "light" | "dark";
-  englishResultsHref?: string;
-  englishRestaurantHref?: string;
-  arabicResultsHref?: string;
-  arabicRestaurantHref?: string;
-}) {
+function SearchContent({ locale = "ar", theme = "light", query }: Props & { query: string }) {
   const en = locale === "en";
   const root = en ? (theme === "dark" ? "/en/dark" : "/en") : (theme === "dark" ? "/ar/dark" : "");
-  const prompt = en ? "What are you craving?" : "شو نفسك تاكل؟";
-  const resultsHref = en ? englishResultsHref : (theme === "dark" ? arabicResultsHref : "/search/results?from=search");
-  const restaurantHref = en ? englishRestaurantHref : arabicRestaurantHref;
+  const prompt = en ? "Search by dish or restaurant" : "ابحث عن وجبة أو مطعم";
+  const searchLabel = en ? "Search" : "بحث";
+  const results = query ? findDemoItems(query) : [];
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [recent, setRecent] = useState(en ? enRecent : recentSearches);
-  const input = useRef<HTMLInputElement>(null);
-  function selectQuery(value: string) {
-    setQuery(value);
-    input.current?.focus();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const scroll = useRef<HTMLElement>(null);
+  const [feedback, setFeedback] = useState<{ query: string; item: string; count: number }>();
+  const currentFeedback = feedback?.query === query ? feedback : undefined;
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = cleanSearchTerm(String(new FormData(event.currentTarget).get("q") ?? ""));
+    if (term === query) {
+      if (query) heading.current?.focus({ preventScroll: true });
+      return;
+    }
+    router.push(demoSearchHref(root, term));
   }
+
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: 0 });
+    if (query) heading.current?.focus({ preventScroll: true });
+  }, [query]);
+
   return (
     <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme={theme}>
       <header className={styles.header}>
-        <div className={styles.titleBar}>
-          <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
-          <div className={styles.titleRow}>
-            <Link href={root || "/"} className={styles.back} aria-label={en ? "Back" : "رجوع"}><SearchGlyph name="back" /></Link>
-            <h1>{en ? "Search" : "بحث"}</h1>
-          </div>
+        <div className={styles.titleRow}>
+          <Link href={root || "/"} className={styles.back} aria-label={en ? "Back to home" : "العودة إلى الرئيسية"}><SearchGlyph name="back" /></Link>
+          <h1>{searchLabel}</h1>
         </div>
-        <div className={styles.searchBar}>
-          <form className={styles.field} role="search" data-empty={!query} onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push(`${root}/search/no-results`); }}>
-            <SearchGlyph name="magnifier" />
-            <input ref={input} type="search" aria-label={prompt} placeholder={prompt} value={query} onChange={(e) => setQuery(e.target.value)} />
-            <SearchGlyph name="mic" />
-          </form>
-        </div>
+        <form className={styles.field} role="search" action={`${root}/search`} onSubmit={submit}>
+          <SearchGlyph name="magnifier" />
+          <input key={query} type="search" name="q" aria-label={prompt} placeholder={prompt} defaultValue={query} maxLength={searchMaxLength} enterKeyHint="search" autoComplete="off" />
+          <button className={styles.submit} type="submit">{searchLabel}</button>
+        </form>
       </header>
-      <main className={styles.scroll} tabIndex={0}>
+      <main ref={scroll} className={styles.scroll}>
         <div className={styles.content}>
-          {recent.length > 0 && <section aria-labelledby="search-recent">
-            <div className={styles.sectionTitle}><h2 id="search-recent">{en ? "Recent searches" : "عمليات البحث الأخيرة"}</h2><button type="button" onClick={() => setRecent([])}>{en ? "Clear all" : "مسح الكل"}</button></div>
-            <ul className={styles.recent}>
-              {recent.map(({ title, width }) => (
-                <li key={title} style={{ width }}>
-                  <button type="button" className={styles.recentSelect} onClick={() => selectQuery(title)}><SearchGlyph name="recent" />{title}</button>
-                  <button type="button" aria-label={`${en ? "Remove" : "حذف"} ${title}`} onClick={() => setRecent((items) => items.filter((item) => item.title !== title))}><SearchGlyph name="remove" /></button>
-                </li>
-              ))}
-            </ul>
-          </section>}
-          <section aria-labelledby="search-trends">
-            <div className={styles.sectionTitle}><h2 id="search-trends">{en ? "Trending nearby" : "الأكثر بحثًا بحيّك"}</h2></div>
-            <ul>
-              {(en ? enTrending : trending).map(([rank, width, title, caption], index) => (
-                <li key={rank}>
-                  <ResultItem className={styles.trend} href={resultsHref}>
-                    <span className={styles.rank} data-highlight={index < 3} style={{ width }}>{rank}</span>
-                    <span className={styles.trendLabel}><strong>{title}</strong><span>{caption}</span></span>
-                    <SearchGlyph name="trend" />
-                  </ResultItem>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-labelledby="search-categories">
-            <div className={styles.sectionTitle}><h2 id="search-categories">{en ? "Browse by category" : "تصفّح حسب الصنف"}</h2></div>
-            <ul className={styles.categories}>
-              {categories.map(({ title, src, inset }, index) => (
-                <li key={title}>
-                  <ResultItem className={styles.category} href={resultsHref}>
-                    <span className={styles.categoryPhoto} data-inset={Boolean(inset)}><Image alt="" src={src} fill sizes="60px" /></span>
-                    {en ? enCategoryLabels[index] : title}
-                  </ResultItem>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-labelledby="search-viewed">
-            <div className={styles.sectionTitle}><h2 id="search-viewed">{en ? "Recently viewed" : "شفتها مؤخرًا"}</h2></div>
-            <ul className={styles.viewed}>
-              {(en ? enViewed : recentlyViewed).map(({ title, time, src }) => {
-                const content = <>
-                  <span className={styles.viewedPhoto}><Image alt="" src={src} fill sizes="48px" /></span>
-                  <span className={styles.viewedCopy}><strong>{title}</strong><span><SearchGlyph name="rating" /><bdi>{time}</bdi></span></span>
-                </>;
-                return (
-                <li key={title}>
-                  {restaurantHref ? <Link className={styles.viewedCard} href={restaurantHref}>{content}</Link> :
-                    <div className={styles.viewedCard}>{content}</div>}
-                </li>);
+          <section className={styles.results} aria-labelledby="search-content-title">
+            <header className={styles.resultHead}>
+              <span className={styles.eyebrow}>{en ? "Demo catalog" : "قائمة تجريبية"}</span>
+              <h2 ref={heading} id="search-content-title" tabIndex={-1}>{query
+                ? (results.length ? (en ? "Search results" : "نتائج البحث") : (en ? "No matches" : "ما لقينا نتائج"))
+                : (en ? "What are you craving?" : "شو نفسك تاكل؟")}</h2>
+              {query ? (
+                <div className={styles.queryRow}>
+                  <p><bdi>“{query}”</bdi><span>{en ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : `عدد النتائج: ${results.length}`}</span></p>
+                  <Link href={demoSearchHref(root, "")}>{en ? "Clear search" : "مسح البحث"}</Link>
+                </div>
+              ) : <p>{en ? "Find dishes and restaurants available in this preview." : "دوّر على الوجبات والمطاعم الموجودة بهالمعاينة."}</p>}
+            </header>
+            {query && results.length > 0 && <ul className={styles.cards}>
+              {results.map((item) => {
+                const name = item.name[locale];
+                const action = item.action;
+                const href = action.type === "details" ? `${root}${action.page}?${new URLSearchParams({ from: "search-query", q: query })}` : undefined;
+                return <li key={item.id} className={styles.card}>
+                  <div className={styles.photo}><Image src={item.photo} fill sizes="(min-width: 900px) 130px, 90px" alt="" /></div>
+                  <div className={styles.cardCopy}>
+                    <h3>{name}</h3>
+                    {item.description[locale] && <p>{item.description[locale]}</p>}
+                    {item.unitPrice && <bdi className={styles.price} dir="ltr">₪{item.unitPrice.toFixed(2)}</bdi>}
+                  </div>
+                  {href && <Link className={styles.cardAction} href={href} aria-label={`${en ? "View details" : "عرض التفاصيل"}: ${name}`}>{en ? "View details" : "عرض التفاصيل"}</Link>}
+                  {action.type === "quick-add" && <button className={styles.cardAction} type="button" aria-label={`${en ? "Add to cart" : "أضف إلى السلة"}: ${name}`} onClick={() => setFeedback({ query, item: name, count: addDemoQuickPick(action.id, locale, theme) })}>{en ? "Add to cart" : "أضف إلى السلة"}</button>}
+                  {action.type === "preview" && <span className={styles.preview}>{en ? "Preview only" : "للمعاينة فقط"}</span>}
+                </li>;
               })}
-            </ul>
+            </ul>}
+            {query && !results.length && <div className={styles.empty}>
+              <span aria-hidden="true"><SearchGlyph name="magnifier" /></span>
+              <p>{en ? "Try a different dish or restaurant name, or pick one of the suggested searches." : "جرّب اسم وجبة أو مطعم ثاني، أو اختار من الاقتراحات."}</p>
+            </div>}
+            {!query && <div className={styles.empty}>
+              <span aria-hidden="true"><SearchGlyph name="magnifier" /></span>
+              <p>{en ? "Search in Arabic or English." : "بتقدر تبحث بالعربي أو بالإنجليزي."}</p>
+            </div>}
+            <div className={styles.feedback} data-active={Boolean(currentFeedback)}>
+              <p role="status">{currentFeedback && (en ? `${currentFeedback.item} added · Cart (${currentFeedback.count})` : `تمت إضافة ${currentFeedback.item} · السلة (${currentFeedback.count})`)}</p>
+              {currentFeedback && <Link href={`${root}/cart`}>{en ? "View cart" : "عرض السلة"}</Link>}
+            </div>
           </section>
+          <aside className={styles.suggestions} aria-labelledby="search-suggestions-title">
+            <h2 id="search-suggestions-title">{en ? "Try searching for" : "جرّب تبحث عن"}</h2>
+            <ul>{suggested.map(({ id, label }) => {
+              const item = searchCatalog.find((entry) => entry.id === id)!;
+              return <li key={id}><Link href={demoSearchHref(root, label[locale])}>
+                <span className={styles.suggestionPhoto}><Image src={item.photo} fill sizes="44px" alt="" /></span>
+                <span>{label[locale]}</span><HomeGlyph name="back" />
+              </Link></li>;
+            })}</ul>
+            <Link className={styles.browse} href={`${root}/categories`}>{en ? "Browse all categories" : "تصفّح كل الأصناف"}<HomeGlyph name="back" /></Link>
+          </aside>
         </div>
       </main>
-      <span className={styles.indicator} aria-hidden="true" />
     </div>
   );
+}
+
+function SearchFromUrl(props: Props) {
+  const query = cleanSearchTerm(useSearchParams().get("q"));
+  return <SearchContent {...props} query={query} />;
+}
+
+export function SearchDiscovery(props: Props) {
+  return <Suspense fallback={<SearchContent {...props} query="" />}><SearchFromUrl {...props} /></Suspense>;
 }
