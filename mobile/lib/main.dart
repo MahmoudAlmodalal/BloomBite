@@ -193,9 +193,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             restaurantPage: restaurant,
             productPage: product,
             accountPage: direct ? account : null,
-            emptyPage: english || dark
-                ? null
-                : (_) => emptyFavorites(direct: direct),
+            emptyPage: dark ? null : (_) => emptyFavorites(direct: direct),
           );
           account = (_) => AccountScreen(
             preview: preview,
@@ -333,9 +331,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                       'offline' when dark || !english => (_) => OfflineScreen(
                         preview: preview,
                       ),
-                      'favorites-empty' when dark || !english => (
-                        _,
-                      ) => emptyFavorites(direct: true),
+                      'favorites-empty' => (_) => emptyFavorites(direct: true),
                       'rate-order' when !english && !dark => (
                         _,
                       ) => RateOrderScreen(preview: preview),

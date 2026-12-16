@@ -504,8 +504,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  for (final english in [true, false]) {
-    testWidgets('Empty Favorites opens All Categories $english', (
+  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
+    testWidgets('Empty Favorites opens All Categories $english $dark', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -513,7 +513,7 @@ void main() {
       await tester.pumpWidget(
         BloomBiteApp(
           english: english,
-          dark: true,
+          dark: dark,
           preview: true,
           previewBoard: 'favorites-empty',
         ),
@@ -867,6 +867,34 @@ void main() {
       expect(find.text('باستا ألفريدو'), findsOneWidget);
       await tap(find.bySemanticsLabel('حسابي'));
       expect(find.byType(AccountScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'English Light Favorites heart opens the source empty favorites board',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.bySemanticsLabel('Account'));
+      await tap(find.text('Favorites'));
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+      expect(find.text('Italiano Restaurant'), findsOneWidget);
+      await tap(find.bySemanticsLabel('Empty favorites: Pasta Alfredo'));
+      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
+      await tap(find.text('Discover meals'));
+      expect(find.byType(CategoriesScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('Back'));
+      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('Back'));
+      expect(find.byType(FavoritesScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -2227,9 +2255,7 @@ void main() {
               await tester.pumpAndSettle();
               expect(find.byType(LanguageScreen), findsOneWidget);
               expect(
-                find.text(
-                  english ? 'اختر لغة التطبيق' : 'Choose app language',
-                ),
+                find.text(english ? 'اختر لغة التطبيق' : 'Choose app language'),
                 findsOneWidget,
               );
               await tester.tap(find.text(english ? 'تطبيق' : 'Apply'));

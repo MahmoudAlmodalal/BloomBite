@@ -9,9 +9,6 @@ import '../home/home_header.dart';
 
 String _glyph(BuildContext c, String name) =>
     'favorites-${bbCopy(c, 'ar', 'en')}-dark-$name';
-bool _arabicLight(BuildContext context) =>
-    !BloomColors.of(context).dark &&
-    Directionality.of(context) == TextDirection.rtl;
 
 const _dishes = [
   [
@@ -68,7 +65,8 @@ const _dishes = [
   ],
 ];
 
-/// Favorites includes Arabic Light 272:1319 and Dark 365:2086 / 369:1827.
+/// Favorites includes Arabic Light 272:1319, English Light 368:2354 and
+/// Dark 365:2086 / 369:1827.
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({
     super.key,
@@ -89,8 +87,6 @@ class FavoritesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
-    final arLight = _arabicLight(context);
-    final rich = p.dark || arLight;
     return BloomPage(
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
@@ -113,26 +109,14 @@ class FavoritesScreen extends StatelessWidget {
                   titleSize: 20,
                   buttonShadow: bbShadow,
                 ),
-                if (rich)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, 31),
-                    child: _Search(),
-                  ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 31),
+                  child: _Search(),
+                ),
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.only(
-                      top: rich ? 0 : 6,
-                      bottom: rich ? 116 : 32,
-                    ),
+                    padding: const EdgeInsets.only(bottom: 116),
                     children: [
-                      if (!rich)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-                          child: Text(
-                            'What are you craving?',
-                            style: bbText(14, p.secondary, line: 20),
-                          ),
-                        ),
                       for (int i = 0; i < 2; i++) ...[
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -143,7 +127,7 @@ class FavoritesScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 14),
                         SizedBox(
-                          height: rich ? (i == 1 && !ar ? 220 : 200) : 218,
+                          height: i == 1 && !ar ? 220 : 200,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -156,15 +140,11 @@ class FavoritesScreen extends StatelessWidget {
                                 alignment: Alignment.topCenter,
                                 child: _DishTile(
                                   title: ar ? d.$2 : d.$1,
-                                  rating: !rich && i == 1 && j == 2
-                                      ? '4.8 (2,340)'
-                                      : d.$3,
+                                  rating: d.$3,
                                   amount: d.$4,
                                   photo: d.$5,
-                                  width: rich ? d.$6 : 119,
-                                  height: rich
-                                      ? (i == 1 && j == 1 && !ar ? 220 : 200)
-                                      : 218,
+                                  width: d.$6,
+                                  height: i == 1 && j == 1 && !ar ? 220 : 200,
                                   burger: i == 1,
                                   onTap: () =>
                                       showBloomPage(context, productPage),
@@ -181,26 +161,25 @@ class FavoritesScreen extends StatelessWidget {
                             },
                           ),
                         ),
-                        SizedBox(height: rich ? 14 : 22),
+                        const SizedBox(height: 14),
                       ],
                     ],
                   ),
                 ),
               ],
             ),
-            if (rich)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _FavoritesNav(
-                  cart: cart,
-                  preview: preview,
-                  cartPage: cartPage,
-                  ordersPage: ordersPage,
-                  accountPage: accountPage,
-                ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _FavoritesNav(
+                cart: cart,
+                preview: preview,
+                cartPage: cartPage,
+                ordersPage: ordersPage,
+                accountPage: accountPage,
               ),
+            ),
           ],
         ),
       ),
@@ -213,15 +192,14 @@ class _Search extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
     final label = bbCopy(context, 'شو نفسك تاكل؟', 'What are you craving?');
     return SizedBox(
       height: 48,
       child: BloomAction(
         label: label,
         radius: 16,
-        border: arLight ? const Color(0xFFF0F1F3) : p.border,
-        color: Color(arLight ? 0xFFF6F7F8 : 0xFF15181E),
+        border: p.dark ? p.border : const Color(0xFFF0F1F3),
+        color: Color(p.dark ? 0xFF15181E : 0xFFF6F7F8),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15),
           child: Row(
@@ -230,7 +208,7 @@ class _Search extends StatelessWidget {
               BloomGlyph(
                 _glyph(context, 'search'),
                 size: 20,
-                color: arLight ? p.brand : null,
+                color: p.dark ? null : p.brand,
               ),
               SizedBox(width: 2, height: 20, child: ColoredBox(color: p.brand)),
               Expanded(
@@ -252,8 +230,6 @@ class _RestaurantTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final rich = p.dark || arLight;
     final title = burger
         ? bbCopy(context, 'برجر هب', 'Burger Hub')
         : bbCopy(context, 'مطعم إيطاليانو', 'Italiano Restaurant');
@@ -264,18 +240,8 @@ class _RestaurantTile extends StatelessWidget {
       height: 94,
       child: BloomAction(
         radius: 22,
-        color: Color(
-          p.dark
-              ? 0xFF15181E
-              : arLight
-              ? 0xFFF6F7F8
-              : 0xFFF9FAFB,
-        ),
-        border: p.dark
-            ? p.border
-            : arLight
-            ? const Color(0xFFF0F1F3)
-            : null,
+        color: Color(p.dark ? 0xFF15181E : 0xFFF6F7F8),
+        border: p.dark ? p.border : const Color(0xFFF0F1F3),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -294,13 +260,12 @@ class _RestaurantTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   spacing: 2,
                   children: [
-                    if (rich)
-                      BloomGlyph(
-                        _glyph(context, burger ? 'burger' : 'chef'),
-                        size: arLight ? 17 : 26,
-                      ),
+                    BloomGlyph(
+                      _glyph(context, burger ? 'burger' : 'chef'),
+                      size: p.dark ? 26 : 17,
+                    ),
                     Text(
-                      burger ? (rich ? 'Burger Hub' : 'Burger') : 'Italiano',
+                      burger ? 'Burger Hub' : 'Italiano',
                       style: bbText(
                         burger ? 7 : 9,
                         Colors.white,
@@ -331,20 +296,19 @@ class _RestaurantTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (rich)
-                          Container(
-                            width: 18,
-                            height: 18,
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xFF1D4ED8),
-                            ),
-                            child: BloomGlyph(
-                              _glyph(context, 'verified'),
-                              size: 12,
-                            ),
+                        Container(
+                          width: 18,
+                          height: 18,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFF1D4ED8),
                           ),
+                          child: BloomGlyph(
+                            _glyph(context, 'verified'),
+                            size: 12,
+                          ),
+                        ),
                       ],
                     ),
                     Text(
@@ -353,71 +317,65 @@ class _RestaurantTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: bbText(12, p.secondary, line: 16),
                     ),
-                    if (!rich)
-                      Text(
-                        '4.8 (1,590) | 25 - 35 min',
-                        style: bbText(12, p.secondary, line: 16),
-                      )
-                    else
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Row(
-                          spacing: 4,
-                          children: [
-                            BloomGlyph(
-                              _glyph(context, 'star'),
-                              size: 14,
-                              color: arLight ? const Color(0xFF92400E) : null,
-                            ),
-                            Text(
-                              burger ? '4.7 (2,340)' : '4.8 (1,590)',
-                              textDirection: TextDirection.ltr,
-                              style: bbText(12, p.secondary, line: 16),
-                            ),
-                            if (!arLight)
-                              Text('  |  ', style: bbText(12, p.border)),
-                            if (arLight) const SizedBox(width: 12),
-                            BloomGlyph(
-                              _glyph(context, 'clock'),
-                              size: 14,
-                              color: arLight ? p.secondary : null,
-                            ),
-                            Text(
-                              burger
-                                  ? bbCopy(
-                                      context,
-                                      '\u206620 - 30\u2069 دقيقة',
-                                      '20 - 30 min',
-                                    )
-                                  : bbCopy(
-                                      context,
-                                      '\u206625 - 35\u2069 دقيقة',
-                                      '25 - 35 min',
-                                    ),
-                              style: bbText(12, p.secondary, line: 16),
-                            ),
-                          ],
-                        ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Row(
+                        spacing: 4,
+                        children: [
+                          BloomGlyph(
+                            _glyph(context, 'star'),
+                            size: 14,
+                            color: p.dark ? null : const Color(0xFF92400E),
+                          ),
+                          Text(
+                            burger ? '4.7 (2,340)' : '4.8 (1,590)',
+                            textDirection: TextDirection.ltr,
+                            style: bbText(12, p.secondary, line: 16),
+                          ),
+                          if (p.dark)
+                            Text('  |  ', style: bbText(12, p.border))
+                          else
+                            const SizedBox(width: 12),
+                          BloomGlyph(
+                            _glyph(context, 'clock'),
+                            size: 14,
+                            color: p.dark ? null : p.secondary,
+                          ),
+                          Text(
+                            burger
+                                ? bbCopy(
+                                    context,
+                                    '\u206620 - 30\u2069 دقيقة',
+                                    '20 - 30 min',
+                                  )
+                                : bbCopy(
+                                    context,
+                                    '\u206625 - 35\u2069 دقيقة',
+                                    '25 - 35 min',
+                                  ),
+                            style: bbText(12, p.secondary, line: 16),
+                          ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
-              if (rich)
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: p.background,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: BloomGlyph(
-                    _glyph(context, 'chevron'),
-                    size: 18,
-                    color: arLight ? p.text : null,
-                  ),
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.background,
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                child: BloomGlyph(
+                  _glyph(context, 'chevron'),
+                  size: 18,
+                  color: p.dark ? null : p.text,
+                ),
+              ),
             ],
           ),
         ),
@@ -448,13 +406,12 @@ class _DishTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
-    final arLight = _arabicLight(context);
-    final rich = p.dark || arLight;
+    final light = !p.dark;
     final content = Padding(
       padding: const EdgeInsets.all(6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: rich ? 6 : 4,
+        spacing: 6,
         children: [
           SizedBox(
             height: 100,
@@ -468,27 +425,32 @@ class _DishTile extends StatelessWidget {
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
                   ),
-                  if (rich)
-                    PositionedDirectional(
-                      start: 8,
-                      top: 6,
-                      child: SizedBox.square(
-                        dimension: 30,
-                        child: BloomAction(
-                          onTap: arLight ? onEmpty : null,
-                          label: arLight ? 'عرض المفضلة الفارغة: $title' : null,
-                          color: p.background,
-                          radius: 99,
-                          child: Center(
-                            child: BloomGlyph(
-                              _glyph(context, 'heart'),
-                              size: 16,
-                              color: arLight ? p.brand : null,
-                            ),
+                  PositionedDirectional(
+                    start: 8,
+                    top: 6,
+                    child: SizedBox.square(
+                      dimension: 30,
+                      child: BloomAction(
+                        onTap: light ? onEmpty : null,
+                        label: light
+                            ? bbCopy(
+                                context,
+                                'عرض المفضلة الفارغة: $title',
+                                'Empty favorites: $title',
+                              )
+                            : null,
+                        color: p.background,
+                        radius: 99,
+                        child: Center(
+                          child: BloomGlyph(
+                            _glyph(context, 'heart'),
+                            size: 16,
+                            color: light ? p.brand : null,
                           ),
                         ),
                       ),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -500,24 +462,21 @@ class _DishTile extends StatelessWidget {
             style: bbText(14, p.text, weight: 700, line: 20),
           ),
           Row(
-            mainAxisAlignment: rich && burger
+            mainAxisAlignment: burger
                 ? MainAxisAlignment.end
                 : MainAxisAlignment.start,
             spacing: 3,
-            textDirection: rich && ar && burger ? TextDirection.ltr : null,
+            textDirection: ar && burger ? TextDirection.ltr : null,
             children: [
-              if (rich)
-                BloomGlyph(
-                  _glyph(context, ar && burger ? 'burgerDishStar' : 'dishStar'),
-                  size: 13,
-                  color: arLight
-                      ? (burger
-                            ? const Color(0xFF92400E)
-                            : const Color(0xFFF59E0B))
-                      : null,
-                )
-              else
-                Text('★', style: bbText(12, p.secondary)),
+              BloomGlyph(
+                _glyph(context, ar && burger ? 'burgerDishStar' : 'dishStar'),
+                size: 13,
+                color: light
+                    ? (burger
+                          ? const Color(0xFF92400E)
+                          : const Color(0xFFF59E0B))
+                    : null,
+              ),
               Text(
                 rating,
                 textDirection: TextDirection.ltr,
@@ -531,20 +490,19 @@ class _DishTile extends StatelessWidget {
             children: [
               CartAmount(amount, color: p.brandText, size: 15),
               SizedBox(
-                width: rich ? 34 : 30,
+                width: 34,
                 height: 30,
                 child: BloomAction(
-                  onTap: arLight ? onTap : null,
-                  label: arLight ? 'عرض الوجبة: $title' : null,
+                  onTap: onTap,
+                  label: bbCopy(
+                    context,
+                    'عرض الوجبة: $title',
+                    'View dish: $title',
+                  ),
                   radius: 10,
                   color: p.brand,
                   child: Center(
-                    child: rich
-                        ? BloomGlyph(_glyph(context, 'cart'), size: 17)
-                        : Text(
-                            '+',
-                            style: bbText(17, Colors.white, weight: 700),
-                          ),
+                    child: BloomGlyph(_glyph(context, 'cart'), size: 17),
                   ),
                 ),
               ),
@@ -556,27 +514,20 @@ class _DishTile extends StatelessWidget {
     return SizedBox(
       width: width,
       height: height,
-      child: arLight
-          ? DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.background,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: bbShadow,
-              ),
-              child: content,
-            )
-          : BloomAction(
-              onTap: onTap,
-              color: p.background,
-              border: p.border,
-              radius: 18,
-              child: content,
-            ),
+      child: BloomAction(
+        onTap: onTap,
+        color: p.background,
+        radius: 18,
+        border: p.dark ? p.border : null,
+        shadow: p.dark ? const [] : bbShadow,
+        child: content,
+      ),
     );
   }
 }
 
-/// Empty Favorites 336:587, 338:5198 and 342:6223. No saved item is deleted.
+/// Empty Favorites 336:587, 357:6035, 338:5198 and 342:6223. No saved item is
+/// deleted.
 class EmptyFavoritesScreen extends StatelessWidget {
   const EmptyFavoritesScreen({
     super.key,
@@ -668,7 +619,7 @@ class _FavoritesNav extends StatelessWidget {
     listenable: cart,
     builder: (context, _) => BloomNav(
       active: BloomTab.account,
-      activeWidth: _arabicLight(context) ? 106 : 118,
+      activeWidth: BloomColors.of(context).dark ? 118 : 106,
       preview: preview,
       count: cart.count,
       onActive: () {
