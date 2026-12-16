@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { demoSearchHref } from "@/lib/demo-search";
+import { cleanSearchTerm, demoSearchHref, readDemoSearchOrigin } from "@/lib/demo-search";
+import { pizzaFilterParams, readPizzaFilters } from "@/lib/demo-pizza-filters";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { HomeGlyph } from "../home/home-glyph";
@@ -13,10 +14,13 @@ function ProductBack({ fallbackHref, locale, dark }: { fallbackHref: string; dar
   const params = useSearchParams();
   const from = params.get("from");
   const prefix = locale === "en" ? (dark ? "/en/dark" : "/en") : dark ? "/ar/dark" : "";
-  const href = from === "search-query" ? demoSearchHref(prefix, params.get("q") ?? "") : locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" : from === "category-search" ? `${prefix}/search/results?from=search` :
-    from === "category-categories" ? `${prefix}/search/results?from=categories` :
-    from === "category-categories-empty" ? `${prefix}/search/results?from=categories-empty` :
-    from === "category" ? `${prefix}/search/results` : from === "home" && prefix ? prefix : fallbackHref;
+  const categoryFrom = from === "category-search" ? "search" : from === "category-categories-empty" ? "categories-empty" : from === "category-categories" ? "categories" : null;
+  const pizzaParams = pizzaFilterParams(readPizzaFilters(params), cleanSearchTerm(params.get("q")));
+  if (categoryFrom) pizzaParams.set("from", categoryFrom);
+  const href = from === "search-query" ? demoSearchHref(prefix, params.get("q") ?? "", readDemoSearchOrigin(params.get("origin"))) :
+    locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" :
+    categoryFrom || from === "category" ? `${prefix}/search/results${pizzaParams.size ? `?${pizzaParams}` : ""}` :
+    from === "home" && prefix ? prefix : fallbackHref;
   return <ProductBackLink href={href} locale={locale} dark={dark} />;
 }
 

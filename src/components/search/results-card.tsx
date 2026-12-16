@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ResultsGlyph } from "./results-glyph";
 import styles from "./results.module.css";
 
-import type { resultCards, resultCardsEnglish } from "@/lib/demo-pizza-results";
+import type { PizzaCard } from "@/lib/demo-pizza-filters";
 
-export function ResultsCard({ card, locale = "ar", href }: { card: (typeof resultCards)[number] | (typeof resultCardsEnglish)[number]; locale?: "ar" | "en"; href?: string }) {
+export function ResultsCard({ card, locale = "ar", href }: { card: PizzaCard; locale?: "ar" | "en"; href?: string }) {
   const { kind, name, maker, time, rating, price, photo, description } = card;
   const en = locale === "en";
   const content = <>
@@ -19,7 +19,7 @@ export function ResultsCard({ card, locale = "ar", href }: { card: (typeof resul
         <h2>{name}</h2>
         <p>{description}</p>
         <div className={styles.cardBottom}>
-          <bdi>{price} ₪</bdi>{href ? <span className={styles.add} aria-hidden="true"><ResultsGlyph name="plus" /></span> : <small className={styles.previewLabel}>{en ? "Preview only" : "للمعاينة فقط"}</small>}
+          <bdi>{price} ₪</bdi>{href ? <span className={styles.resultAction}>{en ? "Options" : "الخيارات"}</span> : <small className={styles.previewLabel}>{en ? "Preview only" : "للمعاينة فقط"}</small>}
         </div>
       </div>
       <div className={styles.photo}>

@@ -1,38 +1,35 @@
-/* Figma 338:485, Arabic light Filter & Sort. */
-.dialog { position: fixed; display: none; inset: 0; margin: auto; width: min(100%,390px); max-width: none; height: 100dvh; max-height: none; padding: 0; border: none; background: transparent; color: #111827; overflow: hidden; font-family: var(--font-app-almarai),sans-serif; }
-.dialog[open] { display: block; }.dialog::backdrop { background: transparent; }
-.scrim { position: absolute; inset: 0; background: rgb(13 13 20 / .55); }
-.sheet { position: absolute; inset-inline: 0; bottom: 0; height: min(698px,100%); overflow-y: auto; overscroll-behavior: contain; padding: 10px 20px 28px; border-radius: 28px 28px 0 0; background: #fff; }
+.dialog { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%, 390px); max-width: none; max-height: 100dvh; padding: 0; border: none; border-radius: 26px 26px 0 0; background: transparent; color: #111827; font-family: var(--font-app-almarai), sans-serif; }
+.dialog::backdrop { background: rgb(13 13 20 / .55); }
+.sheet { padding: 10px 20px max(20px, env(safe-area-inset-bottom)); background: #fff; }
 .handle { margin-inline: auto; width: 44px; height: 5px; border-radius: 99px; background: #e5e7eb; }
-.heading { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; height: 28px; }.heading h2 { font-size: 20px; line-height: 28px; font-weight: 700; }.heading button { font-size: 14px; line-height: 20px; font-weight: 700; color: #ec0800; }
-.sort { border: none; margin: 14px 0 0; padding: 0; min-width: 0; }.sort legend,.price h3,.rating h3 { font-size: 17px; line-height: 24px; font-weight: 700; }
-.sort > div { margin-top: 14px; display: grid; gap: 14px; }.sort label,.switches label { display: flex; align-items: center; justify-content: space-between; height: 32px; font-size: 14px; line-height: 20px; }
-.sort input { appearance: none; flex: none; margin: 0; width: 24px; height: 24px; border: 1px solid #e5e7eb; border-radius: 50%; background: #fff; }.sort input:checked { border: 7px solid #ec0800; }
-.separator { margin: 14px 0 0; height: 1px; border: none; background: #e5e7eb; }.price,.rating { margin-top: 14px; }
-.chips { margin-top: 14px; display: flex; align-items: flex-start; gap: 8px; height: 40px; }.chips button { height: 40px; flex: none; padding-inline: 15px; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 14px; line-height: 20px; font-weight: 700; }.chips button[aria-pressed="true"] { height: 38px; border-color: #ec0800; color: #fff; background: #ec0800; }
-.price button:nth-child(1) { width: 97px; }.price button:nth-child(2) { width: 83px; }.price button:nth-child(3) { width: 73px; }.rating button:nth-child(1) { width: 73px; }.rating button:nth-child(2) { width: 77px; }.rating button:nth-child(3) { width: 62px; }
-.switches { margin-top: 14px; display: grid; gap: 14px; }.switches label { height: 28px; }.switches input { appearance: none; display: flex; align-items: center; justify-content: flex-start; width: 48px; height: 28px; padding-inline: 4px; margin: 0; border-radius: 14px; background: #e5e7eb; }.switches input::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: #fff; }.switches input:checked { justify-content: flex-end; background: #ec0800; }
-.apply { display: block; width: 100%; margin-top: 14px; height: 52px; border-radius: 26px; color: #fff; background: #ec0800; font-size: 16px; line-height: 22px; font-weight: 700; }
-@media (max-width:305px) { .chips button { max-width: 36%; padding-inline: 6px; }.chips { gap: 4px; } }
-
-/* English light Filter & Sort 357:2970. */
-.dialog[lang="en"] .price button:nth-child(1) { width: 90px; }
-.dialog[lang="en"] .price button:nth-child(2) { width: 81px; }
-.dialog[lang="en"] .price button:nth-child(3) { width: 70px; }
-.dialog[lang="en"] .rating button:nth-child(3) { width: 52px; }
-
-/* Dark EN Filter & Sort 342:3590. */
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.heading h2 { font-size: 20px; line-height: 28px; font-weight: 800; }
+.close { flex: none; width: 44px; height: 44px; border: 1px solid #e5e7eb; border-radius: 50%; font-size: 24px; }
+.sort { border: none; margin: 10px 0 0; padding: 0; min-width: 0; }
+.sort legend, .price h3, .rating h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
+.sort > div { margin-top: 6px; display: grid; }
+.sort label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; font-size: 14px; }
+.sort input { appearance: none; flex: none; margin: 0; width: 23px; height: 23px; border: 1px solid #a0a5ae; border-radius: 50%; }
+.sort input:checked { border: 7px solid #ec0800; }
+.separator { margin: 10px 0 0; height: 1px; border: none; background: #e5e7eb; }
+.price, .rating { margin-top: 12px; }
+.chips { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 40px; padding-inline: 10px; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.chips button[aria-pressed="true"], .apply { border-color: #ec0800; color: #fff; background: #ec0800; }
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.actions button { min-height: 44px; padding-inline: 12px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.clear { color: #b80600; border: 1px solid #e5e7eb; }
+.apply { flex: 1; }
+.dialog :is(input,button):focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
 .dialog[data-theme="dark"] { color: var(--bb-text-primary); }
-.dialog[data-theme="dark"] :is(.sheet,.sort input) { background: var(--bb-background-default); }
-.dialog[data-theme="dark"] :is(.handle,.separator,.switches input) { background: var(--bb-border-default); }
-.dialog[data-theme="dark"] :is(.sort input,.chips button) { border-color: var(--bb-border-default); }
-.dialog[data-theme="dark"] .heading button { color: var(--bb-brand-primary); }
+.dialog[data-theme="dark"] .sheet { background: var(--bb-background-default); }
+.dialog[data-theme="dark"] :is(.handle,.separator) { background: var(--bb-border-default); }
+.dialog[data-theme="dark"] :is(.sort input,.chips button,.clear,.close) { border-color: var(--bb-border-default); }
+.dialog[data-theme="dark"] .clear { color: var(--bb-text-brand); }
 .dialog[data-theme="dark"] .sort input:checked { border-color: var(--bb-brand-primary); }
-.dialog[data-theme="dark"] :is(.chips button[aria-pressed="true"],.switches input:checked,.apply) { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); color: var(--bb-text-inverse); }
-.dialog[data-theme="dark"] .switches input { padding-inline: 3px; }
-.dialog[data-theme="dark"] .switches input::before { width: 22px; height: 22px; background: var(--bb-background-default); }
-
+.dialog[data-theme="dark"] :is(.chips button[aria-pressed="true"],.apply) { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); color: var(--bb-action-primary-foreground); }
 @media (min-width: 768px) {
-  .dialog { width: min(100% - 48px, 540px); height: min(100dvh - 48px, 730px); border-radius: 24px; }
-  .sheet { height: 100%; border-radius: 24px; }
+  .dialog { inset: 0; margin: auto; width: min(calc(100% - 48px), 480px); max-height: calc(100dvh - 48px); border-radius: 24px; }
+  .sheet { padding: 20px 26px 24px; }
+  .handle { display: none; }
 }

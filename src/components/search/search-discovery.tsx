@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { addDemoQuickPick } from "@/lib/demo-cart";
-import { cleanSearchTerm, demoSearchHref, findDemoItems, searchCatalog, searchMaxLength } from "@/lib/demo-search";
+import { cleanSearchTerm, demoSearchHref, findDemoItems, readDemoSearchOrigin, searchCatalog, searchMaxLength, type DemoSearchOrigin } from "@/lib/demo-search";
 import { HomeGlyph } from "../home/home-glyph";
 import { SearchGlyph } from "./search-glyph";
 import styles from "./search-discovery.module.css";
@@ -19,13 +19,14 @@ const suggested = [
   { id: "samboro", label: { ar: "رامن", en: "Ramen" } },
 ] as const;
 
-function SearchContent({ locale = "ar", theme = "light", query }: Props & { query: string }) {
+function SearchContent({ locale = "ar", theme = "light", query, origin }: Props & { query: string; origin?: DemoSearchOrigin }) {
   const en = locale === "en";
   const root = en ? (theme === "dark" ? "/en/dark" : "/en") : (theme === "dark" ? "/ar/dark" : "");
   const prompt = en ? "Search by dish or restaurant" : "ابحث عن وجبة أو مطعم";
   const searchLabel = en ? "Search" : "بحث";
   const results = query ? findDemoItems(query) : [];
   const router = useRouter();
+  const backHref = origin ? `${root}/categories${origin === "categories-empty" ? "?from=no-results" : ""}` : root || "/";
   const heading = useRef<HTMLHeadingElement>(null);
   const scroll = useRef<HTMLElement>(null);
   const [feedback, setFeedback] = useState<{ query: string; item: string; count: number }>();
@@ -38,7 +39,7 @@ function SearchContent({ locale = "ar", theme = "light", query }: Props & { quer
       if (query) heading.current?.focus({ preventScroll: true });
       return;
     }
-    router.push(demoSearchHref(root, term));
+    router.push(demoSearchHref(root, term, origin));
   }
 
   useEffect(() => {
@@ -50,10 +51,11 @@ function SearchContent({ locale = "ar", theme = "light", query }: Props & { quer
     <div className={styles.screen} dir={en ? "ltr" : "rtl"} lang={locale} data-theme={theme}>
       <header className={styles.header}>
         <div className={styles.titleRow}>
-          <Link href={root || "/"} className={styles.back} aria-label={en ? "Back to home" : "العودة إلى الرئيسية"}><SearchGlyph name="back" /></Link>
+          <Link href={backHref} className={styles.back} aria-label={origin ? (en ? "Back to categories" : "العودة إلى الأصناف") : (en ? "Back to home" : "العودة إلى الرئيسية")}><SearchGlyph name="back" /></Link>
           <h1>{searchLabel}</h1>
         </div>
         <form className={styles.field} role="search" action={`${root}/search`} onSubmit={submit}>
+          {origin && <input type="hidden" name="from" value={origin} />}
           <SearchGlyph name="magnifier" />
           <input key={query} type="search" name="q" aria-label={prompt} placeholder={prompt} defaultValue={query} maxLength={searchMaxLength} enterKeyHint="search" autoComplete="off" />
           <button className={styles.submit} type="submit">{searchLabel}</button>
@@ -70,7 +72,7 @@ function SearchContent({ locale = "ar", theme = "light", query }: Props & { quer
               {query ? (
                 <div className={styles.queryRow}>
                   <p><bdi>“{query}”</bdi><span>{en ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : `عدد النتائج: ${results.length}`}</span></p>
-                  <Link href={demoSearchHref(root, "")}>{en ? "Clear search" : "مسح البحث"}</Link>
+                  <Link href={demoSearchHref(root, "", origin)}>{en ? "Clear search" : "مسح البحث"}</Link>
                 </div>
               ) : <p>{en ? "Find dishes and restaurants available in this preview." : "دوّر على الوجبات والمطاعم الموجودة بهالمعاينة."}</p>}
             </header>
@@ -78,7 +80,7 @@ function SearchContent({ locale = "ar", theme = "light", query }: Props & { quer
               {results.map((item) => {
                 const name = item.name[locale];
                 const action = item.action;
-                const href = action.type === "details" ? `${root}${action.page}?${new URLSearchParams({ from: "search-query", q: query })}` : undefined;
+                const href = action.type === "details" ? `${root}${action.page}?${new URLSearchParams({ from: "search-query", q: query, ...(origin ? { origin } : {}) })}` : undefined;
                 return <li key={item.id} className={styles.card}>
                   <div className={styles.photo}><Image src={item.photo} fill sizes="(min-width: 900px) 130px, 90px" alt="" /></div>
                   <div className={styles.cardCopy}>
@@ -109,7 +111,7 @@ function SearchContent({ locale = "ar", theme = "light", query }: Props & { quer
             <h2 id="search-suggestions-title">{en ? "Try searching for" : "جرّب تبحث عن"}</h2>
             <ul>{suggested.map(({ id, label }) => {
               const item = searchCatalog.find((entry) => entry.id === id)!;
-              return <li key={id}><Link href={demoSearchHref(root, label[locale])}>
+              return <li key={id}><Link href={demoSearchHref(root, label[locale], origin)}>
                 <span className={styles.suggestionPhoto}><Image src={item.photo} fill sizes="44px" alt="" /></span>
                 <span>{label[locale]}</span><HomeGlyph name="back" />
               </Link></li>;
@@ -123,8 +125,8 @@ function SearchContent({ locale = "ar", theme = "light", query }: Props & { quer
 }
 
 function SearchFromUrl(props: Props) {
-  const query = cleanSearchTerm(useSearchParams().get("q"));
-  return <SearchContent {...props} query={query} />;
+  const params = useSearchParams();
+  return <SearchContent {...props} query={cleanSearchTerm(params.get("q"))} origin={readDemoSearchOrigin(params.get("from"))} />;
 }
 
 export function SearchDiscovery(props: Props) {

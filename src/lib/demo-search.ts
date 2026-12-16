@@ -47,9 +47,18 @@ export function cleanSearchTerm(value: string | null) {
   return (value ?? "").replace(/\s+/gu, " ").trim().slice(0, searchMaxLength).trim();
 }
 
-export function demoSearchHref(root: string, query: string) {
+export type DemoSearchOrigin = "categories" | "categories-empty";
+
+export function readDemoSearchOrigin(value: string | null): DemoSearchOrigin | undefined {
+  return value === "categories" || value === "categories-empty" ? value : undefined;
+}
+
+export function demoSearchHref(root: string, query: string, origin?: DemoSearchOrigin) {
+  const params = new URLSearchParams();
   const q = cleanSearchTerm(query);
-  return `${root}/search${q ? `?${new URLSearchParams({ q })}` : ""}`;
+  if (q) params.set("q", q);
+  if (origin) params.set("from", origin);
+  return `${root}/search${params.size ? `?${params}` : ""}`;
 }
 
 function normalize(value: string) {
