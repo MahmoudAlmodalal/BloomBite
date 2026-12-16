@@ -185,7 +185,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           columns,
                                       child: _OrderCard(
                                         order: order,
-                                        onCart: widget.cartPage,
                                         onDetails: widget.onDetails,
                                         onTracking: widget.onTracking,
                                       ),
@@ -203,7 +202,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
                             child: _OrderCard(
                               order: order,
-                              onCart: widget.cartPage,
                               onDetails: widget.onDetails,
                               onTracking: widget.onTracking,
                             ),
@@ -426,17 +424,16 @@ class _OrderFilters extends StatelessWidget {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({
-    required this.order,
-    required this.onCart,
-    this.onDetails,
-    this.onTracking,
-  });
+  const _OrderCard({required this.order, this.onDetails, this.onTracking});
   final _Order order;
-  final WidgetBuilder onCart;
   final WidgetBuilder? onDetails, onTracking;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _buildCard(context, constraints.maxWidth < 290),
+  );
+
+  Widget _buildCard(BuildContext context, bool compact) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
     final status = order.status;
@@ -457,7 +454,6 @@ class _OrderCard extends StatelessWidget {
     final wash = status == 1
         ? Color(p.dark ? 0xFF2B2210 : 0xFFFFFBEB)
         : Color(p.dark ? 0xFF0F2A1C : 0xFFF0FDF4);
-    final compact = MediaQuery.sizeOf(context).width <= 330;
     final identity = Padding(
       padding: EdgeInsets.only(top: p.dark ? 6 : 0),
       child: Column(
@@ -655,10 +651,19 @@ class _OrderCard extends StatelessWidget {
               ],
             ),
           ),
-          Row(
-            spacing: 10,
-            children: [
-              if (status == 2)
+          if (status == 3)
+            Text(
+              bbCopy(
+                context,
+                'إعادة الطلب غير متاحة لهذه الوجبة التجريبية',
+                'This demo item isn’t available to reorder',
+              ),
+              style: bbText(13, p.secondary, line: 18),
+            ),
+          if (order.id == '258741')
+            Row(
+              spacing: 10,
+              children: [
                 Expanded(
                   child: _Button(
                     label: bbCopy(context, 'تتبع الطلب', 'Track order'),
@@ -668,30 +673,19 @@ class _OrderCard extends StatelessWidget {
                     destination: onTracking,
                   ),
                 ),
-              if (status == 3)
                 Expanded(
                   child: _Button(
-                    label: bbCopy(context, 'إعادة الطلب', 'Reorder'),
-                    icon: 'undo',
-                    fill: p.background,
-                    ink: p.brandText,
-                    border: p.border,
-                    destination: onCart,
+                    label: bbCopy(context, 'تفاصيل الطلب', 'Order details'),
+                    icon: 'chevron',
+                    fill: p.dark
+                        ? const Color(0xFF22262E)
+                        : const Color(0xFFF3F4F6),
+                    ink: p.text,
+                    destination: onDetails,
                   ),
                 ),
-              Expanded(
-                child: _Button(
-                  label: bbCopy(context, 'تفاصيل الطلب', 'Order details'),
-                  icon: 'chevron',
-                  fill: p.dark
-                      ? const Color(0xFF22262E)
-                      : const Color(0xFFF3F4F6),
-                  ink: p.text,
-                  destination: onDetails,
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
         ],
       ),
     );
@@ -752,19 +746,16 @@ class _Button extends StatelessWidget {
     required this.icon,
     required this.fill,
     required this.ink,
-    this.border,
     this.destination,
   });
   final String label, icon;
   final Color fill, ink;
-  final Color? border;
   final WidgetBuilder? destination;
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 44,
     child: BloomAction(
       color: fill,
-      border: border,
       radius: 14,
       onTap: destination == null
           ? null

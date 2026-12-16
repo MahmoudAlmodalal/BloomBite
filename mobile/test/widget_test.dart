@@ -2707,6 +2707,118 @@ void main() {
           },
         );
       }
+      for (final size in [
+        const Size(280, 653),
+        const Size(390, 844),
+        const Size(1440, 900),
+      ]) {
+        testWidgets('Add from order preserves cart $english/$dark $size', (
+          tester,
+        ) async {
+          await tester.binding.setSurfaceSize(size);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          Future<void> tap(Finder finder) async {
+            await tester.ensureVisible(finder);
+            await tester.pumpAndSettle();
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
+
+          final homeCart = english ? 'Cart' : 'السلة';
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          await tap(find.bySemanticsLabel('$homeCart (2)'));
+          final cart = tester.widget<CartScreen>(find.byType(CartScreen)).cart;
+          await tap(
+            find.bySemanticsLabel(
+              english
+                  ? 'Increase quantity of Classic Burger'
+                  : 'زيادة كمية برجر كلاسيك',
+            ),
+          );
+          await tap(back);
+          await tap(find.bySemanticsLabel(english ? 'Orders' : 'الطلبات'));
+          await tap(find.text(english ? 'Order details' : 'تفاصيل الطلب'));
+          final preview = find.text(
+            english ? 'Add from this order' : 'إضافة للسلة',
+          );
+          await tap(preview);
+          expect(cart.count, 3);
+          expect(
+            find.text(english ? '1 × Margherita Pizza' : '١ × بيتزا مارغريتا'),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining(english ? 'won’t be added' : 'لن تُضاف'),
+            findsOneWidget,
+          );
+          await tap(find.text(english ? 'Cancel' : 'إلغاء'));
+          expect(cart.count, 3);
+          expect(find.byType(OrderDetailsScreen), findsOneWidget);
+          await tap(preview);
+          await tap(find.text(english ? 'Add to cart' : 'أضف إلى السلة'));
+          expect(find.byType(CartScreen), findsOneWidget);
+          expect(cart.count, 4);
+          expect(cart.total, 99);
+          expect(cart.items.length, 2);
+          expect(
+            cart.items
+                .singleWhere((line) => line.dish == DemoDish.pizza)
+                .quantity,
+            2,
+          );
+          expect(
+            cart.items
+                .singleWhere((line) => line.dish == DemoDish.burger)
+                .quantity,
+            2,
+          );
+          expect(
+            find.text(english ? 'Order confirmed!' : 'تم تأكيد طلبك!'),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+      testWidgets(
+        'Completed demo orders do not reorder unavailable pizza $english/$dark',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 844));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(
+              english: english,
+              dark: dark,
+              preview: true,
+              previewBoard: 'orders',
+            ),
+          );
+          await tester.pumpAndSettle();
+          final orders = find.byType(OrdersScreen);
+          final scrolling = find
+              .descendant(of: orders, matching: find.byType(Scrollable))
+              .first;
+          final dish = find.text(english ? 'Pepperoni Pizza' : 'بيتزا بيبروني');
+          await tester.scrollUntilVisible(dish, 180, scrollable: scrolling);
+          await tester.pumpAndSettle();
+          final unavailable = find.text(
+            english
+                ? 'This demo item isn’t available to reorder'
+                : 'إعادة الطلب غير متاحة لهذه الوجبة التجريبية',
+          );
+          expect(unavailable, findsWidgets);
+          expect(find.text(english ? 'Reorder' : 'إعادة الطلب'), findsNothing);
+          await tester.tap(dish);
+          await tester.pumpAndSettle();
+          expect(orders, findsOneWidget);
+          expect(find.byType(CartScreen), findsNothing);
+          expect(find.byType(OrderDetailsScreen), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
       testWidgets('Seeded cart, remove and empty $english / $dark', (
         tester,
       ) async {

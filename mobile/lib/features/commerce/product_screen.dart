@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import 'commerce_art.dart';
+import 'demo_cart.dart';
 
 const _sizes = [
   ('small', 'صغير', 'Small', '24 سم', '24 cm', 26.0),
@@ -21,14 +22,6 @@ const _extras = [
   ('olive', 'زيتون', 'Olives', 2),
 ];
 
-typedef PizzaConfiguration = ({
-  String key,
-  String descriptionAr,
-  String descriptionEn,
-  int unitPrice,
-  int quantity,
-});
-
 /// V4 Product 260:259 / 357:3775 / 338:3541 / 342:4395.
 class ProductScreen extends StatefulWidget {
   const ProductScreen({super.key, required this.preview, this.onAdd});
@@ -43,7 +36,8 @@ class _ProductScreenState extends State<ProductScreen> {
   final Set<int> _addOns = {};
 
   int get _unit =>
-      22 + _addOns.fold(0, (sum, index) => sum + _extras[index].$4);
+      DemoDish.pizza.price +
+      _addOns.fold(0, (sum, index) => sum + _extras[index].$4);
 
   void _add() {
     final extras = _addOns.toList()..sort();

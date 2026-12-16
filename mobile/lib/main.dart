@@ -156,6 +156,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget help(BuildContext _) => HelpScreen(preview: preview);
           Widget details(BuildContext _) => OrderDetailsScreen(
             preview: preview,
+            cart: _cart,
             cartPage: cart,
             onHelp: help,
             onTracking: (_) => TrackingScreen(preview: preview, onHelp: help),

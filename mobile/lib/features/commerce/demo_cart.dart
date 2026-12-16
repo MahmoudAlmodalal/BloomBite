@@ -1,6 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-import 'product_screen.dart';
+typedef PizzaConfiguration = ({
+  String key,
+  String descriptionAr,
+  String descriptionEn,
+  int unitPrice,
+  int quantity,
+});
 
 enum DemoDish {
   burger(
@@ -29,6 +35,14 @@ enum DemoDish {
   bool get fromItaliano => this != burger;
 }
 
+PizzaConfiguration get defaultDemoMargherita => (
+  key: 'pizza:medium:classic:',
+  descriptionAr: 'وسط • عجينة تقليدية',
+  descriptionEn: 'Medium • Classic crust',
+  unitPrice: DemoDish.pizza.price,
+  quantity: 1,
+);
+
 final class DemoLine {
   const DemoLine(
     this.id,
@@ -51,17 +65,7 @@ final class DemoLine {
 /// Session-only Figma cart. No disk, order submission, account or payment API.
 final class DemoCart extends ChangeNotifier {
   DemoCart()
-    : _items = [
-        DemoLine(
-          'pizza:medium:classic:',
-          'وسط • عجينة تقليدية',
-          'Medium • Classic crust',
-          DemoDish.pizza.price,
-          1,
-          dish: DemoDish.pizza,
-        ),
-        _quickLine(DemoDish.burger),
-      ];
+    : _items = [_pizzaLine(defaultDemoMargherita), _quickLine(DemoDish.burger)];
 
   DemoCart.empty() : _items = [];
 
@@ -115,22 +119,21 @@ final class DemoCart extends ChangeNotifier {
     notifyListeners();
   }
 
+  static DemoLine _pizzaLine(PizzaConfiguration configuration) => DemoLine(
+    configuration.key,
+    configuration.descriptionAr,
+    configuration.descriptionEn,
+    configuration.unitPrice,
+    configuration.quantity,
+    dish: DemoDish.pizza,
+  );
+
   void addPizza(PizzaConfiguration configuration) {
     if (configuration.quantity < 1 || configuration.unitPrice < 1) return;
     if (_items.any((item) => item.id == configuration.key)) {
       change(configuration.key, configuration.quantity);
     } else {
-      _items = [
-        DemoLine(
-          configuration.key,
-          configuration.descriptionAr,
-          configuration.descriptionEn,
-          configuration.unitPrice,
-          configuration.quantity,
-          dish: DemoDish.pizza,
-        ),
-        ..._items,
-      ];
+      _items = [_pizzaLine(configuration), ..._items];
       notifyListeners();
     }
   }

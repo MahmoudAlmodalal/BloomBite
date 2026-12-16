@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../commerce/cart_screen.dart';
+import '../commerce/demo_cart.dart';
 
 String detailBack(BuildContext context) => !BloomColors.of(context).dark
     ? bbCopy(context, 'order-details-ar-dark-back', 'cart-back')
@@ -17,12 +18,24 @@ class OrderDetailsScreen extends StatelessWidget {
     super.key,
     required this.preview,
     required this.cartPage,
+    required this.cart,
     this.onTracking,
     this.onHelp,
   });
   final bool preview;
   final WidgetBuilder cartPage;
+  final DemoCart cart;
   final WidgetBuilder? onTracking, onHelp;
+
+  Future<void> _addAvailableItem(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _AddFromDemoOrder(),
+    );
+    if (confirmed != true || !context.mounted) return;
+    cart.addPizza(defaultDemoMargherita);
+    showBloomPage(context, cartPage);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,12 +130,16 @@ class OrderDetailsScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: _Link(
-                    label: bbCopy(context, 'إعادة الطلب', 'Reorder'),
+                    label: bbCopy(
+                      context,
+                      'إضافة للسلة',
+                      'Add from this order',
+                    ),
                     glyph: 'undo',
                     color: p.background,
                     ink: p.brandText,
                     border: p.brand,
-                    target: cartPage,
+                    onTap: () => _addAvailableItem(context),
                   ),
                 ),
                 Expanded(
@@ -143,6 +160,98 @@ class OrderDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AddFromDemoOrder extends StatelessWidget {
+  const _AddFromDemoOrder();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final en = Directionality.of(context) == TextDirection.ltr;
+    final pizza = defaultDemoMargherita;
+    return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+      constraints: const BoxConstraints(maxWidth: 460),
+      backgroundColor: p.background,
+      title: Text(
+        bbCopy(context, 'إضافة من الطلب التجريبي', 'Add from demo order'),
+        style: bbText(20, p.text, weight: 800, line: 28),
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 14,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.wash,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 3,
+                      children: [
+                        Text(
+                          bbCopy(
+                            context,
+                            '١ × بيتزا مارغريتا',
+                            '1 × Margherita Pizza',
+                          ),
+                          style: bbText(15, p.text, weight: 800, line: 22),
+                        ),
+                        Text(
+                          en ? pizza.descriptionEn : pizza.descriptionAr,
+                          style: bbText(13, p.secondary, line: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                  CartAmount(pizza.unitPrice, color: p.brandText),
+                ],
+              ),
+            ),
+          ),
+          Text(
+            bbCopy(
+              context,
+              'باستا ألفريدو غير متاحة في القائمة الحالية ولن تُضاف.',
+              'Pasta Alfredo isn’t in the demo menu and won’t be added.',
+            ),
+            style: bbText(14, p.secondary, line: 20),
+          ),
+          Text(
+            bbCopy(
+              context,
+              'محتويات سلتك الحالية بتضل محفوظة. لن يتم إرسال طلب أو خصم أي مبلغ.',
+              'Your existing cart items are kept. No order will be placed and you won’t be charged.',
+            ),
+            style: bbText(14, p.secondary, line: 20),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(bbCopy(context, 'إلغاء', 'Cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: p.brand,
+            foregroundColor: p.dark ? p.background : Colors.white,
+          ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(bbCopy(context, 'أضف إلى السلة', 'Add to cart')),
+        ),
+      ],
     );
   }
 }
@@ -258,6 +367,7 @@ class _Link extends StatelessWidget {
     required this.color,
     required this.ink,
     this.target,
+    this.onTap,
     this.border,
     this.height = 48,
     this.radius = 16,
@@ -266,6 +376,7 @@ class _Link extends StatelessWidget {
   final Color color, ink;
   final Color? border;
   final WidgetBuilder? target;
+  final VoidCallback? onTap;
   final double height, radius;
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -274,7 +385,9 @@ class _Link extends StatelessWidget {
       color: color,
       border: border,
       radius: radius,
-      onTap: target == null ? null : () => showBloomPage(context, target!),
+      onTap:
+          onTap ??
+          (target == null ? null : () => showBloomPage(context, target!)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: FittedBox(
