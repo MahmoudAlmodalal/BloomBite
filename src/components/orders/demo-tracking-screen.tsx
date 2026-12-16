@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ResultsGlyph } from "../search/results-glyph";
 import styles from "./demo-tracking.module.css";
@@ -16,8 +17,15 @@ export function DemoTrackingScreen({ locale = "en", theme = "light" }: { locale?
       <p className={styles.notice}>{ar ? "هذه معاينة ثابتة، بدون توصيل حقيقي أو موقع مباشر أو اتصال بمندوب." : "This is a static preview. There is no real delivery, live location, or driver contact."}</p>
       <div className={styles.layout}>
         <figure className={styles.map}>
-          <div className={styles.mapArt} aria-hidden="true" />
-          <figcaption>{ar ? "خريطة توضيحية" : "Illustrative map"}</figcaption>
+          <Image
+            className={styles.mapArt}
+            src={ar ? "/bloombite/orders/dark-ar-tracking-map.svg" : "/bloombite/orders/dark-tracking-map.svg"}
+            alt=""
+            width={390}
+            height={520}
+            unoptimized
+          />
+          <figcaption>{ar ? "مسار توضيحي، وليس موقعاً مباشراً" : "Example route, not a live location"}</figcaption>
         </figure>
         <section className={styles.panel}>
           <h2>{ar ? "مثال على مراحل التوصيل" : "Example delivery stages"}</h2>
