@@ -14,7 +14,7 @@ const menu: ReadonlyArray<readonly [AccountGlyphName, string, string, string | u
   ["bag", "Orders", "Browse sample orders", "/en/orders"],
   ["pin", "Addresses", "Browse address examples", "/en/account/addresses"],
   ["card", "Payment methods", "Preview sample cards and wallet", "/en/account/payment-methods"],
-  ["ticket", "Offers & coupons", "Browse sample coupons", "/en/cart/coupons"],
+  ["ticket", "Offers & coupons", "Browse sample coupons", "/en/cart/coupons?from=account"],
   ["bellOutline", "Notifications", "Browse sample notifications", "/en/notifications?from=account"],
   ["settings", "Settings", "Language preview and demo settings", "/en/account/settings"],
   ["headset", "Help & support", "Help using the demo", "/en/account/help"],

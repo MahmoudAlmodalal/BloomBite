@@ -1,2 +1,6 @@
-import { DarkCoupons } from "@/components/account/dark-coupons";
-export default function Page() { return <DarkCoupons/>; }
+import type { Metadata } from "next";
+import { DemoCoupons } from "@/components/account/demo-coupons";
+export const metadata: Metadata = { title: "BloomBite | Sample coupons" };
+export default function Page({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
+  return <DemoCoupons locale="en" theme="dark" searchParams={searchParams} />;
+}

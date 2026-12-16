@@ -1,0 +1,7 @@
+.grid { display: grid; gap: 14px; margin-top: 20px; }
+.stub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.stub bdi { padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; background: var(--soft); color: var(--accent); font: 800 14px/1.2 var(--font-inter), sans-serif; user-select: all; }
+.stub button { cursor: pointer; }
+.stub button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.feedback:empty { margin-block-end: -12px; }
+@media(min-width: 768px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

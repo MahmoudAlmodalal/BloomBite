@@ -64,11 +64,11 @@ export function CartScreen({ checkoutHref, locale = "ar", theme = "light" }: { t
   return (
     <CheckoutShell title={en ? "Cart" : "السلة"} step={1} backHref={en ? (dark ? "/en/dark" : "/en") : arDark ? "/ar/dark" : "/"} lang={locale} theme={theme} summary={<CartSummary arDark={arDark} locale={locale} {...cartTotals(items)} />} action={checkoutHref ? <Link className={styles.primary} href={checkoutHref}>{action}</Link> : <button className={styles.primary} type="button" disabled>{action}</button>}>
       {(["pizza", "burger", "pasta"] as const).map((kind) => <CartGroup key={kind} kind={kind} locale={locale} theme={theme} items={items.filter((item) => item.kind === kind)} />)}
-      {dark ? <button className={styles.coupon} type="button" disabled><span className={styles.couponIcon}><CartGlyph arDark={arDark} name="coupon" /></span><strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong><CartGlyph arDark={arDark} name="chevron" /></button> : <Link className={styles.coupon} href={en ? "/en/cart/coupons" : "/cart/coupons"}>
+      <Link className={styles.coupon} href={dark ? `/${locale}/dark/account/coupons?from=cart` : en ? "/en/cart/coupons" : "/cart/coupons"}>
         <span className={styles.couponIcon}><CartGlyph arDark={arDark} name="coupon" /></span>
-        <strong>{en ? "Have a coupon?" : "لديك كوبون خصم؟"}</strong>
+        <span className={styles.couponCopy}><strong>{en ? "Sample coupons" : "كوبونات تجريبية"}</strong><small>{en ? "Won’t change your total" : "لا تغيّر إجمالي السلة"}</small></span>
         <CartGlyph arDark={arDark} name="chevron" />
-      </Link>}
+      </Link>
       <aside className={styles.desktopNote}>
         <div><strong>{en ? "Want to add something?" : "بدك تضيف شي للسلة؟"}</strong><p>{en ? "Browse categories and keep your current cart." : "تصفّح الأصناف ومحتويات سلتك بتضل موجودة."}</p></div>
         <Link href={en ? (dark ? "/en/dark/categories" : "/en/categories") : (dark ? "/ar/dark/categories" : "/categories")}>{en ? "Browse categories" : "تصفّح الأصناف"}<CartGlyph arDark={arDark} name="chevron" /></Link>

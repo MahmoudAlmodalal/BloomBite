@@ -6,8 +6,8 @@ export function Amount({ amount, discount = false }: { amount: number; discount?
 }
 
 const labels = {
-  ar: { label: "ملخص الطلب", subtotal: "مجموع الطلبات", fee: "رسوم التوصيل", discount: "الخصم", total: "الإجمالي", tax: "شامل ضريبة القيمة المضافة" },
-  en: { label: "Order summary", subtotal: "Subtotal", fee: "Delivery fee", discount: "Discount", total: "Total", tax: "VAT included" },
+  ar: { label: "ملخص الطلب", subtotal: "مجموع الطلبات", fee: "رسوم التوصيل", discount: "خصم تجريبي", total: "الإجمالي", tax: "شامل ضريبة القيمة المضافة" },
+  en: { label: "Order summary", subtotal: "Subtotal", fee: "Delivery fee", discount: "Demo discount", total: "Total", tax: "VAT included" },
 } as const;
 
 export function CartSummary({ subtotal, fee, discount, total, arDark, locale = "ar" }: { subtotal: number; fee: number; discount: number; total: number; arDark?: boolean; locale?: "ar" | "en" }) {

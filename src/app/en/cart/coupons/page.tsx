@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { EnglishCouponsScreen } from "@/components/checkout/english-coupons-screen";
-
-export const metadata: Metadata = { title: "BloomBite | Offers & coupons" };
-
-export default function EnglishCouponsPage() {
-  return <EnglishCouponsScreen />;
+import { DemoCoupons } from "@/components/account/demo-coupons";
+export const metadata: Metadata = { title: "BloomBite | Sample coupons" };
+export default function Page({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
+  return <DemoCoupons locale="en" theme="light" searchParams={searchParams} />;
 }
