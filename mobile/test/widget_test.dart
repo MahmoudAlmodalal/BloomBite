@@ -566,8 +566,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
-    testWidgets('Source favorites link to shared fixtures $english $dark', (
+  for (final (english, dark) in [
+    (false, false),
+    (true, false),
+    (false, true),
+    (true, true),
+  ]) {
+    testWidgets('Favorites routes only matching dishes $english/$dark', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -576,23 +581,49 @@ void main() {
         BloomBiteApp(english: english, dark: dark, preview: true),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(english ? 'Favorites' : 'المفضلة'));
-      await tester.pumpAndSettle();
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+      await tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
+      await tap(find.text(english ? 'Favorites' : 'المفضلة'));
       expect(find.byType(FavoritesScreen), findsOneWidget);
-      await tester.tap(
-        find.text(english ? 'Italiano Restaurant' : 'مطعم إيطاليانو'),
+      await tap(find.text(english ? 'Italiano Restaurant' : 'مطعم إيطاليانو'));
+      expect(find.byType(RestaurantScreen), findsNothing);
+      await tap(find.text(english ? 'Pasta Alfredo' : 'باستا ألفريدو'));
+      expect(find.byType(ProductScreen), findsNothing);
+      expect(find.byType(EmptyFavoritesScreen), findsNothing);
+      expect(find.text(english ? 'Preview only' : 'معاينة فقط'), findsWidgets);
+      await tap(
+        find.bySemanticsLabel(
+          english
+              ? 'Customize Margherita Pizza'
+              : 'اختيار إضافات بيتزا مارغريتا',
+        ),
       );
-      await tester.pumpAndSettle();
-      expect(find.byType(RestaurantScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(english ? 'Pasta Alfredo' : 'باستا ألفريدو'));
-      await tester.pumpAndSettle();
       expect(find.byType(ProductScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-      await tester.pumpAndSettle();
+      expect(
+        find.text(english ? 'Margherita Pizza' : 'بيتزا مارغريتا'),
+        findsOneWidget,
+      );
+      await tap(back);
+      await tap(
+        find.bySemanticsLabel(
+          english ? 'Add Classic Burger to cart' : 'أضف برجر كلاسيك إلى السلة',
+        ),
+      );
+      final cart = tester.widget<CartScreen>(find.byType(CartScreen)).cart;
+      expect(cart.count, 3);
+      expect(cart.total, 77);
+      expect(
+        cart.items.singleWhere((item) => item.dish == DemoDish.burger).quantity,
+        2,
+      );
+      await tap(back);
       expect(find.byType(FavoritesScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -932,70 +963,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets(
-    'Arabic Light Favorites follows source actions without mutation',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const BloomBiteApp(preview: true));
-      await tester.pumpAndSettle();
-      Future<void> tap(Finder target) async {
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-
-      await tap(find.bySemanticsLabel('حسابي'));
-      await tap(find.text('المفضلة'));
-      expect(find.byType(FavoritesScreen), findsOneWidget);
-      await tap(find.text('مطعم إيطاليانو'));
-      expect(find.byType(RestaurantScreen), findsOneWidget);
-      await tap(find.bySemanticsLabel('رجوع'));
-      await tap(find.bySemanticsLabel('عرض الوجبة: باستا ألفريدو'));
-      expect(find.byType(ProductScreen), findsOneWidget);
-      await tap(find.bySemanticsLabel('رجوع'));
-      await tap(find.bySemanticsLabel('عرض المفضلة الفارغة: باستا ألفريدو'));
-      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp(r'^السلة \(2\)$')), findsOneWidget);
-      await tap(find.text('اكتشف الوجبات'));
-      expect(find.byType(CategoriesScreen), findsOneWidget);
-      await tap(find.bySemanticsLabel('رجوع'));
-      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
-      await tap(find.bySemanticsLabel('رجوع'));
-      expect(find.text('باستا ألفريدو'), findsOneWidget);
-      await tap(find.bySemanticsLabel('حسابي'));
-      expect(find.byType(AccountScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'English Light Favorites heart opens the source empty favorites board',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
-      await tester.pumpAndSettle();
-      Future<void> tap(Finder target) async {
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-
-      await tap(find.bySemanticsLabel('Account'));
-      await tap(find.text('Favorites'));
-      expect(find.byType(FavoritesScreen), findsOneWidget);
-      expect(find.text('Italiano Restaurant'), findsOneWidget);
-      await tap(find.bySemanticsLabel('Empty favorites: Pasta Alfredo'));
-      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
-      await tap(find.text('Discover meals'));
-      expect(find.byType(CategoriesScreen), findsOneWidget);
-      await tap(find.bySemanticsLabel('Back'));
-      expect(find.byType(EmptyFavoritesScreen), findsOneWidget);
-      await tap(find.bySemanticsLabel('Back'));
-      expect(find.byType(FavoritesScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('Light Language applies at once and preserves cart', (
     tester,

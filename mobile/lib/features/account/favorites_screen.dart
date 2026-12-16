@@ -74,15 +74,15 @@ class FavoritesScreen extends StatelessWidget {
     required this.cart,
     required this.cartPage,
     required this.ordersPage,
-    required this.restaurantPage,
+    required this.onAddBurger,
     required this.productPage,
     this.accountPage,
-    this.emptyPage,
   });
   final bool preview;
   final DemoCart cart;
-  final WidgetBuilder cartPage, ordersPage, restaurantPage, productPage;
-  final WidgetBuilder? accountPage, emptyPage;
+  final WidgetBuilder cartPage, ordersPage, productPage;
+  final ValueChanged<BuildContext> onAddBurger;
+  final WidgetBuilder? accountPage;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -109,9 +109,16 @@ class FavoritesScreen extends StatelessWidget {
                   titleSize: 20,
                   buttonShadow: bbShadow,
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 31),
-                  child: _Search(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                  child: Text(
+                    bbCopy(
+                      context,
+                      'مفضلة تجريبية. حفظ الوجبات وإزالتها غير متاحين في هذه النسخة.',
+                      'Sample favorites. Saving or removing dishes isn’t available in this demo.',
+                    ),
+                    style: bbText(13, p.secondary, line: 18),
+                  ),
                 ),
                 Expanded(
                   child: ListView(
@@ -120,14 +127,11 @@ class FavoritesScreen extends StatelessWidget {
                       for (int i = 0; i < 2; i++) ...[
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: _RestaurantTile(
-                            burger: i == 1,
-                            onTap: () => showBloomPage(context, restaurantPage),
-                          ),
+                          child: _RestaurantTile(burger: i == 1),
                         ),
                         const SizedBox(height: 14),
                         SizedBox(
-                          height: i == 1 && !ar ? 220 : 200,
+                          height: 222,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -143,19 +147,29 @@ class FavoritesScreen extends StatelessWidget {
                                   rating: d.$3,
                                   amount: d.$4,
                                   photo: d.$5,
-                                  width: d.$6,
-                                  height: i == 1 && j == 1 && !ar ? 220 : 200,
+                                  width:
+                                      BloomPage.desktop(
+                                        MediaQuery.sizeOf(context).width,
+                                      )
+                                      ? (BloomPage.measure(
+                                                  MediaQuery.sizeOf(context)
+                                                      .width,
+                                                  expansive: false,
+                                                ) -
+                                                56) /
+                                            3
+                                      : d.$6,
+                                  height: 214,
                                   burger: i == 1,
-                                  onTap: () =>
-                                      showBloomPage(context, productPage),
-                                  onEmpty: emptyPage == null
-                                      ? null
-                                      : () => Navigator.of(context)
-                                            .pushReplacement(
-                                              MaterialPageRoute<void>(
-                                                builder: emptyPage!,
-                                              ),
-                                            ),
+                                  onTap: switch ((i, j)) {
+                                    (0, 1) => () => showBloomPage(
+                                      context,
+                                      productPage,
+                                    ),
+                                    (1, 2) => () => onAddBurger(context),
+                                    _ => null,
+                                  },
+                                  quickAdd: i == 1 && j == 2,
                                 ),
                               );
                             },
@@ -187,46 +201,9 @@ class FavoritesScreen extends StatelessWidget {
   }
 }
 
-class _Search extends StatelessWidget {
-  const _Search();
-  @override
-  Widget build(BuildContext context) {
-    final p = BloomColors.of(context);
-    final label = bbCopy(context, 'شو نفسك تاكل؟', 'What are you craving?');
-    return SizedBox(
-      height: 48,
-      child: BloomAction(
-        label: label,
-        radius: 16,
-        border: p.dark ? p.border : const Color(0xFFF0F1F3),
-        color: Color(p.dark ? 0xFF15181E : 0xFFF6F7F8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: Row(
-            spacing: 10,
-            children: [
-              BloomGlyph(
-                _glyph(context, 'search'),
-                size: 20,
-                color: p.dark ? null : p.brand,
-              ),
-              SizedBox(width: 2, height: 20, child: ColoredBox(color: p.brand)),
-              Expanded(
-                child: Text(label, style: bbText(14, p.muted, line: 20)),
-              ),
-              BloomGlyph(_glyph(context, 'mic'), size: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RestaurantTile extends StatelessWidget {
-  const _RestaurantTile({required this.burger, required this.onTap});
+  const _RestaurantTile({required this.burger});
   final bool burger;
-  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -238,11 +215,14 @@ class _RestaurantTile extends StatelessWidget {
         : bbCopy(context, 'أطباق إيطالية أصلية', 'Authentic Italian dishes');
     return SizedBox(
       height: 94,
-      child: BloomAction(
-        radius: 22,
-        color: Color(p.dark ? 0xFF15181E : 0xFFF6F7F8),
-        border: p.dark ? p.border : const Color(0xFFF0F1F3),
-        onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Color(p.dark ? 0xFF15181E : 0xFFF6F7F8),
+          border: Border.all(
+            color: p.dark ? p.border : const Color(0xFFF0F1F3),
+          ),
+          borderRadius: BorderRadius.circular(22),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -362,20 +342,6 @@ class _RestaurantTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: p.background,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: BloomGlyph(
-                  _glyph(context, 'chevron'),
-                  size: 18,
-                  color: p.dark ? null : p.text,
-                ),
-              ),
             ],
           ),
         ),
@@ -394,14 +360,14 @@ class _DishTile extends StatelessWidget {
     required this.height,
     required this.burger,
     required this.onTap,
-    this.onEmpty,
+    required this.quickAdd,
   });
   final String title, rating, photo;
   final int amount;
   final double width, height;
   final bool burger;
-  final VoidCallback onTap;
-  final VoidCallback? onEmpty;
+  final VoidCallback? onTap;
+  final bool quickAdd;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
@@ -430,17 +396,11 @@ class _DishTile extends StatelessWidget {
                     top: 6,
                     child: SizedBox.square(
                       dimension: 30,
-                      child: BloomAction(
-                        onTap: light ? onEmpty : null,
-                        label: light
-                            ? bbCopy(
-                                context,
-                                'عرض المفضلة الفارغة: $title',
-                                'Empty favorites: $title',
-                              )
-                            : null,
-                        color: p.background,
-                        radius: 99,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: p.background,
+                          shape: BoxShape.circle,
+                        ),
                         child: Center(
                           child: BloomGlyph(
                             _glyph(context, 'heart'),
@@ -457,7 +417,7 @@ class _DishTile extends StatelessWidget {
           ),
           Text(
             title,
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: bbText(14, p.text, weight: 700, line: 20),
           ),
@@ -489,23 +449,44 @@ class _DishTile extends StatelessWidget {
             spacing: 3,
             children: [
               CartAmount(amount, color: p.brandText, size: 15),
-              SizedBox(
-                width: 34,
-                height: 30,
-                child: BloomAction(
-                  onTap: onTap,
-                  label: bbCopy(
-                    context,
-                    'عرض الوجبة: $title',
-                    'View dish: $title',
+              if (onTap == null)
+                Flexible(
+                  child: Text(
+                    bbCopy(context, 'معاينة فقط', 'Preview only'),
+                    style: bbText(11, p.secondary, line: 14),
+                    textAlign: TextAlign.end,
                   ),
-                  radius: 10,
-                  color: p.brand,
-                  child: Center(
-                    child: BloomGlyph(_glyph(context, 'cart'), size: 17),
+                )
+              else
+                SizedBox.square(
+                  dimension: 44,
+                  child: Semantics(
+                    container: true,
+                    child: BloomAction(
+                      onTap: onTap,
+                      label: quickAdd
+                          ? bbCopy(
+                              context,
+                              'أضف $title إلى السلة',
+                              'Add $title to cart',
+                            )
+                          : bbCopy(
+                              context,
+                              'اختيار إضافات $title',
+                              'Customize $title',
+                            ),
+                      radius: 12,
+                      color: p.brand,
+                      child: Center(
+                        child: Icon(
+                          quickAdd ? Icons.add : Icons.arrow_forward,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ],
@@ -514,12 +495,13 @@ class _DishTile extends StatelessWidget {
     return SizedBox(
       width: width,
       height: height,
-      child: BloomAction(
-        onTap: onTap,
-        color: p.background,
-        radius: 18,
-        border: p.dark ? p.border : null,
-        shadow: p.dark ? const [] : bbShadow,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.background,
+          borderRadius: BorderRadius.circular(18),
+          border: p.dark ? Border.all(color: p.border) : null,
+          boxShadow: p.dark ? const [] : bbShadow,
+        ),
         child: content,
       ),
     );

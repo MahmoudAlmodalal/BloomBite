@@ -199,16 +199,21 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onCompleted: english && !dark ? emptyOrders : null,
             fromAccount: fromAccount,
           );
+          void addPopular(BuildContext context, DemoDish dish) {
+            _cart.addPopular(dish);
+            showBloomPage(context, cart);
+          }
+
           late final Widget Function({bool direct}) emptyFavorites;
           Widget favorites({bool direct = false}) => FavoritesScreen(
             preview: preview,
             cart: _cart,
             cartPage: cart,
             ordersPage: (_) => orders(),
-            restaurantPage: restaurant,
+            onAddBurger: (pageContext) =>
+                addPopular(pageContext, DemoDish.burger),
             productPage: product,
             accountPage: direct ? account : null,
-            emptyPage: dark ? null : (_) => emptyFavorites(direct: direct),
           );
           Widget accountSettings(BuildContext _) => SettingsScreen(
             preview: preview,
@@ -282,10 +287,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget empty(BuildContext _) =>
               NoResultsScreen(preview: preview, onCategories: categories);
-          void addPopular(BuildContext context, DemoDish dish) {
-            _cart.addPopular(dish);
-            showBloomPage(context, cart);
-          }
 
           Widget search(BuildContext pageContext, {String initialQuery = ''}) =>
               SearchScreen(
