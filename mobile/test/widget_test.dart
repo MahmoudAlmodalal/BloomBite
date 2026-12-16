@@ -1998,28 +1998,20 @@ void main() {
         );
         await tester.tap(find.text(english ? 'Clear all' : 'مسح الكل'));
         await tester.pumpAndSettle();
-        if (dark) {
-          // Dark boards are pending verification; local removal preserved.
-          expect(
-            find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
-            findsNothing,
-          );
-        } else {
-          // Verified inactive on both light source boards: the chips stay,
-          // and the mic opens the fixed no-results example instead.
-          expect(
-            find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
-            findsOneWidget,
-          );
-          await tester.tap(
-            find.bySemanticsLabel(english ? 'Voice search' : 'البحث الصوتي'),
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(NoResultsScreen), findsOneWidget);
-          await tester.tap(back);
-          await tester.pumpAndSettle();
-          expect(find.byType(SearchScreen), findsOneWidget);
-        }
+        // Inactive on all four source boards: the chips stay, and the mic
+        // opens the fixed no-results example instead.
+        expect(
+          find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.bySemanticsLabel(english ? 'Voice search' : 'البحث الصوتي'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(NoResultsScreen), findsOneWidget);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.byType(SearchScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
       testWidgets('Pizza results and local filter $english / $dark', (

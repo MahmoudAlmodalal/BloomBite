@@ -163,11 +163,10 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       ),
-                      // Both light source boards wire the mic to the fixed
-                      // no-results example; dark boards keep it inactive
-                      // until they are verified.
+                      // All four source boards wire the mic to the fixed
+                      // no-results example.
                       BloomAction(
-                        onTap: p.dark ? null : () => _open(widget.onEmpty),
+                        onTap: () => _open(widget.onEmpty),
                         radius: 99,
                         label: bbCopy(context, 'البحث الصوتي', 'Voice search'),
                         child: BloomGlyph(
@@ -192,9 +191,9 @@ class _SearchScreenState extends State<SearchScreen> {
                           'Recent searches',
                         ),
                         action: BloomAction(
-                          // Verified inactive on both light boards; dark
-                          // keeps local removal until verified.
-                          onTap: p.dark ? () => setState(recent.clear) : null,
+                          // Inactive on all four source boards: the chips
+                          // stay when it is tapped.
+                          onTap: null,
                           radius: 6,
                           child: Text(
                             bbCopy(context, 'مسح الكل', 'Clear all'),
@@ -256,13 +255,9 @@ class _SearchScreenState extends State<SearchScreen> {
                                       ),
                                     ),
                                     BloomAction(
-                                      // Inactive on the verified light
-                                      // boards; dark stays local.
-                                      onTap: p.dark
-                                          ? () => setState(
-                                              () => recent.remove(word),
-                                            )
-                                          : null,
+                                      // Inactive on all four source
+                                      // boards.
+                                      onTap: null,
                                       radius: 99,
                                       label:
                                           '${bbCopy(context, 'حذف', 'Remove')} $word',
