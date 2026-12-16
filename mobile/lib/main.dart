@@ -251,7 +251,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget pizza(BuildContext _) => PizzaScreen(
             preview: preview,
             onProduct: product,
-            onCart: !english || dark ? cart : null,
+            onCart: cart,
             cartCount: _cart.count,
           );
           Widget categories(BuildContext _) => CategoriesScreen(
