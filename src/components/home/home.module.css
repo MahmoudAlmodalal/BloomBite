@@ -356,3 +356,19 @@
 @media (min-width: 1000px) {
   .deals { height: auto; min-height: 310px; align-self: stretch; }
 }
+
+/* Quick add stays on Home; both controls remain readable on a compact card. */
+.popular .dishInfo { height: auto; grid-template-columns: minmax(0, 1fr); }
+.popular .dishInfo h3 { white-space: normal; }
+.popular[lang] .buyRow { flex-flow: row wrap; justify-content: space-between; align-items: center; height: auto; min-height: 44px; gap: 6px; overflow: visible; }
+.popular[lang] .price { flex-direction: row; }
+.popular[lang] .add { justify-content: center; width: auto; min-height: 44px; white-space: normal; flex-direction: row; font-weight: 700; }
+.popular[lang] .add:focus-visible, .quickFeedback a:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 3px; }
+.quickFeedback:not([data-added="true"]) { height: 0; margin-top: -14px; }
+.quickFeedback[data-added="true"] { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 5px 12px; border: 1px solid var(--bb-border-default); border-radius: 16px; background: var(--bb-background-brand); color: var(--bb-text-primary); font-size: 13px; }
+.quickFeedback a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--bb-text-brand); font-weight: 700; }
+.quickFeedback a svg { width: 14px; }
+.popular[lang="en"] .quickFeedback a svg { transform: scaleX(-1); }
+@media (max-width: 425px) {
+  .popular[lang] .add { flex: 1 0 100%; }
+}

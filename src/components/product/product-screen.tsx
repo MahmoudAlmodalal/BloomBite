@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { addDemoPizza } from "@/lib/demo-cart";
+import { addDemoPizza, demoCartScope } from "@/lib/demo-cart";
 import { ProductGlyph } from "./product-glyph";
-import { ProductChoices, ProductExtras, englishDoughs, englishExtras, englishSizes, productDoughs, productExtras, productSizes, type ExtraId } from "./product-options";
+import { englishDoughs, englishSizes, pizzaDescription, productDoughs, productExtras, productSizes, type ExtraId } from "@/lib/demo-pizza";
+import { ProductChoices, ProductExtras } from "./product-options";
 import { ProductHero, ProductOverview } from "./product-overview";
 import styles from "./product.module.css";
 
@@ -17,7 +18,6 @@ export function ProductScreen({ locale = "ar", englishCartHref, arabicCartHref, 
   const cartHref = en ? englishCartHref ?? (dark ? undefined : "/en/cart") : dark ? arabicCartHref : "/cart";
   const sizes = en ? englishSizes : productSizes;
   const doughs = en ? englishDoughs : productDoughs;
-  const addOns = en ? englishExtras : productExtras;
   const quantity = en ? "Quantity" : "الكمية";
   const router = useRouter();
   const [size, setSize] = useState<ProductSize>("medium");
@@ -33,11 +33,8 @@ export function ProductScreen({ locale = "ar", englishCartHref, arabicCartHref, 
 
   function addToCart() {
     if (!cartHref) return;
-    const sizeLabel = sizes.find((item) => item.id === size)?.label;
-    const doughLabel = doughs.find((item) => item.id === dough)?.label;
-    const extraLabels = addOns.filter((item) => extras.includes(item.id)).map((item) => item.label);
-    const description = [sizeLabel, en ? `${doughLabel} crust` : `عجينة ${doughLabel}`, ...extraLabels].filter(Boolean).join(" • ");
-    addDemoPizza({ id: `pizza:${size}:${dough}:${[...extras].sort().join(",")}`, description, unitPrice, quantity: count }, dark ? (en ? "en-dark" : "ar-dark") : "default");
+    const id = `pizza:${size}:${dough}:${[...extras].sort().join(",")}`;
+    addDemoPizza({ id, description: pizzaDescription(id, locale) ?? "", unitPrice, quantity: count }, demoCartScope(locale, theme));
     router.push(cartHref);
   }
 

@@ -18,7 +18,7 @@ export default function Home() {
         <div className={styles.content}>
           <HomeDeals remaining={["02", "14", "36"]} orderHref="/search/results" />
           <CategoryStrip categoryHref="/search/results" seeAllHref="/categories" />
-          <PopularDishes seeAllHref="/categories" />
+          <PopularDishes cartHref="/cart" seeAllHref="/categories" />
           <DecideForMe decideHref="/search/results" />
           <HomeKitchens kitchenHref="/restaurant" />
           <HomeRestaurants restaurantHref="/restaurant" />

@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { HomeNav } from "../home/home-nav";
 import { CartAwareHomeNav } from "../home/cart-aware-home-nav";
 import { DarkArResultsGlyph } from "./dark-ar-results-glyph";
 import { FiltersGlyph } from "./filters-glyph";
@@ -78,7 +77,7 @@ export function CategoryResults({ locale = "ar", theme = "light" }: { locale?: L
           <Suspense fallback={<Cards locale={locale} href={`${root}/product?from=category`} />}><CardsWithOrigin locale={locale} root={root} /></Suspense>
         </div>
       </main>
-      <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref={root} cartHref={theme === "dark" ? "/en/dark/cart" : undefined} /> : <CartAwareHomeNav homeHref={root || "/"} theme={theme} cartHref={darkAr ? "/ar/dark/cart" : undefined} />}</div>
+      <div className={styles.bottom}><CartAwareHomeNav locale={locale} homeHref={root || "/"} theme={theme} cartHref={`${root}/cart`} /></div>
       <FiltersSheet theme={theme} locale={locale} dialog={dialog} onClose={() => setShowFilters(false)} onApply={applyFilters} />
     </div>
   );

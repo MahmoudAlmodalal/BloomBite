@@ -78,7 +78,6 @@
 .screen[data-theme="dark"] .stepper li[aria-current] > strong { color: var(--bb-text-primary); }
 .screen[data-theme="dark"] :is(.stepper li[data-complete="true"] > span,.primary,.couponIcon) { background: var(--bb-brand-primary); }
 .screen[data-theme="dark"] .summary h2 svg path[stroke] { stroke: var(--bb-brand-primary); }
-.screen[data-theme="dark"] .primary svg { transform: scaleX(-1); }
 .screen[data-theme="dark"] .footer { background: linear-gradient(180deg, transparent, var(--bb-background-default) 30%); }
 .screen[data-theme="dark"] .stepper[data-step="1"]::before { background: #2a2e37; }
 .screen[data-theme="dark"] .stepper li > strong { white-space: nowrap; }
@@ -88,7 +87,6 @@
 /* Arabic Dark Cart 365:1292. */
 .screen[lang="ar"][data-theme="dark"] .blob { left: auto; right: -130px; }
 .screen[lang="ar"][data-theme="dark"] .amount { flex-direction: row; }
-.screen[lang="ar"][data-theme="dark"] .primary svg { transform: none; }
 .screen[lang="ar"] .stepper[data-step="2"]::before { background: linear-gradient(90deg,#e5e7eb 50%,#ec0800 50%); }
 .screen[lang="ar"][data-theme="dark"] .stepper[data-step="2"]::before { background: linear-gradient(90deg,#2a2e37 50%,var(--bb-brand-primary) 50%); }
 
@@ -132,7 +130,7 @@
 
 @media (min-width: 1200px) {
   .screen[data-step="2"] .stepper { margin-top: clamp(114px,10vh,156px); margin-bottom: 28px; }
-  .screen[data-step="2"] .stepper li > strong { white-space: nowrap; }
+  .stepper li > strong { white-space: nowrap; }
   .screen[data-step="2"] .content { gap: 20px clamp(24px,2.3vw,48px); }
   .screen[data-step="2"] .summary { gap: 22px; padding: clamp(24px,2.6vw,46px); }
   .screen[data-step="2"] .summary h2 { font-size: 22px; }
@@ -157,3 +155,5 @@
 @media (min-width: 768px) {
   .content[data-has-summary="false"] { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
 }
+
+.screen[lang="en"] .continueArrow { transform: scaleX(-1); }

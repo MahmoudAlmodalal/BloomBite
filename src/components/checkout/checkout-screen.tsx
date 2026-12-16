@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { cartTotals, useDemoCart } from "@/lib/demo-cart";
+import { cartTotals, demoCartScope, useDemoCart } from "@/lib/demo-cart";
 import { CartGlyph } from "./cart-glyph";
 import { CartSummary } from "./cart-summary";
 import { CheckoutGlyph } from "./checkout-glyph";
@@ -26,7 +26,7 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
   const en = locale === "en";
   const dark = theme === "dark";
   const arDark = dark && !en;
-  const items = useDemoCart(dark ? (en ? "en-dark" : "ar-dark") : "default");
+  const items = useDemoCart(demoCartScope(locale, theme));
   const [method, setMethod] = useState<Method>("card");
   const paymentHeading = useRef<HTMLLegendElement>(null);
   const hasItems = items.length > 0;

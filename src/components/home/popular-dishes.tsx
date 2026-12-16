@@ -1,31 +1,26 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import { addDemoQuickPick } from "@/lib/demo-cart";
+import { quickPicks, type QuickPickId } from "@/lib/demo-quick-picks";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
 const dishes = [
-  { id: "burger", title: "برجر كلاسيك", rank: 1, price: 28, rating: "4.8 (12,340)" },
-  { id: "pasta", title: "باستا بولونيز", rank: 2, price: 32, rating: "4.7 (8,921)" },
+  { id: "burger", rank: 1, rating: "4.8 (12,340)" },
+  { id: "pasta", rank: 2, rating: "4.7 (8,921)" },
 ] as const;
 
-type Dish = (typeof dishes)[number]["id"];
-type PopularDishesProps = {
-  locale?: "ar" | "en";
-  dishHref?: string;
-  cartHref?: string;
-  favoriteIds?: readonly Dish[];
-  onFavorite?: (dish: Dish) => void;
-  onAdd?: (dish: Dish) => void;
-  seeAllHref?: string;
-  onSeeAll?: () => void;
-};
-
-export function PopularDishes({ favoriteIds = [], onFavorite, onAdd, seeAllHref, onSeeAll, locale = "ar", dishHref, cartHref }: PopularDishesProps) {
+export function PopularDishes({ locale = "ar", theme = "light", seeAllHref, cartHref }: { locale?: "ar" | "en"; theme?: "light" | "dark"; seeAllHref?: string; cartHref: string }) {
   const en = locale === "en";
   const title = en ? "Most ordered" : "الأكثر طلبًا";
-  const all = en ? "See all" : "عرض الكل";
   const add = en ? "Add to cart" : "أضف إلى السلة";
   const order = en ? [...dishes].reverse() : dishes;
+  const [lastAdded, setLastAdded] = useState<{ id: QuickPickId; count: number }>();
+  const nameAdded = lastAdded && quickPicks[lastAdded.id].name[locale];
+  const addedText = lastAdded && (en ? `${nameAdded} added · Cart (${lastAdded.count})` : `تمت إضافة ${nameAdded} · السلة (${lastAdded.count})`);
   return (
     <section className={styles.popular} aria-label={title} lang={locale} dir={en ? "ltr" : "rtl"}>
       <div className={`${styles.sectionHeader} ${styles.popularHeader}`}>
@@ -33,37 +28,38 @@ export function PopularDishes({ favoriteIds = [], onFavorite, onAdd, seeAllHref,
           <h2><HomeGlyph name="flame" />{title}</h2>
           <p>{en ? "Meals our customers love" : "الوجبات التي يفضلها عملاؤنا"}</p>
         </div>
-        {seeAllHref ? <Link className={styles.seeAll} href={seeAllHref}>{all}<HomeGlyph name="back" /></Link> :
-          <button className={styles.seeAll} type="button" disabled={!onSeeAll} onClick={onSeeAll}>{all}<HomeGlyph name="back" /></button>}
+        {seeAllHref && <Link className={styles.seeAll} href={seeAllHref}>{en ? "See all" : "عرض الكل"}<HomeGlyph name="back" /></Link>}
       </div>
       <ul className={styles.dishList} dir="ltr">
-        {order.map((dish) => {
-          const name = en ? (dish.id === "pasta" ? "Pasta Bolognese" : "Classic Burger") : dish.title;
-          const addContent = <><HomeGlyph name="addCart" /><span dir={en ? "ltr" : "rtl"}>{add}</span></>;
+        {order.map(({ id, rank, rating }) => {
+          const pick = quickPicks[id];
+          const name = pick.name[locale];
           return (
-          <li key={dish.id}>
-            <article className={styles.dish}>
-              <div className={styles.dishPhoto}>
-                <div className={styles.dishImage} data-dish={dish.id}>
-                  <Image src={`/bloombite/home/popular-${dish.id}.jpg`} alt="" fill unoptimized sizes="170px" />
+            <li key={id}>
+              <article className={styles.dish}>
+                <div className={styles.dishPhoto}>
+                  <div className={styles.dishImage} data-dish={id}>
+                    <Image src={pick.photo} alt="" fill unoptimized sizes="(min-width: 1000px) 25vw, (min-width: 768px) 46vw, 170px" />
+                  </div>
+                  <span className={styles.rank}>#{rank}<HomeGlyph name="crown" /></span>
                 </div>
-                <button className={styles.favorite} type="button" aria-label={`${en ? "Favorite" : "المفضلة"}: ${name}`} aria-pressed={favoriteIds.includes(dish.id)} onClick={onFavorite && (() => onFavorite(dish.id))} disabled={!onFavorite}><HomeGlyph name="heart" /></button>
-                <span className={styles.rank}>#{dish.rank}<HomeGlyph name="crown" /></span>
-              </div>
-              <div className={styles.dishInfo}>
-                <h3 dir={en ? "ltr" : "rtl"}>{dishHref ? <Link href={dishHref} className={styles.dishOpen}>{name}</Link> : name}</h3>
-                <div className={styles.rating}>{dish.rating}<HomeGlyph name="star" /></div>
-                <div className={styles.buyRow}>
-                  <span className={styles.price}>{dish.price} <small>₪</small></span>
-                  {cartHref ? <Link className={styles.add} href={cartHref}>{addContent}</Link> :
-                    <button className={styles.add} type="button" disabled={!onAdd} onClick={onAdd && (() => onAdd(dish.id))} aria-label={`${add}: ${name}`}>{addContent}</button>}
+                <div className={styles.dishInfo}>
+                  <h3 dir={en ? "ltr" : "rtl"}>{name}</h3>
+                  <div className={styles.rating}>{rating}<HomeGlyph name="star" /></div>
+                  <div className={styles.buyRow} dir={en ? "ltr" : "rtl"}>
+                    <bdi className={styles.price} dir="ltr">{pick.unitPrice}<small>₪</small></bdi>
+                    <button className={styles.add} type="button" onClick={() => setLastAdded({ id, count: addDemoQuickPick(id, locale, theme) })} aria-label={`${add}: ${name}`}><HomeGlyph name="addCart" />{add}</button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          </li>
+              </article>
+            </li>
           );
         })}
       </ul>
+      <div className={styles.quickFeedback} data-added={Boolean(lastAdded)}>
+        <p role="status">{addedText}</p>
+        {lastAdded && <Link href={cartHref}>{en ? "View cart" : "عرض السلة"}<HomeGlyph name="back" /></Link>}
+      </div>
     </section>
   );
 }

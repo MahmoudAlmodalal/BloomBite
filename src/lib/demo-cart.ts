@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
+import { quickPicks, type QuickPickId } from "./demo-quick-picks";
 
 export type CartItem = {
   id: string;
-  kind: "pizza" | "burger";
+  kind: "pizza" | QuickPickId;
   description: string;
   unitPrice: number;
   quantity: number;
@@ -11,9 +12,13 @@ type Cart = readonly CartItem[];
 
 const initial: Cart = [
   { id: "pizza:medium:classic:", kind: "pizza", description: "وسط • عجينة تقليدية", unitPrice: 22, quantity: 1 },
-  { id: "burger", kind: "burger", description: "لحم بقر • بطاطا", unitPrice: 25, quantity: 1 },
+  { id: "burger", kind: "burger", description: quickPicks.burger.description.ar, unitPrice: quickPicks.burger.unitPrice, quantity: 1 },
 ];
 type Scope = "default" | "en-dark" | "ar-dark";
+
+export function demoCartScope(locale: "ar" | "en", theme: "light" | "dark"): Scope {
+  return theme === "dark" ? (locale === "en" ? "en-dark" : "ar-dark") : "default";
+}
 
 function createStore(seed: Cart, storageKey: string) {
   const listeners = new Set<() => void>();
@@ -26,7 +31,7 @@ function createStore(seed: Cart, storageKey: string) {
       try {
         const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
         if (Array.isArray(stored) && stored.every((x) => x !== null && typeof x === "object" &&
-          typeof x.id === "string" && (x.kind === "pizza" || x.kind === "burger") && typeof x.description === "string" &&
+          typeof x.id === "string" && (x.kind === "pizza" || x.kind === "burger" || x.kind === "pasta") && typeof x.description === "string" &&
           Number.isSafeInteger(x.unitPrice) && x.unitPrice > 0 && Number.isSafeInteger(x.quantity) && x.quantity > 0)) snapshot = stored;
       } catch { /* The local prototype can still work without session storage. */ }
     }
@@ -51,7 +56,7 @@ const stores = {
   default: createStore(initial, "bloombite-demo-cart"),
   "ar-dark": createStore(initial, "bloombite-demo-cart-ar-dark"),
   "en-dark": createStore([
-    { ...initial[0], description: "Medium • Classic crust" }, { ...initial[1], description: "Beef • Fries" },
+    { ...initial[0], description: "Medium • Classic crust" }, { ...initial[1], description: quickPicks.burger.description.en },
   ], "bloombite-demo-cart-en-dark"),
 };
 
@@ -66,10 +71,20 @@ export function setCartQuantity(id: string, delta: number, scope: Scope = "defau
 }
 
 export function addDemoPizza(order: Omit<CartItem, "kind">, scope: Scope = "default") {
+  addDemoItem({ ...order, kind: "pizza" }, scope);
+}
+
+export function addDemoQuickPick(id: QuickPickId, locale: "ar" | "en", theme: "light" | "dark") {
+  const pick = quickPicks[id];
+  return addDemoItem({ id, kind: id, unitPrice: pick.unitPrice, description: pick.description[locale], quantity: 1 }, demoCartScope(locale, theme));
+}
+
+function addDemoItem(order: CartItem, scope: Scope) {
   const store = stores[scope];
   const items = store.getSnapshot();
   const existing = items.find((item) => item.id === order.id);
-  store.update(existing ? items.map((item) => item.id === order.id ? { ...item, quantity: item.quantity + order.quantity } : item) : [{ ...order, kind: "pizza" }, ...items]);
+  store.update(existing ? items.map((item) => item.id === order.id ? { ...item, quantity: item.quantity + order.quantity } : item) : [order, ...items]);
+  return store.getSnapshot().reduce((count, item) => count + item.quantity, 0);
 }
 
 export function cartTotals(items: Cart) {
