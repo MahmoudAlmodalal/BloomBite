@@ -961,15 +961,6 @@ class _ReviewGallery extends StatelessWidget {
   const _ReviewGallery();
   @override
   Widget build(BuildContext context) {
-    final p = BloomColors.of(context);
-    final overflowCount = _text(
-      context,
-      '+44',
-      size: 17,
-      weight: 700,
-      color: p.background,
-      direction: TextDirection.ltr,
-    );
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Column(
@@ -988,23 +979,7 @@ class _ReviewGallery extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               itemCount: _gallery.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => i < _gallery.length - 1
-                  ? _photo(_gallery[i])
-                  // Gallery overflow marker: the last photo with a scrim,
-                  // so it reads as more photos, not as a button.
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          _photo(_gallery.last),
-                          const Positioned.fill(
-                            child: ColoredBox(color: Color(0x8C111827)),
-                          ),
-                          overflowCount,
-                        ],
-                      ),
-                    ),
+              itemBuilder: (_, i) => _photo(_gallery[i]),
             ),
           ),
         ],
