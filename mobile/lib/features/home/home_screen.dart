@@ -19,7 +19,7 @@ class HomeScreen extends StatelessWidget {
     this.onBurger,
     this.onRestaurant,
     this.onCartAdd,
-    this.onDeals,
+    this.onCoupons,
     this.onAddress,
     this.onNotifications,
     this.onTab,
@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
       onBurger,
       onRestaurant,
       onAddress,
-      onDeals,
+      onCoupons,
       onNotifications;
   final ValueChanged<DemoDish>? onCartAdd;
   final ValueChanged<BloomTab>? onTab;
@@ -45,7 +45,10 @@ class HomeScreen extends StatelessWidget {
     final p = BloomColors.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final desktop = BloomPage.desktop(width);
-    final deals = HomeDeals(onOrder: onResults, onTitle: onDeals);
+    final featured = HomeFeaturedPizza(
+      onPizza: onResults,
+      onCoupons: onCoupons,
+    );
     final categories = HomeCategories(
       actions: {'pizza': onResults, 'burger': onBurger},
       onSeeAll: onCategories,
@@ -115,7 +118,7 @@ class HomeScreen extends StatelessWidget {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        deals,
+                                        featured,
                                         gap,
                                         BrowseDemoMenu(onTap: onCategories),
                                       ],
@@ -131,7 +134,7 @@ class HomeScreen extends StatelessWidget {
                               gap,
                               restaurants,
                             ] else ...[
-                              deals,
+                              featured,
                               gap,
                               categories,
                               gap,

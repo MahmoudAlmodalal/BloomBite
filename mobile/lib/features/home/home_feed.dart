@@ -5,262 +5,131 @@ import '../commerce/demo_cart.dart';
 
 const homeArt = 'assets/figma/home/';
 
-class HomeDeals extends StatelessWidget {
-  const HomeDeals({super.key, this.onOrder, this.onTitle});
+class HomeFeaturedPizza extends StatelessWidget {
+  const HomeFeaturedPizza({super.key, this.onPizza, this.onCoupons});
 
-  final VoidCallback? onOrder;
-  final VoidCallback? onTitle;
+  final VoidCallback? onPizza, onCoupons;
 
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
     final colors = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 341;
-        final split = constraints.maxWidth - 172;
-        return Container(
-          height: narrow ? 298 : 269,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xFF121214),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x40E62633),
-                blurRadius: 24,
-                offset: Offset(0, 10),
-              ),
-            ],
+    final browse = bbCopy(context, 'تصفّح البيتزا', 'Browse pizza');
+    final coupons = bbCopy(context, 'كوبونات تجريبية', 'Sample coupons');
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFF121214),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40E62633),
+            blurRadius: 24,
+            offset: Offset(0, 10),
           ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: en ? 186 : -90,
-                top: -110,
-                child: const _DealGlow(260, 200),
-              ),
-              Positioned(
-                left: en ? -74 : 250,
-                top: -60,
-                child: const _DealGlow(180, 180),
-              ),
-              PositionedDirectional(
-                start: 12,
-                end: narrow ? 12 : 173,
-                top: 10,
-                child: BloomAction(
-                  onTap: onTitle,
-                  label: onTitle == null
-                      ? null
-                      : bbCopy(context, 'عروض اليوم', "Today's Deals"),
-                  radius: 12,
-                  child: Row(
-                    children: [
-                      const BloomGlyph('tag', size: 22),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: SizedBox(
-                                height: narrow ? 28 : 40,
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      bbCopy(
-                                        context,
-                                        'عروض اليوم',
-                                        "Today's Deals",
-                                      ),
-                                      maxLines: 1,
-                                      style: bbText(
-                                        21,
-                                        white,
-                                        weight: 800,
-                                        line: narrow ? 28 : 40,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              bbCopy(
-                                context,
-                                'عروض خاصة لفترة محدودة',
-                                'Limited-time special offers',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: bbText(11, white, line: 16),
-                            ),
-                          ],
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                spacing: 6,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 3,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            bbCopy(context, 'بيتزا مميزة', 'Featured pizza'),
+                            style: bbText(19, white, weight: 800, line: 24),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!narrow)
-                PositionedDirectional(
-                  start: split,
-                  top: 26,
-                  child: const SizedBox(
-                    width: 1,
-                    height: 26,
-                    child: ColoredBox(color: Color(0x59FFFFFF)),
-                  ),
-                ),
-              PositionedDirectional(
-                end: 12,
-                top: narrow ? 60 : 12,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      bbCopy(context, 'ينتهي خلال', 'Ends in'),
-                      style: bbText(11, const Color(0xCCFFFFFF), line: 12),
+                        Text(
+                          bbCopy(
+                            context,
+                            'من القائمة التجريبية',
+                            'From the demo menu',
+                          ),
+                          style: bbText(11, const Color(0xFFD1D1D8), line: 15),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
+                  ),
+                  if (onCoupons != null)
+                    BloomAction(
+                      label: coupons,
+                      radius: 14,
+                      border: const Color(0x66FFFFFF),
+                      onTap: onCoupons,
                       child: Container(
-                        width: 146.4,
-                        height: 38.4,
-                        decoration: BoxDecoration(
-                          color: const Color(0x1AFFFFFF),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xE6FFCCCC),
-                            width: 1.2,
-                          ),
-                        ),
-                        padding: EdgeInsets.only(
-                          left: en ? 10 : 6,
-                          right: en ? 5 : 10,
-                        ),
-                        child: Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              for (final n in ['02', ':', '14', ':', '36'])
-                                if (n == ':')
-                                  Text(n, style: bbText(13, white, weight: 700))
-                                else
-                                  Container(
-                                    width: 28,
-                                    height: 26,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF8C080F),
-                                      borderRadius: BorderRadius.circular(7),
-                                    ),
-                                    child: Text(
-                                      n,
-                                      style: bbText(
-                                        14,
-                                        white,
-                                        weight: 700,
-                                        line: 17,
-                                      ),
-                                    ),
-                                  ),
-                              const BloomGlyph('clock', size: 16),
-                            ],
-                          ),
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Text(
+                          coupons,
+                          style: bbText(12, white, weight: 700),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
-              Positioned(
-                left: 10,
-                right: 10,
-                top: narrow ? 119 : 90,
-                height: 161,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const BloomCrop(
+            ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 176,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const ExcludeSemantics(
+                      child: BloomCrop(
                         '${homeArt}offer-pizza.jpg',
-                        height: 161,
+                        height: 176,
                         scale: 3.10773,
                         shift: -1.05388,
                       ),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            stops: [0, .6, 1],
-                            colors: [
-                              Color(0xA6000000),
-                              Color(0x1A000000),
-                              Colors.transparent,
-                            ],
-                          ),
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Color(0x99000000)],
                         ),
                       ),
+                    ),
+                    if (onPizza != null)
                       PositionedDirectional(
                         end: 12,
-                        top: 14,
-                        child: Container(
-                          width: en ? 107 : 111,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDB141F),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            bbCopy(context, 'خصم 30%', '30% OFF'),
-                            style: bbText(20, white, weight: 800, line: 22),
-                          ),
-                        ),
-                      ),
-                      PositionedDirectional(
-                        end: 16,
-                        top: 56,
-                        child: Text(
-                          bbCopy(
-                            context,
-                            'على جميع أنواع البيتزا',
-                            'On all pizzas',
-                          ),
-                          style: bbText(11, white, line: 12),
-                        ),
-                      ),
-                      PositionedDirectional(
-                        end: 14,
-                        top: 111,
-                        child: SizedBox(
-                          width: en ? 115 : 110,
-                          height: 36,
-                          child: BloomAction(
-                            onTap: onOrder,
-                            radius: 24,
-                            color: white,
-                            shadow: bbShadow,
+                        bottom: 12,
+                        child: BloomAction(
+                          label: browse,
+                          onTap: onPizza,
+                          radius: 24,
+                          color: white,
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: 7,
                               children: [
                                 Text(
-                                  bbCopy(context, 'اطلب الآن', 'Order now'),
+                                  browse,
                                   style: bbText(
                                     13,
-                                    colors.brandText,
-                                    weight: 700,
+                                    const Color(0xFF9B0710),
+                                    weight: 800,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
                                 BloomGlyph(
                                   'cta',
                                   size: 16,
@@ -272,55 +141,15 @@ class HomeDeals extends StatelessWidget {
                           ),
                         ),
                       ),
-                      IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0x59FFFFFF)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-              Positioned(
-                bottom: 6,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    width: 30,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: white,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
-}
-
-class _DealGlow extends StatelessWidget {
-  const _DealGlow(this.width, this.height);
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: width,
-    height: height,
-    decoration: const BoxDecoration(
-      color: Color(0x0DFFFFFF),
-      shape: BoxShape.circle,
-    ),
-  );
 }
 
 const homeCategories = [

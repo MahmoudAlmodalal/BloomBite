@@ -1277,7 +1277,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic Light Home opens the source address and offers boards', (
+  testWidgets('Arabic Light Home opens the source address and sample coupons', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -1300,7 +1300,7 @@ void main() {
     await tap(find.text('تأكيد العنوان'));
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(address, findsOneWidget);
-    await tap(find.bySemanticsLabel('عروض اليوم'));
+    await tap(find.bySemanticsLabel('كوبونات تجريبية'));
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
     expect(find.text('تطبيق'), findsNothing);
@@ -1386,7 +1386,7 @@ void main() {
     });
   }
 
-  testWidgets('English Dark Home deals title opens the source coupons board', (
+  testWidgets('English Dark Home sample coupons opens the source coupons board', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -1395,7 +1395,7 @@ void main() {
       const BloomBiteApp(preview: true, english: true, dark: true),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel("Today's Deals"));
+    await tester.tap(find.bySemanticsLabel('Sample coupons'));
     await tester.pumpAndSettle();
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
@@ -1414,7 +1414,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('English Light Home opens the source address and deals boards', (
+  testWidgets('English Light Home opens the source address and sample coupons', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -1438,7 +1438,7 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(address, findsOneWidget);
     }
-    await tap(find.bySemanticsLabel("Today's Deals"));
+    await tap(find.bySemanticsLabel('Sample coupons'));
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
     expect(find.text('Apply'), findsNothing);
@@ -1941,7 +1941,7 @@ void main() {
         );
         expect(BloomColors.of(home).dark, dark);
         expect(
-          find.text(english ? "Today's Deals" : 'عروض اليوم'),
+          find.text(english ? 'Featured pizza' : 'بيتزا مميزة'),
           findsOneWidget,
         );
         expect(find.text(english ? 'Categories' : 'الأصناف'), findsOneWidget);
@@ -2099,7 +2099,7 @@ void main() {
             await tester.pumpAndSettle();
           }
 
-          await tap(find.text(english ? 'Order now' : 'اطلب الآن'));
+          await tap(find.bySemanticsLabel(english ? 'Browse pizza' : 'تصفّح البيتزا'));
           expect(find.byType(PizzaScreen), findsOneWidget);
           final filter = find.bySemanticsLabel(
             english ? 'Sort and filter' : 'الفلترة والترتيب',
@@ -2231,6 +2231,47 @@ void main() {
         expect(find.byType(CategoriesScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
+      for (final width in [280.0, 1440.0]) {
+        testWidgets('Home featured pizza and coupons $english/$dark $width', (
+          tester,
+        ) async {
+          await tester.binding.setSurfaceSize(Size(width, 720));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          final browse = find.bySemanticsLabel(
+            english ? 'Browse pizza' : 'تصفّح البيتزا',
+          );
+          final coupons = find.bySemanticsLabel(
+            english ? 'Sample coupons' : 'كوبونات تجريبية',
+          );
+          final cart = find.bySemanticsLabel(
+            english ? 'Cart (2)' : 'السلة (2)',
+          );
+          Future<void> tap(Finder target) async {
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          expect(find.text(english ? '30% OFF' : 'خصم 30%'), findsNothing);
+          expect(find.text(english ? 'Ends in' : 'ينتهي خلال'), findsNothing);
+          expect(cart, findsOneWidget);
+          await tap(browse);
+          expect(find.byType(PizzaScreen), findsOneWidget);
+          expect(find.byType(CouponsScreen), findsNothing);
+          await tap(back);
+          expect(cart, findsOneWidget);
+          await tap(coupons);
+          expect(find.byType(CouponsScreen), findsOneWidget);
+          expect(find.text('BLOOM15'), findsOneWidget);
+          await tap(back);
+          expect(cart, findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
       for (final width in [390.0, 1440.0]) {
         testWidgets(
           'Home demo menu card opens categories $english/$dark $width',

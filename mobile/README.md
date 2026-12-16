@@ -20,19 +20,21 @@ The web preview starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang
 
 For screenshot or layout QA, set `screen` to a key in [`test/screen_matrix_test.dart`](test/screen_matrix_test.dart), for example `?lang=en&theme=dark&screen=orders`. These are local prototype fixtures; query parameters do not affect native startup. The matrix checks each listed board in four language/theme variants at 280, 320, 390, 667, 768, 1024, 1440, and 2560 logical pixels. It checks initial screen layout, not every interaction or a Figma pixel match. The separate widget suites exercise navigation and the fixture controls.
 
-Core browsing and ordering screens keep their compact Figma layout on phones, use a wider tablet canvas from 600 px, and rearrange content from 1024 px. Desktop Home places deals and dishes side by side; Categories, Pizza, Restaurant and Orders add columns. Product, Cart, Checkout, Tracking and Account use distinct content sections rather than stretching a single phone column. Short forms and fixed welcome artwork keep a bounded measure.
+Core browsing and ordering screens keep their compact Figma layout on phones, use a wider tablet canvas from 600 px, and rearrange content from 1024 px. Desktop Home places featured pizza and dishes side by side; Categories, Pizza, Restaurant and Orders add columns. Product, Cart, Checkout, Tracking and Account use distinct content sections rather than stretching a single phone column. Short forms and fixed welcome artwork keep a bounded measure.
 
 ## Implemented
 
 - Home: Arabic Light `180:636`, English Light `357:1650`, Arabic Dark `338:1612`, English Dark `342:2303`.
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
-- Offers, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
+- Featured pizza, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
-No server calls, real sign-in, checkout submission, payment, geolocation, live tracking, or persistence. Display text, countdown, and initial cart badge are fixtures. The platform project shells are not store-ready releases.
+No server calls, real sign-in, checkout submission, payment, geolocation, live tracking, or persistence. Display text and the initial cart badge are fixtures. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 
 ### Discovery
+
+Featured pizza opens the sample Pizza results, not an order. Its separate Sample coupons link opens the coupon preview. Home shows no offer countdown, percentage or automatic discount.
 
 The Home Browse the demo menu card opens All categories; it does not pick a dish or add anything to the cart.
 
@@ -48,7 +50,7 @@ The Home search field searches the local demo menu in either language, including
 
 ### Coupons
 
-Cart opens the sample coupon board in all four variants. The board can also be opened from the Home offers title or Account where linked. Sample codes can be copied locally but not redeemed. There is no promo entry or Apply control, no live expiry, and the cart total never changes. The existing fixed discount in the mock total is labeled Demo discount.
+Cart opens the sample coupon board in all four variants. The board can also be opened from the Home Sample coupons link or Account where linked. Sample codes can be copied locally but not redeemed. There is no promo entry or Apply control, no live expiry, and the cart total never changes. The existing fixed discount in the mock total is labeled Demo discount.
 
 ### Restaurant information
 
