@@ -38,10 +38,10 @@ export function HomeHeader({ address, addressHref, hasNotifications, onAddress, 
       </div>
       <div className={styles.searchRow}>
         {searchHref ? (
-          <Link className={styles.search} href={searchHref}><HomeGlyph name="search" />{searchLabel}</Link>
+          <Link className={styles.search} href={searchHref}><HomeGlyph name="search" /><span>{searchLabel}</span></Link>
         ) : (
           <button className={styles.search} type="button" onClick={onSearch} disabled={!onSearch}>
-            <HomeGlyph name="search" />{searchLabel}
+            <HomeGlyph name="search" /><span>{searchLabel}</span>
           </button>
         )}
         {filtersHref ? <Link className={styles.filters} aria-label={filterLabel} href={filtersHref}><HomeGlyph name="filter" /></Link> :

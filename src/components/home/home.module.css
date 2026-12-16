@@ -282,3 +282,28 @@
 :global([data-theme="dark"]) .offerButton path[stroke] { stroke: var(--bb-text-brand); }
 /* Dark AR source Home 338:1612. */
 :global([lang="ar"][data-theme="dark"]) .offerButton { line-height:24px; }
+
+/* Reflow the phone layout below the original 390px board width. */
+@media (max-width: 374px) {
+  .address strong { min-width: 0; }
+  .search span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deals {
+    display: grid;
+    height: auto;
+    gap: 8px;
+    padding: 12px 10px 18px;
+  }
+  .deals[lang] .dealTitle,
+  .deals[lang] .countdown,
+  .deals .offer { position: relative; inset: auto; }
+  .deals .dealTitle h2 { line-height: 28px; }
+  .dealRule { display: none; }
+  .categories .sectionHeader,
+  .categories[lang="en"] .sectionHeader,
+  .popular .sectionHeader { flex-wrap: wrap; gap: 4px 8px; }
+  .categories[lang="en"] .sectionTitle { flex: 1 1 auto; }
+  .categoryList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dishInfo { height: auto; min-height: 104px; grid-template-columns: minmax(0, 1fr); }
+  .buyRow { flex-wrap: wrap; height: auto; min-height: 30px; gap: 4px; }
+  .add, .popular[lang="en"] .add { width: auto; max-width: 100%; }
+}

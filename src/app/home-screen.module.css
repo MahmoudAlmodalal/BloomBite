@@ -41,6 +41,7 @@
 
 .content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 204px 17px 120px;
 }
