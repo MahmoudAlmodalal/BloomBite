@@ -47,10 +47,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Notifications'));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
-      await tester.tap(find.text('Track order'));
+      await tester.tap(find.text('Preview tracking'));
       await tester.pumpAndSettle();
       expect(find.byType(TrackingScreen), findsOneWidget);
-      Navigator.of(tester.element(find.byType(TrackingScreen))).pop();
+      await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
@@ -1032,17 +1032,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
       expect(
-        find.text(english ? 'Your order is on the way' : 'طلبك في الطريق'),
+        find.text(english ? 'Delivery update example' : 'مثال لإشعار التوصيل'),
         findsOneWidget,
       );
-      await tester.tap(find.text(english ? 'Track order' : 'تتبع الطلب'));
+      await tester.tap(
+        find.text(english ? 'Preview tracking' : 'معاينة التتبع'),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(TrackingScreen), findsOneWidget);
-      if (english) {
-        Navigator.of(tester.element(find.byType(TrackingScreen))).pop();
-      } else {
-        await tester.tap(find.bySemanticsLabel('رجوع'));
-      }
+      await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
       final rate = find.bySemanticsLabel(
@@ -1689,11 +1687,8 @@ void main() {
       await tester.tap(find.bySemanticsLabel('الإشعارات'));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
-      expect(
-        find.text('المندوب أحمد على بعد ٥ دقائق من موقعك. جهّز حالك!'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('تتبع الطلب'));
+      expect(find.text('اعرض طلبًا تجريبيًا على خريطة ثابتة.'), findsOneWidget);
+      await tester.tap(find.text('معاينة التتبع'));
       await tester.pumpAndSettle();
       expect(find.byType(TrackingScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('رجوع'));
@@ -1744,10 +1739,11 @@ void main() {
       expect(find.byType(HelpScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('رجوع'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('تتبع'));
+      await tester.tap(find.text('معاينة التتبع'));
       await tester.pumpAndSettle();
       expect(find.byType(TrackingScreen), findsOneWidget);
       expect(find.bySemanticsLabel('خريطة ثابتة للعرض فقط'), findsOneWidget);
+      expect(find.text('تفاصيل الطلب'), findsNothing);
       await tester.tap(find.bySemanticsLabel('مساعدة تجريبية'));
       await tester.pumpAndSettle();
       expect(find.byType(HelpScreen), findsOneWidget);
@@ -1782,7 +1778,7 @@ void main() {
         expect(find.byType(OrdersScreen), findsOneWidget);
         expect(find.text('#258741'), findsOneWidget);
         await tester.tap(
-          find.text(english ? 'Track order' : 'تتبع الطلب').first,
+          find.text(english ? 'Preview tracking' : 'معاينة التتبع').first,
         );
         await tester.pumpAndSettle();
         expect(find.byType(TrackingScreen), findsOneWidget);
@@ -1794,29 +1790,29 @@ void main() {
           ),
           findsOneWidget,
         );
-        if (english) {
-          expect(find.bySemanticsLabel('Share'), findsOneWidget);
-          expect(find.bySemanticsLabel('Recenter'), findsOneWidget);
-          expect(find.bySemanticsLabel('Back'), findsNothing);
-          if (!dark) {
-            expect(
-              find.byWidgetPredicate(
-                (w) => w is Image &&
-                    w.image is AssetImage &&
-                    (w.image as AssetImage).assetName ==
-                        'assets/figma/home/tracking-en-light-map.png',
-              ),
-              findsOneWidget,
-            );
-            for (final glyph in ['ordered', 'on-way', 'chat', 'call']) {
-              expect(
-                find.byWidgetPredicate(
-                  (w) => w is BloomGlyph && w.name == 'tracking-en-light-$glyph',
-                ),
-                findsOneWidget,
-              );
-            }
-          }
+        final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+        expect(back, findsOneWidget);
+        expect(find.bySemanticsLabel('Share'), findsNothing);
+        expect(find.bySemanticsLabel('Recenter'), findsNothing);
+        expect(find.textContaining('Your driver'), findsNothing);
+        expect(find.text('12-18'), findsNothing);
+        expect(
+          find.text(
+            english ? 'Sample delivery steps' : 'مراحل التوصيل في المثال',
+          ),
+          findsOneWidget,
+        );
+        if (english && !dark) {
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is Image &&
+                  w.image is AssetImage &&
+                  (w.image as AssetImage).assetName ==
+                      'assets/figma/home/tracking-en-light-map.png',
+            ),
+            findsOneWidget,
+          );
         }
         final detailRow = find.text(english ? 'Order details' : 'تفاصيل الطلب');
         await tester.ensureVisible(detailRow);
@@ -1827,7 +1823,9 @@ void main() {
           find.text(english ? 'Payment summary' : 'ملخص الدفع'),
           findsOneWidget,
         );
-        await tester.tap(find.text(english ? 'Track' : 'تتبع'));
+        await tester.tap(
+          find.text(english ? 'Preview tracking' : 'معاينة التتبع'),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(TrackingScreen), findsOneWidget);
         await tester.ensureVisible(detailRow);
@@ -1839,11 +1837,11 @@ void main() {
             expect(find.text('22.00'), findsOneWidget);
             expect(find.text('52.00'), findsOneWidget);
           }
-          expect(find.bySemanticsLabel('Back'), findsNothing);
           for (final control in [
             find.bySemanticsLabel('Help'),
             find.text('Get help with order'),
           ]) {
+            await tester.ensureVisible(control);
             await tester.tap(control);
             await tester.pumpAndSettle();
             expect(find.byType(HelpScreen), findsOneWidget);
@@ -1851,10 +1849,11 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(OrderDetailsScreen), findsOneWidget);
           }
-          await tester.binding.handlePopRoute();
-        } else {
-          await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
         }
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.byType(TrackingScreen), findsOneWidget);
+        await tester.tap(back);
         await tester.pumpAndSettle();
         expect(find.byType(OrdersScreen), findsOneWidget);
         if (dark) {

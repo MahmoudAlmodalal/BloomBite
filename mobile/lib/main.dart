@@ -154,34 +154,28 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onCart: cart,
             onAddresses: addresses,
-            onTracking: (_) => TrackingScreen(
-              preview: preview,
-              backToPrevious: true,
-            ),
+            onTracking: (_) => TrackingScreen(preview: preview),
           );
-          Widget details(BuildContext _) => OrderDetailsScreen(
-            preview: preview,
-            cart: _cart,
-            cartPage: cart,
-            onHelp: help,
-            onTracking: (_) => TrackingScreen(preview: preview, onHelp: help),
-          );
+          Widget detailsPage({bool returnToTracking = false}) =>
+              OrderDetailsScreen(
+                preview: preview,
+                cart: _cart,
+                cartPage: cart,
+                onHelp: help,
+                returnToTracking: returnToTracking,
+                onTracking: returnToTracking
+                    ? null
+                    : (_) => TrackingScreen(preview: preview, onHelp: help),
+              );
+          Widget details(BuildContext _) => detailsPage();
           tracking = (_) => TrackingScreen(
             preview: preview,
-            onDetails: details,
+            onDetails: (_) => detailsPage(returnToTracking: true),
             onHelp: help,
           );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,
-            // Both Arabic source boards return to Notifications from this entry.
-            onTracking: english
-                ? tracking
-                : (_) => TrackingScreen(
-                    preview: preview,
-                    onDetails: details,
-                    onHelp: help,
-                    backToPrevious: true,
-                  ),
+            onTracking: tracking,
             onRating: (_) => RateOrderScreen(preview: preview),
           );
           late final WidgetBuilder emptyOrders;

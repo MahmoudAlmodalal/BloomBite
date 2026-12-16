@@ -20,9 +20,10 @@ class OrderDetailsScreen extends StatelessWidget {
     required this.cartPage,
     required this.cart,
     this.onTracking,
+    this.returnToTracking = false,
     this.onHelp,
   });
-  final bool preview;
+  final bool preview, returnToTracking;
   final WidgetBuilder cartPage;
   final DemoCart cart;
   final WidgetBuilder? onTracking, onHelp;
@@ -42,7 +43,7 @@ class OrderDetailsScreen extends StatelessWidget {
     final p = BloomColors.of(context);
     final title = bbCopy(context, 'تفاصيل الطلب', 'Order details');
     final english = Directionality.of(context) == TextDirection.ltr;
-    final backOnLeft = english || p.dark;
+    final backOnLeft = english;
     final help = bbCopy(context, 'المساعدة', 'Help');
     return BloomPage(
       child: Column(
@@ -76,20 +77,14 @@ class OrderDetailsScreen extends StatelessWidget {
                   left: backOnLeft ? 20 : null,
                   right: backOnLeft ? null : 20,
                   child: DetailIcon(
-                    label: english ? help : bbCopy(context, 'رجوع', 'Back'),
-                    glyph: english
-                        ? detailGlyph(context, 'help')
-                        : detailBack(context),
+                    label: bbCopy(context, 'رجوع', 'Back'),
+                    glyph: detailBack(context),
                     ink: p.dark ? null : p.text,
-                    flip: !p.dark && !english,
-                    onTap: english
-                        ? (onHelp == null
-                              ? null
-                              : () => showBloomPage(context, onHelp!))
-                        : () => Navigator.of(context).maybePop(),
+                    flip: !english,
+                    onTap: () => Navigator.of(context).maybePop(),
                   ),
                 ),
-                if (!english)
+                if (onHelp != null)
                   Positioned(
                     right: backOnLeft ? 20 : null,
                     left: backOnLeft ? null : 20,
@@ -97,9 +92,7 @@ class OrderDetailsScreen extends StatelessWidget {
                       label: help,
                       glyph: detailGlyph(context, 'help'),
                       ink: p.dark ? null : p.text,
-                      onTap: onHelp == null
-                          ? null
-                          : () => showBloomPage(context, onHelp!),
+                      onTap: () => showBloomPage(context, onHelp!),
                     ),
                   ),
               ],
@@ -112,7 +105,10 @@ class OrderDetailsScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
                 children: [
-                  _Status(onTracking: onTracking),
+                  _Status(
+                    onTracking: onTracking,
+                    returnToTracking: returnToTracking,
+                  ),
                   const SizedBox(height: 14),
                   const _Items(),
                   const SizedBox(height: 14),
@@ -307,7 +303,8 @@ class _Card extends StatelessWidget {
 }
 
 class _Status extends StatelessWidget {
-  const _Status({this.onTracking});
+  const _Status({this.onTracking, required this.returnToTracking});
+  final bool returnToTracking;
   final WidgetBuilder? onTracking;
   @override
   Widget build(BuildContext context) {
@@ -323,7 +320,7 @@ class _Status extends StatelessWidget {
               spacing: 2,
               children: [
                 Text(
-                  bbCopy(context, 'جاري التوصيل', 'Out for delivery'),
+                  bbCopy(context, 'طلب تجريبي', 'Sample order'),
                   style: bbText(
                     17,
                     Color(p.dark ? 0xFF6EE7A0 : 0xFF15803D),
@@ -334,26 +331,30 @@ class _Status extends StatelessWidget {
                 Text(
                   bbCopy(
                     context,
-                    'يصل خلال 12 - 18 دقيقة',
-                    'Arrives in 12 - 18 min',
+                    'مثال لطلب في مرحلة التوصيل. لا يوجد موعد وصول مباشر.',
+                    'Example: out for delivery. No live arrival estimate.',
                   ),
                   style: bbText(12, p.secondary, line: 16),
                 ),
               ],
             ),
           ),
-          SizedBox(
-            width: 80,
-            child: _Link(
-              label: bbCopy(context, 'تتبع', 'Track'),
-              glyph: 'pin',
-              color: p.brand,
-              ink: Colors.white,
-              target: onTracking,
-              height: 32,
-              radius: 99,
+          if (onTracking != null || returnToTracking)
+            SizedBox(
+              width: 120,
+              child: _Link(
+                label: bbCopy(context, 'معاينة التتبع', 'Preview tracking'),
+                glyph: 'pin',
+                color: p.brand,
+                ink: Colors.white,
+                target: onTracking,
+                onTap: returnToTracking
+                    ? () => Navigator.of(context).maybePop()
+                    : null,
+                height: 42,
+                radius: 14,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -382,6 +383,8 @@ class _Link extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     child: BloomAction(
+      label: label,
+      semanticContainer: true,
       color: color,
       border: border,
       radius: radius,

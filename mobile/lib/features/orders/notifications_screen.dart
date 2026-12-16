@@ -6,12 +6,12 @@ import '../../design/bloom_page.dart';
 const _cards = [
   (
     'bike',
-    'Your order is on the way',
-    'Now',
-    'Driver Ahmad is 5 minutes away. Get ready!',
-    'طلبك في الطريق',
-    'الآن',
-    'المندوب أحمد على بعد ٥ دقائق من موقعك. جهّز حالك!',
+    'Delivery update example',
+    'Sample',
+    'Preview a sample order on a static map.',
+    'مثال لإشعار التوصيل',
+    'مثال',
+    'اعرض طلبًا تجريبيًا على خريطة ثابتة.',
     108.0,
     128.0,
   ),
@@ -362,9 +362,15 @@ class _Notice extends StatelessWidget {
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: SizedBox(
-                          width: 120,
-                          height: 30,
+                          width: 148,
+                          height: 40,
                           child: BloomAction(
+                            label: bbCopy(
+                              context,
+                              'معاينة التتبع',
+                              'Preview tracking',
+                            ),
+                            semanticContainer: true,
                             color: p.brand,
                             radius: 99,
                             onTap: onTracking == null
@@ -375,7 +381,11 @@ class _Notice extends StatelessWidget {
                               spacing: 6,
                               children: [
                                 Text(
-                                  bbCopy(context, 'تتبع الطلب', 'Track order'),
+                                  bbCopy(
+                                    context,
+                                    'معاينة التتبع',
+                                    'Preview tracking',
+                                  ),
                                   style: bbText(12, p.background, weight: 700),
                                 ),
                                 BloomGlyph(

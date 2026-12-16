@@ -14,7 +14,7 @@ bool _englishLight(BuildContext context) =>
 
 String _trackingGlyph(BuildContext context, String name) =>
     _englishLight(context)
-    ? 'tracking-en-light-${name == 'phone' ? 'call' : name}'
+    ? 'tracking-en-light-$name'
     : detailGlyph(context, name);
 
 /// Local demo board 278:347, 357:5220, 338:4483 and 342:5428. Never resolves location.
@@ -24,161 +24,95 @@ class TrackingScreen extends StatelessWidget {
     required this.preview,
     this.onDetails,
     this.onHelp,
-    this.backToPrevious = false,
-    this.backToHome = false,
   });
-  final bool preview, backToPrevious, backToHome;
+  final bool preview;
   final WidgetBuilder? onDetails, onHelp;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    final english = Directionality.of(context) == TextDirection.ltr;
-    final start = preview ? 0.0 : -30.0;
-    final label = bbCopy(context, 'تتبع الطلب', 'Track order');
     final wide = BloomPage.desktop(MediaQuery.sizeOf(context).width);
-    final controls = <Widget>[
-      Positioned(
-        left: 0,
-        right: 0,
-        top: start,
-        height: 520,
-        child: const _Map(),
-      ),
-      if (preview)
-        const Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          child: BloomPreviewStatus(),
-        ),
-      if (!english || backToPrevious)
-        Positioned(
-          left: 20,
-          top: 56 + start,
-          child: DetailIcon(
-            label: bbCopy(context, 'رجوع', 'Back'),
-            glyph: arLight ? 'cart-back' : detailBack(context),
-            ink: p.dark ? null : p.text,
-            onTap: () {
-              if (backToHome) {
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              } else {
-                _openDetails(context, backToPrevious ? null : onDetails);
-              }
-            },
+    final map = ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: wide ? 500 : 275,
+        width: double.infinity,
+        child: ColoredBox(
+          color: p.dark ? const Color(0xFF15181E) : const Color(0xFFF3F1EE),
+          child: const FittedBox(
+            fit: BoxFit.contain,
+            child: SizedBox(width: 390, height: 520, child: _Map()),
           ),
-        ),
-      if (!english || !backToPrevious)
-        PositionedDirectional(
-          start: 20,
-          top: 56 + start,
-          child: DetailIcon(
-            label: bbCopy(context, 'مشاركة', 'Share'),
-            glyph: _trackingGlyph(context, 'share'),
-            ink: p.dark ? null : p.text,
-          ),
-        ),
-      PositionedDirectional(
-        start: 20,
-        top: 420 + start,
-        child: DetailIcon(
-          label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
-          glyph: _trackingGlyph(context, 'recenter'),
-          ink: p.dark ? null : p.text,
-        ),
-      ),
-      Positioned(
-        left: 68,
-        right: 68,
-        top: 58 + start,
-        child: Center(
-          child: Container(
-            height: 44,
-            padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.sizeOf(context).width < 340 ? 6 : 16,
-            ),
-            decoration: BoxDecoration(
-              color: p.background,
-              borderRadius: BorderRadius.circular(99),
-              boxShadow: bbShadow,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        label,
-                        style: bbText(17, p.text, weight: 700, line: 24),
-                      ),
-                    ),
-                  ),
-                ),
-                Text(
-                  '#258741',
-                  textDirection: TextDirection.ltr,
-                  style: bbText(13, p.muted, line: 16),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ];
-    final sheet = _Sheet(onDetails: onDetails, onHelp: onHelp);
-    return BloomPage(
-      expansive: true,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-        child: SingleChildScrollView(
-          child: wide
-              ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Row(
-                    key: const ValueKey('desktop-tracking-columns'),
-                    spacing: 24,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
-                          child: SizedBox(
-                            height: 520,
-                            child: Stack(children: controls),
-                          ),
-                        ),
-                      ),
-                      Expanded(flex: 5, child: sheet),
-                    ],
-                  ),
-                )
-              : Stack(
-                  children: [
-                    ...controls,
-                    Padding(
-                      padding: EdgeInsets.only(top: 465 + start),
-                      child: sheet,
-                    ),
-                  ],
-                ),
         ),
       ),
     );
-  }
-}
-
-void _openDetails(BuildContext context, WidgetBuilder? details) {
-  final nav = Navigator.of(context);
-  if (details == null) {
-    nav.maybePop();
-  } else {
-    nav.pushReplacement(MaterialPageRoute<void>(builder: details));
+    final status = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text(
+          '#258741',
+          textDirection: TextDirection.ltr,
+          textAlign: Directionality.of(context) == TextDirection.rtl
+              ? TextAlign.right
+              : TextAlign.left,
+          style: bbText(13, p.brandText, weight: 700, line: 18),
+        ),
+        Text(
+          bbCopy(
+            context,
+            'خريطة ثابتة ومراحل توصيل للعرض فقط. لا يوجد تتبع مباشر أو موعد وصول.',
+            'A static map and sample delivery steps. No live location or arrival estimate.',
+          ),
+          style: bbText(14, p.secondary, line: 21),
+        ),
+      ],
+    );
+    final sheet = _Sheet(onDetails: onDetails, onHelp: onHelp);
+    return BloomPage(
+      expansive: true,
+      child: Column(
+        children: [
+          BloomPageTitle(
+            title: bbCopy(context, 'معاينة التتبع', 'Tracking preview'),
+            preview: preview,
+            backGlyph: detailBack(context),
+            reserveBackSpace: true,
+            flipBack: Directionality.of(context) == TextDirection.rtl,
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                wide ? 24 : 16,
+                10,
+                wide ? 24 : 16,
+                24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  status,
+                  if (wide)
+                    Row(
+                      key: const ValueKey('desktop-tracking-columns'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 20,
+                      children: [
+                        Expanded(flex: 6, child: map),
+                        Expanded(flex: 5, child: sheet),
+                      ],
+                    )
+                  else ...[
+                    map,
+                    sheet,
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -327,91 +261,26 @@ class _Sheet extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.border),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: p.border,
-                  borderRadius: BorderRadius.circular(99),
+            Semantics(
+              header: true,
+              child: Text(
+                bbCopy(
+                  context,
+                  'مراحل التوصيل في المثال',
+                  'Sample delivery steps',
                 ),
+                style: bbText(17, p.text, weight: 700, line: 24),
               ),
             ),
-            const SizedBox(height: 16),
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        bbCopy(
-                          context,
-                          'المندوب في الطريق إليك',
-                          'Your driver is on the way',
-                        ),
-                        style: bbText(20, p.text, weight: 700, line: 28),
-                      ),
-                      if (enLight)
-                        SizedBox(
-                          height: 16,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'Picked up your order from the restaurant 4 min ago',
-                              maxLines: 1,
-                              style: bbText(12, p.secondary, line: 16),
-                            ),
-                          ),
-                        )
-                      else
-                        Text(
-                          bbCopy(
-                            context,
-                            'وصل المطعم واستلم طلبك قبل 4 دقائق',
-                            'Picked up your order from the restaurant 4 min ago',
-                          ),
-                          style: bbText(12, p.secondary, line: 16),
-                        ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 83,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: wash,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '12-18',
-                        textDirection: TextDirection.ltr,
-                        style: bbText(20, p.brandText, weight: 700, line: 24),
-                      ),
-                      Text(
-                        bbCopy(context, 'دقيقة', 'min'),
-                        style: bbText(12, p.brandText, line: 16),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: Row(
@@ -485,125 +354,66 @@ class _Sheet extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: wash,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                spacing: 8,
-                children: [
-                  Container(
-                    width: enLight ? 52 : 48,
-                    height: enLight ? 52 : 48,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: wash,
-                    ),
-                    child: Text(
-                      bbCopy(context, 'أ', 'A'),
-                      style: bbText(24, p.brandText, weight: 700),
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
+            if (onHelp != null) ...[
+              const SizedBox(height: 16),
+              _TrackingHelpAction(onTap: () => showBloomPage(context, onHelp!)),
+            ],
+            if (onDetails != null) const SizedBox(height: 12),
+            if (onDetails != null)
+              SizedBox(
+                height: 62,
+                child: BloomAction(
+                  label: bbCopy(context, 'تفاصيل الطلب', 'Order details'),
+                  semanticContainer: true,
+                  radius: 18,
+                  color: p.background,
+                  border: p.border,
+                  onTap: () => showBloomPage(context, onDetails!),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      spacing: 10,
                       children: [
-                        Text(
-                          bbCopy(
-                            context,
-                            'أحمد - مندوب التوصيل',
-                            'Ahmad - Delivery driver',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: bbText(17, p.text, weight: 700, line: 24),
+                        BloomGlyph(
+                          _trackingGlyph(context, 'receipt'),
+                          size: 20,
+                          color: arLight ? p.text : null,
                         ),
-                        Row(
-                          spacing: 4,
-                          children: [
-                            BloomGlyph(
-                              enLight
-                                  ? 'tracking-en-light-star'
-                                  : detailGlyph(context, 'driverStar'),
-                              size: enLight ? 13 : 12,
-                            ),
-                            Expanded(
-                              child: Text(
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
                                 bbCopy(
                                   context,
-                                  '4.9 • دراجة نارية 4-1287',
-                                  '4.9 • Motorbike 4-1287',
+                                  'تفاصيل الطلب',
+                                  'Order details',
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                style: bbText(
+                                  14,
+                                  p.text,
+                                  weight: 700,
+                                  line: 20,
+                                ),
+                              ),
+                              Text(
+                                bbCopy(
+                                  context,
+                                  'بيانات الطلب التجريبي',
+                                  'Sample order #258741',
+                                ),
                                 style: bbText(12, p.secondary, line: 16),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                        Icon(Icons.chevron_right, size: 18, color: p.secondary),
                       ],
                     ),
                   ),
-                  if (onHelp != null)
-                    _TrackingHelpAction(
-                      onTap: () => showBloomPage(context, onHelp!),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 62,
-              child: BloomAction(
-                radius: 18,
-                color: p.background,
-                border: p.border,
-                onTap: () => _openDetails(context, onDetails),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    spacing: 10,
-                    children: [
-                      BloomGlyph(
-                        _trackingGlyph(context, 'receipt'),
-                        size: 20,
-                        color: arLight ? p.text : null,
-                      ),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              bbCopy(context, 'تفاصيل الطلب', 'Order details'),
-                              style: bbText(14, p.text, weight: 700, line: 20),
-                            ),
-                            Text(
-                              bbCopy(
-                                context,
-                                '2 صنف • 52.00 ₪ • بطاقة بنكية',
-                                '2 items • ₪52.00 • Bank card',
-                              ),
-                              style: bbText(12, p.secondary, line: 16),
-                            ),
-                          ],
-                        ),
-                      ),
-                      BloomGlyph(
-                        _trackingGlyph(context, 'chevron'),
-                        size: 16,
-                        color: arLight ? p.text : null,
-                      ),
-                    ],
-                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -620,19 +430,21 @@ class _TrackingHelpAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final label = bbCopy(context, 'مساعدة تجريبية', 'Demo help');
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: SizedBox.square(
-        dimension: 44,
-        child: BloomAction(
-          label: label,
-          onTap: onTap,
-          color: p.wash,
-          radius: _englishLight(context) ? 16 : 99,
-          child: Center(
-            child: Icon(Icons.help_outline, size: 20, color: p.brandText),
-          ),
+    return SizedBox(
+      height: 46,
+      child: BloomAction(
+        label: label,
+        semanticContainer: true,
+        onTap: onTap,
+        color: p.wash,
+        radius: 14,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            Icon(Icons.help_outline, size: 20, color: p.brandText),
+            Text(label, style: bbText(14, p.brandText, weight: 700)),
+          ],
         ),
       ),
     );

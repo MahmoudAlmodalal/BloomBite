@@ -334,6 +334,18 @@ class _OrdersHeader extends StatelessWidget {
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+            bbCopy(
+              context,
+              'طلبات للعرض فقط، وليست سجل طلباتك.',
+              'Sample orders, not your order history.',
+            ),
+            textAlign: TextAlign.center,
+            style: bbText(13, p.secondary, line: 18),
+          ),
+        ),
       ],
     );
   }
@@ -439,15 +451,9 @@ class _OrderCard extends StatelessWidget {
     final status = order.status;
     final amount = order.id == '257441' && (ar || !p.dark) ? 20 : order.total;
     final photos = order.photos;
-    final note = switch (status) {
-      1 => bbCopy(
-        context,
-        'يتم الآن تجهيز طلبك',
-        'Your order is being prepared',
-      ),
-      2 => bbCopy(context, 'يصل خلال 25 - 35 دقيقة', 'Arrives in 25 - 35 min'),
-      _ => null,
-    };
+    final note = status == 2
+        ? bbCopy(context, 'لا يوجد موعد وصول مباشر', 'No live arrival estimate')
+        : null;
     final ink = status == 1
         ? Color(p.dark ? 0xFFF5C46B : 0xFF92400E)
         : Color(p.dark ? 0xFF6EE7A0 : 0xFF15803D);
@@ -666,7 +672,7 @@ class _OrderCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _Button(
-                    label: bbCopy(context, 'تتبع الطلب', 'Track order'),
+                    label: bbCopy(context, 'معاينة التتبع', 'Preview tracking'),
                     icon: 'pin',
                     fill: p.brand,
                     ink: Colors.white,
