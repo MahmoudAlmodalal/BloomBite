@@ -40,9 +40,9 @@ function CartGroup({ kind, items, locale, theme }: { kind: CartItem["kind"]; ite
         const description = item.kind === "pizza" ? pizzaDescription(item.id, locale) ?? item.description : quickPicks[item.kind].description[locale];
         return (
         <article className={styles.item} key={item.id}>
-          <span className={styles.photo}><Image src={url} sizes="76px" fill alt="" /></span>
+          <span className={styles.photo}><Image src={url} sizes="(min-width: 1200px) clamp(92px, 7vw, 152px), (min-width: 768px) 94px, 76px" fill alt="" /></span>
           <div className={styles.itemCopy}><h3>{name}</h3>{description && <p>{description}</p>}<Amount amount={item.unitPrice * item.quantity} /></div>
-          <div className={styles.qty} aria-label={en ? `Quantity of ${name}` : `كمية ${name}`}>
+          <div className={styles.qty} role="group" aria-label={en ? `Quantity of ${name}` : `كمية ${name}`}>
             <button type="button" aria-label={en ? `Increase quantity of ${name}` : `زيادة كمية ${name}`} onClick={() => setCartQuantity(item.id, 1, demoCartScope(locale, theme))}><CartGlyph arDark={arDark} name="plus" /></button>
             <output>{item.quantity}</output>
             <button type="button" aria-label={en ? `Decrease quantity of ${name}` : `تقليل كمية ${name}`} onClick={() => setCartQuantity(item.id, -1, demoCartScope(locale, theme))}><CartGlyph arDark={arDark} name="minus" /></button>
