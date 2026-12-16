@@ -51,7 +51,7 @@ class HomeScreen extends StatelessWidget {
       onSeeAll: onCategories,
     );
     final dishes = HomeDishes(onSeeAll: onCategories, onAdd: onCartAdd);
-    final kitchens = HomeKitchens(onRestaurant: onRestaurant);
+    final kitchens = const HomeKitchens();
     final restaurants = HomeRestaurants(onRestaurant: onRestaurant);
     const gap = SizedBox(height: 16);
     return Scaffold(

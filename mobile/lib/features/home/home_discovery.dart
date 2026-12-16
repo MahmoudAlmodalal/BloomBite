@@ -88,8 +88,6 @@ const _kitchens = [
     en: "Um Mohammad's Kitchen",
     arMenu: 'مقلوبة • مكرونة بالفرن',
     enMenu: 'Maqluba • Baked Pasta',
-    arRating: '٤٫٩ (٢١٠)',
-    enRating: '4.9 (210)',
     enWidth: 183.0,
   ),
   (
@@ -98,8 +96,6 @@ const _kitchens = [
     en: "Auntie Suad's Kitchen",
     arMenu: 'شاورما بيتي • مسخّن رول',
     enMenu: 'Home Shawarma • Musakhan Roll',
-    arRating: '٤٫٨ (١٥٦)',
-    enRating: '4.8 (156)',
     enWidth: 192.0,
   ),
   (
@@ -108,15 +104,12 @@ const _kitchens = [
     en: "Grandma's House",
     arMenu: 'كبسة دجاج • منسف',
     enMenu: 'Chicken Kabsa • Mansaf',
-    arRating: '٤٫٧ (٩٨)',
-    enRating: '4.7 (98)',
     enWidth: 176.0,
   ),
 ];
 
 class HomeKitchens extends StatelessWidget {
-  const HomeKitchens({super.key, this.onRestaurant});
-  final VoidCallback? onRestaurant;
+  const HomeKitchens({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -125,11 +118,12 @@ class HomeKitchens extends StatelessWidget {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     Widget kitchen(int i) {
       final k = _kitchens[i];
-      return BloomAction(
-        onTap: onRestaurant,
-        color: p.background,
-        shadow: bbShadow,
-        radius: 24,
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.background,
+          boxShadow: bbShadow,
+          borderRadius: BorderRadius.circular(24),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Column(
@@ -158,15 +152,9 @@ class HomeKitchens extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: bbText(12, p.muted, line: 16),
               ),
-              Row(
-                spacing: 4,
-                children: [
-                  const BloomGlyph('discovery-rating', size: 12),
-                  Text(
-                    en ? k.enRating : k.arRating,
-                    style: bbText(12, p.secondary, line: 16),
-                  ),
-                ],
+              Text(
+                bbCopy(context, 'معاينة فقط', 'Preview only'),
+                style: bbText(12, p.secondary, line: 16),
               ),
             ],
           ),
@@ -218,62 +206,33 @@ class HomeKitchens extends StatelessWidget {
   }
 }
 
-const _filters = [
-  ('free', 'توصيل مجاني', 'Free delivery'),
-  ('offers', 'عروض', 'Offers'),
-  ('topRated', 'الأعلى تقييمًا', 'Top rated'),
-  ('speed', 'أقل من ٢٠ د', 'Under 20 min'),
-  ('new', 'جديد', 'New'),
-];
-
 const _restaurants = [
   (
     image: 'restaurant-ramen.png',
-    ar: 'رامن هاوس',
-    en: 'Ramen House',
-    arDiscount: 'خصم ٢٠٪',
-    enDiscount: '20% OFF',
-    arTime: '٢٥-٣٥ د',
-    enTime: '25-35 min',
+    ar: 'سامبورو رامن',
+    en: 'Samboro Ramen',
     rating: '4.8',
     count: '(2.3k)',
     arMeta: r'آسيوي • ياباني • $$',
     enMeta: r'Asian • Japanese • $$',
-    arMin: 'أقل طلب 25 ₪',
-    enMin: 'Min. order ₪25',
-    free: true,
   ),
   (
     image: 'restaurant-wings.jpg',
     ar: 'كرسبي وينغز',
     en: 'Crispy Wings',
-    arDiscount: '',
-    enDiscount: '',
-    arTime: '٢٠-٣٠ د',
-    enTime: '20-30 min',
     rating: '4.6',
     count: '(1.1k)',
     arMeta: r'دجاج • وجبات سريعة • $',
     enMeta: r'Chicken • Fast food • $',
-    arMin: 'أقل طلب ٣٠ ₪',
-    enMin: 'Min. order ₪30',
-    free: false,
   ),
   (
     image: 'restaurant-green-bowl.png',
     ar: 'جرين بول',
     en: 'Green Bowl',
-    arDiscount: 'اشترِ ١ واحصل ١',
-    enDiscount: 'Buy 1 Get 1',
-    arTime: '٣٠-٤٠ د',
-    enTime: '30-40 min',
     rating: '4.7',
     count: '(860)',
     arMeta: r'صحي • سلطات • $$',
     enMeta: r'Healthy • Salads • $$',
-    arMin: 'أقل طلب ٣٥ ₪',
-    enMin: 'Min. order ₪35',
-    free: true,
   ),
 ];
 
@@ -289,115 +248,63 @@ class HomeRestaurants extends StatelessWidget {
     final imageHeight = desktop ? 194.0 : 160.0;
     Widget restaurant(int i) {
       final r = _restaurants[i];
-      return BloomAction(
-        onTap: onRestaurant,
-        radius: 20,
-        child: Column(
-          spacing: 8,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: SizedBox(
-                height: imageHeight,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    BloomCrop('$homeArt${r.image}', height: imageHeight),
-                    if (r.arDiscount.isNotEmpty)
-                      PositionedDirectional(
-                        start: 12,
-                        top: 12,
-                        child: _Chip(
-                          text: en ? r.enDiscount : r.arDiscount,
-                          fill: p.brand,
-                          color: Colors.white,
-                          icon: 'discovery-discount',
-                        ),
-                      ),
-                    PositionedDirectional(
-                      end: 12,
-                      top: 12,
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: p.background,
-                          shape: BoxShape.circle,
-                        ),
-                        child: BloomGlyph(
-                          r.image.contains('ramen')
-                              ? 'discovery-favorite'
-                              : 'discovery-notFavorite',
-                          size: 16,
-                          color: r.image.contains('ramen') ? null : p.text,
-                        ),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      end: 12,
-                      bottom: 12,
-                      child: _Chip(
-                        text: en ? r.enTime : r.arTime,
-                        fill: p.background,
-                        color: p.text,
-                        icon: 'discovery-time',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      final action = i == 0 ? onRestaurant : null;
+      final menu = bbCopy(context, 'عرض القائمة التجريبية', 'View demo menu');
+      final content = Column(
+        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: imageHeight,
+              child: BloomCrop('$homeArt${r.image}', height: imageHeight),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
                   en ? r.en : r.ar,
                   style: bbText(17, p.text, weight: 700, line: 24),
                 ),
-                _Chip(
-                  text: '${r.rating} ${r.count}',
-                  icon: 'discovery-rating',
-                  color: p.text,
-                  fill: p.dark
-                      ? const Color(0xFF2A2011)
-                      : const Color(0xFFFFFBEB),
-                ),
-              ],
+              ),
+              _Chip(
+                text: '${r.rating} ${r.count}',
+                icon: 'discovery-rating',
+                color: p.text,
+                fill: p.dark
+                    ? const Color(0xFF2A2011)
+                    : const Color(0xFFFFFBEB),
+              ),
+            ],
+          ),
+          Text(en ? r.enMeta : r.arMeta, style: bbText(12, p.muted, line: 16)),
+          Text(
+            action != null
+                ? menu
+                : bbCopy(context, 'معاينة فقط', 'Preview only'),
+            style: bbText(
+              13,
+              action != null ? p.brandText : p.secondary,
+              weight: 700,
+              line: 18,
             ),
-            Text(
-              en ? r.enMeta : r.arMeta,
-              style: bbText(12, p.muted, line: 16),
-            ),
-            Row(
-              spacing: 8,
-              children: [
-                Text(
-                  en ? r.enMin : r.arMin,
-                  style: bbText(12, p.muted, line: 16),
-                ),
-                _Chip(
-                  text: r.free
-                      ? bbCopy(context, 'توصيل مجاني', 'Free delivery')
-                      : bbCopy(context, '٧ ₪', '₪7'),
-                  icon: r.free ? 'discovery-freeFee' : 'discovery-paidFee',
-                  fill: r.free
-                      ? (p.dark
-                            ? const Color(0xFF0F2A1C)
-                            : const Color(0xFFF0FDF4))
-                      : p.elevated,
-                  color: r.free
-                      ? (p.dark
-                            ? const Color(0xFF6EE7A0)
-                            : const Color(0xFF15803D))
-                      : p.secondary,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       );
+      return action == null
+          ? content
+          : Semantics(
+              container: true,
+              child: BloomAction(
+                onTap: action,
+                label: '${en ? r.en : r.ar}, $menu',
+                radius: 20,
+                child: content,
+              ),
+            );
     }
 
     return Column(
@@ -405,43 +312,13 @@ class HomeRestaurants extends StatelessWidget {
       spacing: 14,
       children: [
         _DiscoveryHeader(
-          title: bbCopy(context, 'كل المطاعم', 'All restaurants'),
+          title: bbCopy(context, 'معاينة المطاعم', 'Restaurant previews'),
           subtitle: bbCopy(
             context,
-            '١٢٨ مطعم بيوصل لعندك',
-            '128 restaurants deliver to you',
+            'قوائم تجريبية، بدون توصيل فعلي',
+            'Sample listings, not live delivery',
           ),
           icon: 'store',
-        ),
-        SizedBox(
-          height: 34,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final (id, ar, enLabel) in _filters)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: p.background,
-                      border: Border.all(color: p.border),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Row(
-                      spacing: 6,
-                      children: [
-                        BloomGlyph('discovery-$id', size: 14),
-                        Text(
-                          en ? enLabel : ar,
-                          style: bbText(12, p.text, weight: 700, line: 16),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
         if (desktop)
           Row(
@@ -498,7 +375,6 @@ class _DiscoveryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final en = Directionality.of(context) == TextDirection.ltr;
     return Row(
       spacing: 10,
       children: [
@@ -526,25 +402,6 @@ class _DiscoveryHeader extends StatelessWidget {
               ),
               Text(subtitle, style: bbText(12, p.muted, line: 16)),
             ],
-          ),
-        ),
-        BloomAction(
-          color: p.wash,
-          radius: 99,
-          child: SizedBox(
-            width: en ? 91 : 112,
-            height: 36,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 4,
-              children: [
-                Text(
-                  bbCopy(context, 'عرض الكل', 'See all'),
-                  style: bbText(14, p.brandText, weight: 700, line: 20),
-                ),
-                BloomGlyph('back', size: 16, color: p.brandText, flip: en),
-              ],
-            ),
           ),
         ),
       ],

@@ -1953,14 +1953,14 @@ void main() {
         final barPosition = tester.getCenter(bar);
         final scroll = find.byType(ListView).first;
         await tester.scrollUntilVisible(
-          find.text(english ? 'All restaurants' : 'كل المطاعم'),
+          find.text(english ? 'Restaurant previews' : 'معاينة المطاعم'),
           300,
           scrollable: find
               .descendant(of: scroll, matching: find.byType(Scrollable))
               .first,
         );
         expect(
-          find.text(english ? 'All restaurants' : 'كل المطاعم'),
+          find.text(english ? 'Restaurant previews' : 'معاينة المطاعم'),
           findsOneWidget,
         );
         expect(tester.getCenter(bar), barPosition);
@@ -2231,6 +2231,46 @@ void main() {
         expect(find.byType(CategoriesScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
+      testWidgets('Home restaurant route opens only Samboro $english/$dark', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
+        await tester.pumpAndSettle();
+        final home = find.byType(HomeScreen);
+        final scroll = find
+            .descendant(of: home, matching: find.byType(Scrollable))
+            .first;
+        final kitchen = find.text(
+          english ? "Um Mohammad's Kitchen" : 'مطبخ أم محمد',
+        );
+        await tester.scrollUntilVisible(kitchen, 220, scrollable: scroll);
+        await tester.ensureVisible(kitchen);
+        await tester.pumpAndSettle();
+        await tester.tap(kitchen);
+        await tester.pumpAndSettle();
+        expect(home, findsOneWidget);
+        expect(find.byType(RestaurantScreen), findsNothing);
+        final unsupported = find.text(english ? 'Crispy Wings' : 'كرسبي وينغز');
+        await tester.scrollUntilVisible(unsupported, 250, scrollable: scroll);
+        await tester.ensureVisible(unsupported);
+        await tester.pumpAndSettle();
+        await tester.tap(unsupported);
+        await tester.pumpAndSettle();
+        expect(home, findsOneWidget);
+        expect(find.byType(RestaurantScreen), findsNothing);
+        final supported = find.text(english ? 'Samboro Ramen' : 'سامبورو رامن');
+        await tester.ensureVisible(supported);
+        await tester.pumpAndSettle();
+        await tester.tap(supported);
+        await tester.pumpAndSettle();
+        expect(find.byType(RestaurantScreen), findsOneWidget);
+        expect(supported, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
       testWidgets(
         'Restaurant preview and matching pizza options $english / $dark',
         (tester) async {
@@ -2246,7 +2286,7 @@ void main() {
                 matching: find.byType(Scrollable),
               )
               .first;
-          final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
+          final ramen = find.text(english ? 'Samboro Ramen' : 'سامبورو رامن');
           await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
           await tester.pumpAndSettle();
           final homePosition = tester
@@ -2447,7 +2487,7 @@ void main() {
                 matching: find.byType(Scrollable),
               )
               .first;
-          final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
+          final ramen = find.text(english ? 'Samboro Ramen' : 'سامبورو رامن');
           await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
           await tester.pumpAndSettle();
           final position = tester.state<ScrollableState>(homeScroll).position;
