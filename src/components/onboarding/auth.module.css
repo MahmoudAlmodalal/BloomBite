@@ -4,7 +4,7 @@
 .brand { position: absolute; inset: 0 0 auto; height: 447px; background: #9f0500; }.brand img { object-fit: cover; object-position: center; }.brand::after { content: ""; position: absolute; inset: 0; background: rgb(126 0 0 / .18); }
 .status { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 12px 24px 10px 25px; color: #fff; font: 700 15px / 20px var(--font-inter), sans-serif; }.status svg { filter: invert(1); }
 .back { position: absolute; z-index: 2; top: 52px; left: 16px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: #fff; }
-.sheet { position: absolute; inset-inline: 0; bottom: 0; padding: 20px 16px 74px; border-radius: 28px 28px 0 0; background: #fff; }
+.sheet { position: absolute; inset-inline: 0; top: var(--bb-auth-sheet-top); bottom: 0; padding: 20px 16px 74px; border-radius: 28px 28px 0 0; background: #fff; }
 .sheet h1 { min-height: 44px; font-size: 27px; line-height: 38px; font-weight: 700; }
 .subtitle { margin-top: 4px; color: #4b5563; font-size: 14px; line-height: 20px; }
 .field { display: grid; gap: 5px; height: 78px; font-size: 13px; line-height: 18px; font-weight: 700; }
@@ -114,3 +114,18 @@
 .screen[data-theme="dark"] .back { border-radius: 21px; }
 .screen[data-theme="dark"] .info { gap: 8px; }
 .screen[data-theme="dark"] .timer { display: flex; justify-content: center; align-items: center; gap: 6px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; min-height: 730px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, 1fr);
+    align-items: center; overflow-y: auto; }
+  .brand, .screen[data-theme="dark"][data-panel] .brand { position: relative; inset: auto; height: 100%; min-height: 730px; }
+  .screen[data-theme="dark"][data-panel] .brand img { object-fit: cover; height: 100% !important; top: 0 !important; }
+  .status, .indicator { display: none; }
+  .back { top: 20px; inset-inline-start: 20px; }
+  .sheet, .screen[data-theme="dark"][data-panel] .sheet { position: relative; inset: auto; width: min(100% - 48px, 490px);
+    margin-inline: auto; border-radius: 24px; padding: 24px; }
+  .screen[data-theme="dark"][data-panel] .sheet { min-height: 645px; background: var(--bb-surface-card); }
+  .social { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+  .toggle { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .otp { grid-template-columns: repeat(4,minmax(0,72px)); gap: 8px; }
+}

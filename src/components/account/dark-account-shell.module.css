@@ -11,3 +11,13 @@
 .screen[data-variant="help"] .scroll { top:116px; }
 .screen[data-variant="settings"] .scroll { top:116px; }
 .screen[lang="ar"] .blob { left: auto; right: -70px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .screen .scroll { inset-block-start: 104px; padding-inline: var(--bb-wide-edge); }
+  .screen[data-variant="edit-profile"] .scroll, .screen[data-variant="add-card"] .scroll {
+    padding-inline: max(var(--bb-wide-gutter), calc((100% - 740px) / 2)); }
+  .footer { height: 79px; padding-inline: var(--bb-wide-edge); background: var(--bb-background-default); border-top: 1px solid var(--bb-border-default); }
+  .primary { max-width: 360px; margin-inline-start: auto; }
+  .screen[data-variant="settings"] .scroll { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; align-content: start; gap: 20px; }
+}

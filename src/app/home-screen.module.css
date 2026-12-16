@@ -52,3 +52,16 @@
 /* Dark EN Home 342:2303. */
 .screen[data-theme="dark"] { background: var(--bb-background-default); }
 .screen[data-theme="dark"] .blob { background: var(--bb-background-brand); }
+
+/* Shared by all four Home routes. No changes below tablet width. */
+@media (min-width: 768px) {
+  .screen { --header-height: 80px; --nav-height: 68px; width: 100%; }
+  .content { width: min(100% - 2 * var(--bb-wide-gutter), var(--bb-wide-max)); margin-inline: auto;
+    gap: 30px; padding: calc(var(--header-height) + 26px) 0 calc(var(--nav-height) + 28px); }
+}
+@media (min-width: 1000px) {
+  .content { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); align-items: start; }
+  .content > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .content > :nth-child(3) { grid-column: 1; }
+  .content > :nth-child(4) { grid-column: 2; }
+}

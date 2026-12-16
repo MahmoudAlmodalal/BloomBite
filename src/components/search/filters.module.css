@@ -31,3 +31,8 @@
 .dialog[data-theme="dark"] :is(.chips button[aria-pressed="true"],.switches input:checked,.apply) { background: var(--bb-brand-primary); border-color: var(--bb-brand-primary); color: var(--bb-text-inverse); }
 .dialog[data-theme="dark"] .switches input { padding-inline: 3px; }
 .dialog[data-theme="dark"] .switches input::before { width: 22px; height: 22px; background: var(--bb-background-default); }
+
+@media (min-width: 768px) {
+  .dialog { width: min(100% - 48px, 540px); height: min(100dvh - 48px, 730px); border-radius: 24px; }
+  .sheet { height: 100%; border-radius: 24px; }
+}

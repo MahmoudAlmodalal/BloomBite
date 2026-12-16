@@ -81,3 +81,21 @@
 .darkOrders[lang="ar"] .order > header > div:nth-child(2) { margin-left: 0; margin-right: 10px; }
 .darkOrders[lang="ar"] .statusCol { align-self: flex-start; }
 .darkOrders[lang="ar"] .total bdi { direction: rtl; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .header, .darkOrders .header { height: 76px; border-bottom: 1px solid var(--bb-border-default); }
+  .status { display: none; }
+  .header h1, .darkOrders .header h1 { margin-top: 0; padding-top: 20px; font-size: 24px; }
+  .back, .darkOrders .back, .darkOrders .bell { top: 14px; }
+  .back { inset-inline: var(--bb-wide-edge) auto; }
+  .scroll, .darkOrders .scroll { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start;
+    align-items: stretch; column-gap: 20px; padding-inline: var(--bb-wide-edge); padding-bottom: 90px; }
+  .scroll { padding-top: 100px; }
+  .darkOrders .filters, .darkOrders[lang="ar"] .filters { top: 86px; inset-inline: 0; padding-inline: var(--bb-wide-edge); }
+  .darkOrders .scroll { top: 156px; padding-top: 0; }
+  .scroll > .filters { grid-column: 1 / -1; }
+  .order, .darkOrders .order { min-width: 0; }
+  .order > header { gap: 6px; }
+  .order > header > div:nth-child(2) { margin-inline-start: 0; }
+}

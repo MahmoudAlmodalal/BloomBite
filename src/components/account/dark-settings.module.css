@@ -11,3 +11,10 @@
 .row:lang(ar) [role="switch"][aria-checked="true"]::after { left: 3px; }
 .language:lang(ar) > span { background: #15181e; color: #ecedef; }
 .language:lang(ar)[data-selected="true"] > span { background: #e5342a; color: #0e1014; }
+
+@media (min-width: 768px) {
+  .group + .group { margin-top: 0; }
+  .version { grid-column: 1 / -1; }
+  .languageGroup > p { width: auto; white-space: normal; }
+  .languageGroup > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

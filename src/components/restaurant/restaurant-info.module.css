@@ -75,3 +75,13 @@
 .screen[lang="ar"] .filters { margin-right: 0; margin-left: -20px; }
 .screen[lang="ar"] .highlights > div > span:nth-child(4) { transform: translateX(12px); }
 @media(max-width:365px) { .screen[lang="ar"] .highlights > div > span:nth-child(4) { transform: none; } }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .header { padding-inline: var(--bb-wide-edge); }
+  .main { padding-inline: var(--bb-wide-edge); }
+  .facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .map { height: 210px; }
+  .map > svg { height: 100%; }
+  .indicator { display: none; }
+}

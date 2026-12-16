@@ -103,3 +103,14 @@
 /* Figma Dark AR No internet 338:3017. */
 .screen[lang="ar"][data-theme="dark"][data-variant="offline"] .content { padding-bottom: 0; }
 .screen[lang="ar"][data-theme="dark"][data-variant="offline"] .content p { max-width: 320px; min-height: 40px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .frame { min-height: 590px; }
+  .header { height: 76px; }
+  .header h1 { margin-top: 22px; }
+  .back, .screen[lang="en"] .back { top: 16px; left: auto; right: auto; inset-inline-start: var(--bb-wide-edge); }
+  .content p, .screen[data-variant] .content p { max-width: 510px; text-wrap: pretty; }
+  .bottom, .screen[data-theme="dark"] .bottom { background: var(--bb-background-default); }
+  .bottomAction { max-width: 330px; margin-inline: auto; }
+}

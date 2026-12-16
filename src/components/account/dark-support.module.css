@@ -8,3 +8,8 @@
 /* Figma Arabic Dark Coupons 338:5477. */
 .promo:lang(ar) { padding: 0 6px 0 16px; }
 .stub:lang(ar) { border-left: 0; border-right: 1px dashed #2a2e37; }
+
+@media (min-width: 768px) {
+  .coupons { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .faqs { max-width: 860px; }
+}

@@ -89,3 +89,15 @@
 /* Figma Dark AR Restaurant 338:3057. */
 .screen[lang="ar"][data-theme="dark"] .menuBadge { bottom: 27px; }
 .screen[lang="ar"][data-theme="dark"] .cartBar { margin-left: 0; margin-right: auto; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .hero { height: clamp(240px, 23vw, 350px); }
+  .status, .indicator { display: none; }
+  .actions { margin: 22px var(--bb-wide-edge) 0; }
+  .sheet { width: min(100% - 2 * var(--bb-wide-gutter), var(--bb-wide-max)); margin: -30px auto 0; padding: 26px 24px 100px; gap: 20px; }
+  .menu { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .menuCopy p { white-space: normal; }
+  .cartDock, .screen[lang="en"] .cartDock { height: 76px; padding: 8px var(--bb-wide-edge); border-top: 1px solid var(--bb-border-default); }
+  .cartBar { max-width: 370px; margin-inline-start: auto; }
+}

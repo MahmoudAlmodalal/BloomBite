@@ -21,3 +21,12 @@
 .switch[data-on="true"] { background: #ec0800; }
 .switch[data-on="true"] span { left: 23px; }
 .version { margin-top: 14px; color: #6b7280; font-size: 12px; line-height: 16px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .header { padding-inline: var(--bb-wide-edge); }
+  .back { inset-inline-start: var(--bb-wide-edge); }
+  .scroll { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start;
+    align-items: start; gap: 20px; padding-inline: var(--bb-wide-edge); }
+  .version { grid-column: 1 / -1; }
+}

@@ -23,3 +23,11 @@ Use `npm run lint` and `npm run build` to check the project. `npm start` serves 
 ## Demo behavior
 
 Cart and checkout use local sample data. Payment choices and order confirmation do not charge, submit orders, or contact a payment provider. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Account actions and order-tracking details are demo fixtures, not a live account or delivery connection.
+
+## Responsive layout
+
+Phone previews keep the Figma layout. At 768 CSS pixels and up, the web app
+switches to tablet and desktop layouts: wider navigation, multi-column lists,
+side-by-side product/checkout panes, and split onboarding and sign-in views.
+Reading and shopping areas grow up to 1320px rather than stretching on ultra-wide
+screens. Both writing directions and themes use the same breakpoints.

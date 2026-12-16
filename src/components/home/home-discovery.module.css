@@ -61,3 +61,21 @@
 :global([data-theme="dark"]) .decideArrow path[stroke] { stroke: var(--bb-brand-primary); }
 :global([data-theme="dark"]) .seeAll { color: var(--bb-text-brand); }
 :global([data-theme="dark"]) .seeAll path[stroke] { stroke: var(--bb-text-brand); }
+
+@media (min-width: 768px) {
+  .kitchenList { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; overflow: visible; }
+  .kitchenList li { min-width: 0; }
+  .kitchen, .kitchenPhoto { width: 100%; }
+  .kitchen { height: 100%; padding: 10px; }
+  :global([lang="en"]) .kitchen { white-space: normal; }
+  :global([lang="en"]) .decideCopy > span { white-space: normal; }
+  :global([lang="en"]) .decideArrow { position: static; }
+  :global([lang="en"]) .decideCopy { flex: 1; }
+  .kitchenPhoto { height: clamp(125px, 17vw, 212px); }
+  .decide { min-height: 82px; }
+}
+@media (min-width: 1000px) {
+  .discovery:has(.decide) { margin-top: 46px; }
+  .decide { min-height: 166px; padding-inline: 20px; }
+  .decideCopy strong { font-size: 20px; }
+}

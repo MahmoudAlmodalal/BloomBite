@@ -29,3 +29,12 @@
 .reportCopy { flex: 1; display: grid; gap: 2px; }
 .reportCopy strong { font-size: 14px; line-height: 20px; }
 .reportCopy small { color: #4b5563; font-size: 12px; line-height: 16px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .back { inset-inline-start: var(--bb-wide-edge); }
+  .scroll { padding-inline: var(--bb-wide-edge); }
+  .contacts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+  .contact { width: auto; min-width: 0; }
+  .faqs { max-width: 840px; }
+}

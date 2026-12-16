@@ -59,3 +59,9 @@
   .times { grid-template-columns: minmax(0, 1fr); }
   .times > * { justify-content: flex-start; }
 }
+
+@media (min-width: 768px) {
+  .address, .time { padding: 16px; border: 1px solid var(--bb-border-default); border-radius: 20px; }
+  .times > * { justify-content: flex-start; }
+  :global([data-theme="dark"]) .times small { white-space: normal; }
+}

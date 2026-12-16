@@ -21,3 +21,9 @@
 .screen[lang="ar"] .tags button:nth-child(5) { width: 120px; margin-inline-end: 48px; }
 .screen[lang="ar"] .tags button:nth-child(6) { width: 115px; }
 .screen[lang="ar"] .tags button { white-space: nowrap; padding-inline: 8px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .scroll { padding-inline: max(var(--bb-wide-gutter), calc((100% - 760px) / 2)); }
+  .footer { padding-inline: max(var(--bb-wide-gutter), calc((100% - 760px) / 2)); background: var(--bb-background-default); }
+}

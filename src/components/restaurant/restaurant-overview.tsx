@@ -7,7 +7,7 @@ import { RestaurantGlyph, type RestaurantGlyphName } from "./restaurant-glyph";
 import styles from "./restaurant.module.css";
 
 export function RestaurantCover() {
-  return <div className={styles.hero} aria-hidden="true"><Image src="/bloombite/home/restaurant-ramen.png" alt="" fill preload sizes="390px" /><span className={styles.scrim} /></div>;
+  return <div className={styles.hero} aria-hidden="true"><Image src="/bloombite/home/restaurant-ramen.png" alt="" fill preload sizes="(min-width: 768px) 100vw, 390px" /><span className={styles.scrim} /></div>;
 }
 
 export function RestaurantChrome({ backHref, dark = false, locale = "ar" }: { backHref: string; dark?: boolean; locale?: "ar" | "en" }) {

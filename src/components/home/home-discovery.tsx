@@ -71,7 +71,7 @@ export function HomeKitchens({ onSeeAll, onKitchen, kitchenHref, locale = "ar" }
         {(en ? englishKitchens : kitchens).map(({ id, name, menu, rating }) => {
           const content = <>
             <span className={styles.kitchenPhoto}>
-              <Image src={`/bloombite/home/kitchen-${id}.jpg`} fill sizes="160px" alt="" />
+              <Image src={`/bloombite/home/kitchen-${id}.jpg`} fill sizes="(min-width: 1440px) 410px, (min-width: 768px) 30vw, 160px" alt="" />
             </span>
             <strong>{name}</strong>
             <span className={styles.kitchenMenu}>{menu}</span>

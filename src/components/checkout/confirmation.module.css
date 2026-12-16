@@ -71,3 +71,11 @@
 .screen[lang="ar"][data-theme="dark"] .eta { text-align: left; }
 .screen[lang="ar"][data-theme="dark"] .eta strong { flex-direction: row-reverse; }
 .screen[lang="ar"][data-theme="dark"] .progress::after { left: auto; right: 0; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .frame { max-width: 900px; margin-inline: auto; }
+  .frame > [aria-hidden="true"].status, .screen[data-theme="dark"] .status { display: none; }
+  .statusCard, .note, .actions { width: min(100% - 48px, 660px); margin-inline: auto; inset-inline: 0; }
+  .actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { HomeGlyph } from "../home/home-glyph";
 import { Glyph } from "./auth-glyph";
 import styles from "./auth.module.css";
@@ -17,10 +17,10 @@ function AuthShell({ top, back = false, children, demo, theme }: { top: number; 
   return (
     <main className={styles.screen} lang="en" dir="ltr" data-theme={theme} data-panel={top} aria-describedby="auth-demo-note">
       <p className="sr-only" id="auth-demo-note">{demo}</p>
-      <div className={styles.brand}><Image src="/bloombite/auth/brand.jpg" alt="" fill priority sizes="390px" /></div>
+      <div className={styles.brand}><Image src="/bloombite/auth/brand.jpg" alt="" fill priority sizes="(min-width: 768px) 52vw, 390px" /></div>
       <div className={styles.status} aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
       {back && <button className={styles.back} type="button" onClick={() => router.back()} aria-label="Back"><Glyph name="back" /></button>}
-      <section className={styles.sheet} data-top={top} style={{ top }}>{children}</section>
+      <section className={styles.sheet} data-top={top} style={{ "--bb-auth-sheet-top": `${top}px` } as CSSProperties}>{children}</section>
       <span className={styles.indicator} aria-hidden="true" />
     </main>
   );

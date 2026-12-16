@@ -25,7 +25,7 @@ function ProductBackLink({ href, locale, dark }: { href: string; dark: boolean; 
 export function ProductHero({ backHref, locale = "ar", dark = false }: { backHref: string; dark?: boolean; locale?: "ar" | "en" }) {
   return (
     <header className={styles.hero}>
-      <Image src="/bloombite/search/napoli.jpg" fill preload sizes="390px" alt="" />
+      <Image src="/bloombite/search/napoli.jpg" fill preload sizes="(min-width: 1440px) 630px, (min-width: 768px) 45vw, 390px" alt="" />
       <span className={styles.scrim} aria-hidden="true" />
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
       <Suspense fallback={<ProductBackLink href={backHref} locale={locale} dark={dark} />}><ProductBack fallbackHref={backHref} locale={locale} dark={dark} /></Suspense>

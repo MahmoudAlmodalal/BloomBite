@@ -80,3 +80,15 @@
 .screen[lang="ar"][data-theme="dark"] .chips li:nth-child(4) button { width: 85px; }
 .screen[lang="ar"][data-theme="dark"] .chips li:nth-child(5) button { width: 68px; }
 .screen[lang="ar"][data-theme="dark"] .card[data-kind="margherita"] .logo { color: #ecedef; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .hero { height: clamp(215px, 23vw, 330px); }
+  .status { display: none; }
+  .content { width: min(100% - 2 * var(--bb-wide-gutter), var(--bb-wide-max)); margin-inline: auto; padding: 24px 0 100px; }
+  .cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+  .heroCopy, .screen[lang="en"] .heroCopy { inset-inline: var(--bb-wide-edge) auto; top: 50%; }
+  .screen .back, .screen[lang="en"] .back { inset-inline: var(--bb-wide-edge) auto; top: 24px; }
+  .screen .favorite, .screen[lang="en"] .favorite { inset-inline: auto var(--bb-wide-edge); top: 24px; }
+}
+@media (min-width: 1100px) { .cards { grid-template-columns: repeat(3,minmax(0,1fr)); } }

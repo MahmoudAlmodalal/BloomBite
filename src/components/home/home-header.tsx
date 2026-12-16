@@ -28,6 +28,7 @@ export function HomeHeader({ address, addressHref, hasNotifications, onAddress, 
     <header className={styles.header} lang={locale} dir={en ? "ltr" : "rtl"}>
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
       <div className={styles.locationRow}>
+        <span className="bb-desktop-brand" dir="ltr">BloomBite</span>
         {addressHref ? <Link className={styles.address} href={addressHref}>{addressLabel}</Link> :
           <button className={styles.address} type="button" onClick={onAddress} disabled={!onAddress}>{addressLabel}</button>}
         {notificationsHref ? <Link className={styles.bell} aria-label={en ? "Notifications" : "الإشعارات"} href={notificationsHref}>

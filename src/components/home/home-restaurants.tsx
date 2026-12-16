@@ -51,7 +51,7 @@ function RestaurantCard({ restaurant, favorite, onFavorite, onOpen, restaurantHr
   return (
     <article className={styles.card} data-restaurant={restaurant.id}>
       <div className={styles.photo}>
-        <Image src={`/bloombite/home/${img}`} fill sizes="350px" alt="" />
+        <Image src={`/bloombite/home/${img}`} fill sizes="(min-width: 1440px) 430px, (min-width: 768px) 31vw, 350px" alt="" />
         {discount && <span className={styles.discount} style={{ width: restaurant.discountWidth }}><DiscoveryGlyph name="discount" />{discount}</span>}
         <button className={styles.favorite} type="button" aria-label={`${locale === "en" ? "Favorite" : "المفضلة"}: ${title}`} aria-pressed={favorite} disabled={!onFavorite} onClick={onFavorite}>
           <DiscoveryGlyph name={favorite ? "favorite" : "notFavorite"} />

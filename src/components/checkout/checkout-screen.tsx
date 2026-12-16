@@ -31,7 +31,7 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
   const [method, setMethod] = useState<Method>("card");
   const action = <>{en ? "Confirm order" : "تأكيد الطلب"}<CheckoutGlyph arDark={arDark} name="shield" /></>;
   return (
-    <CheckoutShell title={en ? "Payment" : "الدفع"} step={2} backHref={en ? (dark ? "/en/dark/cart" : "/en/cart") : arDark ? "/ar/dark/cart" : "/cart"} lang={locale} theme={theme} action={confirmedHref && items.length ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
+    <CheckoutShell title={en ? "Payment" : "الدفع"} step={2} backHref={en ? (dark ? "/en/dark/cart" : "/en/cart") : arDark ? "/ar/dark/cart" : "/cart"} lang={locale} theme={theme} summary={<CartSummary arDark={arDark} locale={locale} {...cartTotals(items)} />} action={confirmedHref && items.length ? <Link className={cart.primary} href={confirmedHref} aria-describedby="demo-checkout-note">{action}</Link> : <button className={cart.primary} type="button" disabled>{action}</button>}>
       <p id="demo-checkout-note" className="sr-only">{en ? "This is a local demo. No order is submitted and no payment is made. Apple Pay only shows the demo failure screen." : "هذه تجربة محلية. لن تُرسل أي طلبات ولن يتم الدفع فعليًا. خيار Apple Pay يعرض شاشة فشل تجريبية فقط."}</p>
       <section className={styles.address} aria-labelledby="delivery-address">
         <h2 id="delivery-address"><CheckoutGlyph arDark={arDark} name="pin" />{en ? "Delivery address" : "عنوان التوصيل"}</h2>
@@ -56,7 +56,6 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
           </label>)}
         </div>
       </fieldset>
-      <CartSummary arDark={arDark} locale={locale} {...cartTotals(items)} />
     </CheckoutShell>
   );
 }

@@ -36,3 +36,10 @@
 :global([data-theme="dark"]) .fee { background: var(--bb-background-secondary); color: var(--bb-text-secondary); }
 :global([data-theme="dark"]) .fee[data-free="true"] { background: var(--bb-status-success-background); color: var(--bb-status-success-text); }
 :global([data-theme="dark"]) :is(.chip,.time,.favorite) path[stroke="#111827"] { stroke: var(--bb-icon-primary); }
+
+@media (min-width: 768px) {
+  .restaurants { grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; gap: 20px; }
+  .restaurants > :not(.card) { grid-column: 1 / -1; }
+  .photo { height: clamp(145px, 16vw, 220px); }
+  .nameRow { flex-wrap: wrap; }
+}

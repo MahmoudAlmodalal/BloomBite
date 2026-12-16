@@ -7,3 +7,20 @@
 .skip { position:absolute;top:73px;right:16px;display:grid;place-items:center;width:70px;height:38px;border-radius:19px;background:#1a1d24;color:#fff;font-size:14px;line-height:20px;font-weight:700; }
 .panel { position:absolute;inset:538px 0 0;padding:52px 20px 0;border-radius:27px 27px 0 0;background:#1a1d24;text-align:center; }.panel h1 { font-size:28px;line-height:44px;font-weight:700; }.panel p { margin-top:16px;font-size:15px;line-height:21px; }.slide[data-step="1"] .panel p { margin-top:6px; }.slide[data-step="3"] :is(.panel,.skip) { background:#0e1014; }
 .next { position:absolute;left:16px;right:16px;bottom:39px;display:grid;place-items:center;height:54px;border-radius:27px;background:#e5342a;color:#fff;font-size:16px;line-height:23px;font-weight:700; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; min-height: 580px; }
+  .clock, .indicator { display: none; }
+  .splash .logo { top: calc(50% - 150px); }
+  .splash .steam { top: calc(50% - 132px); }
+  .splash p { top: calc(50% + 44px); }
+  .splash .dots { top: auto; bottom: 18%; }
+  .slide[data-step] .photo { inset: 0 0 0 44%; height: 100%; }
+  .slide[data-step] .panel { inset: 0 56% 0 0; padding: 0 clamp(28px, 5vw, 84px); display: flex; flex-direction: column;
+    justify-content: center; border-radius: 0; }
+  .panel h1 { font-size: clamp(29px, 3vw, 46px); line-height: 1.25; }
+  .panel p { font-size: 16px; line-height: 1.55; }
+  .next { left: clamp(28px, 5vw, 84px); right: calc(56% + clamp(28px, 5vw, 84px)); bottom: 12%; }
+  .progress { inset: 30px 24px auto auto; width: clamp(160px, 30vw, 400px); }
+  .skip { top: 54px; right: 24px; }
+}

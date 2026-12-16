@@ -65,3 +65,11 @@
 .screen[data-theme="dark"] :is(.recent,.field svg:last-child,.trend) path[stroke="#6B7280" i] { stroke: var(--bb-icon-secondary); }
 
 .screen[data-theme="dark"] .trend > svg path[stroke] { stroke: var(--bb-status-success-text); }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .header { padding: 10px var(--bb-wide-edge) 0; }
+  .status, .indicator { display: none; }
+  .content { margin-inline: auto; width: min(100% - 2 * var(--bb-wide-gutter), var(--bb-wide-max));
+    padding: 152px 0 40px; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 30px; }
+}

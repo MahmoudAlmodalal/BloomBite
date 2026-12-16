@@ -21,8 +21,8 @@ export function CheckoutStepper({ step, arDark, locale = "ar" }: { step: 1 | 2 |
   );
 }
 
-export function CheckoutShell({ title, step, backHref, children, action, lang = "ar", theme = "light" }: {
-  title: string; step: 1 | 2 | 3; backHref: string; children: ReactNode; action?: ReactNode; theme?: "light" | "dark"; lang?: "ar" | "en";
+export function CheckoutShell({ title, step, backHref, children, summary, action, lang = "ar", theme = "light" }: {
+  title: string; step: 1 | 2 | 3; backHref: string; children: ReactNode; summary: ReactNode; action?: ReactNode; theme?: "light" | "dark"; lang?: "ar" | "en";
 }) {
   const en = lang === "en";
   return (
@@ -35,9 +35,14 @@ export function CheckoutShell({ title, step, backHref, children, action, lang = 
       </header>
       <main className={styles.scroll} tabIndex={0}>
         <CheckoutStepper arDark={!en && theme === "dark"} step={step} locale={lang} />
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content}>
+          {children}
+          <div className={styles.summaryColumn}>
+            {summary}
+            {action && <footer className={styles.footer}>{action}</footer>}
+          </div>
+        </div>
       </main>
-      {action && <footer className={styles.footer}>{action}</footer>}
     </div>
   );
 }
