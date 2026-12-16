@@ -247,6 +247,7 @@ class _PizzaScreenState extends State<PizzaScreen> {
                                         child: TextField(
                                           textInputAction:
                                               TextInputAction.search,
+                                          onSubmitted: (_) => _filter(),
                                           style: bbText(14, p.text, line: 20),
                                           cursorColor: p.brand,
                                           decoration: InputDecoration(
