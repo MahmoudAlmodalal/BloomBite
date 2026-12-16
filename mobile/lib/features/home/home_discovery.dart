@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import 'home_feed.dart';
 
-class DecideForMe extends StatelessWidget {
-  const DecideForMe({super.key, this.onTap});
+class BrowseDemoMenu extends StatelessWidget {
+  const BrowseDemoMenu({super.key, this.onTap});
   final VoidCallback? onTap;
 
   @override
@@ -41,19 +41,17 @@ class DecideForMe extends StatelessWidget {
                   Text(
                     bbCopy(
                       context,
-                      'مش عارف شو تاكل؟',
-                      'Not sure what to eat?',
+                      'تصفّح القائمة التجريبية',
+                      'Browse the demo menu',
                     ),
                     style: bbText(17, text, weight: 700, line: 24),
                   ),
                   Text(
                     bbCopy(
                       context,
-                      'خلّينا نختار عنك حسب مزاجك وميزانيتك',
-                      'Let us pick for you based on your mood and budget',
+                      'بيتزا، برجر، باستا والمزيد',
+                      'Pizza, burgers, pasta and more',
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: bbText(12, text, line: 16),
                   ),
                 ],

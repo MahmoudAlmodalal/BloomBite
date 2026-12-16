@@ -26,13 +26,15 @@ Core browsing and ordering screens keep their compact Figma layout on phones, us
 
 - Home: Arabic Light `180:636`, English Light `357:1650`, Arabic Dark `338:1612`, English Dark `342:2303`.
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
-- Offers, categories, most ordered, Decide For Me, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
+- Offers, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
 No server calls, real sign-in, checkout submission, payment, geolocation, live tracking, or persistence. Display text, countdown, and initial cart badge are fixtures. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 
 ### Discovery
+
+The Home Browse the demo menu card opens All categories; it does not pick a dish or add anything to the cart.
 
 The Home search field searches the local demo menu in either language, including common English and Arabic spellings and partial words. Margherita opens its own customization page, burger and pasta add the selected dish, and Samboro Ramen opens its restaurant preview. Unmatched searches show the typed term and a link to browse categories. Submitted terms stay in session-only recents, and no search leaves the app. The original fixed No Results image remains available through the isolated QA preview. Pizza Results searches and filters its three sample listings by real fixture price, rating and kitchen type, and sorts by price, rating or estimated time. Only Margherita can be customized; the other two cards are previews. Categories routes pizza, burger and pasta to matching demo results in both themes. Unsupported categories are labeled preview-only. Home’s Most ordered buttons add the named dish (Classic Burger or Pasta Bolognese) at the same price shown on Home and open the Cart. Tapping a photo no longer takes the user to the unrelated Margherita Pizza fixture; Pizza details remain accessible from Search and the Pizza results. Home restaurant and kitchen cards describe sample listings, not live delivery. Samboro is the only restaurant with a matching demo screen. Back preserves the Home scroll position. Size, crust, extras and quantity are local and update the price shown. The Cart is a session-only demo seeded with the same Figma fixtures. Product Add to cart opens it with the chosen options, quantities update totals, and removing the final item reaches Empty Cart. No search text leaves the app or is persisted to disk.
 

@@ -117,7 +117,7 @@ class HomeScreen extends StatelessWidget {
                                       children: [
                                         deals,
                                         gap,
-                                        DecideForMe(onTap: onResults),
+                                        BrowseDemoMenu(onTap: onCategories),
                                       ],
                                     ),
                                   ),
@@ -137,7 +137,7 @@ class HomeScreen extends StatelessWidget {
                               gap,
                               dishes,
                               gap,
-                              DecideForMe(onTap: onResults),
+                              BrowseDemoMenu(onTap: onCategories),
                               gap,
                               kitchens,
                               gap,

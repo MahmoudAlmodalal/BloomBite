@@ -2231,6 +2231,40 @@ void main() {
         expect(find.byType(CategoriesScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
+      for (final width in [390.0, 1440.0]) {
+        testWidgets(
+          'Home demo menu card opens categories $english/$dark $width',
+          (tester) async {
+            await tester.binding.setSurfaceSize(Size(width, 900));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            final home = find.byType(HomeScreen);
+            final scroll = find
+                .descendant(of: home, matching: find.byType(Scrollable))
+                .first;
+            final browse = find.text(
+              english ? 'Browse the demo menu' : 'تصفّح القائمة التجريبية',
+            );
+            await tester.scrollUntilVisible(browse, 180, scrollable: scroll);
+            await tester.ensureVisible(browse);
+            await tester.pumpAndSettle();
+            final before = tester.getTopLeft(browse);
+            await tester.tap(browse);
+            await tester.pumpAndSettle();
+            expect(find.byType(CategoriesScreen), findsOneWidget);
+            expect(find.byType(PizzaScreen), findsNothing);
+            expect(find.byType(CartScreen), findsNothing);
+            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+            await tester.pumpAndSettle();
+            expect(home, findsOneWidget);
+            expect(tester.getTopLeft(browse), before);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
       testWidgets('Home restaurant route opens only Samboro $english/$dark', (
         tester,
       ) async {
