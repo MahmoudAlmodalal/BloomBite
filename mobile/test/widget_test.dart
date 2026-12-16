@@ -462,6 +462,50 @@ void main() {
     expect(find.bySemanticsLabel('Cart (2)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  for (final english in [false, true]) {
+    for (final dark in [false, true]) {
+      for (final size in [const Size(280, 653), const Size(1440, 900)]) {
+        testWidgets(
+          'Tracking map keeps shared route coordinates $english $dark $size',
+          (tester) async {
+            await tester.binding.setSurfaceSize(size);
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(
+                english: english,
+                dark: dark,
+                preview: true,
+                previewBoard: 'tracking',
+              ),
+            );
+            await tester.pumpAndSettle();
+            final map = tester.getRect(
+              find.byKey(const ValueKey('tracking-map-canvas')),
+            );
+            for (final (pin, x, y) in [
+              ('restaurant', 87, 91),
+              ('rider', 221, 224),
+              ('destination', 301, 409),
+            ]) {
+              final center = tester.getCenter(
+                find.byKey(ValueKey('tracking-pin-$pin')),
+              );
+              expect(
+                (center.dx - map.left) / map.width,
+                closeTo(x / 390, .001),
+              );
+              expect(
+                (center.dy - map.top) / map.height,
+                closeTo(y / 460, .001),
+              );
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
     testWidgets('Home Loading follows its source tap route $english $dark', (
       tester,
@@ -1881,18 +1925,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        if (english && !dark) {
-          expect(
-            find.byWidgetPredicate(
-              (w) =>
-                  w is Image &&
-                  w.image is AssetImage &&
-                  (w.image as AssetImage).assetName ==
-                      'assets/figma/home/tracking-en-light-map.png',
-            ),
-            findsOneWidget,
-          );
-        }
+        expect(
+          find.byKey(const ValueKey('tracking-map-canvas')),
+          findsOneWidget,
+        );
         final detailRow = find.text(english ? 'Order details' : 'تفاصيل الطلب');
         await tester.ensureVisible(detailRow);
         await tester.tap(detailRow);

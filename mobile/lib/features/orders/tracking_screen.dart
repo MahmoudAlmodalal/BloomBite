@@ -40,7 +40,7 @@ class TrackingScreen extends StatelessWidget {
           color: p.dark ? const Color(0xFF15181E) : const Color(0xFFF3F1EE),
           child: const FittedBox(
             fit: BoxFit.contain,
-            child: SizedBox(width: 390, height: 520, child: _Map()),
+            child: SizedBox(width: 390, height: 460, child: _Map()),
           ),
         ),
       ),
@@ -116,14 +116,25 @@ class TrackingScreen extends StatelessWidget {
   }
 }
 
+// The map is an illustration, not a map service. It uses the same geography
+// in both reading directions; the pins are positioned on the route vertices.
+const _sampleRoute = [
+  Offset(87, 91),
+  Offset(147, 91),
+  Offset(147, 224),
+  Offset(221, 224),
+  Offset(221, 346),
+  Offset(301, 346),
+  Offset(301, 409),
+];
+const _riderIndex = 3;
+
 class _Map extends StatelessWidget {
   const _Map();
+
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final ar = Directionality.of(context) == TextDirection.rtl;
-    final arLight = _arabicLight(context);
-    final enLight = _englishLight(context);
     return Semantics(
       image: true,
       label: bbCopy(
@@ -131,116 +142,138 @@ class _Map extends StatelessWidget {
         'خريطة ثابتة للعرض فقط',
         'Static demo map, no live location',
       ),
-      child: ColoredBox(
-        color: Color(
-          p.dark
-              ? 0xFF15181E
-              : enLight
-              ? 0xFFF3F1EE
-              : 0xFFEDEBE5,
+      child: CustomPaint(
+        key: const ValueKey('tracking-map-canvas'),
+        painter: _MapArtwork(p.dark, p.brand),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _mapPin(
+              id: 'restaurant',
+              center: _sampleRoute.first,
+              icon: Icons.storefront_outlined,
+              fill: p.brand,
+              ink: Colors.white,
+            ),
+            _mapPin(
+              id: 'rider',
+              center: _sampleRoute[_riderIndex],
+              icon: Icons.delivery_dining_outlined,
+              fill: p.card,
+              ink: p.brandText,
+              border: p.brand,
+            ),
+            _mapPin(
+              id: 'destination',
+              center: _sampleRoute.last,
+              icon: Icons.home_outlined,
+              fill: p.text,
+              ink: p.background,
+            ),
+          ],
         ),
-        child: enLight
-            ? Center(
-                child: Image.asset(
-                  'assets/figma/home/tracking-en-light-map.png',
-                  width: 390,
-                  height: 520,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
-                ),
-              )
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 390),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Center(
-                        child: BloomGlyph(
-                          'tracking-${ar ? 'ar' : 'en'}-${arLight ? 'light' : 'dark'}-map',
-                          size: 520,
-                        ),
-                      ),
-                      PositionedDirectional(
-                        start: 40,
-                        top: arLight ? 65 : 66,
-                        child: _MapDot(
-                          size: 40,
-                          fill: p.brand,
-                          glyph: 'mapChef',
-                        ),
-                      ),
-                      PositionedDirectional(
-                        start: arLight ? null : 87,
-                        end: arLight ? 142 : null,
-                        top: 287,
-                        child: _MapDot(
-                          size: p.dark || arLight ? 46 : 40,
-                          fill: p.background,
-                          glyph: 'rider',
-                          rider: true,
-                        ),
-                      ),
-                      Positioned(
-                        left: arLight
-                            ? 142
-                            : ar
-                            ? 140
-                            : 210,
-                        top: 430,
-                        child: _MapDot(
-                          size: arLight ? 36 : 40,
-                          fill: p.text,
-                          glyph: 'mapHome',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      ),
+    );
+  }
+
+  Widget _mapPin({
+    required String id,
+    required Offset center,
+    required IconData icon,
+    required Color fill,
+    required Color ink,
+    Color? border,
+  }) {
+    final size = border == null ? 38.0 : 46.0;
+    return Positioned(
+      left: center.dx - size / 2,
+      top: center.dy - size / 2,
+      child: DecoratedBox(
+        key: ValueKey('tracking-pin-$id'),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: fill,
+          border: border == null ? null : Border.all(color: border, width: 3),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0x26111827),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: SizedBox.square(
+          dimension: size,
+          child: Icon(icon, color: ink, size: 23),
+        ),
       ),
     );
   }
 }
 
-class _MapDot extends StatelessWidget {
-  const _MapDot({
-    required this.size,
-    required this.fill,
-    required this.glyph,
-    this.rider = false,
-  });
-  final double size;
-  final Color fill;
-  final String glyph;
-  final bool rider;
+class _MapArtwork extends CustomPainter {
+  const _MapArtwork(this.dark, this.accent);
+  final bool dark;
+  final Color accent;
+
   @override
-  Widget build(BuildContext context) {
-    final p = BloomColors.of(context);
-    final arLight = _arabicLight(context);
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: fill,
-        border: rider && (p.dark || arLight)
-            ? Border.all(color: p.brand, width: 3)
-            : null,
-        boxShadow: rider
-            ? [const BoxShadow(color: Color(0x44E33B45), spreadRadius: 11)]
-            : null,
-      ),
-      child: p.dark || arLight
-          ? BloomGlyph(
-              detailGlyph(context, glyph),
-              size: 20,
-              color: arLight ? (rider ? p.brandText : Colors.white) : null,
-            )
-          : null,
-    );
+  void paint(Canvas canvas, Size size) {
+    final ground = Paint()..color = Color(dark ? 0xFF15181E : 0xFFF5F3EF);
+    canvas.drawRect(Offset.zero & size, ground);
+    final block = Paint()..color = Color(dark ? 0xFF242831 : 0xFFE2DED5);
+    const blocks = [
+      Rect.fromLTRB(11, 10, 129, 75),
+      Rect.fromLTRB(165, 10, 264, 75),
+      Rect.fromLTRB(280, 10, 379, 75),
+      Rect.fromLTRB(11, 108, 74, 209),
+      Rect.fromLTRB(89, 108, 129, 209),
+      Rect.fromLTRB(165, 108, 265, 209),
+      Rect.fromLTRB(281, 108, 379, 209),
+      Rect.fromLTRB(11, 239, 126, 330),
+      Rect.fromLTRB(142, 239, 204, 330),
+      Rect.fromLTRB(238, 239, 287, 330),
+      Rect.fromLTRB(315, 239, 379, 330),
+      Rect.fromLTRB(11, 362, 126, 450),
+      Rect.fromLTRB(142, 362, 204, 450),
+      Rect.fromLTRB(238, 362, 283, 450),
+      Rect.fromLTRB(317, 362, 379, 395),
+      Rect.fromLTRB(317, 421, 379, 450),
+    ];
+    for (final rect in blocks) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(10)),
+        block,
+      );
+    }
+    final green = Paint()..color = Color(dark ? 0xFF253A31 : 0xFFD3E6D2);
+    for (final rect in [
+      const Rect.fromLTRB(24, 257, 101, 296),
+      const Rect.fromLTRB(184, 125, 246, 175),
+    ]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(7)),
+        green,
+      );
+    }
+    final route = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    // Paint the complete route first. The bright segment and the remainder
+    // meet under the rider marker rather than using unrelated coordinates.
+    route.color = Color(dark ? 0xFFB85A54 : 0xFFC8504A);
+    canvas.drawPath(_routeTo(_sampleRoute.length - 1), route);
+    route.color = accent;
+    canvas.drawPath(_routeTo(_riderIndex), route);
   }
+
+  Path _routeTo(int index) =>
+      Path()..addPolygon(_sampleRoute.take(index + 1).toList(), false);
+
+  @override
+  bool shouldRepaint(_MapArtwork oldDelegate) =>
+      oldDelegate.dark != dark || oldDelegate.accent != accent;
 }
 
 class _Sheet extends StatelessWidget {
