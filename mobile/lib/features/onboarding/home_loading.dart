@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
@@ -7,22 +5,14 @@ import '../../design/bloom_page.dart';
 import '../home/home_header.dart';
 import 'onboarding.dart';
 
-/// Home Loading frames (357:1529, 342:2246, 338:1583, 338:704).
-class WelcomeHomeLoading extends StatefulWidget {
-  const WelcomeHomeLoading({
-    super.key,
-    this.preview = true,
-    this.routeToHome = true,
-    this.offlinePage,
-  });
-  final bool preview, routeToHome;
+/// Home Loading frames (357:1529, 342:2246, 338:1583, 338:704). None of the
+/// source boards auto-routes; the two Light boards open their Offline fixture
+/// on tap and the Dark boards are fully static.
+class WelcomeHomeLoading extends StatelessWidget {
+  const WelcomeHomeLoading({super.key, this.preview = true, this.offlinePage});
+  final bool preview;
   final WidgetBuilder? offlinePage;
 
-  @override
-  State<WelcomeHomeLoading> createState() => _WelcomeHomeLoadingState();
-}
-
-class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
   // English left, top, width, height and source corner radius. Arabic mirrors x.
   static const _blocks = <(double, double, double, double, double)>[
     (322, 60, 48, 48, 16),
@@ -46,31 +36,13 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
   static const _arabicLightFill = LinearGradient(
     colors: [Color(0xfff8f8f9), Color(0xfffdfdfd), Color(0xfff8f8f9)],
   );
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.routeToHome) return;
-    _timer = Timer(const Duration(milliseconds: 1600), () {
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final ar = Directionality.of(context) == TextDirection.rtl;
     final arLight = ar && !p.dark;
-    final offlinePage = widget.offlinePage;
+    final offlinePage = this.offlinePage;
     return WelcomeFrame(
       color: p.background,
       child: Semantics(
@@ -101,7 +73,7 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   right: 24,
                   child: BloomGlyph('signal', size: 66, color: p.text),
                 ),
-              ] else if (arLight && widget.preview)
+              ] else if (arLight && preview)
                 const Positioned(
                   top: 0,
                   left: 0,
@@ -141,7 +113,7 @@ class _WelcomeHomeLoadingState extends State<WelcomeHomeLoading> {
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  child: BloomNav(preview: widget.preview, count: 2),
+                  child: BloomNav(preview: preview, count: 2),
                 ),
               if (!p.dark && !arLight)
                 Positioned(

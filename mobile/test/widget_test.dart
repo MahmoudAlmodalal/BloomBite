@@ -122,49 +122,112 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  for (final dark in [false, true]) {
-    testWidgets(
-      'English demo recovery navigates without accepting any credentials $dark',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(390, 844));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          BloomBiteApp(
-            english: true,
-            dark: dark,
-            preview: true,
-            previewBoard: 'location',
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Use my current location'));
-        await tester.pumpAndSettle();
-        expect(find.text('Welcome back!'), findsOneWidget);
-        expect(find.byType(EditableText), findsNothing);
-        await tester.tap(find.text('Forgot password?'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Send verification code'));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter verification code'), findsOneWidget);
-        await tester.tap(find.text('Verify'));
-        await tester.pumpAndSettle();
-        expect(find.text('New password'), findsWidgets);
-        expect(find.byType(EditableText), findsNothing);
-        await tester.tap(find.text('Save password'));
-        await tester.pumpAndSettle();
-        expect(find.text('Welcome back!'), findsOneWidget);
-        await tester.tap(find.text('Sign in'));
-        await tester.pumpAndSettle();
-        expect(find.byType(WelcomeHomeLoading), findsOneWidget);
-        await tester.pump(const Duration(milliseconds: 1600));
-        await tester.pumpAndSettle();
-        expect(find.byType(HomeScreen), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
+  testWidgets('English light Offline preview retries to source Home', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        english: true,
+        dark: false,
+        preview: true,
+        previewBoard: 'offline',
+      ),
     );
-  }
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineScreen), findsOneWidget);
+    expect(find.text('No internet connection'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OfflineScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
-    'Dark Arabic auth views are read only and keep captured back routes',
+    'English Light recovery and Loading follow the source tap routes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(
+          english: true,
+          preview: true,
+          previewBoard: 'location',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use my current location'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back!'), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send verification code'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter verification code'), findsOneWidget);
+      // The Light source OTP board's Edit email link returns to Forgot.
+      await tester.tap(find.text('Edit email'));
+      await tester.pumpAndSettle();
+      expect(find.text('Forgot password?'), findsOneWidget);
+      await tester.tap(find.text('Send verification code'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verify'));
+      await tester.pumpAndSettle();
+      expect(find.text('New password'), findsWidgets);
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(find.text('Save password'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back!'), findsOneWidget);
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      // The English Light Loading board (357:1529) is static in the source;
+      // its tap opens the Offline fixture (357:3215) instead.
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      await tester.tapAt(const Offset(195, 310));
+      await tester.pumpAndSettle();
+      expect(find.byType(OfflineScreen), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OfflineScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('English Dark auth stays read-only like the captured boards', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        english: true,
+        dark: true,
+        preview: true,
+        previewBoard: 'location',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use my current location'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    for (final text in ['Forgot password?', 'Sign in']) {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back!'), findsOneWidget);
+      expect(find.byType(WelcomeHomeLoading), findsNothing);
+    }
+    await tester.tap(find.text('New to BloomBite?  Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'Dark Arabic auth views are read only and direct previews pop back',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -177,12 +240,12 @@ void main() {
       await tester.tap(find.text('إنشاء حساب'));
       await tester.pumpAndSettle();
       expect(find.text('حساب جديد، أكل أطيب!'), findsOneWidget);
+      // The captured Dark boards leave Back inactive; the pushed direct
+      // preview just returns to the demo behind it.
       await tester.tap(find.bySemanticsLabel('رجوع'));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<DemoAuthScreen>(find.byType(DemoAuthScreen)).scene,
-        DemoAuthScene.signIn,
-      );
+      expect(find.byType(DemoAuthScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -319,7 +382,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   for (final (english, dark) in [(true, false), (true, true), (false, true)]) {
-    testWidgets('Home Loading enters Home after 1.6 seconds $english $dark', (
+    testWidgets('Home Loading follows its source tap route $english $dark', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -335,15 +398,29 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1500));
       expect(find.byType(WelcomeHomeLoading), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 100));
+      // No source Loading board auto-routes; the captured frames are static.
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
-      expect(find.byType(WelcomeHomeLoading), findsNothing);
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      await tester.tapAt(const Offset(195, 310));
+      await tester.pumpAndSettle();
+      if (english && !dark) {
+        // English Light 357:1529 opens its Offline fixture on tap.
+        expect(find.byType(OfflineScreen), findsOneWidget);
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OfflineScreen), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
+      } else {
+        // Both Dark Loading boards (338:1583, 342:2246) are fully static.
+        expect(find.byType(OfflineScreen), findsNothing);
+        expect(find.byType(WelcomeHomeLoading), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     });
   }
   testWidgets(
-    'Welcome advances after the source delay, and Next follows English boards',
+    'English Light Welcome is static, and Next follows the source boards',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -355,11 +432,28 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 2500));
-      expect(find.byType(WelcomeSplash), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 100));
+      // The English Light splash (357:921) has no timed advance in the source.
+      await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-      expect(find.text('All your restaurants in one place'), findsOneWidget);
+      expect(find.byType(WelcomeSplash), findsOneWidget);
+      expect(find.text('All your restaurants in one place'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('English Light intro Next chain follows the source boards', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(
+        english: true,
+        preview: true,
+        previewBoard: 'onboarding-restaurants',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('All your restaurants in one place'), findsOneWidget);
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Your meal, your way'), findsOneWidget);

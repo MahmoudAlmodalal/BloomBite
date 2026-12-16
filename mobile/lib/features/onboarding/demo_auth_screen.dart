@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
+import '../discovery/offline_screen.dart';
 import 'home_loading.dart';
 import 'onboarding.dart';
 
@@ -178,8 +179,13 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
         : 0.0;
     final enDark = p.dark && !ar;
     final localAction = switch (scene) {
+      // English Light Sign in and Create account open the source Loading
+      // board (357:1529), whose tap opens the English Light Offline fixture.
       DemoAuthScene.signIn ||
-      DemoAuthScene.register => (_) => const WelcomeHomeLoading(),
+      DemoAuthScene.register => (_) => WelcomeHomeLoading(
+        preview: widget.preview,
+        offlinePage: (_) => OfflineScreen(preview: widget.preview),
+      ),
       DemoAuthScene.forgot => _page(
         DemoAuthScene.otp,
         recoveryStep: arLightRecovery,
@@ -190,8 +196,12 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
       ),
       DemoAuthScene.newPassword => _page(DemoAuthScene.signIn),
     };
+    // The captured Dark boards (369:140, 369:270 and the Dark recovery
+    // frames) have no active controls, so English Dark stays read-only.
     final primaryPage = arLightWithProviders
         ? widget.arabicLightAuthLoading
+        : enDark
+        ? null
         : !ar || arLightRecovery
         ? localAction
         : null;
@@ -331,7 +341,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                           if (arLightRegister ||
                               (arLightRecovery && widget.recoveryHasPrevious)) {
                             Navigator.of(context).maybePop();
-                          } else if (ar && arBack != null) {
+                          } else if (arLight && arBack != null) {
                             Navigator.of(context).pushReplacement(
                               MaterialPageRoute<void>(builder: _page(arBack)),
                             );
@@ -410,7 +420,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                           context,
                           _page(DemoAuthScene.forgot, recoveryStep: true),
                         )
-                      : ar
+                      : ar || enDark
                       ? null
                       : () => open(DemoAuthScene.forgot),
                 ),
@@ -462,7 +472,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                         size: 14,
                         alignment: Alignment.center,
                         color: !register && ar ? p.brand : p.text,
-                        onTap: ar
+                        onTap: ar || enDark
                             ? null
                             : () => open(
                                 register
@@ -478,7 +488,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 height: 44,
                 child: _AuthRecoveryMethod(
                   phone: _phoneMethod,
-                  onChange: ar
+                  onChange: ar || enDark
                       ? null
                       : (phone) => setState(() => _phoneMethod = phone),
                 ),
@@ -515,7 +525,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                         color: p.text,
                         size: 14,
                         alignment: Alignment.center,
-                        onTap: ar ? null : () => open(DemoAuthScene.signIn),
+                        onTap: ar || enDark ? null : () => open(DemoAuthScene.signIn),
                       ),
               ),
             ],
@@ -526,7 +536,9 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                 child: _AuthTextAction(
                   text: bbCopy(context, 'تعديل البريد', 'Edit email'),
                   color: p.text,
-                  onTap: p.dark ? () => open(DemoAuthScene.forgot) : null,
+                  // Edit email is active on the Light boards only; the captured
+                // Dark OTP frames leave it inactive.
+                onTap: p.dark ? null : () => open(DemoAuthScene.forgot),
                 ),
               ),
               const _AuthPlaced(

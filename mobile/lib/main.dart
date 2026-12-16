@@ -112,7 +112,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
-            routeToHome: false,
             offlinePage: (_) => OfflineScreen(preview: preview),
           );
           Widget signIn(BuildContext _) => DemoAuthScreen(
@@ -280,9 +279,14 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           final WidgetBuilder? welcomeBoard = !preview
               ? null
               : switch (widget.previewBoard) {
-                  'home-loading' when english || dark => (
-                    _,
-                  ) => const WelcomeHomeLoading(),
+                  'home-loading' when english && !dark => (_) =>
+                      WelcomeHomeLoading(
+                        preview: preview,
+                        offlinePage: (_) => OfflineScreen(preview: preview),
+                      ),
+                  'home-loading' when dark => (_) => WelcomeHomeLoading(
+                    preview: preview,
+                  ),
                   'home-loading' => arabicLightLoading,
                   'sign-in' => signIn,
                   'register' => (_) => DemoAuthScreen(
@@ -328,7 +332,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               (!preview
                   ? null
                   : switch (widget.previewBoard) {
-                      'offline' when dark || !english => (_) => OfflineScreen(
+                      'offline' => (_) => OfflineScreen(
                         preview: preview,
                       ),
                       'favorites-empty' => (_) => emptyFavorites(direct: true),

@@ -87,24 +87,21 @@ class _WelcomeSplashState extends State<WelcomeSplash> {
   void initState() {
     super.initState();
     final next = widget.next;
-    if (next == null) return;
-    _timer = Timer(Duration(milliseconds: widget.arabicLight ? 800 : 2600), () {
+    // Only the Arabic Light splash (146:568) has a timed advance in the
+    // source; the English and Dark splashes stay until their own demo route.
+    if (next == null || !widget.arabicLight) return;
+    _timer = Timer(const Duration(milliseconds: 800), () {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        final nav = Navigator.of(context);
-        if (widget.arabicLight) {
-          nav.pushReplacement(
-            PageRouteBuilder<void>(
-              pageBuilder: (context, _, _) => next(context),
-              transitionDuration: const Duration(milliseconds: 350),
-              transitionsBuilder: (_, animation, _, child) => FadeTransition(
-                opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
-                child: child,
-              ),
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder<void>(
+            pageBuilder: (context, _, _) => next(context),
+            transitionDuration: const Duration(milliseconds: 350),
+            transitionsBuilder: (_, animation, _, child) => FadeTransition(
+              opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
+              child: child,
             ),
-          );
-        } else {
-          nav.pushReplacement(MaterialPageRoute<void>(builder: next));
-        }
+          ),
+        );
       }
     });
   }
