@@ -43,6 +43,8 @@ final class DemoCart extends ChangeNotifier {
         ),
       ];
 
+  DemoCart.empty() : _items = [];
+
   List<DemoLine> _items;
   List<DemoLine> get items => List.unmodifiable(_items);
   int get count => _items.fold(0, (n, e) => n + e.quantity);

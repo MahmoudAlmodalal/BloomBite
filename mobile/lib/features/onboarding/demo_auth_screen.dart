@@ -243,6 +243,7 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
         );
     void open(DemoAuthScene screen) => showBloomPage(context, _page(screen));
     return WelcomeFrame(
+      desktopHero: true,
       color: p.background,
       child: Semantics(
         label: bbCopy(
@@ -525,7 +526,9 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                         color: p.text,
                         size: 14,
                         alignment: Alignment.center,
-                        onTap: ar || enDark ? null : () => open(DemoAuthScene.signIn),
+                        onTap: ar || enDark
+                            ? null
+                            : () => open(DemoAuthScene.signIn),
                       ),
               ),
             ],
@@ -537,8 +540,8 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
                   text: bbCopy(context, 'تعديل البريد', 'Edit email'),
                   color: p.text,
                   // Edit email is active on the Light boards only; the captured
-                // Dark OTP frames leave it inactive.
-                onTap: p.dark ? null : () => open(DemoAuthScene.forgot),
+                  // Dark OTP frames leave it inactive.
+                  onTap: p.dark ? null : () => open(DemoAuthScene.forgot),
                 ),
               ),
               const _AuthPlaced(

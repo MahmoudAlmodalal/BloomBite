@@ -123,6 +123,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       (order) => _selected == 0 || _selected == order.status,
     );
     return BloomPage(
+      expansive: true,
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: Stack(
@@ -163,20 +164,52 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                         SizedBox(height: enLight ? 26 : 20),
                       ],
-                      for (final order in items) ...[
+                      if (BloomPage.desktop(MediaQuery.sizeOf(context).width))
                         Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: enLight ? 20 : 0,
                           ),
-                          child: _OrderCard(
-                            order: order,
-                            onCart: widget.cartPage,
-                            onDetails: widget.onDetails,
-                            onTracking: widget.onTracking,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              const columns = 2;
+                              return Wrap(
+                                key: const ValueKey('desktop-order-grid'),
+                                spacing: 16,
+                                runSpacing: 16,
+                                children: [
+                                  for (final order in items)
+                                    SizedBox(
+                                      width:
+                                          (constraints.maxWidth -
+                                              16 * (columns - 1)) /
+                                          columns,
+                                      child: _OrderCard(
+                                        order: order,
+                                        onCart: widget.cartPage,
+                                        onDetails: widget.onDetails,
+                                        onTracking: widget.onTracking,
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
+                        )
+                      else
+                        for (final order in items) ...[
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: enLight ? 20 : 0,
+                            ),
+                            child: _OrderCard(
+                              order: order,
+                              onCart: widget.cartPage,
+                              onDetails: widget.onDetails,
+                              onTracking: widget.onTracking,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                     ],
                   ),
                 ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
+import '../../design/bloom_page.dart';
 import 'home_discovery.dart';
 import 'home_feed.dart';
 import 'home_header.dart';
@@ -41,12 +42,29 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final desktop = BloomPage.desktop(width);
+    final deals = HomeDeals(onOrder: onResults, onTitle: onDeals);
+    final categories = HomeCategories(
+      onCategory: onResults == null ? null : (_) => onResults!(),
+      onSeeAll: onCategories,
+    );
+    final dishes = HomeDishes(
+      onOpen: onProduct,
+      onSeeAll: onCategories,
+      onAdd: onCartAdd,
+    );
+    final kitchens = HomeKitchens(onRestaurant: onRestaurant);
+    final restaurants = HomeRestaurants(onRestaurant: onRestaurant);
+    const gap = SizedBox(height: 16);
     return Scaffold(
       backgroundColor: p.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: BoxConstraints(
+              maxWidth: BloomPage.measure(width, expansive: true),
+            ),
             child: Stack(
               children: [
                 PositionedDirectional(
@@ -88,26 +106,46 @@ class HomeScreen extends StatelessWidget {
                             preview ? 120 : 102,
                           ),
                           children: [
-                            HomeDeals(onOrder: onResults, onTitle: onDeals),
-                            const SizedBox(height: 16),
-                            HomeCategories(
-                              onCategory: onResults == null
-                                  ? null
-                                  : (_) => onResults!(),
-                              onSeeAll: onCategories,
-                            ),
-                            const SizedBox(height: 16),
-                            HomeDishes(
-                              onOpen: onProduct,
-                              onSeeAll: onCategories,
-                              onAdd: onCartAdd,
-                            ),
-                            const SizedBox(height: 16),
-                            DecideForMe(onTap: onResults),
-                            const SizedBox(height: 16),
-                            HomeKitchens(onRestaurant: onRestaurant),
-                            const SizedBox(height: 16),
-                            HomeRestaurants(onRestaurant: onRestaurant),
+                            if (desktop) ...[
+                              Row(
+                                key: const ValueKey('desktop-home-discovery'),
+                                spacing: 24,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 5,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        deals,
+                                        gap,
+                                        DecideForMe(onTap: onResults),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(flex: 6, child: dishes),
+                                ],
+                              ),
+                              gap,
+                              categories,
+                              gap,
+                              kitchens,
+                              gap,
+                              restaurants,
+                            ] else ...[
+                              deals,
+                              gap,
+                              categories,
+                              gap,
+                              dishes,
+                              gap,
+                              DecideForMe(onTap: onResults),
+                              gap,
+                              kitchens,
+                              gap,
+                              restaurants,
+                            ],
                           ],
                         ),
                       ),
@@ -118,11 +156,16 @@ class HomeScreen extends StatelessWidget {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: BloomNav(
-                    preview: preview,
-                    count: count,
-                    onTab: onTab,
-                    enabledTabs: enabledTabs,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 660),
+                      child: BloomNav(
+                        preview: preview,
+                        count: count,
+                        onTab: onTab,
+                        enabledTabs: enabledTabs,
+                      ),
+                    ),
                   ),
                 ),
               ],

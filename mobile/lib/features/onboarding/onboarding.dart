@@ -9,22 +9,109 @@ const _art = 'assets/figma/onboarding';
 
 /// Figma's 390 × 844 presentation, scaled down for smaller viewports.
 class WelcomeFrame extends StatelessWidget {
-  const WelcomeFrame({super.key, required this.color, required this.child});
+  const WelcomeFrame({
+    super.key,
+    required this.color,
+    required this.child,
+    this.desktopHero = false,
+  });
   final Color color;
   final Widget child;
+  final bool desktopHero;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: color,
-    body: SafeArea(
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(width: 390, height: 844, child: child),
-        ),
+  Widget build(BuildContext context) {
+    final board = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(width: 390, height: 844, child: child),
+    );
+    final p = BloomColors.of(context);
+    final wide =
+        desktopHero && BloomPage.desktop(MediaQuery.sizeOf(context).width);
+    return Scaffold(
+      backgroundColor: color,
+      body: SafeArea(
+        child: !wide
+            ? Center(child: board)
+            : Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: BloomPage.measure(
+                      MediaQuery.sizeOf(context).width,
+                      expansive: true,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(32),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  'assets/figma/home/restaurant-wings.jpg',
+                                  fit: BoxFit.cover,
+                                  excludeFromSemantics: true,
+                                ),
+                                const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Color(0x10160D0A),
+                                        Color(0xD9160D0A),
+                                      ],
+                                      stops: [.2, 1],
+                                    ),
+                                  ),
+                                ),
+                                Align(
+                                  alignment: AlignmentDirectional.bottomStart,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(40),
+                                    child: Text(
+                                      'BloomBite',
+                                      style: bbText(
+                                        44,
+                                        Colors.white,
+                                        weight: 800,
+                                        line: 52,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 40),
+                        SizedBox(
+                          width: 448,
+                          child: Center(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(color: p.border),
+                                borderRadius: BorderRadius.circular(32),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(32),
+                                child: board,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class WelcomeClock extends StatelessWidget {

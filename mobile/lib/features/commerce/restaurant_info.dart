@@ -1057,7 +1057,7 @@ class _ReviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    Row(
+                    Wrap(
                       spacing: 6,
                       children: [
                         _text(context, name, weight: 700),

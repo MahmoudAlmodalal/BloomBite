@@ -31,7 +31,35 @@ class CartShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final wide = BloomPage.desktop(MediaQuery.sizeOf(context).width);
+    final actionButton = SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: BloomAction(
+        color: p.brand,
+        shadow: bbBrandShadow,
+        onTap: onAction,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            Text(
+              action,
+              style: bbText(16, Colors.white, weight: 700, line: 22),
+            ),
+            ?trailingAction,
+            if (actionGlyph case final icon?)
+              BloomGlyph(
+                cartGlyph(context, icon),
+                size: 20,
+                flip: Directionality.of(context) == TextDirection.ltr,
+              ),
+          ],
+        ),
+      ),
+    );
     return BloomPage(
+      expansive: true,
       child: Stack(
         children: [
           Column(
@@ -51,72 +79,80 @@ class CartShell extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(20, step == 2 ? 15 : 9, 20, 115),
                   children: [
-                    CartStepper(step: step),
+                    if (wide)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 860),
+                          child: CartStepper(step: step),
+                        ),
+                      )
+                    else
+                      CartStepper(step: step),
                     const SizedBox(height: 20),
-                    for (final (i, child) in children.indexed) ...[
-                      if (i > 0) const SizedBox(height: 14),
-                      child,
-                    ],
+                    if (wide && children.length > 1)
+                      Row(
+                        key: const ValueKey('desktop-cart-columns'),
+                        spacing: 28,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 7,
+                            child: Column(
+                              spacing: 14,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: children.sublist(
+                                0,
+                                children.length - 1,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 4,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 16,
+                              children: [children.last, actionButton],
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      for (final (i, child) in children.indexed) ...[
+                        if (i > 0) const SizedBox(height: 14),
+                        child,
+                      ],
                   ],
                 ),
               ),
             ],
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              height: preview ? 94 : 74,
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: 0),
-                    Colors.white,
-                    Colors.white,
-                  ],
-                  stops: [0, p.dark ? .30 : .35, 1],
-                ),
-              ),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  height: 54,
-                  child: BloomAction(
-                    color: p.brand,
-                    shadow: bbBrandShadow,
-                    onTap: onAction,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 8,
-                      children: [
-                        Text(
-                          action,
-                          style: bbText(
-                            16,
-                            Colors.white,
-                            weight: 700,
-                            line: 22,
-                          ),
-                        ),
-                        ?trailingAction,
-                        if (actionGlyph case final icon?)
-                          BloomGlyph(
-                            cartGlyph(context, icon),
-                            size: 20,
-                            flip:
-                                Directionality.of(context) == TextDirection.ltr,
-                          ),
-                      ],
-                    ),
+          if (!wide)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                height: preview ? 94 : 74,
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0),
+                      Colors.white,
+                      Colors.white,
+                    ],
+                    stops: [0, p.dark ? .30 : .35, 1],
                   ),
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: actionButton,
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

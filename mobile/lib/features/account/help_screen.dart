@@ -210,7 +210,7 @@ class _Contact extends StatelessWidget {
       border: p.dark ? null : p.border,
       radius: p.dark ? 20 : 22,
       child: SizedBox(
-        height: 118,
+        height: MediaQuery.sizeOf(context).width < 340 ? 144 : 118,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           spacing: 6,

@@ -18,6 +18,10 @@ flutter build web --no-web-resources-cdn --no-wasm-dry-run
 
 The web preview starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. A native build uses the device's system chrome instead of the web preview's Figma status and home indicator.
 
+For screenshot or layout QA, set `screen` to a key in [`test/screen_matrix_test.dart`](test/screen_matrix_test.dart), for example `?lang=en&theme=dark&screen=orders`. These are local prototype fixtures; query parameters do not affect native startup. The matrix checks each listed board in four language/theme variants at 280, 320, 390, 667, 768, 1024, 1440, and 2560 logical pixels. It checks initial screen layout, not every interaction or a Figma pixel match. The separate widget suites exercise navigation and the fixture controls.
+
+Core browsing and ordering screens keep their compact Figma layout on phones, use a wider tablet canvas from 600 px, and rearrange content from 1024 px. Desktop Home places deals and dishes side by side; Categories, Pizza, Restaurant and Orders add columns. Product, Cart, Checkout, Tracking and Account use distinct content sections rather than stretching a single phone column. Short forms and fixed welcome artwork keep a bounded measure.
+
 ## Implemented
 
 - Home: Arabic Light `180:636`, English Light `357:1650`, Arabic Dark `338:1612`, English Dark `342:2303`.

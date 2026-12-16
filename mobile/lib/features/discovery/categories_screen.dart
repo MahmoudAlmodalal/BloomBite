@@ -100,11 +100,123 @@ class CategoriesScreen extends StatelessWidget {
     final openRestaurant = onRestaurant == null
         ? null
         : () => showBloomPage(context, onRestaurant!);
+    final width = MediaQuery.sizeOf(context).width;
+    final desktop = BloomPage.desktop(width);
+    const columns = 3;
     final seq = en ? [2, 1, 0, 5, 4, 3, 8, 7, 6] : [0, 1, 2, 3, 4, 5, 6, 7, 8];
     final chips = en
         ? ['All', 'Most ordered', 'New', 'Filter']
         : ['الكل', 'الأكثر طلبًا', 'جديد', 'تصفية'];
+    const gap = SizedBox(height: 18);
+    final sources = Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: _SourceTile(
+            icon: 'store',
+            title: bbCopy(context, 'المطاعم', 'Restaurants'),
+            caption: bbCopy(
+              context,
+              'من أفضل مطاعم المدينة',
+              "From the city's best restaurants",
+            ),
+            onTap: p.dark ? null : openPizza,
+          ),
+        ),
+        Expanded(
+          child: _SourceTile(
+            icon: 'pot',
+            title: bbCopy(context, 'أعمال بيت', 'Home kitchens'),
+            caption: bbCopy(
+              context,
+              'أطباق منزلية بطعم أصيل',
+              'Authentic home-style dishes',
+            ),
+            onTap: p.dark ? null : openPizza,
+          ),
+        ),
+      ],
+    );
+    final filters = SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: 4,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (context, i) {
+          final foreground = i == 0 ? Colors.white : p.text;
+          return Container(
+            width: en
+                ? [64.0, 136.0, 77.0, 83.0][i]
+                : [74.0, 109.0, 76.0, 88.0][i],
+            decoration: BoxDecoration(
+              color: i == 0 ? p.brand : p.background,
+              border: Border.all(color: i == 0 ? p.brand : p.border),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 4,
+              children: [
+                BloomGlyph(
+                  'categories-${['all', 'popular', 'new', 'filter'][i]}',
+                  size: 18,
+                  color: foreground,
+                ),
+                Text(
+                  chips[i],
+                  style: bbText(14, foreground, weight: 700, line: 20),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    final dots = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 6,
+      children: [
+        for (final i in [0, 1, 2])
+          Container(
+            width: i == 0 ? 22 : 14,
+            height: 7,
+            decoration: BoxDecoration(
+              color: i == 0 ? p.brand : p.border,
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+      ],
+    );
+    final banner = _CategoryBanner(
+      onTap: p.dark ? null : openRestaurant,
+      height: desktop ? 280 : 170,
+    );
+    final grid = <Widget>[
+      for (var offset = 0; offset < seq.length; offset += columns) ...[
+        Row(
+          textDirection: TextDirection.ltr,
+          spacing: 13,
+          children: [
+            for (var column = 0; column < columns; column++)
+              Expanded(
+                child: offset + column >= seq.length
+                    ? const SizedBox.shrink()
+                    : _tile(
+                        context,
+                        seq[offset + column],
+                        en,
+                        p,
+                        p.dark ? null : openPizza,
+                      ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+      ],
+    ];
     return BloomPage(
+      expansive: true,
       child: Column(
         children: [
           BloomPageTitle(
@@ -124,116 +236,38 @@ class CategoriesScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
               children: [
-                Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(
-                      child: _SourceTile(
-                        icon: 'store',
-                        title: bbCopy(context, 'المطاعم', 'Restaurants'),
-                        caption: bbCopy(
-                          context,
-                          'من أفضل مطاعم المدينة',
-                          "From the city's best restaurants",
-                        ),
-                        onTap: p.dark ? null : openPizza,
-                      ),
-                    ),
-                    Expanded(
-                      child: _SourceTile(
-                        icon: 'pot',
-                        title: bbCopy(context, 'أعمال بيت', 'Home kitchens'),
-                        caption: bbCopy(
-                          context,
-                          'أطباق منزلية بطعم أصيل',
-                          'Authentic home-style dishes',
-                        ),
-                        onTap: p.dark ? null : openPizza,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  height: 38,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: 4,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (context, i) {
-                      final foreground = i == 0 ? Colors.white : p.text;
-                      return Container(
-                        width: en
-                            ? [64.0, 136.0, 77.0, 83.0][i]
-                            : [74.0, 109.0, 76.0, 88.0][i],
-                        decoration: BoxDecoration(
-                          color: i == 0 ? p.brand : p.background,
-                          border: Border.all(
-                            color: i == 0 ? p.brand : p.border,
-                          ),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 4,
-                          children: [
-                            BloomGlyph(
-                              'categories-${['all', 'popular', 'new', 'filter'][i]}',
-                              size: 18,
-                              color: foreground,
-                            ),
-                            Text(
-                              chips[i],
-                              style: bbText(
-                                14,
-                                foreground,
-                                weight: 700,
-                                line: 20,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _CategoryBanner(onTap: p.dark ? null : openRestaurant),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 6,
-                  children: [
-                    for (final i in [0, 1, 2])
-                      Container(
-                        width: i == 0 ? 22 : 14,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: i == 0 ? p.brand : p.border,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                for (var row = 0; row < 3; row++) ...[
+                if (desktop)
                   Row(
-                    textDirection: TextDirection.ltr,
-                    spacing: 13,
+                    key: const ValueKey('desktop-category-columns'),
+                    spacing: 24,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final index in seq.skip(row * 3).take(3))
-                        Expanded(
-                          child: _tile(
-                            context,
-                            index,
-                            en,
-                            p,
-                            p.dark ? null : openPizza,
-                          ),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [banner, gap, sources, gap, filters],
                         ),
+                      ),
+                      Expanded(
+                        flex: 8,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: grid,
+                        ),
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 18),
+                  )
+                else ...[
+                  sources,
+                  gap,
+                  filters,
+                  gap,
+                  banner,
+                  gap,
+                  dots,
+                  gap,
+                  ...grid,
                 ],
               ],
             ),
@@ -251,12 +285,15 @@ class CategoriesScreen extends StatelessWidget {
     VoidCallback? onTap,
   ) {
     final item = _items[index];
+    final extraHeight = BloomPage.desktop(MediaQuery.sizeOf(context).width)
+        ? 38.0
+        : 0.0;
     return BloomAction(
       radius: 18,
       color: p.wash,
       onTap: onTap,
       child: SizedBox(
-        height: 148,
+        height: 148 + extraHeight,
         child: Stack(
           children: [
             Column(
@@ -271,7 +308,7 @@ class CategoriesScreen extends StatelessWidget {
                     child: Image.asset(
                       item.photo,
                       width: double.infinity,
-                      height: 90,
+                      height: 90 + extraHeight,
                       fit: item.icon == 'bowl' ? BoxFit.contain : BoxFit.cover,
                       excludeFromSemantics: true,
                     ),
@@ -304,7 +341,7 @@ class CategoriesScreen extends StatelessWidget {
             ),
             PositionedDirectional(
               end: 8,
-              top: item.top,
+              top: item.top + extraHeight,
               child: Container(
                 width: 36,
                 height: 36,
@@ -395,8 +432,9 @@ class _SourceTile extends StatelessWidget {
 }
 
 class _CategoryBanner extends StatelessWidget {
-  const _CategoryBanner({this.onTap});
+  const _CategoryBanner({this.onTap, required this.height});
   final VoidCallback? onTap;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -407,11 +445,11 @@ class _CategoryBanner extends StatelessWidget {
       radius: 22,
       shadow: bbBrandShadow,
       child: SizedBox(
-        height: 170,
+        height: height,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const BloomCrop('${homeArt}popular-burger.jpg', height: 170),
+            BloomCrop('${homeArt}popular-burger.jpg', height: height),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -428,7 +466,7 @@ class _CategoryBanner extends StatelessWidget {
             ),
             PositionedDirectional(
               start: 18,
-              top: 17,
+              top: height > 170 ? 62 : 17,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,

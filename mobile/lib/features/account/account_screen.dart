@@ -57,6 +57,7 @@ class AccountScreen extends StatelessWidget {
     final notifications = destinations[AccountSection.notifications];
     void open(WidgetBuilder page) => showBloomPage(context, page);
     return BloomPage(
+      expansive: true,
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: Stack(
@@ -466,6 +467,73 @@ class _AccountMenu extends StatelessWidget {
       ),
     ];
     final line = p.dark || arLight ? p.border : const Color(0xFFF3F4F6);
+    final desktop = BloomPage.desktop(MediaQuery.sizeOf(context).width);
+    Widget menuTile((AccountSection, String, String, String) item) {
+      final (section, glyph, title, subtitle) = item;
+      return SizedBox(
+        height: desktop ? 84 : 68,
+        child: BloomAction(
+          onTap: destinations[section] == null
+              ? null
+              : () => showBloomPage(context, destinations[section]!),
+          radius: desktop ? 16 : 8,
+          border: desktop ? p.border : null,
+          color: desktop ? p.elevated : p.background,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: desktop || (!p.dark && !arLight) ? 16 : 0,
+            ),
+            child: Row(
+              spacing: 12,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: p.dark
+                        ? const Color(0xFF22262E)
+                        : Color(arLight ? 0xFFF0F1F3 : 0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: BloomGlyph(
+                    accountIcon(context, glyph),
+                    size: 20,
+                    color: arLight ? p.text : null,
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        title,
+                        style: bbText(17, p.text, weight: 700, line: 24),
+                      ),
+                      Text(
+                        subtitle,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: bbText(12, p.secondary, line: 16),
+                      ),
+                    ],
+                  ),
+                ),
+                BloomGlyph(
+                  accountIcon(context, 'chevron'),
+                  size: 14,
+                  color: arLight ? p.text : null,
+                  flip: p.dark && en,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: p.dark || arLight ? 15 : 0,
@@ -479,75 +547,33 @@ class _AccountMenu extends StatelessWidget {
         boxShadow: arLight ? bbShadow : null,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: Column(
-        children: [
-          for (final (i, (section, glyph, title, subtitle))
-              in menu.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: line),
-            SizedBox(
-              height: 68,
-              child: BloomAction(
-                onTap: destinations[section] == null
-                    ? null
-                    : () => showBloomPage(context, destinations[section]!),
-                radius: 8,
-                color: p.background,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: p.dark || arLight ? 0 : 16,
-                  ),
-                  child: Row(
-                    spacing: 12,
+      child: desktop
+          ? Column(
+              key: const ValueKey('desktop-account-grid'),
+              spacing: 12,
+              children: [
+                for (var i = 0; i < menu.length; i += 2)
+                  Row(
+                    spacing: 24,
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: p.dark
-                              ? const Color(0xFF22262E)
-                              : Color(arLight ? 0xFFF0F1F3 : 0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: BloomGlyph(
-                          accountIcon(context, glyph),
-                          size: 20,
-                          color: arLight ? p.text : null,
-                        ),
-                      ),
+                      Expanded(child: menuTile(menu[i])),
                       Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 2,
-                          children: [
-                            Text(
-                              title,
-                              style: bbText(17, p.text, weight: 700, line: 24),
-                            ),
-                            Text(
-                              subtitle,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: bbText(12, p.secondary, line: 16),
-                            ),
-                          ],
-                        ),
-                      ),
-                      BloomGlyph(
-                        accountIcon(context, 'chevron'),
-                        size: 14,
-                        color: arLight ? p.text : null,
-                        flip: p.dark && en,
+                        child: i + 1 < menu.length
+                            ? menuTile(menu[i + 1])
+                            : const SizedBox.shrink(),
                       ),
                     ],
                   ),
-                ),
-              ),
+              ],
+            )
+          : Column(
+              children: [
+                for (final (i, item) in menu.indexed) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: line),
+                  menuTile(item),
+                ],
+              ],
             ),
-          ],
-        ],
-      ),
     );
   }
 }

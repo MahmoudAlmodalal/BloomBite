@@ -426,8 +426,8 @@ class _StatusCard extends StatelessWidget {
       (bbCopy(context, 'التوصيل', 'Delivery'), 'stageHome'),
     ];
     return Container(
-      height: 182,
-      padding: const EdgeInsets.all(18),
+      height: MediaQuery.sizeOf(context).width < 340 ? 192 : 182,
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 340 ? 12 : 18),
       decoration: BoxDecoration(
         color: p.background,
         borderRadius: BorderRadius.circular(24),

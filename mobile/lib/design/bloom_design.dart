@@ -271,6 +271,9 @@ class BloomPreviewStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width >= 1024) {
+      return const SizedBox.shrink();
+    }
     final colors = BloomColors.of(context);
     return ExcludeSemantics(
       child: Directionality(

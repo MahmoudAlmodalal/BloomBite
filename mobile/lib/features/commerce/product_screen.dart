@@ -76,701 +76,616 @@ class _ProductScreenState extends State<ProductScreen> {
     final en = Directionality.of(context) == TextDirection.ltr;
     final textOnBrand = p.dark ? p.background : Colors.white;
     final shift = widget.preview ? 0.0 : -36.0;
-    return BloomPage(
-      child: Stack(
-        children: [
-          ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              SizedBox(
-                height: 290 + shift,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    BloomCrop(
-                      'assets/figma/search/napoli.jpg',
-                      height: 290 + shift,
+    final wide = BloomPage.desktop(MediaQuery.sizeOf(context).width);
+    final purchaseControls = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Expanded(
+          flex: 213,
+          child: SizedBox(
+            height: 59,
+            child: BloomAction(
+              color: p.brand,
+              shadow: bbBrandShadow,
+              onTap: widget.onAdd == null ? null : _add,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 12,
+                children: [
+                  const CommerceGlyph('product', 'cart', size: 24),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        bbCopy(context, 'أضف إلى السلة', 'Add to cart'),
+                        style: bbText(16, textOnBrand, weight: 700, line: 22),
+                      ),
+                      Text(
+                        en
+                            ? '${_unit * _count}.00 ₪'
+                            : '₪ ${_unit * _count}.00',
+                        textDirection: TextDirection.ltr,
+                        style: bbText(14, textOnBrand, weight: 700, line: 17),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 125,
+          child: Container(
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            decoration: BoxDecoration(
+              color: p.wash,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _quantity(context, true),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$_count',
+                      style: bbText(18, p.text, weight: 700, line: 22),
                     ),
-                    const Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: 120,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x73000000), Colors.transparent],
+                  ),
+                ),
+                _quantity(context, false),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    final artHeight = wide
+        ? (MediaQuery.sizeOf(context).width * .50).clamp(510.0, 800.0)
+        : 290 + shift;
+    final panels = <Widget>[
+      SizedBox(
+        height: artHeight,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            BloomCrop('assets/figma/search/napoli.jpg', height: artHeight),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 120,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x73000000), Colors.transparent],
+                  ),
+                ),
+              ),
+            ),
+            if (widget.preview)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: BloomPreviewStatus(ink: Colors.white),
+              ),
+            PositionedDirectional(
+              start: 20,
+              top: 56 + shift,
+              child: CommerceHeroButton(
+                group: 'product',
+                glyph: 'back',
+                size: 46,
+                radius: 16,
+                flip: en && !p.dark,
+                label: bbCopy(context, 'رجوع', 'Back'),
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            PositionedDirectional(
+              end: 20,
+              top: 56 + shift,
+              child: CommerceHeroButton(
+                group: 'product',
+                glyph: 'heart',
+                size: 46,
+                radius: 16,
+                label: bbCopy(context, 'المفضلة', 'Favorite'),
+              ),
+            ),
+            PositionedDirectional(
+              end: 20,
+              top: 110 + shift,
+              child: CommerceHeroButton(
+                group: 'product',
+                glyph: 'share',
+                size: 46,
+                radius: 16,
+                label: bbCopy(context, 'مشاركة', 'Share'),
+              ),
+            ),
+            PositionedDirectional(
+              end: 20,
+              top: 250 + shift,
+              child: Row(
+                textDirection: en ? TextDirection.rtl : TextDirection.ltr,
+                spacing: 5,
+                children: [
+                  for (final i in [0, 1, 2])
+                    Container(
+                      width: i == 0 ? 20 : 14,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == 0 ? p.brand : const Color(0xB3FFFFFF),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      Transform.translate(
+        offset: wide ? Offset.zero : const Offset(0, -20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: p.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 22, 20, wide ? 32 : 130),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 18,
+              children: [
+                Row(
+                  spacing: 4,
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            bbCopy(
+                              context,
+                              'بيتزا مارغريتا',
+                              'Margherita Pizza',
+                            ),
+                            style: bbText(28, p.text, weight: 800, line: 40),
                           ),
                         ),
                       ),
                     ),
-                    if (widget.preview)
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        child: BloomPreviewStatus(ink: Colors.white),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
-                    PositionedDirectional(
-                      start: 20,
-                      top: 56 + shift,
-                      child: CommerceHeroButton(
-                        group: 'product',
-                        glyph: 'back',
-                        size: 46,
-                        radius: 16,
-                        flip: en && !p.dark,
-                        label: bbCopy(context, 'رجوع', 'Back'),
-                        onTap: () => Navigator.of(context).maybePop(),
+                      decoration: BoxDecoration(
+                        color: p.wash,
+                        borderRadius: BorderRadius.circular(99),
                       ),
-                    ),
-                    PositionedDirectional(
-                      end: 20,
-                      top: 56 + shift,
-                      child: CommerceHeroButton(
-                        group: 'product',
-                        glyph: 'heart',
-                        size: 46,
-                        radius: 16,
-                        label: bbCopy(context, 'المفضلة', 'Favorite'),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      end: 20,
-                      top: 110 + shift,
-                      child: CommerceHeroButton(
-                        group: 'product',
-                        glyph: 'share',
-                        size: 46,
-                        radius: 16,
-                        label: bbCopy(context, 'مشاركة', 'Share'),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      end: 20,
-                      top: 250 + shift,
                       child: Row(
-                        textDirection: en
-                            ? TextDirection.rtl
-                            : TextDirection.ltr,
-                        spacing: 5,
+                        spacing: 4,
                         children: [
-                          for (final i in [0, 1, 2])
-                            Container(
-                              width: i == 0 ? 20 : 14,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: i == 0
-                                    ? p.brand
-                                    : const Color(0xB3FFFFFF),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
+                          const CommerceGlyph('product', 'popular', size: 14),
+                          Text(
+                            bbCopy(context, 'الأكثر طلبًا', 'Most ordered'),
+                            style: bbText(
+                              12,
+                              p.brandText,
+                              weight: 700,
+                              line: 16,
                             ),
+                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              Transform.translate(
-                offset: const Offset(0, -20),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: p.background,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
+                Text(
+                  bbCopy(
+                    context,
+                    'صلصة طماطم طبيعية، جبنة موزاريلا طازجة، وأوراق الريحان.',
+                    'Natural tomato sauce, fresh mozzarella and basil leaves.',
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 130),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 18,
-                      children: [
-                        Row(
+                  style: bbText(14, p.secondary, line: 20),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  spacing: 4,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
                           spacing: 4,
                           children: [
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Text(
-                                    bbCopy(
-                                      context,
-                                      'بيتزا مارغريتا',
-                                      'Margherita Pizza',
-                                    ),
-                                    style: bbText(
-                                      28,
-                                      p.text,
-                                      weight: 800,
-                                      line: 40,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: p.wash,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Row(
-                                spacing: 4,
-                                children: [
-                                  const CommerceGlyph(
-                                    'product',
-                                    'popular',
-                                    size: 14,
-                                  ),
-                                  Text(
-                                    bbCopy(
-                                      context,
-                                      'الأكثر طلبًا',
-                                      'Most ordered',
-                                    ),
-                                    style: bbText(
-                                      12,
-                                      p.brandText,
-                                      weight: 700,
-                                      line: 16,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          bbCopy(
-                            context,
-                            'صلصة طماطم طبيعية، جبنة موزاريلا طازجة، وأوراق الريحان.',
-                            'Natural tomato sauce, fresh mozzarella and basil leaves.',
-                          ),
-                          style: bbText(14, p.secondary, line: 20),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          spacing: 4,
-                          children: [
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  spacing: 4,
-                                  children: [
-                                    const CommerceGlyph(
-                                      'product',
-                                      'time',
-                                      size: 16,
-                                    ),
-                                    Text(
-                                      bbCopy(
-                                        context,
-                                        '25 - 35 دقيقة',
-                                        '25 - 35 min',
-                                      ),
-                                      style: bbText(
-                                        12,
-                                        p.secondary,
-                                        weight: 700,
-                                        line: 16,
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 3,
-                                      ),
-                                      child: Text(
-                                        '|',
-                                        style: bbText(14, p.border),
-                                      ),
-                                    ),
-                                    const CommerceGlyph(
-                                      'product',
-                                      'star',
-                                      size: 16,
-                                    ),
-                                    Text(
-                                      '4.8',
-                                      style: bbText(14, p.text, weight: 700),
-                                    ),
-                                    Text('(1,590)', style: bbText(12, p.muted)),
-                                  ],
-                                ),
-                              ),
-                            ),
+                            const CommerceGlyph('product', 'time', size: 16),
                             Text(
-                              en ? '22.00 ₪' : '₪ 22.00',
-                              textDirection: TextDirection.ltr,
+                              bbCopy(context, '25 - 35 دقيقة', '25 - 35 min'),
                               style: bbText(
-                                24,
-                                p.brandText,
+                                12,
+                                p.secondary,
                                 weight: 700,
-                                line: 29,
+                                line: 16,
                               ),
                             ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: Text('|', style: bbText(14, p.border)),
+                            ),
+                            const CommerceGlyph('product', 'star', size: 16),
+                            Text('4.8', style: bbText(14, p.text, weight: 700)),
+                            Text('(1,590)', style: bbText(12, p.muted)),
                           ],
                         ),
-                        SizedBox(
-                          height: 80,
-                          child: BloomAction(
-                            color: p.background,
-                            onTap: () =>
-                                showBloomPage(context, widget.onRestaurant),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                spacing: 12,
-                                children: [
-                                  Container(
-                                    width: 56,
-                                    height: 56,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF8C141A),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const CommerceGlyph(
-                                          'product',
-                                          'chef',
-                                          size: 18,
-                                        ),
-                                        Text(
-                                          'Italiano',
-                                          style: bbText(
-                                            10,
-                                            Colors.white,
-                                            weight: 700,
-                                            line: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      spacing: 2,
-                                      children: [
-                                        Row(
-                                          spacing: 6,
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                bbCopy(
-                                                  context,
-                                                  'مطعم إيطاليانو',
-                                                  'Italiano Restaurant',
-                                                ),
-                                                style: bbText(
-                                                  17,
-                                                  p.text,
-                                                  weight: 700,
-                                                  line: 24,
-                                                ),
-                                              ),
-                                            ),
-                                            Container(
-                                              width: 18,
-                                              height: 18,
-                                              alignment: Alignment.center,
-                                              decoration: const BoxDecoration(
-                                                color: Color(0xFF1D4ED8),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const CommerceGlyph(
-                                                'product',
-                                                'verified',
-                                                size: 11,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        Text(
-                                          bbCopy(
-                                            context,
-                                            'أطباق إيطالية أصلية',
-                                            'Authentic Italian dishes',
-                                          ),
-                                          style: bbText(
-                                            12,
-                                            p.secondary,
-                                            line: 16,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  CommerceGlyph(
-                                    'product',
-                                    'restaurantArrow',
-                                    size: 18,
-                                    flip: en && !p.dark,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        _choices(
-                          context,
-                          bbCopy(context, 'الحجم', 'Size'),
-                          _sizes,
-                          _size,
-                          true,
-                          (i) => setState(() => _size = i),
-                        ),
-                        _choices(
-                          context,
-                          bbCopy(context, 'نوع العجينة', 'Crust type'),
-                          _crusts,
-                          _crust,
-                          false,
-                          (i) => setState(() => _crust = i),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 18,
-                          children: [
-                            Row(
-                              spacing: 5,
-                              children: [
-                                Text(
-                                  bbCopy(context, 'إضافات', 'Add-ons'),
-                                  style: bbText(
-                                    17,
-                                    p.text,
-                                    weight: 700,
-                                    line: 24,
-                                  ),
-                                ),
-                                Text(
-                                  bbCopy(context, '(اختياري)', '(optional)'),
-                                  style: bbText(12, p.muted, line: 16),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              spacing: 8,
-                              children: [
-                                for (final (i, e) in _extras.indexed)
-                                  Expanded(
-                                    child: Container(
-                                      height: 142,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 3,
-                                        vertical: 12,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: p.elevated,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Column(
-                                        spacing: 4,
-                                        children: [
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            child: Image.asset(
-                                              'assets/figma/product/${e.$1}.jpg',
-                                              width: 64,
-                                              height: 40,
-                                              fit: BoxFit.cover,
-                                              excludeFromSemantics: true,
-                                            ),
-                                          ),
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              en ? e.$3 : e.$2,
-                                              style: bbText(
-                                                14,
-                                                p.text,
-                                                weight: 700,
-                                                line: 20,
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            en
-                                                ? '+ ₪${e.$4}.00'
-                                                : '+ ${e.$4}.00 ₪',
-                                            textDirection: TextDirection.ltr,
-                                            style: bbText(
-                                              12,
-                                              p.secondary,
-                                              line: 16,
-                                            ),
-                                          ),
-                                          SizedBox.square(
-                                            dimension: 30,
-                                            child: BloomAction(
-                                              label: en ? e.$3 : e.$2,
-                                              selected: _addOns.contains(i),
-                                              radius: 12,
-                                              onTap: () => setState(() {
-                                                if (!_addOns.remove(i)) {
-                                                  _addOns.add(i);
-                                                }
-                                              }),
-                                              color: _addOns.contains(i)
-                                                  ? p.brand
-                                                  : p.background,
-                                              shadow: bbShadow,
-                                              child: Center(
-                                                child: CommerceGlyph(
-                                                  'product',
-                                                  _addOns.contains(i)
-                                                      ? 'check'
-                                                      : 'extra',
-                                                  size: 16,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        Container(
-                          height: 60,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: p.elevated,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            spacing: 6,
-                            children: [
-                              const CommerceGlyph('product', 'info', size: 22),
-                              Expanded(
-                                child: Text(
-                                  bbCopy(
-                                    context,
-                                    'معلومات إضافية',
-                                    'More info',
-                                  ),
-                                  style: bbText(
-                                    14,
-                                    p.text,
-                                    weight: 700,
-                                    line: 20,
-                                  ),
-                                ),
-                              ),
-                              Container(width: 1, height: 30, color: p.border),
-                              const CommerceGlyph(
-                                'product',
-                                'calories',
-                                size: 22,
-                              ),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      bbCopy(
-                                        context,
-                                        'السعرات الحرارية',
-                                        'Calories',
-                                      ),
-                                      style: bbText(
-                                        12,
-                                        p.text,
-                                        weight: 700,
-                                        line: 16,
-                                      ),
-                                      maxLines: 1,
-                                    ),
-                                    Text(
-                                      bbCopy(context, '285 كالوري', '285 kcal'),
-                                      style: bbText(12, p.muted, line: 16),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              CommerceGlyph(
-                                'product',
-                                'more',
-                                size: 18,
-                                flip: en && !p.dark,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              bbCopy(
-                                context,
-                                'آراء العملاء (342)',
-                                'Customer reviews (342)',
-                              ),
-                              style: bbText(17, p.text, weight: 700, line: 24),
-                            ),
-                            Row(
-                              spacing: 4,
-                              children: [
-                                Text(
-                                  bbCopy(context, 'عرض الكل', 'See all'),
-                                  style: bbText(
-                                    14,
-                                    p.brandText,
-                                    weight: 700,
-                                    line: 20,
-                                  ),
-                                ),
-                                CommerceGlyph(
-                                  'product',
-                                  'reviews',
-                                  size: 16,
-                                  flip: en && !p.dark,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    Text(
+                      en ? '22.00 ₪' : '₪ 22.00',
+                      textDirection: TextDirection.ltr,
+                      style: bbText(24, p.brandText, weight: 700, line: 29),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              height: widget.preview ? 101 : 78,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              decoration: BoxDecoration(
-                color: p.background,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-                boxShadow: bbShadow,
-              ),
-              child: Stack(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 12,
-                    children: [
-                      Expanded(
-                        flex: 213,
-                        child: SizedBox(
-                          height: 59,
-                          child: BloomAction(
-                            color: p.brand,
-                            shadow: bbBrandShadow,
-                            onTap: widget.onAdd == null ? null : _add,
-                            child: Row(
+                SizedBox(
+                  height: MediaQuery.sizeOf(context).width < 340 ? 122 : 80,
+                  child: BloomAction(
+                    color: p.background,
+                    onTap: () => showBloomPage(context, widget.onRestaurant),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        spacing: 12,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF8C141A),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              spacing: 12,
                               children: [
                                 const CommerceGlyph(
                                   'product',
-                                  'cart',
-                                  size: 24,
+                                  'chef',
+                                  size: 18,
                                 ),
-                                Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      bbCopy(
-                                        context,
-                                        'أضف إلى السلة',
-                                        'Add to cart',
-                                      ),
-                                      style: bbText(
-                                        16,
-                                        textOnBrand,
-                                        weight: 700,
-                                        line: 22,
-                                      ),
-                                    ),
-                                    Text(
-                                      en
-                                          ? '${_unit * _count}.00 ₪'
-                                          : '₪ ${_unit * _count}.00',
-                                      textDirection: TextDirection.ltr,
-                                      style: bbText(
-                                        14,
-                                        textOnBrand,
-                                        weight: 700,
-                                        line: 17,
-                                      ),
-                                    ),
-                                  ],
+                                Text(
+                                  'Italiano',
+                                  style: bbText(
+                                    10,
+                                    Colors.white,
+                                    weight: 700,
+                                    line: 12,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 125,
-                        child: Container(
-                          height: 56,
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(
-                            color: p.wash,
-                            borderRadius: BorderRadius.circular(20),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 2,
+                              children: [
+                                Row(
+                                  spacing: 6,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        bbCopy(
+                                          context,
+                                          'مطعم إيطاليانو',
+                                          'Italiano Restaurant',
+                                        ),
+                                        style: bbText(
+                                          17,
+                                          p.text,
+                                          weight: 700,
+                                          line: 24,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 18,
+                                      height: 18,
+                                      alignment: Alignment.center,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF1D4ED8),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const CommerceGlyph(
+                                        'product',
+                                        'verified',
+                                        size: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  bbCopy(
+                                    context,
+                                    'أطباق إيطالية أصلية',
+                                    'Authentic Italian dishes',
+                                  ),
+                                  style: bbText(12, p.secondary, line: 16),
+                                ),
+                              ],
+                            ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _quantity(context, true),
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '$_count',
-                                    style: bbText(
-                                      18,
-                                      p.text,
-                                      weight: 700,
-                                      line: 22,
+                          CommerceGlyph(
+                            'product',
+                            'restaurantArrow',
+                            size: 18,
+                            flip: en && !p.dark,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                _choices(
+                  context,
+                  bbCopy(context, 'الحجم', 'Size'),
+                  _sizes,
+                  _size,
+                  true,
+                  (i) => setState(() => _size = i),
+                ),
+                _choices(
+                  context,
+                  bbCopy(context, 'نوع العجينة', 'Crust type'),
+                  _crusts,
+                  _crust,
+                  false,
+                  (i) => setState(() => _crust = i),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 18,
+                  children: [
+                    Row(
+                      spacing: 5,
+                      children: [
+                        Text(
+                          bbCopy(context, 'إضافات', 'Add-ons'),
+                          style: bbText(17, p.text, weight: 700, line: 24),
+                        ),
+                        Text(
+                          bbCopy(context, '(اختياري)', '(optional)'),
+                          style: bbText(12, p.muted, line: 16),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        for (final (i, e) in _extras.indexed)
+                          Expanded(
+                            child: Container(
+                              height: 142,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.elevated,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Column(
+                                spacing: 4,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.asset(
+                                      'assets/figma/product/${e.$1}.jpg',
+                                      width: 64,
+                                      height: 40,
+                                      fit: BoxFit.cover,
+                                      excludeFromSemantics: true,
                                     ),
                                   ),
-                                ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      en ? e.$3 : e.$2,
+                                      style: bbText(
+                                        14,
+                                        p.text,
+                                        weight: 700,
+                                        line: 20,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    en ? '+ ₪${e.$4}.00' : '+ ${e.$4}.00 ₪',
+                                    textDirection: TextDirection.ltr,
+                                    style: bbText(12, p.secondary, line: 16),
+                                  ),
+                                  SizedBox.square(
+                                    dimension: 30,
+                                    child: BloomAction(
+                                      label: en ? e.$3 : e.$2,
+                                      selected: _addOns.contains(i),
+                                      radius: 12,
+                                      onTap: () => setState(() {
+                                        if (!_addOns.remove(i)) {
+                                          _addOns.add(i);
+                                        }
+                                      }),
+                                      color: _addOns.contains(i)
+                                          ? p.brand
+                                          : p.background,
+                                      shadow: bbShadow,
+                                      child: Center(
+                                        child: CommerceGlyph(
+                                          'product',
+                                          _addOns.contains(i)
+                                              ? 'check'
+                                              : 'extra',
+                                          size: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              _quantity(context, false),
-                            ],
+                            ),
                           ),
+                      ],
+                    ),
+                  ],
+                ),
+                Container(
+                  height: 60,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: p.elevated,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      const CommerceGlyph('product', 'info', size: 22),
+                      Expanded(
+                        child: Text(
+                          bbCopy(context, 'معلومات إضافية', 'More info'),
+                          style: bbText(14, p.text, weight: 700, line: 20),
                         ),
+                      ),
+                      Container(width: 1, height: 30, color: p.border),
+                      const CommerceGlyph('product', 'calories', size: 22),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              bbCopy(context, 'السعرات الحرارية', 'Calories'),
+                              style: bbText(12, p.text, weight: 700, line: 16),
+                              maxLines: 1,
+                            ),
+                            Text(
+                              bbCopy(context, '285 كالوري', '285 kcal'),
+                              style: bbText(12, p.muted, line: 16),
+                            ),
+                          ],
+                        ),
+                      ),
+                      CommerceGlyph(
+                        'product',
+                        'more',
+                        size: 18,
+                        flip: en && !p.dark,
                       ),
                     ],
                   ),
-                  if (widget.preview)
-                    const Positioned.fill(child: BloomHomeIndicator()),
-                ],
-              ),
+                ),
+                if (wide) purchaseControls,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        bbCopy(
+                          context,
+                          'آراء العملاء (342)',
+                          'Customer reviews (342)',
+                        ),
+                        style: bbText(17, p.text, weight: 700, line: 24),
+                      ),
+                    ),
+                    Row(
+                      spacing: 4,
+                      children: [
+                        Text(
+                          bbCopy(context, 'عرض الكل', 'See all'),
+                          style: bbText(14, p.brandText, weight: 700, line: 20),
+                        ),
+                        CommerceGlyph(
+                          'product',
+                          'reviews',
+                          size: 16,
+                          flip: en && !p.dark,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
+        ),
+      ),
+    ];
+    return BloomPage(
+      expansive: true,
+      child: Stack(
+        children: [
+          ListView(
+            padding: wide
+                ? const EdgeInsets.fromLTRB(16, 28, 16, 32)
+                : EdgeInsets.zero,
+            children: wide
+                ? [
+                    Row(
+                      key: const ValueKey('desktop-product-columns'),
+                      spacing: 28,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: panels.first,
+                          ),
+                        ),
+                        Expanded(flex: 6, child: panels.last),
+                      ],
+                    ),
+                  ]
+                : panels,
+          ),
+          if (!wide)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                height: widget.preview ? 101 : 78,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                decoration: BoxDecoration(
+                  color: p.background,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  boxShadow: bbShadow,
+                ),
+                child: Stack(
+                  children: [
+                    purchaseControls,
+                    if (widget.preview)
+                      const Positioned.fill(child: BloomHomeIndicator()),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -836,7 +751,12 @@ class _ProductScreenState extends State<ProductScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             spacing: 6,
                             children: [
-                              CommerceGlyph('product', item.$1, size: item.$6),
+                              if (MediaQuery.sizeOf(context).width >= 340)
+                                CommerceGlyph(
+                                  'product',
+                                  item.$1,
+                                  size: item.$6,
+                                ),
                               Flexible(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,

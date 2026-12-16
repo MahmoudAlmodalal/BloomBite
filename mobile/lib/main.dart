@@ -13,6 +13,7 @@ import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
 import 'features/commerce/checkout_screen.dart';
+import 'features/commerce/order_confirmed_screen.dart';
 import 'features/commerce/coupons_screen.dart';
 import 'features/commerce/demo_cart.dart';
 import 'features/home/home_header.dart';
@@ -93,7 +94,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       ),
       home: Builder(
         builder: (context) {
-          late final WidgetBuilder product, restaurant, cancelled, tracking, trackingHome;
+          late final WidgetBuilder product,
+              restaurant,
+              cancelled,
+              tracking,
+              trackingHome;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
@@ -105,13 +110,13 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onCheckout: dark
                 ? null
                 : (_) => CheckoutScreen(
-                  preview: preview,
-                  cart: _cart,
-                  onPaymentMethods: payments,
-                  onAddresses: !dark ? addresses : null,
-                  onTracking: !english && !dark ? trackingHome : null,
-                  onCancelled: !dark ? cancelled : null,
-                ),
+                    preview: preview,
+                    cart: _cart,
+                    onPaymentMethods: payments,
+                    onAddresses: !dark ? addresses : null,
+                    onTracking: !english && !dark ? trackingHome : null,
+                    onCancelled: !dark ? cancelled : null,
+                  ),
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
@@ -206,6 +211,17 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             accountPage: direct ? account : null,
             emptyPage: dark ? null : (_) => emptyFavorites(direct: direct),
           );
+          Widget accountSettings(BuildContext _) => SettingsScreen(
+            preview: preview,
+            onSignOut: dark
+                ? signIn
+                : english
+                ? (_) => WelcomeSplash(preview: preview, englishLogout: true)
+                : splash,
+            onApplyLanguage: dark
+                ? null
+                : (value) => setState(() => _english = value),
+          );
           account = (_) => AccountScreen(
             preview: preview,
             cart: _cart,
@@ -218,18 +234,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               AccountSection.payment: payments,
               AccountSection.addresses: addresses,
               AccountSection.support: help,
-              AccountSection.settings: (_) => SettingsScreen(
-                preview: preview,
-                onSignOut: dark
-                    ? signIn
-                    : english
-                    ? (_) =>
-                          WelcomeSplash(preview: preview, englishLogout: true)
-                    : splash,
-                onApplyLanguage: dark
-                    ? null
-                    : (value) => setState(() => _english = value),
-              ),
+              AccountSection.settings: accountSettings,
             },
           );
           emptyOrders = (_) => EmptyOrdersScreen(
@@ -291,35 +296,39 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           final WidgetBuilder? welcomeBoard = !preview
               ? null
               : switch (widget.previewBoard) {
-                  'home-loading' when english && !dark => (_) =>
-                      WelcomeHomeLoading(
-                        preview: preview,
-                        offlinePage: (_) => OfflineScreen(preview: preview),
-                      ),
+                  'home-loading' when english && !dark =>
+                    (_) => WelcomeHomeLoading(
+                      preview: preview,
+                      offlinePage: (_) => OfflineScreen(preview: preview),
+                    ),
                   'home-loading' when dark => (_) => WelcomeHomeLoading(
                     preview: preview,
                   ),
                   'home-loading' => arabicLightLoading,
                   'sign-in' => signIn,
                   'register' => (_) => DemoAuthScreen(
+                    preview: preview,
                     scene: DemoAuthScene.register,
                     arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
                         : null,
                   ),
                   'forgot-password' => (_) => DemoAuthScreen(
+                    preview: preview,
                     scene: DemoAuthScene.forgot,
                     arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
                         : null,
                   ),
                   'otp' => (_) => DemoAuthScreen(
+                    preview: preview,
                     scene: DemoAuthScene.otp,
                     arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
                         : null,
                   ),
                   'new-password' => (_) => DemoAuthScreen(
+                    preview: preview,
                     scene: DemoAuthScene.newPassword,
                     arabicLightAuthLoading: !english && !dark
                         ? arabicLightLoading
@@ -333,6 +342,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                   'onboarding-delivery' => (_) => slide(WelcomeStep.delivery),
                   'location' => location,
                   'location-out-of-coverage' => (_) => WelcomeLocation(
+                    preview: preview,
                     outside: true,
                     location: english || dark ? location : null,
                     addresses: addresses,
@@ -344,13 +354,59 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               (!preview
                   ? null
                   : switch (widget.previewBoard) {
-                      'offline' => (_) => OfflineScreen(
+                      'offline' => (_) => OfflineScreen(preview: preview),
+                      'favorites-empty' => (_) => emptyFavorites(direct: true),
+                      'rate-order' => (_) => RateOrderScreen(preview: preview),
+                      'categories' => categories,
+                      'search' => search,
+                      'no-results' => empty,
+                      'pizza' => pizza,
+                      'product' => product,
+                      'restaurant' => restaurant,
+                      'restaurant-about' => (_) => RestaurantInfoScreen(
                         preview: preview,
                       ),
-                      'favorites-empty' => (_) => emptyFavorites(direct: true),
-                      'rate-order' when !english && !dark => (
-                        _,
-                      ) => RateOrderScreen(preview: preview),
+                      'restaurant-reviews' => (_) => RestaurantInfoScreen(
+                        preview: preview,
+                        reviews: true,
+                      ),
+                      'cart' => cart,
+                      'cart-empty' => (_) => CartScreen(
+                        preview: preview,
+                        cart: DemoCart.empty(),
+                      ),
+                      'checkout' => (_) => CheckoutScreen(
+                        preview: preview,
+                        cart: _cart,
+                        onPaymentMethods: payments,
+                        onAddresses: addresses,
+                        onCancelled: cancelled,
+                        onTracking: trackingHome,
+                      ),
+                      'order-confirmed' => (_) => OrderConfirmedScreen(
+                        preview: preview,
+                        onCancelled: cancelled,
+                        onTracking: trackingHome,
+                      ),
+                      'orders' => (_) => orders(),
+                      'order-details' => details,
+                      'tracking' => tracking,
+                      'notifications' => notifications,
+                      'account' => account,
+                      'edit-profile' => (_) => EditProfileScreen(
+                        preview: preview,
+                      ),
+                      'favorites' => (_) => favorites(direct: true),
+                      'addresses' => addresses,
+                      'add-address' => (_) => AddAddressScreen(
+                        preview: preview,
+                      ),
+                      'payment-methods' => payments,
+                      'add-card' => (_) => AddCardScreen(preview: preview),
+                      'coupons' => coupons,
+                      'help' => help,
+                      'settings' => accountSettings,
+                      'language' => (_) => LanguageScreen(preview: preview),
                       'orders-empty' => emptyOrders,
                       'order-cancelled' => cancelled,
                       _ => null,

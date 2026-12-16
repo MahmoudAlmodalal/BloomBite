@@ -36,105 +36,136 @@ class TrackingScreen extends StatelessWidget {
     final english = Directionality.of(context) == TextDirection.ltr;
     final start = preview ? 0.0 : -30.0;
     final label = bbCopy(context, 'تتبع الطلب', 'Track order');
+    final wide = BloomPage.desktop(MediaQuery.sizeOf(context).width);
+    final controls = <Widget>[
+      Positioned(
+        left: 0,
+        right: 0,
+        top: start,
+        height: 520,
+        child: const _Map(),
+      ),
+      if (preview)
+        const Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: BloomPreviewStatus(),
+        ),
+      if (!english)
+        Positioned(
+          left: 20,
+          top: 56 + start,
+          child: DetailIcon(
+            label: 'رجوع',
+            glyph: arLight ? 'cart-back' : detailBack(context),
+            ink: p.dark ? null : p.text,
+            onTap: () {
+              if (backToHome) {
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              } else {
+                _openDetails(context, backToPrevious ? null : onDetails);
+              }
+            },
+          ),
+        ),
+      PositionedDirectional(
+        start: 20,
+        top: 56 + start,
+        child: DetailIcon(
+          label: bbCopy(context, 'مشاركة', 'Share'),
+          glyph: _trackingGlyph(context, 'share'),
+          ink: p.dark ? null : p.text,
+        ),
+      ),
+      PositionedDirectional(
+        start: 20,
+        top: 420 + start,
+        child: DetailIcon(
+          label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
+          glyph: _trackingGlyph(context, 'recenter'),
+          ink: p.dark ? null : p.text,
+        ),
+      ),
+      Positioned(
+        left: 68,
+        right: 68,
+        top: 58 + start,
+        child: Center(
+          child: Container(
+            height: 44,
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.sizeOf(context).width < 340 ? 6 : 16,
+            ),
+            decoration: BoxDecoration(
+              color: p.background,
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: bbShadow,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        label,
+                        style: bbText(17, p.text, weight: 700, line: 24),
+                      ),
+                    ),
+                  ),
+                ),
+                Text(
+                  '#258741',
+                  textDirection: TextDirection.ltr,
+                  style: bbText(13, p.muted, line: 16),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ];
+    final sheet = _Sheet(onDetails: onDetails, onHelp: onHelp);
     return BloomPage(
+      expansive: true,
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: SingleChildScrollView(
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: start,
-                height: 520,
-                child: const _Map(),
-              ),
-              if (preview)
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: BloomPreviewStatus(),
-                ),
-              if (!english)
-                Positioned(
-                  left: 20,
-                  top: 56 + start,
-                  child: DetailIcon(
-                    label: 'رجوع',
-                    glyph: arLight ? 'cart-back' : detailBack(context),
-                    ink: p.dark ? null : p.text,
-                    onTap: () {
-                      if (backToHome) {
-                        Navigator.of(context)
-                            .popUntil((route) => route.isFirst);
-                      } else {
-                        _openDetails(
-                          context,
-                          backToPrevious ? null : onDetails,
-                        );
-                      }
-                    },
-                  ),
-                ),
-              PositionedDirectional(
-                start: 20,
-                top: 56 + start,
-                child: DetailIcon(
-                  label: bbCopy(context, 'مشاركة', 'Share'),
-                  glyph: _trackingGlyph(context, 'share'),
-                  ink: p.dark ? null : p.text,
-                ),
-              ),
-              PositionedDirectional(
-                start: 20,
-                top: 420 + start,
-                child: DetailIcon(
-                  label: bbCopy(context, 'إعادة التوسيط', 'Recenter'),
-                  glyph: _trackingGlyph(context, 'recenter'),
-                  ink: p.dark ? null : p.text,
-                ),
-              ),
-              Positioned(
-                left: 68,
-                right: 68,
-                top: 58 + start,
-                child: Center(
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: p.background,
-                      borderRadius: BorderRadius.circular(99),
-                      boxShadow: bbShadow,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 6,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            label,
-                            style: bbText(17, p.text, weight: 700, line: 24),
+          child: wide
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Row(
+                    key: const ValueKey('desktop-tracking-columns'),
+                    spacing: 24,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 6,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: SizedBox(
+                            height: 520,
+                            child: Stack(children: controls),
                           ),
                         ),
-                        Text(
-                          '#258741',
-                          textDirection: TextDirection.ltr,
-                          style: bbText(13, p.muted, line: 16),
-                        ),
-                      ],
-                    ),
+                      ),
+                      Expanded(flex: 5, child: sheet),
+                    ],
                   ),
+                )
+              : Stack(
+                  children: [
+                    ...controls,
+                    Padding(
+                      padding: EdgeInsets.only(top: 465 + start),
+                      child: sheet,
+                    ),
+                  ],
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.only(top: 465 + start),
-                child: _Sheet(onDetails: onDetails, onHelp: onHelp),
-              ),
-            ],
-          ),
         ),
       ),
     );

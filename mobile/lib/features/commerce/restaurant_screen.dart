@@ -64,7 +64,120 @@ class RestaurantScreen extends StatelessWidget {
     final categories = en
         ? ['Most ordered', 'Ramen', 'Noodles', 'Appetizers', 'Drinks']
         : ['الأكثر طلباً', 'رامن', 'نودلز', 'مقبلات', 'مشروبات'];
+    Widget menuCard(int index) {
+      final item = _menu[index];
+      return BloomAction(
+        onTap: openProduct,
+        radius: 20,
+        color: p.background,
+        border: p.border,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            spacing: 12,
+            children: [
+              SizedBox.square(
+                dimension: 96,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: BloomCrop('$homeArt${item.img}', height: 96),
+                    ),
+                    if (index == (!en && p.dark ? 2 : 0))
+                      Positioned(
+                        left: 3,
+                        right: 3,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.brand,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 2,
+                              children: [
+                                const CommerceGlyph(
+                                  'restaurant',
+                                  'flame',
+                                  size: 12,
+                                ),
+                                Text(
+                                  bbCopy(
+                                    context,
+                                    'الأكثر طلباً',
+                                    'Most ordered',
+                                  ),
+                                  style: bbText(12, fg, weight: 700, line: 16),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      en ? item.en : item.ar,
+                      style: bbText(17, p.text, weight: 700, line: 24),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      en ? item.enDesc : item.arDesc,
+                      style: bbText(12, p.muted, line: 16),
+                      maxLines: en && index < 2 ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          en ? '₪${item.price}' : '${item.price} ₪',
+                          textDirection: TextDirection.ltr,
+                          style: bbText(16, p.brandText, weight: 700, line: 22),
+                        ),
+                        Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: p.brand,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const CommerceGlyph(
+                            'restaurant',
+                            'add',
+                            size: 18,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return BloomPage(
+      expansive: true,
       child: Stack(
         children: [
           ListView(
@@ -334,143 +447,29 @@ class RestaurantScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        for (final (index, item) in _menu.indexed)
-                          BloomAction(
-                            onTap: openProduct,
-                            radius: 20,
-                            color: p.background,
-                            border: p.border,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                spacing: 12,
+                        if (BloomPage.desktop(MediaQuery.sizeOf(context).width))
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              const columns = 2;
+                              return Wrap(
+                                key: const ValueKey('desktop-restaurant-menu'),
+                                spacing: 16,
+                                runSpacing: 16,
                                 children: [
-                                  SizedBox.square(
-                                    dimension: 96,
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            16,
-                                          ),
-                                          child: BloomCrop(
-                                            '$homeArt${item.img}',
-                                            height: 96,
-                                          ),
-                                        ),
-                                        if (index == (!en && p.dark ? 2 : 0))
-                                          Positioned(
-                                            left: 3,
-                                            right: 3,
-                                            bottom: 8,
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: p.brand,
-                                                borderRadius:
-                                                    BorderRadius.circular(99),
-                                              ),
-                                              child: FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                child: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  spacing: 2,
-                                                  children: [
-                                                    const CommerceGlyph(
-                                                      'restaurant',
-                                                      'flame',
-                                                      size: 12,
-                                                    ),
-                                                    Text(
-                                                      bbCopy(
-                                                        context,
-                                                        'الأكثر طلباً',
-                                                        'Most ordered',
-                                                      ),
-                                                      style: bbText(
-                                                        12,
-                                                        fg,
-                                                        weight: 700,
-                                                        line: 16,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
+                                  for (var i = 0; i < _menu.length; i++)
+                                    SizedBox(
+                                      width:
+                                          (constraints.maxWidth -
+                                              16 * (columns - 1)) /
+                                          columns,
+                                      child: menuCard(i),
                                     ),
-                                  ),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      spacing: 4,
-                                      children: [
-                                        Text(
-                                          en ? item.en : item.ar,
-                                          style: bbText(
-                                            17,
-                                            p.text,
-                                            weight: 700,
-                                            line: 24,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Text(
-                                          en ? item.enDesc : item.arDesc,
-                                          style: bbText(12, p.muted, line: 16),
-                                          maxLines: en && index < 2 ? 2 : 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              en
-                                                  ? '₪${item.price}'
-                                                  : '${item.price} ₪',
-                                              textDirection: TextDirection.ltr,
-                                              style: bbText(
-                                                16,
-                                                p.brandText,
-                                                weight: 700,
-                                                line: 22,
-                                              ),
-                                            ),
-                                            Container(
-                                              width: 34,
-                                              height: 34,
-                                              alignment: Alignment.center,
-                                              decoration: BoxDecoration(
-                                                color: p.brand,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: const CommerceGlyph(
-                                                'restaurant',
-                                                'add',
-                                                size: 18,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                 ],
-                              ),
-                            ),
-                          ),
+                              );
+                            },
+                          )
+                        else
+                          for (var i = 0; i < _menu.length; i++) menuCard(i),
                       ],
                     ),
                   ),

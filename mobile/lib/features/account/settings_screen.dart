@@ -321,7 +321,7 @@ class LanguageScreen extends StatelessWidget {
                   ? () => onApplyLanguage?.call(!isArabic)
                   : null,
               child: Container(
-                height: 79,
+                height: MediaQuery.sizeOf(context).width < 340 ? 98 : 79,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: isArabic == ar ? p.wash : p.background,

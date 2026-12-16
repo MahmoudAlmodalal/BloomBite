@@ -41,6 +41,7 @@ class WelcomeLocation extends StatelessWidget {
         ? bbCopy(context, 'تغيير الموقع', 'Change location')
         : bbCopy(context, 'استخدم موقعي الحالي', 'Use my current location');
     return WelcomeFrame(
+      desktopHero: true,
       color: p.background,
       child: Stack(
         children: [

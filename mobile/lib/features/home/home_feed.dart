@@ -455,6 +455,8 @@ class HomeDishes extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
+    final desktop = MediaQuery.sizeOf(context).width >= 1024;
+    final imageHeight = desktop ? 205.0 : 130.0;
     final dishes = en ? homeDishes.reversed : homeDishes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -493,15 +495,15 @@ class HomeDishes extends StatelessWidget {
                         radius: 0,
                         label: en ? item.en : item.ar,
                         child: SizedBox(
-                          height: 130,
+                          height: imageHeight,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
                               BloomCrop(
                                 '${homeArt}popular-${item.id}.jpg',
-                                height: 130,
-                                scale: item.scale,
-                                shift: item.shift,
+                                height: imageHeight,
+                                scale: desktop ? 1 : item.scale,
+                                shift: desktop ? 0 : item.shift,
                               ),
                               PositionedDirectional(
                                 end: 10,

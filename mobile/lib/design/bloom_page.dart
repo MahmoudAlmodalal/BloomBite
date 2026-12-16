@@ -1,20 +1,36 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'bloom_design.dart';
 
-/// A mobile frame matching Figma's centered composition on wide preview windows.
+/// Compact boards retain the Figma frame. Larger canvases reflow at 600 and
+/// 1024 logical pixels; rich pages can use the full desktop content measure.
 class BloomPage extends StatelessWidget {
-  const BloomPage({super.key, required this.child});
+  const BloomPage({super.key, required this.child, this.expansive = false});
   final Widget child;
+  final bool expansive;
+
+  static bool tablet(double width) => width >= 600;
+  static bool desktop(double width) => width >= 1024;
+  static double measure(double width, {required bool expansive}) {
+    if (!tablet(width)) return 480;
+    if (!expansive) return 800;
+    return math.min(width - (desktop(width) ? 80 : 32), 2080);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: BloomColors.of(context).background,
     body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: SizedBox.expand(child: child),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: measure(constraints.maxWidth, expansive: expansive),
+            ),
+            child: SizedBox.expand(child: child),
+          ),
         ),
       ),
     ),
@@ -147,22 +163,25 @@ class BloomPageTitle extends StatelessWidget {
 class BloomHomeIndicator extends StatelessWidget {
   const BloomHomeIndicator({super.key});
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 9),
-          width: 134,
-          height: 5,
-          decoration: BoxDecoration(
-            color: BloomColors.of(context).text,
-            borderRadius: BorderRadius.circular(3),
+  Widget build(BuildContext context) =>
+      BloomPage.desktop(MediaQuery.sizeOf(context).width)
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: ExcludeSemantics(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 9),
+                width: 134,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: BloomColors.of(context).text,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
-    ),
-  );
+        );
 }
 
 void showBloomPage(BuildContext context, WidgetBuilder builder) {

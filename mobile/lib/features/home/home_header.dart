@@ -240,7 +240,8 @@ class BloomNav extends StatelessWidget {
     final colors = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
     final compact = MediaQuery.sizeOf(context).width <= 330;
-    return DecoratedBox(
+    final desktop = MediaQuery.sizeOf(context).width >= 1024;
+    final dock = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -383,7 +384,7 @@ class BloomNav extends StatelessWidget {
                 ],
               ),
             ),
-            if (preview)
+            if (preview && !desktop)
               ExcludeSemantics(
                 child: SizedBox(
                   height: 26,
@@ -407,5 +408,16 @@ class BloomNav extends StatelessWidget {
         ),
       ),
     );
+    return desktop
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 656),
+                child: dock,
+              ),
+            ),
+          )
+        : dock;
   }
 }

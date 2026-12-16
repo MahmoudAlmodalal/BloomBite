@@ -122,6 +122,58 @@ class HomeKitchens extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
+    final desktop = MediaQuery.sizeOf(context).width >= 1024;
+    Widget kitchen(int i) {
+      final k = _kitchens[i];
+      return BloomAction(
+        onTap: onRestaurant,
+        color: p.background,
+        shadow: bbShadow,
+        radius: 24,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            spacing: 6,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
+                  width: desktop ? double.infinity : 160,
+                  child: BloomCrop(
+                    '${homeArt}kitchen-${k.id}.jpg',
+                    height: desktop ? 148 : 90,
+                  ),
+                ),
+              ),
+              Text(
+                en ? k.en : k.ar,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: bbText(14, p.text, weight: 700, line: 20),
+              ),
+              Text(
+                en ? k.enMenu : k.arMenu,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: bbText(12, p.muted, line: 16),
+              ),
+              Row(
+                spacing: 4,
+                children: [
+                  const BloomGlyph('discovery-rating', size: 12),
+                  Text(
+                    en ? k.enRating : k.arRating,
+                    style: bbText(12, p.secondary, line: 16),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -135,68 +187,32 @@ class HomeKitchens extends StatelessWidget {
           ),
           icon: 'kitchen',
         ),
-        SizedBox(
-          height: 176,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+        if (desktop)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
             children: [
-              for (final k in _kitchens)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 12),
-                  child: SizedBox(
-                    width: en ? k.enWidth : 176,
-                    child: BloomAction(
-                      onTap: onRestaurant,
-                      color: p.background,
-                      shadow: bbShadow,
-                      radius: 24,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Column(
-                          spacing: 6,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: SizedBox(
-                                width: 160,
-                                child: BloomCrop(
-                                  '${homeArt}kitchen-${k.id}.jpg',
-                                  height: 90,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              en ? k.en : k.ar,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: bbText(14, p.text, weight: 700, line: 20),
-                            ),
-                            Text(
-                              en ? k.enMenu : k.arMenu,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: bbText(12, p.muted, line: 16),
-                            ),
-                            Row(
-                              spacing: 4,
-                              children: [
-                                const BloomGlyph('discovery-rating', size: 12),
-                                Text(
-                                  en ? k.enRating : k.arRating,
-                                  style: bbText(12, p.secondary, line: 16),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+              for (var i = 0; i < _kitchens.length; i++)
+                Expanded(child: kitchen(i)),
+            ],
+          )
+        else
+          SizedBox(
+            height: 176,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (var i = 0; i < _kitchens.length; i++)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: SizedBox(
+                      width: en ? _kitchens[i].enWidth : 176,
+                      child: kitchen(i),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -269,6 +285,121 @@ class HomeRestaurants extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
+    final desktop = MediaQuery.sizeOf(context).width >= 1024;
+    final imageHeight = desktop ? 194.0 : 160.0;
+    Widget restaurant(int i) {
+      final r = _restaurants[i];
+      return BloomAction(
+        onTap: onRestaurant,
+        radius: 20,
+        child: Column(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                height: imageHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    BloomCrop('$homeArt${r.image}', height: imageHeight),
+                    if (r.arDiscount.isNotEmpty)
+                      PositionedDirectional(
+                        start: 12,
+                        top: 12,
+                        child: _Chip(
+                          text: en ? r.enDiscount : r.arDiscount,
+                          fill: p.brand,
+                          color: Colors.white,
+                          icon: 'discovery-discount',
+                        ),
+                      ),
+                    PositionedDirectional(
+                      end: 12,
+                      top: 12,
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: p.background,
+                          shape: BoxShape.circle,
+                        ),
+                        child: BloomGlyph(
+                          r.image.contains('ramen')
+                              ? 'discovery-favorite'
+                              : 'discovery-notFavorite',
+                          size: 16,
+                          color: r.image.contains('ramen') ? null : p.text,
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      end: 12,
+                      bottom: 12,
+                      child: _Chip(
+                        text: en ? r.enTime : r.arTime,
+                        fill: p.background,
+                        color: p.text,
+                        icon: 'discovery-time',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  en ? r.en : r.ar,
+                  style: bbText(17, p.text, weight: 700, line: 24),
+                ),
+                _Chip(
+                  text: '${r.rating} ${r.count}',
+                  icon: 'discovery-rating',
+                  color: p.text,
+                  fill: p.dark
+                      ? const Color(0xFF2A2011)
+                      : const Color(0xFFFFFBEB),
+                ),
+              ],
+            ),
+            Text(
+              en ? r.enMeta : r.arMeta,
+              style: bbText(12, p.muted, line: 16),
+            ),
+            Row(
+              spacing: 8,
+              children: [
+                Text(
+                  en ? r.enMin : r.arMin,
+                  style: bbText(12, p.muted, line: 16),
+                ),
+                _Chip(
+                  text: r.free
+                      ? bbCopy(context, 'توصيل مجاني', 'Free delivery')
+                      : bbCopy(context, '٧ ₪', '₪7'),
+                  icon: r.free ? 'discovery-freeFee' : 'discovery-paidFee',
+                  fill: r.free
+                      ? (p.dark
+                            ? const Color(0xFF0F2A1C)
+                            : const Color(0xFFF0FDF4))
+                      : p.elevated,
+                  color: r.free
+                      ? (p.dark
+                            ? const Color(0xFF6EE7A0)
+                            : const Color(0xFF15803D))
+                      : p.secondary,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
@@ -312,116 +443,17 @@ class HomeRestaurants extends StatelessWidget {
             ],
           ),
         ),
-        for (final r in _restaurants)
-          BloomAction(
-            onTap: onRestaurant,
-            radius: 20,
-            child: Column(
-              spacing: 8,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: SizedBox(
-                    height: 160,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        BloomCrop('$homeArt${r.image}', height: 160),
-                        if (r.arDiscount.isNotEmpty)
-                          PositionedDirectional(
-                            start: 12,
-                            top: 12,
-                            child: _Chip(
-                              text: en ? r.enDiscount : r.arDiscount,
-                              fill: p.brand,
-                              color: Colors.white,
-                              icon: 'discovery-discount',
-                            ),
-                          ),
-                        PositionedDirectional(
-                          end: 12,
-                          top: 12,
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: p.background,
-                              shape: BoxShape.circle,
-                            ),
-                            child: BloomGlyph(
-                              r.image.contains('ramen')
-                                  ? 'discovery-favorite'
-                                  : 'discovery-notFavorite',
-                              size: 16,
-                              color: r.image.contains('ramen') ? null : p.text,
-                            ),
-                          ),
-                        ),
-                        PositionedDirectional(
-                          end: 12,
-                          bottom: 12,
-                          child: _Chip(
-                            text: en ? r.enTime : r.arTime,
-                            fill: p.background,
-                            color: p.text,
-                            icon: 'discovery-time',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      en ? r.en : r.ar,
-                      style: bbText(17, p.text, weight: 700, line: 24),
-                    ),
-                    _Chip(
-                      text: '${r.rating} ${r.count}',
-                      icon: 'discovery-rating',
-                      color: p.text,
-                      fill: p.dark
-                          ? const Color(0xFF2A2011)
-                          : const Color(0xFFFFFBEB),
-                    ),
-                  ],
-                ),
-                Text(
-                  en ? r.enMeta : r.arMeta,
-                  style: bbText(12, p.muted, line: 16),
-                ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    Text(
-                      en ? r.enMin : r.arMin,
-                      style: bbText(12, p.muted, line: 16),
-                    ),
-                    _Chip(
-                      text: r.free
-                          ? bbCopy(context, 'توصيل مجاني', 'Free delivery')
-                          : bbCopy(context, '٧ ₪', '₪7'),
-                      icon: r.free ? 'discovery-freeFee' : 'discovery-paidFee',
-                      fill: r.free
-                          ? (p.dark
-                                ? const Color(0xFF0F2A1C)
-                                : const Color(0xFFF0FDF4))
-                          : p.elevated,
-                      color: r.free
-                          ? (p.dark
-                                ? const Color(0xFF6EE7A0)
-                                : const Color(0xFF15803D))
-                          : p.secondary,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        if (desktop)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [
+              for (var i = 0; i < _restaurants.length; i++)
+                Expanded(child: restaurant(i)),
+            ],
+          )
+        else
+          for (var i = 0; i < _restaurants.length; i++) restaurant(i),
       ],
     );
   }

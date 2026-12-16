@@ -98,7 +98,15 @@ class _PizzaScreenState extends State<PizzaScreen> {
         ? ['All', 'Classic pizza', 'Italian pizza', 'Specialty pizza', 'Offers']
         : ['الكل', 'بيتزا كلاسيك', 'بيتزا إيطالية', 'بيتزا خاصة', 'عروض'];
     final heroTop = widget.preview ? 0.0 : -27.0;
+    Widget result(int i, {bool showcase = false}) => _PizzaCard(
+      showcase: showcase,
+      index: i,
+      onTap: widget.onProduct == null || p.dark
+          ? null
+          : () => showBloomPage(context, widget.onProduct!),
+    );
     return BloomPage(
+      expansive: true,
       child: Stack(
         children: [
           ListView(
@@ -358,16 +366,49 @@ class _PizzaScreenState extends State<PizzaScreen> {
                             ),
                           ],
                         ),
-                        for (final i in [0, 1, 2]) ...[
-                          const SizedBox(height: 16),
-                          _PizzaCard(
-                            index: i,
-                            onTap: widget.onProduct == null || p.dark
-                                ? null
-                                : () =>
-                                      showBloomPage(context, widget.onProduct!),
-                          ),
-                        ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final width = constraints.maxWidth;
+                            final columns = width >= 1110
+                                ? 3
+                                : (width >= 600 ? 2 : 1);
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (
+                                  var offset = 0;
+                                  offset < 3;
+                                  offset += columns
+                                ) ...[
+                                  const SizedBox(height: 16),
+                                  if (columns == 1)
+                                    result(offset)
+                                  else
+                                    Row(
+                                      spacing: 16,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (
+                                          var i = offset;
+                                          i < offset + columns;
+                                          i++
+                                        )
+                                          Expanded(
+                                            child: i < 3
+                                                ? result(
+                                                    i,
+                                                    showcase: columns == 3,
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
+                                      ],
+                                    ),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -423,7 +464,8 @@ class _PizzaScreenState extends State<PizzaScreen> {
 }
 
 class _PizzaCard extends StatelessWidget {
-  const _PizzaCard({required this.index, this.onTap});
+  const _PizzaCard({required this.index, required this.showcase, this.onTap});
+  final bool showcase;
   final int index;
   final VoidCallback? onTap;
   @override
@@ -431,6 +473,207 @@ class _PizzaCard extends StatelessWidget {
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
     final r = _cards[index];
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        Row(
+          spacing: 5,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    en ? r.enMaker : r.arMaker,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: bbText(14, p.text, weight: 700, line: 20),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 3,
+                      children: [
+                        const BloomGlyph('results-star', size: 13),
+                        Text(
+                          r.rating,
+                          style: bbText(12, p.secondary, line: 16),
+                        ),
+                        Text('|', style: bbText(12, p.border)),
+                        BloomGlyph('results-clock', size: 13, color: p.text),
+                        Text(
+                          '${r.time} ${en ? 'min' : 'دقيقة'}',
+                          textDirection: TextDirection.ltr,
+                          style: bbText(12, p.secondary, line: 16),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: [
+                  p.brand,
+                  p.dark ? p.wash : const Color(0xFFFAF2E3),
+                  const Color(0xFFF5731A),
+                ][index],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (index != 1)
+                    BloomGlyph(
+                      index == 0 ? 'results-pizza' : 'results-home',
+                      size: 14,
+                    ),
+                  Text(
+                    [
+                      'Pizza\nHub',
+                      'Italiano',
+                      en ? 'Home kitchen' : 'أكلات بيت',
+                    ][index],
+                    textAlign: TextAlign.center,
+                    style: bbText(
+                      index == 0 ? 9 : 8,
+                      index == 1 ? p.brandText : Colors.white,
+                      weight: 700,
+                      line: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Text(
+          en ? r.en : r.ar,
+          maxLines: en && index == 2 ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: bbText(17, p.text, weight: 700, line: 24),
+        ),
+        SizedBox(
+          height: index == 2 && !en ? 16 : 32,
+          child: Text(
+            en ? r.enDesc : r.arDesc,
+            maxLines: index == 2 && !en ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+            style: bbText(12, p.muted, line: 16),
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          spacing: 4,
+          children: [
+            if (index == 0)
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.wash,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 2,
+                      children: [
+                        BloomGlyph(
+                          'results-flame',
+                          size: 12,
+                          color: p.brandText,
+                        ),
+                        Text(
+                          bbCopy(context, 'الأكثر طلبًا', 'Most ordered'),
+                          style: bbText(12, p.brandText, line: 16),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Text(
+              '${r.price} ₪',
+              textDirection: TextDirection.ltr,
+              style: bbText(16, p.brandText, weight: 700, line: 22),
+            ),
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: p.brand, shape: BoxShape.circle),
+              child: const BloomGlyph('results-plus', size: 18),
+            ),
+          ],
+        ),
+      ],
+    );
+    Widget photo(double width) => SizedBox(
+      width: showcase
+          ? double.infinity
+          : (width * (en ? .40 : .37)).clamp(0, 128).toDouble(),
+      height: showcase ? 220 : 118,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            BloomCrop(r.photo, height: showcase ? 220 : 118),
+            PositionedDirectional(
+              start: 8,
+              top: 8,
+              child: Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Color(0x40000000),
+                  shape: BoxShape.circle,
+                ),
+                child: const BloomGlyph('results-cardHeart', size: 16),
+              ),
+            ),
+            if (index == 2)
+              PositionedDirectional(
+                end: 6,
+                bottom: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.background,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Row(
+                    spacing: 4,
+                    children: [
+                      const BloomGlyph('results-homeTag', size: 12),
+                      Text(
+                        bbCopy(context, 'أعمال بيت', 'Home kitchens'),
+                        style: bbText(11, p.text, line: 16),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
     return BloomAction(
       radius: 24,
       color: p.background,
@@ -441,232 +684,23 @@ class _PizzaCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: LayoutBuilder(
-          builder: (context, c) => Row(
-            textDirection: en ? TextDirection.rtl : TextDirection.ltr,
-            spacing: 12,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 6,
-                  children: [
-                    Row(
-                      spacing: 5,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 2,
-                            children: [
-                              Text(
-                                en ? r.enMaker : r.arMaker,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: bbText(
-                                  14,
-                                  p.text,
-                                  weight: 700,
-                                  line: 20,
-                                ),
-                              ),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: 3,
-                                  children: [
-                                    const BloomGlyph('results-star', size: 13),
-                                    Text(
-                                      r.rating,
-                                      style: bbText(12, p.secondary, line: 16),
-                                    ),
-                                    Text('|', style: bbText(12, p.border)),
-                                    BloomGlyph(
-                                      'results-clock',
-                                      size: 13,
-                                      color: p.text,
-                                    ),
-                                    Text(
-                                      '${r.time} ${en ? 'min' : 'دقيقة'}',
-                                      textDirection: TextDirection.ltr,
-                                      style: bbText(12, p.secondary, line: 16),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            color: [
-                              p.brand,
-                              p.dark ? p.wash : const Color(0xFFFAF2E3),
-                              const Color(0xFFF5731A),
-                            ][index],
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (index != 1)
-                                BloomGlyph(
-                                  index == 0 ? 'results-pizza' : 'results-home',
-                                  size: 14,
-                                ),
-                              Text(
-                                [
-                                  'Pizza\nHub',
-                                  'Italiano',
-                                  en ? 'Home kitchen' : 'أكلات بيت',
-                                ][index],
-                                textAlign: TextAlign.center,
-                                style: bbText(
-                                  index == 0 ? 9 : 8,
-                                  index == 1 ? p.brandText : Colors.white,
-                                  weight: 700,
-                                  line: 10,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      en ? r.en : r.ar,
-                      maxLines: en && index == 2 ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: bbText(17, p.text, weight: 700, line: 24),
-                    ),
-                    SizedBox(
-                      height: index == 2 && !en ? 16 : 32,
-                      child: Text(
-                        en ? r.enDesc : r.arDesc,
-                        maxLines: index == 2 && !en ? 1 : 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: bbText(12, p.muted, line: 16),
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      spacing: 4,
-                      children: [
-                        if (index == 0)
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: p.wash,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: 2,
-                                  children: [
-                                    BloomGlyph(
-                                      'results-flame',
-                                      size: 12,
-                                      color: p.brandText,
-                                    ),
-                                    Text(
-                                      bbCopy(
-                                        context,
-                                        'الأكثر طلبًا',
-                                        'Most ordered',
-                                      ),
-                                      style: bbText(12, p.brandText, line: 16),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        Text(
-                          '${r.price} ₪',
-                          textDirection: TextDirection.ltr,
-                          style: bbText(16, p.brandText, weight: 700, line: 22),
-                        ),
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: p.brand,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const BloomGlyph('results-plus', size: 18),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: (c.maxWidth * (en ? .40 : .37)).clamp(0, 128).toDouble(),
-                height: 118,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    fit: StackFit.expand,
+          builder: (context, constraints) {
+            final image = photo(constraints.maxWidth);
+            return showcase
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 14,
+                    children: [image, details],
+                  )
+                : Row(
+                    textDirection: en ? TextDirection.rtl : TextDirection.ltr,
+                    spacing: 12,
                     children: [
-                      BloomCrop(r.photo, height: 118),
-                      PositionedDirectional(
-                        start: 8,
-                        top: 8,
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: Color(0x40000000),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const BloomGlyph(
-                            'results-cardHeart',
-                            size: 16,
-                          ),
-                        ),
-                      ),
-                      if (index == 2)
-                        PositionedDirectional(
-                          end: 6,
-                          bottom: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: p.background,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Row(
-                              spacing: 4,
-                              children: [
-                                const BloomGlyph('results-homeTag', size: 12),
-                                Text(
-                                  bbCopy(context, 'أعمال بيت', 'Home kitchens'),
-                                  style: bbText(11, p.text, line: 16),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      Expanded(child: details),
+                      image,
                     ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+                  );
+          },
         ),
       ),
     );

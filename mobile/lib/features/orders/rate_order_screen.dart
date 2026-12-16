@@ -269,7 +269,7 @@ class RateOrderScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            const _Stars(driver: true),
+                            const Flexible(child: _Stars(driver: true)),
                           ],
                         ),
                       ),
@@ -374,31 +374,34 @@ class _Stars extends StatelessWidget {
     label: driver
         ? bbCopy(context, '٥ من ٥ نجوم', '5 out of 5 stars')
         : bbCopy(context, '٤ من ٥ نجوم', '4 out of 5 stars'),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: driver ? 4 : 10,
-      children: [
-        for (int i = 0; i < 5; i++)
-          BloomGlyph(
-            feedbackGlyph(
-              context,
-              driver
-                  ? 'smallStar'
-                  : i == 4
-                  ? 'emptyStar'
-                  : 'star',
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: driver ? 4 : 10,
+        children: [
+          for (int i = 0; i < 5; i++)
+            BloomGlyph(
+              feedbackGlyph(
+                context,
+                driver
+                    ? 'smallStar'
+                    : i == 4
+                    ? 'emptyStar'
+                    : 'star',
+              ),
+              size: driver
+                  ? 17
+                  : !BloomColors.of(context).dark &&
+                        Directionality.of(context) == TextDirection.rtl
+                  ? 38
+                  : 32,
+              color: !BloomColors.of(context).dark && !driver && i == 4
+                  ? BloomColors.of(context).border
+                  : null,
             ),
-            size: driver
-                ? 17
-                : !BloomColors.of(context).dark &&
-                      Directionality.of(context) == TextDirection.rtl
-                ? 38
-                : 32,
-            color: !BloomColors.of(context).dark && !driver && i == 4
-                ? BloomColors.of(context).border
-                : null,
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }
