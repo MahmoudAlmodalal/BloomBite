@@ -1,4 +1,6 @@
-import { DarkAddressEntry } from "@/components/account/dark-addresses";
+import type { Metadata } from "next";
+import { DemoAddresses } from "@/components/account/demo-addresses";
+export const metadata: Metadata = { title: "BloomBite | عناوين تجريبية" };
 export default function Page({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
-  return <DarkAddressEntry locale="ar" searchParams={searchParams} />;
+  return <DemoAddresses locale="ar" theme="dark" searchParams={searchParams} />;
 }

@@ -21,8 +21,8 @@ export function HomeHeader({ address, addressHref, hasNotifications, onAddress, 
   const searchLabel = en ? "Search for a restaurant or dish..." : "ابحث عن مطعم أو وجبة...";
   const filterLabel = en ? "Filters" : "الفلترة والترتيب";
   const addressLabel = <>
-    <span>{en ? "Deliver to" : "التوصيل إلى"}</span>
-    <strong><HomeGlyph name="pin" /><span>{address}</span><HomeGlyph name="down" /></strong>
+    <span>{en ? "Example delivery address" : "عنوان توصيل تجريبي"}</span>
+    <strong><HomeGlyph name="pin" /><span>{address}</span>{(addressHref || onAddress) && <HomeGlyph name="down" />}</strong>
   </>;
   return (
     <header className={styles.header} lang={locale} dir={en ? "ltr" : "rtl"}>
@@ -30,7 +30,7 @@ export function HomeHeader({ address, addressHref, hasNotifications, onAddress, 
       <div className={styles.locationRow}>
         <span className="bb-desktop-brand" dir="ltr">BloomBite</span>
         {addressHref ? <Link className={styles.address} href={addressHref}>{addressLabel}</Link> :
-          <button className={styles.address} type="button" onClick={onAddress} disabled={!onAddress}>{addressLabel}</button>}
+          onAddress ? <button className={styles.address} type="button" onClick={onAddress}>{addressLabel}</button> : <div className={styles.address}>{addressLabel}</div>}
         {notificationsHref ? <Link className={styles.bell} aria-label={en ? "Notifications" : "الإشعارات"} href={notificationsHref}>
           <HomeGlyph name="bell" />{hasNotifications && <span className={styles.dot} aria-hidden="true" />}
         </Link> : <button className={styles.bell} type="button" aria-label={en ? "Notifications" : "الإشعارات"} onClick={onNotifications} disabled={!onNotifications}>

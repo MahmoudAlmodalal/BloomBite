@@ -18,11 +18,3 @@ export function OrderDetailsScreen() {
     <footer className={styles.actions}><Link href="/en/cart">View demo cart</Link><Link href="/en/account/help">Help center</Link></footer>
   </main>;
 }
-
-export function AddAddressScreen() {
-  return <main className={styles.screen} lang="en" dir="ltr" data-view="add-address"><StatusHeader title="Add address" back="/en/account/addresses" />
-    <div className={styles.addMap}><i/><i/><i/><span/></div><h2>Address type</h2><div className={styles.chips}>{["Home","Work","Other"].map((x,i)=><button data-active={i===0} disabled={i!==0} key={x}>{x}</button>)}</div>
-    {[["Area & street","Al Rimal, Al Shuhada St."],["Building & floor","Building 12 · Floor 3"],["Landmark (optional)","Opposite Al Shifa Pharmacy"]].map(([l,v])=><label className={styles.input} key={l}><span>{l}</span><input defaultValue={v} readOnly /></label>)}
-    <label className={styles.switchRow}>Set as default address<input type="checkbox" checked readOnly /></label>
-    <footer className={styles.footer}><button className={styles.primary} disabled>Save address</button></footer></main>;
-}

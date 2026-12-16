@@ -13,7 +13,7 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
   return <div className={styles.screen} lang="en" dir="ltr" data-theme={theme}>
     <div className={styles.blob} aria-hidden="true" />
     <div className={styles.top}>
-      <HomeHeader locale="en" addressHref={dark ? "/en/dark/account/addresses?from=home" : undefined} address="Home – Al Rimal, Al Shuhada St." notificationsHref={dark ? "/en/dark/notifications" : "/en/notifications"} searchHref={dark ? "/en/dark/search" : "/en/search"} filtersHref={dark ? "/en/dark/categories" : "/en/categories"} />
+      <HomeHeader locale="en" addressHref={dark ? "/en/dark/account/addresses?from=home" : "/en/account/addresses?from=home"} address="Home · Example District" notificationsHref={dark ? "/en/dark/notifications" : "/en/notifications"} searchHref={dark ? "/en/dark/search" : "/en/search"} filtersHref={dark ? "/en/dark/categories" : "/en/categories"} />
     </div>
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>

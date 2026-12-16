@@ -11,7 +11,7 @@ const root = "/ar/dark";
 export function DarkArHome({ categories, cart, notifications, orders, account }: { categories?: string; cart?: string; notifications?: string; orders?: string; account?: string }) {
   return <div className={styles.screen} lang="ar" dir="rtl" data-theme="dark">
     <div className={styles.blob} aria-hidden="true"/>
-    <div className={styles.top}><HomeHeader addressHref={`${root}/account/addresses?from=home`} address="البيت – حي الرمال، شارع الشهداء" searchHref={`${root}/search`} filtersHref={categories} notificationsHref={notifications}/></div>
+    <div className={styles.top}><HomeHeader addressHref={`${root}/account/addresses?from=home`} address="البيت · حي المثال" searchHref={`${root}/search`} filtersHref={categories} notificationsHref={notifications}/></div>
     <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}><div className={styles.content}>
       <HomeDeals root={root}/><CategoryStrip root={root}/>
       <PopularDishes seeAllHref={categories} theme="dark" cartHref={cart ?? `${root}/cart`}/><DecideForMe root={root}/>

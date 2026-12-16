@@ -140,3 +140,17 @@
   .loading .skeleton[data-index="15"] { inset-inline-end: var(--bb-wide-edge); }
   .loading footer { width: min(100% - 2 * var(--bb-wide-gutter), 640px); margin-inline: auto; bottom: 6px; }
 }
+
+/* Delivery screens must keep both actions reachable on narrow and short viewports. */
+.statusScreen[data-location-preview] {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  width: 100%; min-height: 100dvh; height: auto; overflow: clip; padding: 24px 16px;
+}
+.statusScreen[data-location-preview] :is(.illustration, .ghost, h1, p) { position: relative; inset: auto; transform: none; }
+.statusScreen[data-location-preview] > :is(h1,p) { width: min(100%, 500px); }
+.statusScreen[data-location-preview] .illustration { scale: .62; margin-block: -30px; }
+.statusScreen[data-location-preview] .ghost { min-height: 44px; height: auto; width: min(100%, 320px); padding: 10px; text-align: center; }
+.statusScreen[data-location-preview] footer { position: static; padding: 0; width: min(100%, 320px); height: auto; background: none; }
+.statusScreen[data-location-preview] footer .primary { min-height: 48px; height: auto; padding: 10px; }
+.statusScreen[data-location-preview] .statusHeader { position: relative; inset: auto; width: min(100%, 500px); height: auto; background: transparent; display: flex; align-items: center; gap: 10px; }
+.statusScreen[data-location-preview] .statusHeader a { position: static; order: -1; }

@@ -83,14 +83,13 @@ function DarkStatusBar() {
 export function LocationPermissionScreen({ theme = "light" }: { theme?: LocationTheme }) {
   const dark = theme === "dark";
   return (
-    <main className={styles.statusScreen} lang="en" dir="ltr" data-theme={theme}>
+    <main className={styles.statusScreen} lang="en" dir="ltr" data-theme={theme} data-location-preview>
       <span className={styles.blob} aria-hidden="true" />
-      {dark ? <DarkStatusBar /> : <span className={styles.statusTime}>9:41</span>}
       <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="pin" /></span><i /><i /><i /><i /></div>
-      <h1>Where should we deliver?</h1>
-      <p>Allow location access so we can show nearby restaurants and accurate delivery times.</p>
-      <Link className={styles.ghost} href={dark ? "/en/dark/account/addresses?from=location" : "/en/account/addresses"}>Enter address manually</Link>
-      <footer>{dark ? <Link className={styles.primary} href="/en/dark/sign-in">Use my current location<HomeGlyph name="pin" /></Link> : <Link className={styles.primary} href="/en/sign-in">Use my current location<Glyph name="pin" /></Link>}</footer>
+      <h1>Delivery location preview</h1>
+      <p>This demo doesn’t ask for your location or check delivery availability.</p>
+      <Link className={styles.ghost} href={dark ? "/en/dark/account/addresses?from=location" : "/en/account/addresses?from=location"}>View sample addresses</Link>
+      <footer><Link className={styles.primary} href={dark ? "/en/dark/sign-in" : "/en/sign-in"}>Continue demo</Link></footer>
     </main>
   );
 }
@@ -98,14 +97,13 @@ export function LocationPermissionScreen({ theme = "light" }: { theme?: Location
 export function OutOfCoverageScreen({ theme = "light" }: { theme?: LocationTheme }) {
   const dark = theme === "dark";
   return (
-    <main className={styles.statusScreen} lang="en" dir="ltr" data-theme={theme}>
+    <main className={styles.statusScreen} lang="en" dir="ltr" data-theme={theme} data-location-preview>
       <span className={styles.blob} aria-hidden="true" />
-      <header className={styles.statusHeader}>{dark ? <DarkStatusBar /> : <span>9:41</span>}<h1>Location</h1><Link href={dark ? "/en/dark/location" : "/en/location"} aria-label="Back">{dark ? <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M15.83 10H4.17m5.83 5.83L4.17 10 10 4.17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg> : "‹"}</Link></header>
+      <header className={styles.statusHeader}><strong>Location</strong><Link href={dark ? "/en/dark/location" : "/en/location"} aria-label="Back">{dark ? <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M15.83 10H4.17m5.83 5.83L4.17 10 10 4.17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg> : "‹"}</Link></header>
       <div className={styles.illustration} aria-hidden="true"><span /><span><Glyph name="map" /></span><i /><i /><i /><i /></div>
-      <h1>We&apos;re not in your area yet</h1>
-      <p>We&apos;re expanding our coverage soon. Try another address or let us notify you when we arrive.</p>
-      <button className={styles.ghost} type="button" disabled>Notify me when available</button>
-      <footer><Link className={styles.primary} href={dark ? "/en/dark/account/addresses?from=coverage" : "/en/account/addresses"}>Change location</Link></footer>
+      <h1>Coverage example</h1>
+      <p>This example shows what a coverage screen can look like. Your location wasn’t checked.</p>
+      <footer><Link className={styles.primary} href={dark ? "/en/dark/account/addresses?from=coverage" : "/en/account/addresses?from=coverage"}>View sample addresses</Link></footer>
     </main>
   );
 }
