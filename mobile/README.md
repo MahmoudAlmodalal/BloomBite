@@ -42,7 +42,7 @@ The Home search field opens the Search board, where sample recents can be select
 
 ### Coupons
 
-Arabic Light Home (Today’s offers title) and Cart open the `279:495` coupon fixture. Back returns to the entry screen. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` opens from Home's Today's Deals title, Cart's Have a coupon? row, or the verified Account row. English Dark `342:6559` opens from the verified Account row, not Cart or Home. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
+Arabic Light Home (Today’s offers title) and Cart open the `279:495` coupon fixture. Back returns to the entry screen. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` opens from Home's Today's Deals title, Cart's Have a coupon? row, or the verified Account row. English Dark `342:6559` opens from Home's Today's Deals title or the verified Account row, not Cart. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
 
 
 ### Restaurant information

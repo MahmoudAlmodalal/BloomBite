@@ -1293,6 +1293,35 @@ void main() {
     });
   }
 
+  testWidgets('English Dark Home deals title opens the source coupons board', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const BloomBiteApp(preview: true, english: true, dark: true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel("Today's Deals"));
+    await tester.pumpAndSettle();
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    expect(find.text('BLOOM15'), findsOneWidget);
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Cart (2)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CartScreen), findsOneWidget);
+    await tester.tap(find.text('Have a coupon?'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CouponsScreen), findsNothing);
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('English Light Home opens the source address and deals boards', (
     tester,
   ) async {

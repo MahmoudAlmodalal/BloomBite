@@ -356,9 +356,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onNotifications: () => showBloomPage(context, notifications),
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),
-              onDeals: !english || !dark
-                  ? () => showBloomPage(context, coupons)
-                  : null,
+              onDeals: () => showBloomPage(context, coupons),
               onRestaurant: () => showBloomPage(context, restaurant),
               onAddress: () => showBloomPage(context, addresses),
               onProduct: () => showBloomPage(context, product),
