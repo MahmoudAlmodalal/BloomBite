@@ -198,105 +198,60 @@ class _Address extends StatelessWidget {
 class _DeliveryTime extends StatelessWidget {
   const _DeliveryTime({required this.p});
   final BloomColors p;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(14),
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
         _Heading(
           glyph: 'clock',
-          text: bbCopy(context, 'وقت التوصيل', 'Delivery time'),
+          text: bbCopy(context, 'وقت التوصيل المتوقع', 'Estimated delivery'),
+        ),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: p.wash,
+            border: Border.all(color: p.border),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
+            children: [
+              Text(
+                bbCopy(context, '\u206625–35\u2069 دقيقة', '25–35 min'),
+                style: bbText(16, p.text, weight: 800, line: 22),
+              ),
+              Text(
+                bbCopy(context, 'تقدير تجريبي فقط', 'Sample estimate only'),
+                style: bbText(13, p.secondary, line: 18),
+              ),
+            ],
+          ),
         ),
         Row(
-          spacing: 10,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
           children: [
-            for (final fast in [true, false])
-              Expanded(child: _TimeTile(fast: fast)),
+            Icon(Icons.event_busy_outlined, size: 17, color: p.secondary),
+            Expanded(
+              child: Text(
+                bbCopy(
+                  context,
+                  'تحديد موعد التوصيل غير متاح في النسخة التجريبية.',
+                  'Scheduling isn’t available in this demo.',
+                ),
+                style: bbText(13, p.secondary, line: 18),
+              ),
+            ),
           ],
         ),
       ],
     ),
   );
-}
-
-class _TimeTile extends StatelessWidget {
-  const _TimeTile({required this.fast});
-  final bool fast;
-  @override
-  Widget build(BuildContext context) {
-    final p = BloomColors.of(context);
-    final en = Directionality.of(context) == TextDirection.ltr;
-    final englishSchedule = en && !fast;
-    return Container(
-      height: 69,
-      padding: englishSchedule
-          ? const EdgeInsetsDirectional.only(end: 8)
-          : const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: fast ? p.wash : p.background,
-        border: Border.all(
-          color: fast ? const Color(0xFFFFBCB7) : p.border,
-          width: fast ? 1.5 : 1,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        spacing: en && (p.dark || !fast) ? 6 : 10,
-        children: [
-          if (fast)
-            Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: p.brand),
-              child: _glyph(context, 'check', 13),
-            )
-          else
-            _glyph(
-              context,
-              'calendar',
-              p.dark && en
-                  ? 14
-                  : englishSchedule
-                  ? 20
-                  : 22,
-              p.dark ? p.text : null,
-            ),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 2,
-              children: [
-                Text(
-                  fast
-                      ? bbCopy(context, 'أسرع وقت', 'ASAP')
-                      : bbCopy(context, 'تحديد وقت', 'Schedule'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: bbText(14, p.text, weight: 700, line: 20),
-                ),
-                Text(
-                  fast
-                      ? bbCopy(context, '25 - 35 دقيقة', '25 - 35 min')
-                      : bbCopy(
-                          context,
-                          'اختر موعدًا مناسبًا',
-                          'Pick a convenient time',
-                        ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: bbText(englishSchedule ? 11 : 12, p.muted, line: 16),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _PaymentChoice extends StatelessWidget {

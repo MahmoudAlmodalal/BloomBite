@@ -39,15 +39,14 @@ The Home search field searches the local demo menu in either language, including
 
 ### Checkout fixtures
 
-- Payment boards: Arabic Light `261:403`, English Light `368:1690`, Arabic Dark `365:1427`, English Dark `369:1168`. The payment step works in both themes and reads the session cart total. A note on checkout explains that no order will be placed and no money charged. The address and schedule are fixed. In light mode, tapping the address opens the matching Saved Addresses (`279:347` or `357:6101`), and Back or Confirm returns to Checkout without changing the address or payment selection. Bank card and cash are local radio choices; no card details or digital wallet are opened. English Light shows the completed Cart-to-Payment segment and the original forward arrows and card-mark order. English Light Cart and Checkout put the shekel symbol after the amount, as in Figma; the fixture arithmetic is unchanged.
+- Payment boards: Arabic Light `261:403`, English Light `368:1690`, Arabic Dark `365:1427`, English Dark `369:1168`. The payment step works in both themes and reads the session cart total. A note on checkout explains that no order will be placed and no money charged. The address is a fixture. Delivery shows a sample estimate only and clearly says that scheduling is unavailable. In light mode, tapping the address opens the matching Saved Addresses (`279:347` or `357:6101`), and Back or Confirm returns to Checkout without changing the address or payment selection. Bank card and cash are local radio choices; no card details or digital wallet are opened. English Light shows the completed Cart-to-Payment segment and the original forward arrows and card-mark order. English Light Cart and Checkout put the shekel symbol after the amount, as in Figma; the fixture arithmetic is unchanged.
 - Apple Pay is a local radio choice. The mock failure opens only after Confirm order. Change payment method returns directly to the same checkout, preserving the cart and letting the user choose bank card or cash on delivery.
 - Confirm order opens the fixed Figma confirmation (`261:543`, `368:1827`, `365:1562`, `369:1303`). Close and Back to home return to Home without clearing the fixture cart. English Light Cancel opens the existing Cancelled fixture (`357:5561`); Back restores the confirmation and Contact support opens local Help. Share, the driver note and Track order live do not open anything on that board. Order number, ETA, cancel timer and progress are static. No order, cancellation, message or tracking request is sent.
 
 
 ### Coupons
 
-Arabic Light Home (Today’s offers title) and Cart open the `279:495` coupon fixture. Back returns to the entry screen. Arabic Dark Home's deals title opens `338:5477`. English Light `357:6371` opens from Home's Today's Deals title, Cart's Have a coupon? row, or the verified Account row. English Dark `342:6559` opens from Home's Today's Deals title or the verified Account row, not Cart. Codes and expiry labels are static, Copy uses the local clipboard, and Apply is inactive. Cart totals never change.
-
+Cart opens the sample coupon board in all four variants. The board can also be opened from the Home offers title or Account where linked. Sample codes can be copied locally but not redeemed. There is no promo entry or Apply control, no live expiry, and the cart total never changes. The existing fixed discount in the mock total is labeled Demo discount.
 
 ### Restaurant information
 

@@ -113,7 +113,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,
             preview: preview,
-            onCoupons: !dark ? coupons : null,
+            onCoupons: coupons,
             onCheckout: checkout,
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(

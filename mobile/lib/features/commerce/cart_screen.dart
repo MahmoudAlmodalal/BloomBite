@@ -39,46 +39,70 @@ class CartScreen extends StatelessWidget {
           for (final italiano in [true, false])
             if (cart.items.any((e) => e.dish.fromItaliano == italiano))
               _group(context, italiano, p, en),
-          SizedBox(
-            height: 56,
-            child: BloomAction(
-              color: p.background,
-              border: p.border,
-              onTap: onCoupons == null
-                  ? null
-                  : () => showBloomPage(context, onCoupons!),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: p.brand,
-                        borderRadius: BorderRadius.circular(12),
+          if (onCoupons != null)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 68),
+              child: BloomAction(
+                color: p.background,
+                border: p.border,
+                onTap: () => showBloomPage(context, onCoupons!),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: p.brand,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: BloomGlyph(
+                          cartGlyph(context, 'coupon'),
+                          size: 16,
+                        ),
                       ),
-                      child: BloomGlyph(cartGlyph(context, 'coupon'), size: 16),
-                    ),
-                    Expanded(
-                      child: Text(
-                        bbCopy(context, 'لديك كوبون خصم؟', 'Have a coupon?'),
-                        style: bbText(14, p.text, weight: 700, line: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 2,
+                          children: [
+                            Text(
+                              bbCopy(
+                                context,
+                                'عرض كوبونات تجريبية',
+                                'View sample coupons',
+                              ),
+                              style: bbText(14, p.text, weight: 700, line: 20),
+                            ),
+                            Text(
+                              bbCopy(
+                                context,
+                                'للمعاينة فقط، ما بتغيّر المجموع',
+                                'Preview only. Cart total won’t change.',
+                              ),
+                              style: bbText(12, p.secondary, line: 16),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    BloomGlyph(
-                      cartGlyph(context, 'chevron'),
-                      size: 18,
-                      flip: en,
-                      color: p.text,
-                    ),
-                  ],
+                      BloomGlyph(
+                        cartGlyph(context, 'chevron'),
+                        size: 18,
+                        flip: en,
+                        color: p.text,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           CartSummary(cart: cart),
         ],
       );
@@ -388,7 +412,7 @@ class CartSummary extends StatelessWidget {
           for (final (index, line) in [
             (bbCopy(context, 'مجموع الطلبات', 'Subtotal'), cart.subtotal),
             (bbCopy(context, 'رسوم التوصيل', 'Delivery fee'), cart.fee),
-            (bbCopy(context, 'الخصم', 'Discount'), cart.discount),
+            (bbCopy(context, 'خصم تجريبي', 'Demo discount'), cart.discount),
           ].indexed)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

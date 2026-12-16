@@ -1336,7 +1336,7 @@ void main() {
     await tap(find.bySemanticsLabel('عروض اليوم'));
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
-    await tap(find.text('تطبيق'));
+    expect(find.text('تطبيق'), findsNothing);
     expect(find.byType(CouponsScreen), findsOneWidget);
     await tap(back);
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -1432,8 +1432,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
-    await tester.tap(find.text('Apply'));
-    await tester.pumpAndSettle();
+    expect(find.text('Apply'), findsNothing);
     expect(find.byType(CouponsScreen), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
@@ -1441,10 +1440,10 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Cart (2)'));
     await tester.pumpAndSettle();
     expect(find.byType(CartScreen), findsOneWidget);
-    await tester.tap(find.text('Have a coupon?'));
+    await tester.tap(find.text('View sample coupons'));
     await tester.pumpAndSettle();
-    expect(find.byType(CouponsScreen), findsNothing);
-    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.byType(CouponsScreen), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1475,7 +1474,7 @@ void main() {
     await tap(find.bySemanticsLabel("Today's Deals"));
     expect(find.byType(CouponsScreen), findsOneWidget);
     expect(find.text('BLOOM15'), findsOneWidget);
-    await tap(find.text('Apply'));
+    expect(find.text('Apply'), findsNothing);
     expect(find.byType(CouponsScreen), findsOneWidget);
     await tap(back);
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -1484,9 +1483,9 @@ void main() {
     DemoCart cart() => tester.widget<CartScreen>(find.byType(CartScreen)).cart;
     final total = cart().total;
     final count = cart().count;
-    await tap(find.text('Have a coupon?'));
+    await tap(find.text('View sample coupons'));
     expect(find.byType(CouponsScreen), findsOneWidget);
-    await tap(find.text('Apply'));
+    expect(find.text('Apply'), findsNothing);
     expect(find.byType(CouponsScreen), findsOneWidget);
     await tap(back);
     expect(find.byType(CartScreen), findsOneWidget);
@@ -1897,25 +1896,25 @@ void main() {
       );
       await tester.pumpWidget(BloomBiteApp(dark: dark, preview: true));
       await tester.pumpAndSettle();
-      if (dark) {
-        await tester.tap(find.text('عروض اليوم'));
-      } else {
-        await tester.tap(find.bySemanticsLabel('السلة (2)'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('لديك كوبون خصم؟'));
-      }
+      await tester.tap(find.bySemanticsLabel('السلة (2)'));
+      await tester.pumpAndSettle();
+      final cart = tester.widget<CartScreen>(find.byType(CartScreen)).cart;
+      final before = cart.total;
+      final offer = find.text('عرض كوبونات تجريبية');
+      await tester.ensureVisible(offer);
+      await tester.tap(offer);
       await tester.pumpAndSettle();
       expect(find.text('العروض والكوبونات'), findsOneWidget);
       await tester.tap(find.text('نسخ').first);
       await tester.pumpAndSettle();
       expect(clipboard, 'BLOOM15');
       expect(find.bySemanticsLabel(RegExp('تم نسخ BLOOM15')), findsOneWidget);
+      expect(find.text('تم نسخ BLOOM15'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
       await tester.tap(find.bySemanticsLabel('رجوع'));
       await tester.pumpAndSettle();
-      expect(
-        dark ? find.byType(HomeScreen) : find.byType(CartScreen),
-        findsOneWidget,
-      );
+      expect(find.byType(CartScreen), findsOneWidget);
+      expect(cart.total, before);
       expect(tester.takeException(), isNull);
     });
   }
@@ -2819,6 +2818,68 @@ void main() {
           expect(tester.takeException(), isNull);
         },
       );
+      for (final size in [const Size(390, 844), const Size(1440, 900)]) {
+        testWidgets(
+          'Coupon preview and time estimate only $english/$dark $size',
+          (tester) async {
+            await tester.binding.setSurfaceSize(size);
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(english: english, dark: dark, preview: true),
+            );
+            await tester.pumpAndSettle();
+            Future<void> tap(Finder finder) async {
+              await tester.ensureVisible(finder);
+              await tester.pumpAndSettle();
+              await tester.tap(finder);
+              await tester.pumpAndSettle();
+            }
+
+            await tap(
+              find.bySemanticsLabel(english ? 'Cart (2)' : 'السلة (2)'),
+            );
+            final cart = tester
+                .widget<CartScreen>(find.byType(CartScreen))
+                .cart;
+            final before = (cart.total, cart.count, cart.discount);
+            await tap(
+              find.text(
+                english ? 'View sample coupons' : 'عرض كوبونات تجريبية',
+              ),
+            );
+            expect(find.byType(CouponsScreen), findsOneWidget);
+            expect(
+              find.text(english ? 'Preview only' : 'للمعاينة فقط'),
+              findsOneWidget,
+            );
+            expect(find.byType(TextField), findsNothing);
+            expect(find.text(english ? 'Apply' : 'تطبيق'), findsNothing);
+            await tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+            expect(find.byType(CartScreen), findsOneWidget);
+            expect((cart.total, cart.count, cart.discount), before);
+            await tap(
+              find.text(english ? 'Continue to payment' : 'متابعة الدفع'),
+            );
+            final unavailable = find.text(
+              english
+                  ? 'Scheduling isn’t available in this demo.'
+                  : 'تحديد موعد التوصيل غير متاح في النسخة التجريبية.',
+            );
+            expect(unavailable, findsOneWidget);
+            expect(
+              find.ancestor(
+                of: unavailable,
+                matching: find.byType(BloomAction),
+              ),
+              findsNothing,
+            );
+            await tap(unavailable);
+            expect(find.byType(CheckoutScreen), findsOneWidget);
+            expect((cart.total, cart.count, cart.discount), before);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
       testWidgets('Seeded cart, remove and empty $english / $dark', (
         tester,
       ) async {
@@ -2898,15 +2959,18 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
-        if (english) {
-          expect(
-            tester.getSize(find.text('Pick a convenient time')).height,
-            closeTo(16, 1),
-          );
-          await tester.tap(find.text('Schedule'));
-          await tester.pumpAndSettle();
-          expect(find.byType(CheckoutScreen), findsOneWidget);
-        }
+        expect(
+          find.text(english ? 'Sample estimate only' : 'تقدير تجريبي فقط'),
+          findsOneWidget,
+        );
+        final scheduling = english
+            ? 'Scheduling isn’t available in this demo.'
+            : 'تحديد موعد التوصيل غير متاح في النسخة التجريبية.';
+        expect(find.text(scheduling), findsOneWidget);
+        expect(find.text(english ? 'Schedule' : 'تحديد وقت'), findsNothing);
+        await tester.tap(find.text(scheduling));
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckoutScreen), findsOneWidget);
         final cash = find.bySemanticsLabel(
           english ? 'Cash on delivery' : 'الدفع عند الاستلام',
         );
@@ -2942,15 +3006,20 @@ void main() {
           }
         }
         final apple = find.bySemanticsLabel('Apple Pay');
-        final confirmOrder =
-            find.text(english ? 'Confirm order' : 'تأكيد الطلب').last;
-        final failure = find.text(english ? 'Payment failed' : 'تعذّر إتمام الدفع');
+        final confirmOrder = find
+            .text(english ? 'Confirm order' : 'تأكيد الطلب')
+            .last;
+        final failure = find.text(
+          english ? 'Payment failed' : 'تعذّر إتمام الدفع',
+        );
         await tester.tap(apple);
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
         expect(failure, findsNothing);
-        expect(tester.getSemantics(apple).flagsCollection.isSelected.name,
-            'isTrue');
+        expect(
+          tester.getSemantics(apple).flagsCollection.isSelected.name,
+          'isTrue',
+        );
         await tester.tap(confirmOrder);
         await tester.pumpAndSettle();
         expect(failure, findsOneWidget);
@@ -2959,22 +3028,23 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(CheckoutScreen), findsOneWidget);
-        expect(tester.getSemantics(apple).flagsCollection.isSelected.name,
-            'isTrue');
+        expect(
+          tester.getSemantics(apple).flagsCollection.isSelected.name,
+          'isTrue',
+        );
         await tester.tap(cash);
         await tester.pumpAndSettle();
-        expect(tester.getSemantics(cash).flagsCollection.isSelected.name,
-            'isTrue');
+        expect(
+          tester.getSemantics(cash).flagsCollection.isSelected.name,
+          'isTrue',
+        );
         final checkoutList = find.descendant(
           of: find.byType(CheckoutScreen),
           matching: find.byType(ListView),
         );
         await tester.drag(checkoutList, const Offset(0, -363));
         await tester.pumpAndSettle();
-        expect(
-          find.text(english ? '77.00 ₪' : '₪ 77.00'),
-          findsOneWidget,
-        );
+        expect(find.text(english ? '77.00 ₪' : '₪ 77.00'), findsOneWidget);
         expect(
           find.text(
             english
