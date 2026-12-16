@@ -154,35 +154,31 @@ class BloomSectionHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Semantics(
+          header: true,
+          child: Row(
             children: [
-              Semantics(
-                header: true,
-                child: Row(
-                  children: [
-                    BloomGlyph(glyph, size: 26, color: palette.brand),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: bbText(24, palette.text, weight: 800, line: 32),
-                      ),
-                    ),
-                  ],
+              BloomGlyph(glyph, size: 26, color: palette.brand),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  style: bbText(24, palette.text, weight: 800, line: 32),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(subtitle, style: bbText(12, palette.secondary, line: 16)),
             ],
           ),
         ),
-        if (link != null)
-          BloomAction(
+        const SizedBox(height: 4),
+        Text(subtitle, style: bbText(12, palette.secondary, line: 16)),
+      ],
+    );
+    final action = link == null
+        ? null
+        : BloomAction(
             onTap: onTap,
             radius: 8,
             child: Padding(
@@ -204,8 +200,27 @@ class BloomSectionHeading extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-      ],
+          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 310) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading,
+              if (action != null)
+                Align(alignment: AlignmentDirectional.centerEnd, child: action),
+            ],
+          );
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(child: heading),
+            ?action,
+          ],
+        );
+      },
     );
   }
 }

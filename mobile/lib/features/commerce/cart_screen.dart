@@ -133,6 +133,7 @@ class CartScreen extends StatelessWidget {
   }
 
   Widget _group(BuildContext context, bool pizza, BloomColors p, bool en) {
+    final compact = MediaQuery.sizeOf(context).width <= 330;
     final title = pizza
         ? bbCopy(context, 'مطعم إيطاليانو', 'Italiano Restaurant')
         : bbCopy(context, 'برجر هب', 'Burger Hub');
@@ -207,7 +208,7 @@ class CartScreen extends StatelessWidget {
                     pizza
                         ? 'assets/figma/search/napoli.jpg'
                         : '${homeArt}popular-burger.jpg',
-                    width: 76,
+                    width: compact ? 64 : 76,
                     height: 70,
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
@@ -221,7 +222,7 @@ class CartScreen extends StatelessWidget {
                       Text(
                         name,
                         style: bbText(17, p.text, weight: 700, line: 24),
-                        maxLines: 1,
+                        maxLines: compact ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
@@ -239,40 +240,48 @@ class CartScreen extends StatelessWidget {
                         size: 15,
                         englishLightSuffix: true,
                       ),
+                      if (compact) _quantity(context, name, item, p),
                     ],
                   ),
                 ),
-                Container(
-                  width: 75,
-                  height: 25,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(
-                    color: p.wash,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _qty(context, name, item, 1),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '${item.quantity}',
-                            style: bbText(14, p.text, weight: 700, line: 17),
-                          ),
-                        ),
-                      ),
-                      _qty(context, name, item, -1),
-                    ],
-                  ),
-                ),
+                if (!compact) _quantity(context, name, item, p),
               ],
             ),
         ],
       ),
     );
   }
+
+  Widget _quantity(
+    BuildContext context,
+    String name,
+    DemoLine item,
+    BloomColors p,
+  ) => Container(
+    width: 75,
+    height: 25,
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    decoration: BoxDecoration(
+      color: p.wash,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _qty(context, name, item, 1),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${item.quantity}',
+              style: bbText(14, p.text, weight: 700, line: 17),
+            ),
+          ),
+        ),
+        _qty(context, name, item, -1),
+      ],
+    ),
+  );
 
   Widget _qty(
     BuildContext context,

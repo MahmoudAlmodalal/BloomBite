@@ -216,6 +216,8 @@ class AccountScreen extends StatelessWidget {
                                       ),
                                       Text(
                                         _fixtureEmail,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         textDirection: TextDirection.ltr,
                                         style: bbText(
                                           14,

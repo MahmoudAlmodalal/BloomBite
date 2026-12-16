@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
@@ -131,86 +133,97 @@ class CartStepper extends StatelessWidget {
     final labels = rtl
         ? ['السلة', 'الدفع', 'تأكيد الطلب']
         : ['Cart', 'Payment', 'Confirm order'];
+    final compact = MediaQuery.sizeOf(context).width <= 330;
     return SizedBox(
-      height: 58,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 48,
-            right: 48,
-            top: 13.5,
-            child: Container(
-              height: 3,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(99),
-                gradient: LinearGradient(
-                  begin: rtl && p.dark
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  end: rtl && p.dark
-                      ? Alignment.centerLeft
-                      : Alignment.centerRight,
-                  colors: step == 1
-                      ? [p.border, p.border]
-                      : step == 3
-                      ? [p.brand, p.brand]
-                      : p.dark || !rtl
-                      ? [p.brand, p.brand, p.border, p.border]
-                      : [p.border, p.border, p.brand, p.brand],
-                  stops: step == 2 ? [0, .5, .5, 1] : null,
-                ),
-              ),
-            ),
-          ),
-          Row(
-            textDirection: rtl && p.dark
-                ? TextDirection.rtl
-                : TextDirection.ltr,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      height: compact ? 72 : 58,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = math.min(96.0, constraints.maxWidth / 3);
+          return Stack(
             children: [
-              for (final (i, label) in labels.indexed)
-                SizedBox(
-                  width: 96,
-                  child: Column(
-                    spacing: 6,
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i < step ? p.brand : p.border,
-                          boxShadow: i < step ? bbBrandShadow : null,
-                        ),
-                        child: i + 1 < step
-                            ? const BloomGlyph('checkout-stepCheck', size: 16)
-                            : Text(
-                                '${i + 1}',
-                                style: bbText(
-                                  14,
-                                  Colors.white,
-                                  weight: 700,
-                                  line: 17,
-                                ),
-                              ),
-                      ),
-                      Text(
-                        label,
-                        style: bbText(
-                          12,
-                          i + 1 <= step ? p.text : p.muted,
-                          weight: 700,
-                          line: 16,
-                        ),
-                        maxLines: 1,
-                      ),
-                    ],
+              Positioned(
+                left: itemWidth / 2,
+                right: itemWidth / 2,
+                top: 13.5,
+                child: Container(
+                  height: 3,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    gradient: LinearGradient(
+                      begin: rtl && p.dark
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      end: rtl && p.dark
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
+                      colors: step == 1
+                          ? [p.border, p.border]
+                          : step == 3
+                          ? [p.brand, p.brand]
+                          : p.dark || !rtl
+                          ? [p.brand, p.brand, p.border, p.border]
+                          : [p.border, p.border, p.brand, p.brand],
+                      stops: step == 2 ? [0, .5, .5, 1] : null,
+                    ),
                   ),
                 ),
+              ),
+              Row(
+                textDirection: rtl && p.dark
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final (i, label) in labels.indexed)
+                    SizedBox(
+                      width: itemWidth,
+                      child: Column(
+                        spacing: 6,
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i < step ? p.brand : p.border,
+                              boxShadow: i < step ? bbBrandShadow : null,
+                            ),
+                            child: i + 1 < step
+                                ? const BloomGlyph(
+                                    'checkout-stepCheck',
+                                    size: 16,
+                                  )
+                                : Text(
+                                    '${i + 1}',
+                                    style: bbText(
+                                      14,
+                                      Colors.white,
+                                      weight: 700,
+                                      line: 17,
+                                    ),
+                                  ),
+                          ),
+                          Text(
+                            label,
+                            style: bbText(
+                              12,
+                              i + 1 <= step ? p.text : p.muted,
+                              weight: 700,
+                              line: 16,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: compact ? 2 : 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

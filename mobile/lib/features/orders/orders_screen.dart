@@ -424,6 +424,91 @@ class _OrderCard extends StatelessWidget {
     final wash = status == 1
         ? Color(p.dark ? 0xFF2B2210 : 0xFFFFFBEB)
         : Color(p.dark ? 0xFF0F2A1C : 0xFFF0FDF4);
+    final compact = MediaQuery.sizeOf(context).width <= 330;
+    final identity = Padding(
+      padding: EdgeInsets.only(top: p.dark ? 6 : 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(
+            '#${order.id}',
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+            style: bbText(17, p.text, weight: 700, line: 22),
+          ),
+          Row(
+            spacing: 4,
+            children: [
+              BloomGlyph(ordersGlyph(context, 'calendar'), size: 13),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    ar ? order.dateAr : order.dateEn,
+                    style: bbText(12, p.secondary, line: 16),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final badge = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 158),
+      child: Column(
+        crossAxisAlignment: compact
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        spacing: 4,
+        children: [
+          Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: wash,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                BloomGlyph(
+                  ordersGlyph(
+                    context,
+                    status == 1
+                        ? 'chef'
+                        : status == 2
+                        ? 'bike'
+                        : 'check',
+                  ),
+                  size: 15,
+                  color: !p.dark && ar ? ink : null,
+                ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _labels(context)[status],
+                      style: bbText(14, ink, weight: 700, line: 20),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (note != null)
+            Text(
+              note,
+              textAlign: compact ? TextAlign.start : TextAlign.end,
+              style: bbText(12, p.secondary, line: 16),
+              maxLines: 2,
+            ),
+        ],
+      ),
+    );
     return Container(
       padding: EdgeInsets.all(p.dark ? 14 : 15),
       decoration: BoxDecoration(
@@ -441,90 +526,12 @@ class _OrderCard extends StatelessWidget {
             spacing: 8,
             children: [
               _Logo(order: order),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(top: p.dark ? 6 : 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Text(
-                        '#${order.id}',
-                        textDirection: TextDirection.ltr,
-                        maxLines: 1,
-                        style: bbText(17, p.text, weight: 700, line: 22),
-                      ),
-                      Row(
-                        spacing: 4,
-                        children: [
-                          BloomGlyph(
-                            ordersGlyph(context, 'calendar'),
-                            size: 13,
-                          ),
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                ar ? order.dateAr : order.dateEn,
-                                style: bbText(12, p.secondary, line: 16),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 158),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: 4,
-                  children: [
-                    Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: wash,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 6,
-                        children: [
-                          BloomGlyph(
-                            ordersGlyph(
-                              context,
-                              status == 1
-                                  ? 'chef'
-                                  : status == 2
-                                  ? 'bike'
-                                  : 'check',
-                            ),
-                            size: 15,
-                            color: !p.dark && ar ? ink : null,
-                          ),
-                          Text(
-                            _labels(context)[status],
-                            style: bbText(14, ink, weight: 700, line: 20),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (note != null)
-                      Text(
-                        note,
-                        textAlign: TextAlign.end,
-                        style: bbText(12, p.secondary, line: 16),
-                        maxLines: 2,
-                      ),
-                  ],
-                ),
-              ),
+              Expanded(child: identity),
+              if (!compact) badge,
             ],
           ),
+          if (compact)
+            Align(alignment: AlignmentDirectional.centerStart, child: badge),
           Divider(height: 1, thickness: 1, color: p.border),
           LayoutBuilder(
             builder: (context, c) => Row(
@@ -538,7 +545,7 @@ class _OrderCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         child: Image.asset(
                           'assets/figma/$photo',
-                          width: c.maxWidth < 310 ? 43 : 56,
+                          width: compact ? 31 : (c.maxWidth < 310 ? 43 : 56),
                           height: 50,
                           fit: BoxFit.cover,
                           excludeFromSemantics: true,
@@ -556,7 +563,12 @@ class _OrderCard extends StatelessWidget {
                             : photos.length == 1
                             ? 'item'
                             : 'items'}',
-                        style: bbText(17, p.text, weight: 700, line: 24),
+                        style: bbText(
+                          compact ? 14 : 17,
+                          p.text,
+                          weight: 700,
+                          line: 24,
+                        ),
                       ),
                       Text(
                         ar ? order.ar : order.en,

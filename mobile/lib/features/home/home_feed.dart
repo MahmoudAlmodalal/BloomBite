@@ -17,9 +17,10 @@ class HomeDeals extends StatelessWidget {
     final en = Directionality.of(context) == TextDirection.ltr;
     return LayoutBuilder(
       builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 341;
         final split = constraints.maxWidth - 172;
         return Container(
-          height: 269,
+          height: narrow ? 298 : 269,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: const Color(0xFF121214),
@@ -46,7 +47,7 @@ class HomeDeals extends StatelessWidget {
               ),
               PositionedDirectional(
                 start: 12,
-                end: 173,
+                end: narrow ? 12 : 173,
                 top: 10,
                 child: BloomAction(
                   onTap: onTitle,
@@ -65,7 +66,7 @@ class HomeDeals extends StatelessWidget {
                             Semantics(
                               header: true,
                               child: SizedBox(
-                                height: 40,
+                                height: narrow ? 28 : 40,
                                 child: Align(
                                   alignment: AlignmentDirectional.centerStart,
                                   child: FittedBox(
@@ -81,7 +82,7 @@ class HomeDeals extends StatelessWidget {
                                         21,
                                         white,
                                         weight: 800,
-                                        line: 40,
+                                        line: narrow ? 28 : 40,
                                       ),
                                     ),
                                   ),
@@ -106,18 +107,19 @@ class HomeDeals extends StatelessWidget {
                   ),
                 ),
               ),
-              PositionedDirectional(
-                start: split,
-                top: 26,
-                child: const SizedBox(
-                  width: 1,
-                  height: 26,
-                  child: ColoredBox(color: Color(0x59FFFFFF)),
+              if (!narrow)
+                PositionedDirectional(
+                  start: split,
+                  top: 26,
+                  child: const SizedBox(
+                    width: 1,
+                    height: 26,
+                    child: ColoredBox(color: Color(0x59FFFFFF)),
+                  ),
                 ),
-              ),
               PositionedDirectional(
                 end: 12,
-                top: 12,
+                top: narrow ? 60 : 12,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -181,7 +183,7 @@ class HomeDeals extends StatelessWidget {
               Positioned(
                 left: 10,
                 right: 10,
-                top: 90,
+                top: narrow ? 119 : 90,
                 height: 161,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),

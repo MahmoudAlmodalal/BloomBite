@@ -239,6 +239,7 @@ class BloomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
+    final compact = MediaQuery.sizeOf(context).width <= 330;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -271,7 +272,9 @@ class BloomNav extends StatelessWidget {
                   for (final tab in BloomTab.values)
                     if (tab == active)
                       SizedBox(
-                        width: activeWidth ?? (en ? 101 : 114),
+                        width: compact
+                            ? (en ? 84 : 90)
+                            : activeWidth ?? (en ? 101 : 114),
                         height: 46,
                         child: BloomAction(
                           label: _name(context, tab),
@@ -290,11 +293,11 @@ class BloomNav extends StatelessWidget {
                                     ? colors.border
                                     : Colors.white,
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: compact ? 4 : 8),
                               Text(
                                 _name(context, tab),
                                 style: bbText(
-                                  14,
+                                  compact ? 12 : 14,
                                   Colors.white,
                                   weight: 700,
                                   line: 20,
@@ -366,7 +369,11 @@ class BloomNav extends StatelessWidget {
                                   _name(context, tab),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: bbText(12, colors.muted, line: 16),
+                                  style: bbText(
+                                    compact ? 11 : 12,
+                                    colors.muted,
+                                    line: 16,
+                                  ),
                                 ),
                               ],
                             ),
