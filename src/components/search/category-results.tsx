@@ -30,19 +30,19 @@ function ResultsOriginBack({ locale, root, darkAr, filterOpen }: { locale: Local
   return <ResultsBack href={href} locale={locale} darkAr={darkAr} filterOpen={filterOpen} />;
 }
 
-function Cards({ fromSearch, locale, englishProductHref, staticCard }: { fromSearch?: boolean; locale: Locale; englishProductHref?: string; staticCard?: boolean }) {
+function Cards({ locale, href }: { locale: Locale; href: string }) {
   const cards = locale === "en" ? resultCardsEnglish : resultCards;
-  return <ul className={styles.cards}>{cards.map((card) => <li key={card.kind}><ResultsCard locale={locale} card={card} fromSearch={fromSearch} staticCard={staticCard} englishProductHref={englishProductHref} /></li>)}</ul>;
+  return <ul className={styles.cards}>{cards.map((card) => <li key={card.kind}><ResultsCard locale={locale} card={card} href={card.kind === "margherita" ? href : undefined} /></li>)}</ul>;
 }
 
-function CardsWithOrigin({ locale, englishProductHref, staticCard }: { locale: Locale; englishProductHref?: string; staticCard?: boolean }) {
+function CardsWithOrigin({ locale, root }: { locale: Locale; root: string }) {
   const from = useSearchParams().get("from");
   const productOrigin = from === "search" ? "category-search" :
     from === "categories-empty" ? "category-categories-empty" : from === "categories" ? "category-categories" : "category";
-  return <Cards locale={locale} staticCard={staticCard} englishProductHref={englishProductHref ? `${englishProductHref}?from=${productOrigin}` : undefined} fromSearch={from === "search"} />;
+  return <Cards locale={locale} href={`${root}/product?from=${productOrigin}`} />;
 }
 
-export function CategoryResults({ locale = "ar", englishProductHref, theme = "light" }: { locale?: Locale; englishProductHref?: string; theme?: Theme }) {
+export function CategoryResults({ locale = "ar", theme = "light" }: { locale?: Locale; theme?: Theme }) {
   const en = locale === "en";
   const darkAr = !en && theme === "dark";
   const root = en ? (theme === "dark" ? "/en/dark" : "/en") : darkAr ? "/ar/dark" : "";
@@ -74,8 +74,8 @@ export function CategoryResults({ locale = "ar", englishProductHref, theme = "li
           <ul className={styles.chips} aria-label={en ? "Pizza types" : "أنواع البيتزا"} tabIndex={0}>
             {(en ? enChips : chips).map((chip, index) => <li key={chip}><button type="button" aria-pressed={index === 0} disabled>{chip}</button></li>)}
           </ul>
-          <div className={styles.sort}><span>{en ? "23 items" : "23 منتج"}</span><button type="button" disabled>{en ? "Most ordered" : "الأكثر طلبًا"}<ResultsGlyph name="sort" /></button></div>
-          <Suspense fallback={<Cards locale={locale} staticCard={darkAr} englishProductHref={englishProductHref} />}><CardsWithOrigin locale={locale} staticCard={darkAr} englishProductHref={englishProductHref} /></Suspense>
+          <div className={styles.sort}><span>{en ? `${resultCards.length} demo items` : `${resultCards.length} أصناف تجريبية`}</span><button type="button" disabled>{en ? "Most ordered" : "الأكثر طلبًا"}<ResultsGlyph name="sort" /></button></div>
+          <Suspense fallback={<Cards locale={locale} href={`${root}/product?from=category`} />}><CardsWithOrigin locale={locale} root={root} /></Suspense>
         </div>
       </main>
       <div className={styles.bottom}>{en ? <HomeNav locale="en" cartCount={2} homeHref={root} cartHref={theme === "dark" ? "/en/dark/cart" : undefined} /> : <CartAwareHomeNav homeHref={root || "/"} theme={theme} cartHref={darkAr ? "/ar/dark/cart" : undefined} />}</div>

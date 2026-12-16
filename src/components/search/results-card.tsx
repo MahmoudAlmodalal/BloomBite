@@ -15,10 +15,9 @@ export const resultCardsEnglish = [
   { ...resultCards[2], name: "Homemade Veggie Pizza", maker: "Home Kitchen", description: "Mixed veggies, cheese and special sauce." },
 ] as const;
 
-export function ResultsCard({ card, fromSearch, locale = "ar", englishProductHref, staticCard }: { card: (typeof resultCards)[number] | (typeof resultCardsEnglish)[number]; fromSearch?: boolean; locale?: "ar" | "en"; englishProductHref?: string; staticCard?: boolean }) {
+export function ResultsCard({ card, locale = "ar", href }: { card: (typeof resultCards)[number] | (typeof resultCardsEnglish)[number]; locale?: "ar" | "en"; href?: string }) {
   const { kind, name, maker, time, rating, price, photo, description } = card;
   const en = locale === "en";
-  const href = staticCard ? undefined : en ? englishProductHref : fromSearch ? "/product?from=category-search" : "/product?from=category";
   const content = <>
       <div className={styles.cardCopy}>
         <div className={styles.maker}>
@@ -30,13 +29,11 @@ export function ResultsCard({ card, fromSearch, locale = "ar", englishProductHre
         <h2>{name}</h2>
         <p>{description}</p>
         <div className={styles.cardBottom}>
-          {kind === "pepperoni" && <span className={styles.hot}><ResultsGlyph name="flame" />{en ? "Most ordered" : "الأكثر طلبًا"}</span>}
-          <bdi>{price} ₪</bdi><span className={styles.add} aria-hidden="true"><ResultsGlyph name="plus" /></span>
+          <bdi>{price} ₪</bdi>{href ? <span className={styles.add} aria-hidden="true"><ResultsGlyph name="plus" /></span> : <small className={styles.previewLabel}>{en ? "Preview only" : "للمعاينة فقط"}</small>}
         </div>
       </div>
       <div className={styles.photo}>
         <Image src={photo} fill sizes="128px" alt="" />
-        <span className={styles.cardHeart} aria-hidden="true"><ResultsGlyph name="cardHeart" /></span>
         {kind === "vegetable" && <span className={styles.homeTag}><ResultsGlyph name="homeTag" />{en ? "Home kitchens" : "أعمال بيت"}</span>}
       </div>
   </>;

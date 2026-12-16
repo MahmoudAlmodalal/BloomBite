@@ -68,8 +68,8 @@
 .screen[data-theme="dark"][data-variant="payment-failed"] .ring { background: #2e1517; }
 .screen[data-theme="dark"][data-variant="payment-failed"] .illustration > span { background: #ff8a80; }
 .screen[data-theme="dark"][data-variant="payment-failed"] .illustration svg path[stroke] { stroke: #ff8a80; }
-.screen[data-theme="dark"][data-variant="payment-failed"] .bottom { background: linear-gradient(180deg, transparent, #fff 30%); }
-.screen[data-theme="dark"][data-variant="payment-failed"] .changeMethod { color: var(--bb-brand-primary); }
+.screen[data-theme="dark"][data-variant="payment-failed"] .bottom { background: linear-gradient(180deg, transparent, var(--bb-background-default) 30%); }
+.screen[data-theme="dark"][data-variant="payment-failed"] .changeMethod { color: var(--bb-text-brand); }
 
 /* Figma Dark EN Orders – Empty 342:5361. */
 .screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) .content { bottom:104px; }

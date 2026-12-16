@@ -92,3 +92,6 @@
   .screen .favorite, .screen[lang="en"] .favorite { inset-inline: auto var(--bb-wide-edge); top: 24px; }
 }
 @media (min-width: 1100px) { .cards { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+
+.previewLabel { flex: none; max-width: 55%; color: var(--bb-text-secondary); font-size: 11px; font-weight: 700; line-height: 1.2; }
+.card:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 3px; }
