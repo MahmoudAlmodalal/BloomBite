@@ -901,8 +901,13 @@ void main() {
       await tester.tap(find.text(english ? 'Track order' : 'تتبع الطلب'));
       await tester.pumpAndSettle();
       expect(find.byType(TrackingScreen), findsOneWidget);
-      Navigator.of(tester.element(find.byType(TrackingScreen))).pop();
+      if (english) {
+        Navigator.of(tester.element(find.byType(TrackingScreen))).pop();
+      } else {
+        await tester.tap(find.bySemanticsLabel('رجوع'));
+      }
       await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
       final rate = find.bySemanticsLabel(
         RegExp(english ? 'Rate order' : 'قيّم الطلب'),
       );

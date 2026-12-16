@@ -172,7 +172,8 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,
-            onTracking: english || dark
+            // Both Arabic source boards return to Notifications from this entry.
+            onTracking: english
                 ? tracking
                 : (_) => TrackingScreen(
                     preview: preview,
