@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,9 +85,46 @@ Text _text(
   textDirection: direction,
 );
 
+/// Sample note shown on both sections so fixture details and reviews are not
+/// mistaken for a real restaurant.
+Widget _sampleNote(BuildContext context, String text) {
+  final p = BloomColors.of(context);
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      color: p.wash,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Text(text, style: bbText(13, p.text, weight: 700, line: 19)),
+    ),
+  );
+}
+
+enum _ReviewFilter { all, photos, five, four, lowest }
+
+class _SampleReview {
+  const _SampleReview({
+    required this.stars,
+    required this.daysAgo,
+    required this.helpful,
+    required this.photos,
+    required this.reply,
+  });
+  final int stars, daysAgo, helpful;
+  final bool photos, reply;
+}
+
+const _sampleReviews = [
+  _SampleReview(stars: 5, daysAgo: 2, helpful: 24, photos: true, reply: false),
+  _SampleReview(stars: 4, daysAgo: 3, helpful: 22, photos: false, reply: true),
+];
+
 /// Light About 188:775 / 357:3408 and Reviews 180:963 / 357:3536.
 /// Dark About 338:3174 / 342:4028 and Reviews 338:3302 / 342:4156.
-class RestaurantInfoScreen extends StatelessWidget {
+/// The Menu, Reviews and About tabs behave the same in every variant: Menu
+/// returns to the restaurant menu and the other two switch sections in place.
+class RestaurantInfoScreen extends StatefulWidget {
   const RestaurantInfoScreen({
     super.key,
     required this.preview,
@@ -94,50 +133,32 @@ class RestaurantInfoScreen extends StatelessWidget {
   final bool preview, reviews;
 
   @override
-  Widget build(BuildContext context) {
-    final ar = Directionality.of(context) == TextDirection.rtl;
-    final dark = BloomColors.of(context).dark;
-    final arLight = ar && !dark;
-    void menu() => Navigator.of(context).maybePop();
-    void reviewTab() {
-      final nav = Navigator.of(context);
-      final route = MaterialPageRoute<void>(
-        builder: (_) => RestaurantInfoScreen(preview: preview, reviews: true),
-      );
-      if (dark) {
-        nav.pushReplacement(route);
-      } else {
-        nav.push(route);
-      }
-    }
+  State<RestaurantInfoScreen> createState() => _RestaurantInfoScreenState();
+}
 
-    Widget headerControl({required bool back}) => SizedBox.square(
-      dimension: 42,
-      child: BloomAction(
-        radius: 99,
-        border: _edge(context),
-        label: back
-            ? bbCopy(context, 'رجوع', 'Back')
-            : reviews
-            ? bbCopy(context, 'مشاركة', 'Share')
-            : bbCopy(context, 'المفضلة', 'Favorite'),
-        onTap: back ? menu : null,
-        child: Center(
-          child: _glyph(
-            context,
-            back
-                ? (reviews ? 'reviewBack' : 'aboutBack')
-                : (reviews ? 'share' : 'heart'),
-            20,
-          ),
-        ),
-      ),
-    );
+class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
+  late bool _reviews = widget.reviews;
+  _ReviewFilter _filter = _ReviewFilter.all;
+  bool _newestFirst = true;
+
+  bool _matches(_SampleReview review) => switch (_filter) {
+    _ReviewFilter.all => true,
+    _ReviewFilter.photos => review.photos,
+    _ReviewFilter.five => review.stars == 5,
+    _ReviewFilter.four => review.stars == 4,
+    _ReviewFilter.lowest =>
+      review.stars == _sampleReviews.map((r) => r.stars).reduce(math.min),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    void menu() => Navigator.of(context).maybePop();
+
     final headerTitle = Semantics(
       header: true,
       child: _text(
         context,
-        reviews
+        _reviews
             ? bbCopy(context, 'تقييمات العملاء', 'Customer reviews')
             : bbCopy(context, 'عن المطعم', 'About'),
         size: 17,
@@ -152,26 +173,34 @@ class RestaurantInfoScreen extends StatelessWidget {
           children: [
             Column(
               children: [
-                if (preview) const BloomPreviewStatus(),
-                SizedBox(height: reviews ? 16 : 1),
+                if (widget.preview) const BloomPreviewStatus(),
+                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: arLight
-                        ? [
-                            headerControl(back: true),
-                            Flexible(child: headerTitle),
-                            headerControl(back: false),
-                          ]
-                        : [
-                            headerControl(back: ar),
-                            headerControl(back: !ar),
-                            Flexible(child: headerTitle),
-                          ],
+                    spacing: 12,
+                    children: [
+                      SizedBox.square(
+                        dimension: 42,
+                        child: BloomAction(
+                          radius: 99,
+                          border: _edge(context),
+                          label: bbCopy(context, 'رجوع', 'Back'),
+                          onTap: menu,
+                          child: Center(
+                            child: _glyph(
+                              context,
+                              _reviews ? 'reviewBack' : 'aboutBack',
+                              20,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(child: headerTitle),
+                    ],
                   ),
                 ),
-                SizedBox(height: reviews ? 8 : 20),
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
@@ -185,12 +214,18 @@ class RestaurantInfoScreen extends StatelessWidget {
                         Expanded(
                           child: _InfoTab(
                             title: title,
-                            selected: i == (reviews ? 1 : 2),
-                            onTap: i == 0 && !ar && dark
-                                ? menu
-                                : i == 1 && !reviews
-                                ? reviewTab
-                                : null,
+                            selected: i == (_reviews ? 1 : 2),
+                            onTap: switch (i) {
+                              0 => menu,
+                              1 =>
+                                _reviews
+                                    ? null
+                                    : () => setState(() => _reviews = true),
+                              _ =>
+                                _reviews
+                                    ? () => setState(() => _reviews = false)
+                                    : null,
+                            },
                           ),
                         ),
                     ],
@@ -200,24 +235,199 @@ class RestaurantInfoScreen extends StatelessWidget {
                 Divider(height: 1, thickness: 1, color: _edge(context)),
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.fromLTRB(20, reviews ? 4 : 22, 20, 48),
-                    children: reviews
-                        ? const [
-                            _RatingSummary(),
-                            _ReviewHighlights(),
-                            _ReviewGallery(),
-                            _ReviewFeed(),
-                          ]
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      _reviews ? 12 : 16,
+                      20,
+                      48,
+                    ),
+                    children: _reviews
+                        ? _reviewsContent(context)
                         : const [_AboutDetails()],
                   ),
                 ),
               ],
             ),
-            if (preview) const BloomHomeIndicator(),
+            if (widget.preview) const BloomHomeIndicator(),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _reviewsContent(BuildContext context) {
+    final p = BloomColors.of(context);
+    final dark = p.dark;
+    final visible = _sampleReviews.where(_matches).toList()
+      ..sort(
+        (a, b) => _newestFirst
+            ? a.daysAgo.compareTo(b.daysAgo)
+            : b.daysAgo.compareTo(a.daysAgo),
+      );
+    return [
+      _sampleNote(
+        context,
+        bbCopy(
+          context,
+          'التقييمات والصور هنا أمثلة تجريبية للمعاينة، وليست من زبائن حقيقيين.',
+          'These reviews and photos are samples for preview, not from real customers.',
+        ),
+      ),
+      const SizedBox(height: 20),
+      const _RatingSummary(),
+      const _ReviewHighlights(),
+      const _ReviewGallery(),
+      Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 20,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: 5,
+              children: [
+                Flexible(
+                  child: _text(
+                    context,
+                    bbCopy(context, 'آراء العملاء', 'Customer reviews'),
+                    size: 20,
+                    weight: 700,
+                  ),
+                ),
+                BloomAction(
+                  radius: 99,
+                  color: _surface(context),
+                  onTap: () => setState(() => _newestFirst = !_newestFirst),
+                  child: Container(
+                    height: 24,
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    child: Row(
+                      spacing: 4,
+                      children: [
+                        _glyph(context, 'sort', 14),
+                        _text(
+                          context,
+                          _newestFirst
+                              ? bbCopy(context, 'الأحدث أولاً', 'Newest first')
+                              : bbCopy(context, 'الأقدم أولاً', 'Oldest first'),
+                          size: 12,
+                          color: p.secondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(
+              height: 30,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  Row(
+                    spacing: 8,
+                    children: [
+                      for (final (filter, title, glyph) in [
+                        (
+                          _ReviewFilter.all,
+                          bbCopy(context, 'الكل', 'All'),
+                          null,
+                        ),
+                        (
+                          _ReviewFilter.photos,
+                          bbCopy(context, 'مع صور', 'With photos'),
+                          'image',
+                        ),
+                        (
+                          _ReviewFilter.five,
+                          bbCopy(context, '5 نجوم', '5 stars'),
+                          'chipStar',
+                        ),
+                        (
+                          _ReviewFilter.four,
+                          bbCopy(context, '4 نجوم', '4 stars'),
+                          'chipStar',
+                        ),
+                        (
+                          _ReviewFilter.lowest,
+                          bbCopy(context, 'الأقل تقييماً', 'Lowest rated'),
+                          null,
+                        ),
+                      ])
+                        BloomAction(
+                          radius: 99,
+                          color: _filter == filter
+                              ? p.brand
+                              : _surface(context),
+                          border: _filter == filter ? null : _edge(context),
+                          selected: _filter == filter,
+                          onTap: () => setState(() => _filter = filter),
+                          child: Container(
+                            height: 30,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: dark ? 14 : 11,
+                            ),
+                            child: Row(
+                              spacing: 4,
+                              children: [
+                                if (glyph != null)
+                                  _glyph(
+                                    context,
+                                    glyph,
+                                    14,
+                                    _filter == filter && !dark
+                                        ? p.background
+                                        : null,
+                                  ),
+                                _text(
+                                  context,
+                                  title,
+                                  size: 12,
+                                  weight: 700,
+                                  color: _filter == filter
+                                      ? p.background
+                                      : p.secondary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            for (final review in visible) _ReviewCard(review: review),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              decoration: BoxDecoration(
+                color: _blueWash(context),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                spacing: 8,
+                children: [
+                  _glyph(context, 'trust', 18),
+                  Expanded(
+                    child: _text(
+                      context,
+                      bbCopy(
+                        context,
+                        'التقييم متاح فقط للزبائن اللي استلموا طلبهم، عشان تكون كل التقييمات حقيقية.',
+                        'Only customers who received their order can review, so all reviews are real.',
+                      ),
+                      size: 12,
+                      color: _blue(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 }
 
@@ -307,6 +517,14 @@ class _AboutDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 20,
       children: [
+        _sampleNote(
+          context,
+          bbCopy(
+            context,
+            'بيانات هذا المطعم تجريبية للمعاينة فقط. الاتصال والخرائط والإبلاغ غير متاحة في النسخة التجريبية.',
+            'This restaurant is a sample for preview only. Calling, maps and reporting aren’t available in the demo.',
+          ),
+        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
@@ -475,25 +693,11 @@ class _AboutDetails extends StatelessWidget {
                 color: p.secondary,
                 size: p.dark ? 14 : 13,
               ),
-              Row(
-                spacing: 10,
-                children: [
-                  _text(
-                    context,
-                    bbCopy(context, '١٫٢ كم عنك', '1.2 km away'),
-                    color: p.brandText,
-                    size: 12,
-                    weight: 700,
-                  ),
-                  _text(context, '•', color: p.muted, size: 12),
-                  _text(
-                    context,
-                    bbCopy(context, 'افتح بالخرائط', 'Open in Maps'),
-                    color: p.brandText,
-                    size: 12,
-                    weight: 700,
-                  ),
-                ],
+              _text(
+                context,
+                bbCopy(context, '١٫٢ كم عنك', '1.2 km away'),
+                color: p.muted,
+                size: 12,
               ),
             ],
           ),
@@ -549,29 +753,6 @@ class _AboutDetails extends StatelessWidget {
               ),
           ],
         ),
-        _disabledCTA(
-          context,
-          bbCopy(context, 'اتصل بالمطعم', 'Call restaurant'),
-          'phone',
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 8,
-          children: [
-            _glyph(context, 'flag', 14),
-            _text(
-              context,
-              bbCopy(
-                context,
-                'الإبلاغ عن مشكلة بالمطعم',
-                'Report an issue with the restaurant',
-              ),
-              size: 12,
-              weight: 700,
-              color: p.muted,
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -617,25 +798,6 @@ Widget _pill(
     ],
   ),
 );
-
-Widget _disabledCTA(BuildContext context, String label, [String? icon]) {
-  final p = BloomColors.of(context);
-  return SizedBox(
-    height: 54,
-    child: BloomAction(
-      color: p.brand,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 8,
-        children: [
-          if (icon != null)
-            _glyph(context, icon, 20, p.dark ? null : Colors.white),
-          _text(context, label, color: p.background, size: 16, weight: 700),
-        ],
-      ),
-    ),
-  );
-}
 
 Widget _stars(BuildContext context, {int count = 5, bool small = false}) =>
     Semantics(
@@ -815,22 +977,11 @@ class _ReviewGallery extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _text(
-                context,
-                bbCopy(context, 'صور الزبائن', 'Customer photos'),
-                size: 17,
-                weight: 700,
-              ),
-              _text(
-                context,
-                bbCopy(context, 'عرض الكل', 'See all'),
-                color: p.brandText,
-                weight: 700,
-              ),
-            ],
+          _text(
+            context,
+            bbCopy(context, 'صور الزبائن', 'Customer photos'),
+            size: 17,
+            weight: 700,
           ),
           SizedBox(
             height: 64,
@@ -871,141 +1022,13 @@ class _ReviewGallery extends StatelessWidget {
   }
 }
 
-class _ReviewFeed extends StatelessWidget {
-  const _ReviewFeed();
-  @override
-  Widget build(BuildContext context) {
-    final p = BloomColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 20,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 5,
-            children: [
-              Flexible(
-                child: _text(
-                  context,
-                  bbCopy(context, 'آراء العملاء', 'Customer reviews'),
-                  size: 20,
-                  weight: 700,
-                ),
-              ),
-              Container(
-                height: 24,
-                padding: const EdgeInsets.symmetric(horizontal: 7),
-                decoration: BoxDecoration(
-                  color: _surface(context),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Row(
-                  spacing: 4,
-                  children: [
-                    _glyph(context, 'sort', 14),
-                    _text(
-                      context,
-                      bbCopy(context, 'الأحدث أولاً', 'Newest first'),
-                      size: 12,
-                      color: p.secondary,
-                    ),
-                    _glyph(context, 'down', 12),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 30,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                Row(
-                  spacing: 8,
-                  children: [
-                    for (final (i, (title, glyph)) in [
-                      (bbCopy(context, 'الكل', 'All'), null),
-                      (bbCopy(context, 'مع صور', 'With photos'), 'image'),
-                      (bbCopy(context, '5 نجوم', '5 stars'), 'chipStar'),
-                      (bbCopy(context, '4 نجوم', '4 stars'), 'chipStar'),
-                      (bbCopy(context, 'الأقل تقييماً', 'Lowest rated'), null),
-                    ].indexed)
-                      Container(
-                        height: i == 0 ? 28 : 30,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: p.dark ? 14 : 11,
-                        ),
-                        decoration: BoxDecoration(
-                          color: i == 0 ? p.brand : _surface(context),
-                          border: i == 0
-                              ? null
-                              : Border.all(color: _edge(context)),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Row(
-                          spacing: 4,
-                          children: [
-                            if (glyph != null) _glyph(context, glyph, 14),
-                            _text(
-                              context,
-                              title,
-                              size: 12,
-                              weight: 700,
-                              color: i == 0 ? p.background : p.secondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const _ReviewCard(),
-          const _ReviewCard(reply: true),
-          _disabledCTA(
-            context,
-            bbCopy(context, 'عرض جميع التقييمات', 'See all reviews'),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-            decoration: BoxDecoration(
-              color: _blueWash(context),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              spacing: 8,
-              children: [
-                _glyph(context, 'trust', 18),
-                Expanded(
-                  child: _text(
-                    context,
-                    bbCopy(
-                      context,
-                      'التقييم متاح فقط للزبائن اللي استلموا طلبهم، عشان تكون كل التقييمات حقيقية.',
-                      'Only customers who received their order can review, so all reviews are real.',
-                    ),
-                    size: 12,
-                    color: _blue(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({this.reply = false});
-  final bool reply;
+  const _ReviewCard({required this.review});
+  final _SampleReview review;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
+    final reply = review.reply;
     final name = reply
         ? bbCopy(context, 'سارة ع.', 'Sara A.')
         : bbCopy(context, 'أحمد م.', 'Ahmad M.');
@@ -1074,7 +1097,7 @@ class _ReviewCard extends StatelessWidget {
                     Row(
                       spacing: 6,
                       children: [
-                        _stars(context, count: reply ? 4 : 5, small: true),
+                        _stars(context, count: review.stars, small: true),
                         _text(
                           context,
                           reply
@@ -1094,7 +1117,7 @@ class _ReviewCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 40),
             child: _text(context, body, color: p.secondary),
           ),
-          if (!reply)
+          if (review.photos)
             Row(
               spacing: 8,
               children: [
@@ -1170,24 +1193,17 @@ class _ReviewCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                decoration: BoxDecoration(
-                  border: Border.all(color: _edge(context)),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Row(
-                  spacing: 4,
-                  children: [
-                    _glyph(context, 'thumb', 14),
-                    _text(
-                      context,
-                      '${bbCopy(context, 'مفيد', 'Helpful')} (${reply ? 22 : 24})',
-                      color: p.secondary,
-                      size: 12,
-                    ),
-                  ],
-                ),
+              Row(
+                spacing: 4,
+                children: [
+                  _glyph(context, 'thumb', 14),
+                  _text(
+                    context,
+                    '${bbCopy(context, 'مفيد', 'Helpful')} (${review.helpful})',
+                    color: p.muted,
+                    size: 12,
+                  ),
+                ],
               ),
             ],
           ),

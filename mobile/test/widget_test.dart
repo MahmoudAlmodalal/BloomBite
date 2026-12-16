@@ -601,24 +601,23 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('All your restaurants in one place'), findsOneWidget);
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your meal, your way'), findsOneWidget);
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Delicious food, delivered with ease'), findsOneWidget);
-      await tester.tap(find.text("Let's start"));
-      await tester.pumpAndSettle();
-      expect(find.byType(WelcomeLocation), findsOneWidget);
-      await tester.tap(find.text('View sample addresses'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddressesScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Back'));
-      await tester.pumpAndSettle();
-      expect(find.byType(WelcomeLocation), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your meal, your way'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delicious food, delivered with ease'), findsOneWidget);
+    await tester.tap(find.text("Let's start"));
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeLocation), findsOneWidget);
+    await tester.tap(find.text('View sample addresses'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressesScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeLocation), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Arabic Dark intro keeps the captured inactive controls', (
     tester,
@@ -903,85 +902,132 @@ void main() {
     }
   }
 
-  for (final (english, dark) in [(false, false), (true, false), (true, true), (false, true)]) {
-    testWidgets('Demo FAQ toggles and preserves its order entry $english $dark', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(BloomBiteApp(english: english, dark: dark, preview: true));
-      await tester.pumpAndSettle();
-      Future<void> tap(Finder target) async {
-        await tester.ensureVisible(target);
+  for (final (english, dark) in [
+    (false, false),
+    (true, false),
+    (true, true),
+    (false, true),
+  ]) {
+    testWidgets(
+      'Demo FAQ toggles and preserves its order entry $english $dark',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          BloomBiteApp(english: english, dark: dark, preview: true),
+        );
         await tester.pumpAndSettle();
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-      await tap(find.bySemanticsLabel(english ? 'Orders' : 'الطلبات'));
-      await tap(find.text(english ? 'Order details' : 'تفاصيل الطلب').first);
-      await tap(
-        !english && !dark
-            ? find.bySemanticsLabel('المساعدة')
-            : find.text(english ? 'Get help with order' : 'مساعدة في الطلب'),
-      );
-      expect(find.byType(HelpScreen), findsOneWidget);
-      expect(find.text(english ? 'Live chat' : 'محادثة مباشرة'), findsNothing);
-      expect(find.text('8001234567'), findsNothing);
-      final cart = find.text(english ? 'Open demo cart' : 'افتح السلة التجريبية');
-      final order = find.text(english ? 'Can I place an order or pay?' : 'هل يمكنني الطلب أو الدفع؟');
-      final tracking = find.text(english ? 'Is order tracking live?' : 'هل التتبّع مباشر؟');
-      final trackingLink = find.text(english ? 'View sample tracking' : 'عرض مثال للتتبّع');
-      final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
-      expect(cart, findsOneWidget);
-      await tap(order);
-      expect(cart, findsNothing);
-      await tap(order);
-      await tap(cart);
-      expect(find.byType(CartScreen), findsOneWidget);
-      await tap(back);
-      await tap(tracking);
-      expect(cart, findsNothing);
-      await tap(trackingLink);
-      expect(find.byType(TrackingScreen), findsOneWidget);
-      await tap(back);
-      expect(trackingLink, findsOneWidget);
-      await tap(back);
-      expect(find.byType(OrderDetailsScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+
+        await tap(find.bySemanticsLabel(english ? 'Orders' : 'الطلبات'));
+        await tap(find.text(english ? 'Order details' : 'تفاصيل الطلب').first);
+        await tap(
+          !english && !dark
+              ? find.bySemanticsLabel('المساعدة')
+              : find.text(english ? 'Get help with order' : 'مساعدة في الطلب'),
+        );
+        expect(find.byType(HelpScreen), findsOneWidget);
+        expect(
+          find.text(english ? 'Live chat' : 'محادثة مباشرة'),
+          findsNothing,
+        );
+        expect(find.text('8001234567'), findsNothing);
+        final cart = find.text(
+          english ? 'Open demo cart' : 'افتح السلة التجريبية',
+        );
+        final order = find.text(
+          english
+              ? 'Can I place an order or pay?'
+              : 'هل يمكنني الطلب أو الدفع؟',
+        );
+        final tracking = find.text(
+          english ? 'Is order tracking live?' : 'هل التتبّع مباشر؟',
+        );
+        final trackingLink = find.text(
+          english ? 'View sample tracking' : 'عرض مثال للتتبّع',
+        );
+        final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+        expect(cart, findsOneWidget);
+        await tap(order);
+        expect(cart, findsNothing);
+        await tap(order);
+        await tap(cart);
+        expect(find.byType(CartScreen), findsOneWidget);
+        await tap(back);
+        await tap(tracking);
+        expect(cart, findsNothing);
+        await tap(trackingLink);
+        expect(find.byType(TrackingScreen), findsOneWidget);
+        await tap(back);
+        expect(trackingLink, findsOneWidget);
+        await tap(back);
+        expect(find.byType(OrderDetailsScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final english in [false, true]) {
     for (final dark in [false, true]) {
       for (final size in [const Size(280, 653), const Size(1440, 900)]) {
-        testWidgets('Demo FAQ address and refund answers $english/$dark $size', (tester) async {
-          tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = size;
-          addTearDown(tester.view.resetDevicePixelRatio);
-          addTearDown(tester.view.resetPhysicalSize);
-          await tester.pumpWidget(BloomBiteApp(english: english, dark: dark, preview: true, previewBoard: 'help'));
-          await tester.pumpAndSettle();
-          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
-          final address = find.text(english ? 'Can I save an address?' : 'هل يمكنني حفظ عنوان؟');
-          final addressLink = find.text(english ? 'View sample addresses' : 'عرض عناوين تجريبية');
-          final refund = find.text(english ? 'Can I cancel an order or get a refund?' : 'هل توجد إلغاءات أو مبالغ مستردة؟');
-          Future<void> tap(Finder target) async {
-            await tester.ensureVisible(target);
+        testWidgets(
+          'Demo FAQ address and refund answers $english/$dark $size',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = size;
+            addTearDown(tester.view.resetDevicePixelRatio);
+            addTearDown(tester.view.resetPhysicalSize);
+            await tester.pumpWidget(
+              BloomBiteApp(
+                english: english,
+                dark: dark,
+                preview: true,
+                previewBoard: 'help',
+              ),
+            );
             await tester.pumpAndSettle();
-            await tester.tap(target);
-            await tester.pumpAndSettle();
-          }
-          await tap(address);
-          await tap(addressLink);
-          expect(find.byType(AddressesScreen), findsOneWidget);
-          await tap(back);
-          expect(addressLink, findsOneWidget);
-          await tap(refund);
-          final answer = find.textContaining(english ? 'There are no real orders' : 'لا توجد طلبات أو دفعات حقيقية');
-          expect(answer, findsOneWidget);
-          expect(addressLink, findsNothing);
-          await tap(refund);
-          expect(answer, findsNothing);
-          expect(tester.takeException(), isNull);
-        });
+            final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+            final address = find.text(
+              english ? 'Can I save an address?' : 'هل يمكنني حفظ عنوان؟',
+            );
+            final addressLink = find.text(
+              english ? 'View sample addresses' : 'عرض عناوين تجريبية',
+            );
+            final refund = find.text(
+              english
+                  ? 'Can I cancel an order or get a refund?'
+                  : 'هل توجد إلغاءات أو مبالغ مستردة؟',
+            );
+            Future<void> tap(Finder target) async {
+              await tester.ensureVisible(target);
+              await tester.pumpAndSettle();
+              await tester.tap(target);
+              await tester.pumpAndSettle();
+            }
+
+            await tap(address);
+            await tap(addressLink);
+            expect(find.byType(AddressesScreen), findsOneWidget);
+            await tap(back);
+            expect(addressLink, findsOneWidget);
+            await tap(refund);
+            final answer = find.textContaining(
+              english
+                  ? 'There are no real orders'
+                  : 'لا توجد طلبات أو دفعات حقيقية',
+            );
+            expect(answer, findsOneWidget);
+            expect(addressLink, findsNothing);
+            await tap(refund);
+            expect(answer, findsNothing);
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
   }
@@ -1537,39 +1583,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('English Light Sample addresses and map have no editing controls', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(280, 653));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
-    await tester.pumpAndSettle();
-    final sampleAddress = find.text('Home · Sample Lane A');
-    await tester.tap(sampleAddress);
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressesScreen), findsOneWidget);
-    final back = find.bySemanticsLabel('Back');
-    expect(tester.getRect(find.text('Sample addresses')).overlaps(tester.getRect(back)), isFalse);
-    expect(find.text('Example District, Sample Lane A, Building 1'), findsOneWidget);
-    expect(find.text('Confirm address'), findsNothing);
-    expect(find.byType(AccountFixtureRadio), findsNothing);
-    expect(find.byWidgetPredicate((w) => w is BloomGlyph && w.name.endsWith('-edit')), findsNothing);
-    final map = find.bySemanticsLabel('View sample map');
-    await tester.ensureVisible(map);
-    await tester.pumpAndSettle();
-    await tester.tap(map);
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressMapPreviewScreen), findsOneWidget);
-    expect(find.byType(EditableText), findsNothing);
-    expect(find.text('Save address'), findsNothing);
-    await tester.tap(back);
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressesScreen), findsOneWidget);
-    await tester.tap(back);
-    await tester.pumpAndSettle();
-    expect(sampleAddress, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'English Light Sample addresses and map have no editing controls',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(280, 653));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const BloomBiteApp(english: true, preview: true));
+      await tester.pumpAndSettle();
+      final sampleAddress = find.text('Home · Sample Lane A');
+      await tester.tap(sampleAddress);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      final back = find.bySemanticsLabel('Back');
+      expect(
+        tester
+            .getRect(find.text('Sample addresses'))
+            .overlaps(tester.getRect(back)),
+        isFalse,
+      );
+      expect(
+        find.text('Example District, Sample Lane A, Building 1'),
+        findsOneWidget,
+      );
+      expect(find.text('Confirm address'), findsNothing);
+      expect(find.byType(AccountFixtureRadio), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is BloomGlyph && w.name.endsWith('-edit'),
+        ),
+        findsNothing,
+      );
+      final map = find.bySemanticsLabel('View sample map');
+      await tester.ensureVisible(map);
+      await tester.pumpAndSettle();
+      await tester.tap(map);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressMapPreviewScreen), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      expect(find.text('Save address'), findsNothing);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(sampleAddress, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final (english, dark) in [(false, true), (true, true), (true, false)]) {
     testWidgets('Sample addresses returns to its entry $english / $dark', (
@@ -1587,9 +1647,7 @@ void main() {
       }
 
       final homeAddress = find.text(
-        english
-            ? 'Home · Sample Lane A'
-            : 'البيت · شارع المثال ألف',
+        english ? 'Home · Sample Lane A' : 'البيت · شارع المثال ألف',
       );
       final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
       await tap(homeAddress);
@@ -1599,9 +1657,7 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(homeAddress, findsOneWidget);
       await tap(find.bySemanticsLabel(english ? 'Account' : 'حسابي'));
-      final saved = find.text(
-        english ? 'Sample addresses' : 'عناوين تجريبية',
-      );
+      final saved = find.text(english ? 'Sample addresses' : 'عناوين تجريبية');
       await tap(saved);
       expect(find.byType(AddressesScreen), findsOneWidget);
       await tap(back);
@@ -1611,91 +1667,94 @@ void main() {
     });
   }
 
-  testWidgets('English Dark Home sample coupons opens the source coupons board', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      const BloomBiteApp(preview: true, english: true, dark: true),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Sample coupons'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    expect(find.text('BLOOM15'), findsOneWidget);
-    expect(find.text('Apply'), findsNothing);
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Back'));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Cart (2)'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CartScreen), findsOneWidget);
-    await tester.tap(find.text('View sample coupons'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('English Light Home opens the source address and sample coupons', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const BloomBiteApp(preview: true, english: true));
-    await tester.pumpAndSettle();
-    Future<void> tap(Finder target) async {
-      await tester.tap(target);
+  testWidgets(
+    'English Dark Home sample coupons opens the source coupons board',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const BloomBiteApp(preview: true, english: true, dark: true),
+      );
       await tester.pumpAndSettle();
-    }
+      await tester.tap(find.bySemanticsLabel('Sample coupons'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      expect(find.text('BLOOM15'), findsOneWidget);
+      expect(find.text('Apply'), findsNothing);
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Cart (2)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CartScreen), findsOneWidget);
+      await tester.tap(find.text('View sample coupons'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    final address = find.text('Home · Sample Lane A');
-    final back = find.bySemanticsLabel('Back');
-    await tap(address);
-    expect(find.byType(AddressesScreen), findsOneWidget);
-    expect(find.byType(EditableText), findsNothing);
-    final work = find.text('Work');
-    expect(work, findsOneWidget);
-    await tap(work);
-    expect(find.byType(AddressesScreen), findsOneWidget);
-    await tap(back);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(address, findsOneWidget);
-    await tap(find.bySemanticsLabel('Sample coupons'));
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    expect(find.text('BLOOM15'), findsOneWidget);
-    expect(find.text('Apply'), findsNothing);
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    await tap(back);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    await tap(find.bySemanticsLabel('Cart (2)'));
-    expect(find.byType(CartScreen), findsOneWidget);
-    DemoCart cart() => tester.widget<CartScreen>(find.byType(CartScreen)).cart;
-    final total = cart().total;
-    final count = cart().count;
-    await tap(find.text('View sample coupons'));
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    expect(find.text('Apply'), findsNothing);
-    expect(find.byType(CouponsScreen), findsOneWidget);
-    await tap(back);
-    expect(find.byType(CartScreen), findsOneWidget);
-    expect(find.text('Margherita Pizza'), findsOneWidget);
-    expect(find.text('Classic Burger'), findsOneWidget);
-    for (final amount in [
-      '22.00 ₪',
-      '25.00 ₪',
-      '47.00 ₪',
-      '10.00 ₪',
-      '5.00- ₪',
-    ]) {
-      expect(find.text(amount), findsOneWidget);
-    }
-    expect(cart().total, total);
-    expect(cart().count, count);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'English Light Home opens the source address and sample coupons',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const BloomBiteApp(preview: true, english: true));
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      final address = find.text('Home · Sample Lane A');
+      final back = find.bySemanticsLabel('Back');
+      await tap(address);
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
+      final work = find.text('Work');
+      expect(work, findsOneWidget);
+      await tap(work);
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      await tap(back);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(address, findsOneWidget);
+      await tap(find.bySemanticsLabel('Sample coupons'));
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      expect(find.text('BLOOM15'), findsOneWidget);
+      expect(find.text('Apply'), findsNothing);
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      await tap(back);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tap(find.bySemanticsLabel('Cart (2)'));
+      expect(find.byType(CartScreen), findsOneWidget);
+      DemoCart cart() =>
+          tester.widget<CartScreen>(find.byType(CartScreen)).cart;
+      final total = cart().total;
+      final count = cart().count;
+      await tap(find.text('View sample coupons'));
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      expect(find.text('Apply'), findsNothing);
+      expect(find.byType(CouponsScreen), findsOneWidget);
+      await tap(back);
+      expect(find.byType(CartScreen), findsOneWidget);
+      expect(find.text('Margherita Pizza'), findsOneWidget);
+      expect(find.text('Classic Burger'), findsOneWidget);
+      for (final amount in [
+        '22.00 ₪',
+        '25.00 ₪',
+        '47.00 ₪',
+        '10.00 ₪',
+        '5.00- ₪',
+      ]) {
+        expect(find.text(amount), findsOneWidget);
+      }
+      expect(cart().total, total);
+      expect(cart().count, count);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final (english, dark, size) in [
     (false, false, const Size(390, 844)),
@@ -2345,7 +2404,9 @@ void main() {
             await tester.pumpAndSettle();
           }
 
-          await tap(find.bySemanticsLabel(english ? 'Browse pizza' : 'تصفّح البيتزا'));
+          await tap(
+            find.bySemanticsLabel(english ? 'Browse pizza' : 'تصفّح البيتزا'),
+          );
           expect(find.byType(PizzaScreen), findsOneWidget);
           final filter = find.bySemanticsLabel(
             english ? 'Sort and filter' : 'الفلترة والترتيب',
@@ -2888,6 +2949,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(ramen);
           await tester.pumpAndSettle();
+          expect(find.byType(RestaurantScreen), findsOneWidget);
           await tester.tap(find.text(english ? 'About' : 'عن المطعم'));
           await tester.pumpAndSettle();
           expect(find.byType(RestaurantInfoScreen), findsOneWidget);
@@ -2897,58 +2959,54 @@ void main() {
           );
           expect(
             find.text(english ? 'Open in Maps' : 'افتح بالخرائط'),
-            findsOneWidget,
+            findsNothing,
           );
-          if (!english && !dark) {
-            await tester.tap(find.text('قائمة الطعام'));
-            await tester.pumpAndSettle();
-            expect(find.text('ساعات العمل'), findsOneWidget);
-          }
+          expect(
+            find.text(english ? 'Call restaurant' : 'اتصل بالمطعم'),
+            findsNothing,
+          );
+          // The tabs switch sections in place in every variant.
           await tester.tap(find.text(english ? 'Reviews' : 'التقييمات'));
           await tester.pumpAndSettle();
+          expect(find.byType(RestaurantInfoScreen), findsOneWidget);
           expect(
             find.text(english ? 'Customer photos' : 'صور الزبائن'),
             findsOneWidget,
           );
-          if (!english && !dark) {
-            for (final inactive in ['قائمة الطعام', 'عن المطعم']) {
-              await tester.tap(find.text(inactive));
-              await tester.pumpAndSettle();
-              expect(find.text('تقييمات العملاء'), findsOneWidget);
-            }
-          }
-          final list = find
-              .descendant(
-                of: find.byType(RestaurantInfoScreen),
-                matching: find.byType(ListView),
-              )
-              .first;
-          await tester.drag(list, const Offset(0, -720));
+          // The review filters work on the local sample reviews.
+          await tester.tap(find.text(english ? '4 stars' : '4 نجوم'));
+          await tester.pumpAndSettle();
+          expect(find.text(english ? 'Sara A.' : 'سارة ع.'), findsOneWidget);
+          expect(find.text(english ? 'Ahmad M.' : 'أحمد م.'), findsNothing);
+          await tester.tap(find.text(english ? 'All' : 'الكل'));
+          await tester.pumpAndSettle();
+          expect(find.text(english ? 'Ahmad M.' : 'أحمد م.'), findsOneWidget);
+          // The sort control toggles between newest and oldest first.
+          await tester.tap(
+            find.text(english ? 'Newest first' : 'الأحدث أولاً'),
+          );
           await tester.pumpAndSettle();
           expect(
-            find.text(english ? 'Restaurant reply' : 'رد المطعم'),
+            find.text(english ? 'Oldest first' : 'الأقدم أولاً'),
             findsOneWidget,
           );
+          // Back returns to the restaurant menu from the reviews section.
           await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
           await tester.pumpAndSettle();
-          if (!dark) {
-            expect(
-              find.text(english ? 'Opening hours' : 'ساعات العمل'),
-              findsOneWidget,
-            );
-            await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
-            await tester.pumpAndSettle();
-          }
           expect(find.byType(RestaurantScreen), findsOneWidget);
           expect(find.byType(RestaurantInfoScreen), findsNothing);
-          if (!english && !dark) {
-            await tester.tap(find.text('التقييمات'));
-            await tester.pumpAndSettle();
-            expect(find.text('تقييمات العملاء'), findsOneWidget);
-            await tester.tap(find.bySemanticsLabel('رجوع'));
-            await tester.pumpAndSettle();
-            expect(find.byType(RestaurantScreen), findsOneWidget);
-          }
+          // The Menu tab on the info screen also returns to the menu.
+          await tester.tap(find.text(english ? 'About' : 'عن المطعم'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(english ? 'Opening hours' : 'ساعات العمل'),
+            findsOneWidget,
+          );
+          await tester.tap(find.text(english ? 'Menu' : 'قائمة الطعام'));
+          await tester.pumpAndSettle();
+          expect(find.byType(RestaurantScreen), findsOneWidget);
+          expect(find.byType(RestaurantInfoScreen), findsNothing);
+          // The sample-reviews stat still opens the reviews section.
           await tester.tap(
             find.text(english ? 'Sample reviews' : 'تقييمات تجريبية'),
           );
@@ -2957,9 +3015,13 @@ void main() {
             find.text(english ? 'Customer photos' : 'صور الزبائن'),
             findsOneWidget,
           );
+          await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+          await tester.pumpAndSettle();
+          expect(find.byType(RestaurantScreen), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
+
       if (dark || english) {
         testWidgets(
           'Account source profile and coupon navigation $english / $dark',
@@ -3044,7 +3106,10 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(AddressMapPreviewScreen), findsOneWidget);
             expect(find.byType(TextField), findsNothing);
-            expect(find.text(english ? 'Save address' : 'حفظ العنوان'), findsNothing);
+            expect(
+              find.text(english ? 'Save address' : 'حفظ العنوان'),
+              findsNothing,
+            );
             final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
             await tester.tap(back);
             await tester.pumpAndSettle();
@@ -3175,10 +3240,7 @@ void main() {
                 .quantity,
             2,
           );
-          expect(
-            find.byType(CheckoutResultScreen),
-            findsNothing,
-          );
+          expect(find.byType(CheckoutResultScreen), findsNothing);
           expect(tester.takeException(), isNull);
         });
       }

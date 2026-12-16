@@ -134,7 +134,6 @@ class RestaurantScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 7),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         CommerceHeroButton(
                           group: 'restaurant',
@@ -142,22 +141,6 @@ class RestaurantScreen extends StatelessWidget {
                           label: bbCopy(context, 'رجوع', 'Back'),
                           flip: en && !p.dark,
                           onTap: () => Navigator.of(context).maybePop(),
-                        ),
-                        Row(
-                          textDirection: TextDirection.ltr,
-                          spacing: 10,
-                          children: [
-                            CommerceHeroButton(
-                              group: 'restaurant',
-                              glyph: 'favorite',
-                              label: bbCopy(context, 'المفضلة', 'Favorite'),
-                            ),
-                            CommerceHeroButton(
-                              group: 'restaurant',
-                              glyph: 'share',
-                              label: bbCopy(context, 'مشاركة', 'Share'),
-                            ),
-                          ],
                         ),
                       ],
                     ),
