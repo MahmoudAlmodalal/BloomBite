@@ -2,7 +2,7 @@ import { CartGlyph } from "./cart-glyph";
 import styles from "./cart.module.css";
 
 export function Amount({ amount, discount = false }: { amount: number; discount?: boolean }) {
-  return <bdi dir="ltr" className={styles.amount}><small>₪</small><strong>{amount.toFixed(2)}{discount && "-"}</strong></bdi>;
+  return <bdi dir="ltr" className={styles.amount}><small>{discount ? "−₪" : "₪"}</small><strong>{amount.toFixed(2)}</strong></bdi>;
 }
 
 const labels = {
