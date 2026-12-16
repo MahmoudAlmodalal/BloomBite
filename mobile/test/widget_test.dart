@@ -2175,79 +2175,207 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
-      testWidgets('Shared restaurant, product, and options $english / $dark', (
-        tester,
-      ) async {
-        await tester.binding.setSurfaceSize(const Size(390, 844));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          BloomBiteApp(english: english, dark: dark, preview: true),
+      testWidgets(
+        'Restaurant preview and matching pizza options $english / $dark',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 844));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          final homeScroll = find
+              .descendant(
+                of: find.byType(HomeScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
+          await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
+          await tester.pumpAndSettle();
+          final homePosition = tester
+              .state<ScrollableState>(homeScroll)
+              .position;
+          homePosition.jumpTo(
+            homePosition.pixels + tester.getCenter(ramen).dy - 460,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(ramen);
+          await tester.pumpAndSettle();
+          expect(find.byType(RestaurantScreen), findsOneWidget);
+          expect(
+            find.text(english ? 'Samboro Ramen' : 'سامبورو رامن'),
+            findsOneWidget,
+          );
+          final previewMenu = find.text(
+            english
+                ? 'Menu preview only. Ordering from this restaurant isn’t available in the demo.'
+                : 'معاينة القائمة فقط. الطلب من هذا المطعم غير متاح في النسخة التجريبية.',
+          );
+          expect(previewMenu, findsOneWidget);
+          final dish = find.text(english ? 'Chicken Ramen' : 'رامن الدجاج');
+          await tester.ensureVisible(dish);
+          await tester.pumpAndSettle();
+          await tester.tap(dish);
+          await tester.pumpAndSettle();
+          expect(find.byType(ProductScreen), findsNothing);
+          expect(find.text(english ? 'Free' : 'مجاني'), findsNothing);
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          await tester.tap(back);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.text(
+              english
+                  ? 'Search for a restaurant or dish...'
+                  : 'ابحث عن مطعم أو وجبة...',
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.bySemanticsLabel(
+              english
+                  ? 'Customize Margherita Pizza'
+                  : 'اختيار إضافات بيتزا مارغريتا',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(ProductScreen), findsOneWidget);
+          expect(
+            find.text(english ? 'Margherita Pizza' : 'بيتزا مارغريتا'),
+            findsOneWidget,
+          );
+          await tester.tap(
+            find.bySemanticsLabel(
+              english ? 'Increase quantity' : 'زيادة الكمية',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(english ? '44.00 ₪' : '₪ 44.00'), findsOneWidget);
+          final extras = find
+              .bySemanticsLabel(english ? 'Extra cheese' : 'جبنة إضافية')
+              .last;
+          final productScroll = find
+              .descendant(
+                of: find.byType(ProductScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          await tester.scrollUntilVisible(
+            extras,
+            250,
+            scrollable: productScroll,
+          );
+          await tester.pumpAndSettle();
+          final productPosition = tester
+              .state<ScrollableState>(productScroll)
+              .position;
+          productPosition.jumpTo(
+            productPosition.pixels + tester.getCenter(extras).dy - 460,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(extras);
+          await tester.pumpAndSettle();
+          expect(find.text(english ? '52.00 ₪' : '₪ 52.00'), findsOneWidget);
+          await tester.tap(
+            find.bySemanticsLabel(
+              english ? 'Decrease quantity' : 'تقليل الكمية',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(english ? '26.00 ₪' : '₪ 26.00'), findsOneWidget);
+          Navigator.of(tester.element(find.byType(ProductScreen))).pop();
+          await tester.pumpAndSettle();
+          expect(find.byType(SearchScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+      for (final size in [const Size(390, 844), const Size(1440, 900)]) {
+        testWidgets(
+          'Restaurant cart dock follows session $english/$dark $size',
+          (tester) async {
+            await tester.binding.setSurfaceSize(size);
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              BloomBiteApp(
+                english: english,
+                dark: dark,
+                preview: true,
+                previewBoard: 'restaurant',
+              ),
+            );
+            await tester.pumpAndSettle();
+            final dock = find.byKey(const ValueKey('restaurant-cart-dock'));
+            final viewCart = find.text(english ? 'View cart' : 'عرض السلة');
+            final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+            Finder inDock(String label) =>
+                find.descendant(of: dock, matching: find.text(label));
+            Future<void> tap(Finder target) async {
+              await tester.ensureVisible(target);
+              await tester.pumpAndSettle();
+              await tester.tap(target);
+              await tester.pumpAndSettle();
+            }
+
+            expect(
+              inDock(english ? 'Quantity: 2' : 'الكمية: 2'),
+              findsOneWidget,
+            );
+            expect(
+              inDock(english && dark ? '52.00 ₪' : '₪ 52.00'),
+              findsOneWidget,
+            );
+            await tap(viewCart);
+            await tap(
+              find.bySemanticsLabel(
+                english
+                    ? 'Increase quantity of Classic Burger'
+                    : 'زيادة كمية برجر كلاسيك',
+              ),
+            );
+            await tap(back);
+            expect(
+              inDock(english ? 'Quantity: 3' : 'الكمية: 3'),
+              findsOneWidget,
+            );
+            expect(
+              inDock(english && dark ? '77.00 ₪' : '₪ 77.00'),
+              findsOneWidget,
+            );
+            expect(
+              find.textContaining(english ? 'Free delivery' : 'توصيل مجاني'),
+              findsNothing,
+            );
+            await tap(viewCart);
+            for (final n in [
+              english
+                  ? 'Decrease quantity of Classic Burger'
+                  : 'تقليل كمية برجر كلاسيك',
+              english
+                  ? 'Decrease quantity of Classic Burger'
+                  : 'تقليل كمية برجر كلاسيك',
+              english
+                  ? 'Decrease quantity of Margherita Pizza'
+                  : 'تقليل كمية بيتزا مارغريتا',
+            ]) {
+              await tap(find.bySemanticsLabel(n));
+            }
+            expect(
+              find.text(english ? 'Your cart is empty' : 'سلتك فاضية'),
+              findsOneWidget,
+            );
+            await tap(back);
+            expect(
+              inDock(english ? 'Cart is empty' : 'السلة فارغة'),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(of: dock, matching: find.byType(CartAmount)),
+              findsNothing,
+            );
+            expect(tester.takeException(), isNull);
+          },
         );
-        await tester.pumpAndSettle();
-        final homeScroll = find
-            .descendant(
-              of: find.byType(HomeScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        final ramen = find.text(english ? 'Ramen House' : 'رامن هاوس');
-        await tester.scrollUntilVisible(ramen, 220, scrollable: homeScroll);
-        await tester.pumpAndSettle();
-        final homePosition = tester.state<ScrollableState>(homeScroll).position;
-        homePosition.jumpTo(
-          homePosition.pixels + tester.getCenter(ramen).dy - 460,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(ramen);
-        await tester.pumpAndSettle();
-        expect(find.byType(RestaurantScreen), findsOneWidget);
-        expect(
-          find.text(english ? 'Samboro Ramen' : 'سامبورو رامن'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text(english ? 'Chicken Ramen' : 'رامن الدجاج'));
-        await tester.pumpAndSettle();
-        expect(find.byType(ProductScreen), findsOneWidget);
-        expect(
-          find.text(english ? 'Margherita Pizza' : 'بيتزا مارغريتا'),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.bySemanticsLabel(english ? 'Increase quantity' : 'زيادة الكمية'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text(english ? '44.00 ₪' : '₪ 44.00'), findsOneWidget);
-        final extras = find
-            .bySemanticsLabel(english ? 'Extra cheese' : 'جبنة إضافية')
-            .last;
-        final productScroll = find
-            .descendant(
-              of: find.byType(ProductScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        await tester.scrollUntilVisible(extras, 250, scrollable: productScroll);
-        await tester.pumpAndSettle();
-        final productPosition = tester
-            .state<ScrollableState>(productScroll)
-            .position;
-        productPosition.jumpTo(
-          productPosition.pixels + tester.getCenter(extras).dy - 460,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(extras);
-        await tester.pumpAndSettle();
-        expect(find.text(english ? '52.00 ₪' : '₪ 52.00'), findsOneWidget);
-        await tester.tap(
-          find.bySemanticsLabel(english ? 'Decrease quantity' : 'تقليل الكمية'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text(english ? '26.00 ₪' : '₪ 26.00'), findsOneWidget);
-        Navigator.of(tester.element(find.byType(ProductScreen))).pop();
-        await tester.pumpAndSettle();
-        expect(find.byType(RestaurantScreen), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
+      }
       testWidgets(
         'Restaurant About and Reviews preserve menu navigation $english / $dark',
         (tester) async {
@@ -2333,7 +2461,7 @@ void main() {
             expect(find.byType(RestaurantScreen), findsOneWidget);
           }
           await tester.tap(
-            find.text(english ? '3.2K reviews' : '٣٫٢ ألف تقييم'),
+            find.text(english ? 'Sample reviews' : 'تقييمات تجريبية'),
           );
           await tester.pumpAndSettle();
           expect(

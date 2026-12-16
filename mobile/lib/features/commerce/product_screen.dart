@@ -31,14 +31,8 @@ typedef PizzaConfiguration = ({
 
 /// V4 Product 260:259 / 357:3775 / 338:3541 / 342:4395.
 class ProductScreen extends StatefulWidget {
-  const ProductScreen({
-    super.key,
-    required this.preview,
-    required this.onRestaurant,
-    this.onAdd,
-  });
+  const ProductScreen({super.key, required this.preview, this.onAdd});
   final bool preview;
-  final WidgetBuilder onRestaurant;
   final ValueChanged<PizzaConfiguration>? onAdd;
   @override
   State<ProductScreen> createState() => _ProductScreenState();
@@ -343,9 +337,11 @@ class _ProductScreenState extends State<ProductScreen> {
                 ),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 80),
-                  child: BloomAction(
-                    color: p.background,
-                    onTap: () => showBloomPage(context, widget.onRestaurant),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: p.background,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Row(
@@ -428,12 +424,6 @@ class _ProductScreenState extends State<ProductScreen> {
                                 ),
                               ],
                             ),
-                          ),
-                          CommerceGlyph(
-                            'product',
-                            'restaurantArrow',
-                            size: 18,
-                            flip: en && !p.dark,
                           ),
                         ],
                       ),

@@ -249,7 +249,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           restaurant = (_) => RestaurantScreen(
             preview: preview,
-            onProduct: product,
+            cart: _cart,
             onCart: cart,
             onReviews: (_) =>
                 RestaurantInfoScreen(preview: preview, reviews: true),
@@ -257,7 +257,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           product = (pageContext) => ProductScreen(
             preview: preview,
-            onRestaurant: restaurant,
             onAdd: (configuration) {
               _cart.addPizza(configuration);
               showBloomPage(pageContext, cart);
