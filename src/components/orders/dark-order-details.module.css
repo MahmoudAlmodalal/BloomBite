@@ -66,3 +66,13 @@
   .sheet { grid-column: 2; grid-row: 1; margin: 0; border: 1px solid var(--bb-border-default); border-radius: 24px; }
   .handle, .recenter { display: none; }
 }
+
+.orderStatus { height: auto; min-height: 76px; flex-wrap: wrap; gap: 10px; }
+.orderStatus a, .screen[lang="ar"] .orderStatus a { width: auto; min-height: 40px; height: auto; padding: 6px 10px; }
+.headerHelp, .screen[lang="ar"] .headerHelp { inset-inline: auto 20px; }
+.header .back, .header:lang(ar) .back { inset-inline: 20px auto; }
+.actions > * { min-width: 0; padding: 5px; text-align: center; }
+@media (min-width: 768px) {
+  .headerHelp, .screen[lang="ar"] .headerHelp { inset-inline-end: var(--bb-wide-edge); }
+  .header .back, .header:lang(ar) .back { inset-inline-start: var(--bb-wide-edge); }
+}

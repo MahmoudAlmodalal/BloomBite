@@ -119,3 +119,26 @@
   .total bdi { font-size: 23px; }
   .actions a, .darkOrders .actions button { min-height: 52px; font-size: 15px; }
 }
+
+.demoNotice { grid-column: 1 / -1; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--bb-border-default); border-radius: 14px; background: var(--bb-background-secondary); color: var(--bb-text-secondary); font-size: 13px; line-height: 1.35; }
+.filters { display: flex; overflow-x: auto; scrollbar-width: none; }
+.filters button { flex: none; white-space: nowrap; }
+.screen:not(.darkOrders) .filters button[aria-pressed="false"] { background: #fff; color: #4b5563; border-color: #e5e7eb; }
+.screen:not(.darkOrders) .filters button[aria-pressed="true"] { background: #ec0800; color: #fff; border-color: #ec0800; }
+.order > header { flex-wrap: wrap; gap: 6px; }
+.order > header > div:nth-child(2) { min-width: 0; }
+.darkOrders .order > header > div:nth-child(2) p { white-space: normal; }
+.actions a { height: auto; min-height: 44px; padding: 5px; text-align: center; }
+.actions a, .actions a svg { flex-shrink: 1; }
+.screen :is(a,button):focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
+@media (max-width: 340px) {
+  .scroll, .darkOrders .scroll { padding-inline: 12px; }
+  .order, .darkOrders .order { padding: 10px; }
+  .statusCol { width: 100%; justify-items: start; }
+  .items { gap: 6px; }
+  .thumbs { gap: 3px; }
+  .thumbs span, .darkOrders .thumbs span { width: 33px; }
+  .actions a { font-size: 12px; }
+}
+.order { grid-template-columns: minmax(0, 1fr); }
+.screen:not(.darkOrders) .navPosition nav [aria-current="page"] path[stroke] { stroke: currentColor; }

@@ -9,21 +9,13 @@ function StatusHeader({ title, back, subtitle }: { title: string; back: string; 
 function Amount({ value, discount = false }: { value: string; discount?: boolean }) { return <bdi dir="ltr" className={discount ? styles.discount : undefined}><small>₪</small><strong>{value}</strong></bdi>; }
 
 export function OrderDetailsScreen() {
-  return <main className={styles.screen} lang="en" dir="ltr">
-    <StatusHeader title="Order details" subtitle="#258741" back="/en/orders" />
-    <section className={styles.statusCard}><div><h2>Out for delivery</h2><p>Arrives in 12 - 18 min</p></div><Link href="/en/orders/258741/tracking">Track</Link></section>
+  return <main className={styles.screen} lang="en" dir="ltr" data-view="sample-order">
+    <StatusHeader title="Order details" subtitle="Sample order #258741" back="/en/orders" />
+    <section className={styles.statusCard}><div><h2>Example status: on the way</h2><p>No real delivery</p></div><Link href="/en/orders/258741/tracking">Tracking preview</Link></section>
     <section className={styles.card}><h2>Items (2)</h2>{[["/bloombite/search/napoli.jpg","Margherita Pizza – Italiano Restaurant","Medium • Classic crust","22.00"],["/bloombite/account/pasta-alfredo.jpg","Pasta Alfredo – Italiano Restaurant","Regular size","25.00"]].map(([src,name,detail,price])=><article className={styles.item} key={name}><span><Image src={src} alt="" fill sizes="56px" /></span><div><h3>{name}</h3><p>{detail}</p></div><div><Amount value={price}/><small>x1</small></div></article>)}</section>
-    <section className={styles.card}><h2>Payment summary</h2>{[["Subtotal","47.00"],["Delivery fee","10.00"],["Discount","5.00-",true]].map(([l,v,d])=><p className={styles.line} key={l as string}><span>{l}</span><Amount value={v as string} discount={Boolean(d)}/></p>)}<hr/><p className={styles.total}><span>Total</span><Amount value="52.00"/></p></section>
-    <section className={styles.card}>{[["Delivery address","Home – Al Rimal, Al Shuhada St."],["Payment method","Bank card •••• 4821"],["Order time","Dec 12, 08:24 PM"]].map(([l,v])=><p className={styles.meta} key={l}><span /><span><small>{l}</small><strong>{v}</strong></span></p>)}</section>
-    <footer className={styles.actions}><Link href="/en/cart">Reorder</Link><Link href="/en/account/help">Get help with order</Link></footer>
-  </main>;
-}
-
-export function LiveTrackingScreen() {
-  return <main className={styles.tracking} lang="en" dir="ltr">
-    <div className={styles.map}><i/><i/><i/><span className={styles.restaurant}/><span className={styles.rider}/><span className={styles.home}/></div>
-    <div className={styles.status}><span>9:41</span><HomeGlyph name="signal" /></div><Link className={styles.back} href="/en/orders/258741" aria-label="Back">‹</Link><div className={styles.titlePill}><h1>Track order</h1><span>#258741</span></div>
-    <section className={styles.sheet}><span className={styles.handle}/><div className={styles.eta}><div><h2>Your driver is on the way</h2><p>Picked up your order from the restaurant 4 min ago</p></div><strong>12-18<small>min</small></strong></div><div className={styles.progress}/><ol className={styles.steps}>{["Ordered","Preparing","On the way","Delivery"].map((s,i)=><li data-on={i<3} key={s}><span/>{s}</li>)}</ol><div className={styles.driver}><b>A</b><div><h3>Ahmad – Delivery driver</h3><p>4.9 • Motorbike 4-1287</p></div><Link href="/en/account/help">Chat</Link><button disabled>Call</button></div><Link className={styles.summaryLink} href="/en/orders/258741"><span>Order details</span><small>2 items • ₪52.00 • Bank card</small></Link></section>
+    <section className={styles.card}><h2>Sample payment summary</h2>{[["Subtotal","47.00"],["Delivery fee","10.00"],["Discount","5.00-",true]].map(([l,v,d])=><p className={styles.line} key={l as string}><span>{l}</span><Amount value={v as string} discount={Boolean(d)}/></p>)}<hr/><p className={styles.total}><span>Total</span><Amount value="52.00"/></p></section>
+    <section className={styles.card}>{[["Delivery address","Home – Al Rimal, Al Shuhada St."],["Payment method","Sample bank card"],["Order time","Dec 12, 08:24 PM"]].map(([l,v])=><p className={styles.meta} key={l}><span /><span><small>{l}</small><strong>{v}</strong></span></p>)}</section>
+    <footer className={styles.actions}><Link href="/en/cart">View demo cart</Link><Link href="/en/account/help">Help center</Link></footer>
   </main>;
 }
 
