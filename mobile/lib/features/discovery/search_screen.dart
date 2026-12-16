@@ -2,62 +2,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
-import '../home/home_feed.dart';
+import '../commerce/demo_cart.dart';
 
-const _trending = [
-  ('١', 'برجر', '+٢٣٪ هالأسبوع', 'Burger', '+23% this week', 25.0),
-  (
-    '٢',
-    'شاورما دجاج',
-    'الأكثر طلبًا بالليل',
-    'Chicken Shawarma',
-    'Most ordered at night',
-    28.0,
-  ),
-  ('٣', 'رامن', 'جديد بحيّك', 'Ramen', 'New nearby', 31.0),
-  ('٤', 'كنافة نابلسية', 'بوقت الحلو', 'Nablusi Kunafa', 'Dessert time', 28.0),
-  ('٥', 'سلطة سيزر', 'خيار خفيف', 'Caesar Salad', 'Light option', 28.0),
+const _restaurantAr = 'سامبورو رامن';
+const _restaurantEn = 'Samboro Ramen';
+const _restaurantPhoto = 'assets/figma/home/restaurant-ramen.png';
+
+/// Search only the local items that have a matching action in the prototype.
+const _catalog = [
+  (dish: DemoDish.pizza, aliases: ['مارغريتا', 'مارجريتا', 'مارغريتا بيتزا']),
+  (dish: DemoDish.burger, aliases: ['hamburger', 'برغر', 'برغر كلاسيك']),
+  (dish: DemoDish.pasta, aliases: ['مكرونة', 'معكرونة', 'اسباغيتي']),
+  (dish: null, aliases: ['Ramen House', 'رامن هاوس']),
 ];
 
-const _searchCategories = [
-  ('برجر', 'Burger', '${homeArt}category-burger.png', true),
-  ('شاورما', 'Shawarma', '${homeArt}kitchen-souad.jpg', false),
-  ('بيتزا', 'Pizza', '${homeArt}category-pizza.png', true),
-  ('آسيوي', 'Asian', '${homeArt}restaurant-ramen.png', false),
-  ('حلويات', 'Desserts', 'assets/figma/search/dessert.png', false),
-];
+String _normalise(String value) => value
+    .toLowerCase()
+    .replaceAll(RegExp(r'[\u0640\u064B-\u065F\u0670]'), '')
+    .replaceAll(RegExp('[إأآٱ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll(RegExp(r'[\s\u060C,]+'), ' ')
+    .trim();
 
-const _viewed = [
-  (
-    'رامن هاوس',
-    'Ramen House',
-    '4.8 • ٢٥ د',
-    '4.8 • 25 min',
-    '${homeArt}restaurant-ramen.png',
-    true, // Arabic Light prototype links this tile.
-  ),
-  (
-    'بيتزا نابولي',
-    'Napoli Pizza',
-    '4.6 • ٣٠ د',
-    '4.6 • 30 min',
-    'assets/figma/search/napoli.jpg',
-    false,
-  ),
-];
-
-/// Search boards 227:844 / 357:2256 / 338:2157 / 342:2876.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
     super.key,
     required this.preview,
-    required this.onEmpty,
-    this.onPizza,
-    this.onRestaurant,
+    required this.onCategories,
+    required this.onProduct,
+    required this.onRestaurant,
+    required this.onQuickAdd,
   });
+
   final bool preview;
-  final WidgetBuilder onEmpty;
-  final WidgetBuilder? onPizza, onRestaurant;
+  final WidgetBuilder onCategories, onProduct, onRestaurant;
+  final ValueChanged<DemoDish> onQuickAdd;
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -65,15 +45,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _query = TextEditingController();
   final _focus = FocusNode();
-  List<String>? _recent;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _recent ??= Directionality.of(context) == TextDirection.ltr
-        ? ['Margherita Pizza', 'Kunafa', 'Shawarma', 'Ramen']
-        : ['كنافة', 'شاورما', 'رامن', 'بيتزا مارغريتا'];
-  }
+  final _recent = <String>[];
 
   @override
   void dispose() {
@@ -82,434 +54,437 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void _select(String value) {
-    _query.value = TextEditingValue(
-      text: value,
-      selection: TextSelection.collapsed(offset: value.length),
-    );
-    _focus.requestFocus();
+  void _submit(String value) {
+    final term = value.trim();
+    if (_normalise(term).isEmpty) return;
+    setState(() {
+      _recent.removeWhere((item) => _normalise(item) == _normalise(term));
+      _recent.insert(0, term);
+      if (_recent.length > 5) _recent.removeLast();
+    });
+    _focus.unfocus();
   }
 
-  void _open(WidgetBuilder builder) {
+  void _setQuery(String term) {
+    _query.value = TextEditingValue(
+      text: term,
+      selection: TextSelection.collapsed(offset: term.length),
+    );
+    _submit(term);
+  }
+
+  void _open(WidgetBuilder page) {
     _focus.unfocus();
-    showBloomPage(context, builder);
+    showBloomPage(context, page);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
-    final en = Directionality.of(context) == TextDirection.ltr;
-    final border = p.dark ? p.border : const Color(0xFFF3F4F6);
-    final prompt = bbCopy(context, 'شو نفسك تاكل؟', 'What are you craving?');
-    final recent = _recent!;
-    final openPizza = widget.onPizza == null
-        ? null
-        : () => _open(widget.onPizza!);
-    final openRestaurant = widget.onRestaurant == null
-        ? null
-        : () => _open(widget.onRestaurant!);
+    final browse = bbCopy(context, 'تصفّح كل الأصناف', 'Browse all categories');
     return BloomPage(
-      child: Stack(
-        children: [
-          Column(
+      expansive: true,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1040),
+          child: Stack(
             children: [
-              BloomPageTitle(
-                title: bbCopy(context, 'بحث', 'Search'),
-                preview: widget.preview,
-                backGlyph: 'search-back',
-                flipBack: en,
-                border: border,
-                titleShift: en ? -20.5 : 4.5,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
-                  decoration: BoxDecoration(
-                    color: p.elevated,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: border),
+              Column(
+                children: [
+                  BloomPageTitle(
+                    title: bbCopy(context, 'بحث', 'Search'),
+                    preview: widget.preview,
+                    backGlyph: 'search-back',
+                    flipBack: Directionality.of(context) == TextDirection.ltr,
                   ),
-                  child: Row(
-                    spacing: 10,
-                    children: [
-                      BloomGlyph(
-                        'search-magnifier',
-                        size: 20,
-                        color: p.brandText,
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 10),
-                          child: TextField(
-                            key: const ValueKey('search-query'),
-                            focusNode: _focus,
-                            controller: _query,
-                            textInputAction: TextInputAction.search,
-                            style: bbText(14, p.text, line: 20),
-                            cursorColor: p.brand,
-                            decoration: InputDecoration(
-                              hintText: prompt,
-                              hintStyle: bbText(14, p.muted, line: 20),
-                              border: InputBorder.none,
-                              isCollapsed: true,
-                            ),
-                            onSubmitted: (query) {
-                              if (query.trim().isNotEmpty) {
-                                _open(widget.onEmpty);
-                              }
-                            },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                    child: ValueListenableBuilder(
+                      valueListenable: _query,
+                      builder: (context, value, _) => TextField(
+                        key: const ValueKey('search-query'),
+                        focusNode: _focus,
+                        controller: _query,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _submit,
+                        maxLength: 120,
+                        cursorColor: p.brand,
+                        style: bbText(16, p.text, line: 22),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: bbCopy(
+                            context,
+                            'شو نفسك تاكل؟',
+                            'What are you craving?',
                           ),
-                        ),
-                      ),
-                      // All four source boards wire the mic to the fixed
-                      // no-results example.
-                      BloomAction(
-                        onTap: () => _open(widget.onEmpty),
-                        radius: 99,
-                        label: bbCopy(context, 'البحث الصوتي', 'Voice search'),
-                        child: BloomGlyph(
-                          'search-mic',
-                          size: 20,
-                          color: p.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 40),
-                  children: [
-                    if (recent.isNotEmpty) ...[
-                      _SearchHeading(
-                        bbCopy(
-                          context,
-                          'عمليات البحث الأخيرة',
-                          'Recent searches',
-                        ),
-                        action: BloomAction(
-                          // Inactive on all four source boards: the chips
-                          // stay when it is tapped.
-                          onTap: null,
-                          radius: 6,
-                          child: Text(
-                            bbCopy(context, 'مسح الكل', 'Clear all'),
-                            style: bbText(
-                              12,
-                              p.brandText,
-                              weight: 700,
-                              line: 16,
+                          hintStyle: bbText(15, p.secondary, line: 22),
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: BloomGlyph(
+                              'search-magnifier',
+                              size: 20,
+                              color: p.brandText,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final word in recent)
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: p.elevated,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: SizedBox(
-                                height: 32,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    BloomAction(
-                                      onTap: () => _select(word),
-                                      child: Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.only(
-                                              start: 12,
-                                              end: 5,
-                                              top: 5,
-                                              bottom: 5,
-                                            ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          spacing: 6,
-                                          children: [
-                                            BloomGlyph(
-                                              'search-recent',
-                                              size: 14,
-                                              color: p.muted,
-                                            ),
-                                            Text(
-                                              word,
-                                              style: bbText(
-                                                12,
-                                                p.text,
-                                                weight: 700,
-                                                line: 16,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    BloomAction(
-                                      // Inactive on all four source
-                                      // boards.
-                                      onTap: null,
-                                      radius: 99,
-                                      label:
-                                          '${bbCopy(context, 'حذف', 'Remove')} $word',
-                                      child: Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.only(
-                                              end: 10,
-                                              start: 4,
-                                              top: 8,
-                                              bottom: 8,
-                                            ),
-                                        child: BloomGlyph(
-                                          'search-remove',
-                                          size: 12,
-                                          color: p.muted,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                    ],
-                    _SearchHeading(
-                      bbCopy(context, 'الأكثر بحثًا بحيّك', 'Trending nearby'),
-                    ),
-                    const SizedBox(height: 24),
-                    for (final (index, row) in _trending.indexed)
-                      BloomAction(
-                        onTap: openPizza,
-                        radius: 12,
-                        child: SizedBox(
-                          height: 56,
-                          child: Row(
-                            spacing: 12,
-                            children: [
-                              Container(
-                                width: en ? 27 : row.$6,
-                                height: 28,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: index < 3 ? p.wash : p.elevated,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  en ? '${index + 1}' : row.$1,
-                                  style: bbText(
-                                    14,
-                                    index < 3 ? p.brandText : p.secondary,
-                                    weight: 700,
-                                    line: 20,
+                          suffixIcon: value.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: bbCopy(
+                                    context,
+                                    'مسح البحث',
+                                    'Clear search',
+                                  ),
+                                  onPressed: _query.clear,
+                                  icon: BloomGlyph(
+                                    'search-remove',
+                                    size: 17,
+                                    color: p.secondary,
                                   ),
                                 ),
-                              ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      en ? row.$4 : row.$2,
-                                      style: bbText(
-                                        14,
-                                        p.text,
-                                        weight: 700,
-                                        line: 20,
-                                      ),
-                                    ),
-                                    Text(
-                                      en ? row.$5 : row.$3,
-                                      style: bbText(12, p.muted, line: 16),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              BloomGlyph(
-                                'search-trend',
-                                size: 18,
-                                color: p.dark ? const Color(0xFF6EE7A0) : null,
-                              ),
-                            ],
+                          filled: true,
+                          fillColor: p.elevated,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: BorderSide(color: p.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: BorderSide(
+                              color: p.brandText,
+                              width: 2,
+                            ),
                           ),
                         ),
                       ),
-                    const SizedBox(height: 24),
-                    _SearchHeading(
-                      bbCopy(context, 'تصفّح حسب الصنف', 'Browse by category'),
                     ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      height: 82,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _searchCategories.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final (ar, english, image, inset) =
-                              _searchCategories[index];
-                          return SizedBox(
-                            width: 60,
-                            child: BloomAction(
-                              onTap: openPizza,
-                              radius: 20,
-                              child: Column(
-                                spacing: 6,
+                  ),
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: _query,
+                      builder: (context, value, _) {
+                        final query = value.text.trim();
+                        final normalized = _normalise(query);
+                        final searching = normalized.isNotEmpty;
+                        final terms = normalized.split(' ');
+                        final matches = _catalog.where((entry) {
+                          if (!searching) return true;
+                          final dish = entry.dish;
+                          final keywords = _normalise(
+                            [
+                              dish?.en ?? _restaurantEn,
+                              dish?.ar ?? _restaurantAr,
+                              ...entry.aliases,
+                            ].join(' '),
+                          );
+                          return terms.every(keywords.contains);
+                        }).toList();
+                        return ListView(
+                          key: ValueKey(searching),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
+                          children: [
+                            if (!searching && _recent.isNotEmpty) ...[
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  ClipOval(
-                                    child: ColoredBox(
-                                      color: inset ? p.elevated : p.background,
-                                      child: SizedBox.square(
-                                        dimension: 60,
-                                        child: Padding(
-                                          padding: EdgeInsets.all(
-                                            inset ? 5 : 0,
-                                          ),
-                                          child: Image.asset(
-                                            image,
-                                            fit: inset
-                                                ? BoxFit.contain
-                                                : BoxFit.cover,
-                                            excludeFromSemantics: true,
-                                          ),
-                                        ),
+                                  Flexible(
+                                    child: _Heading(
+                                      bbCopy(
+                                        context,
+                                        'عمليات البحث الأخيرة',
+                                        'Recent searches',
                                       ),
                                     ),
                                   ),
-                                  Text(
-                                    en ? english : ar,
-                                    maxLines: 1,
-                                    style: bbText(12, p.text, line: 16),
+                                  TextButton(
+                                    onPressed: () => setState(_recent.clear),
+                                    child: Text(
+                                      bbCopy(context, 'مسح الكل', 'Clear all'),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _SearchHeading(
-                      bbCopy(context, 'شفتها مؤخرًا', 'Recently viewed'),
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      spacing: 10,
-                      children: [
-                        for (final item in _viewed)
-                          Expanded(
-                            child: BloomAction(
-                              onTap: en || p.dark || item.$6
-                                  ? openRestaurant
-                                  : null,
-                              color: p.elevated,
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Row(
-                                  spacing: 10,
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.asset(
-                                        item.$5,
-                                        width: 48,
-                                        height: 48,
-                                        fit: BoxFit.cover,
-                                        excludeFromSemantics: true,
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final term in _recent)
+                                    ActionChip(
+                                      label: Text(
+                                        term,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
+                                      onPressed: () => _setQuery(term),
                                     ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            en ? item.$2 : item.$1,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: bbText(
-                                              14,
-                                              p.text,
-                                              weight: 700,
-                                              line: 20,
-                                            ),
-                                          ),
-                                          Row(
-                                            spacing: 4,
-                                            children: [
-                                              const BloomGlyph(
-                                                'search-rating',
-                                                size: 11,
-                                              ),
-                                              Flexible(
-                                                child: Text(
-                                                  en ? item.$4 : item.$3,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: bbText(
-                                                    12,
-                                                    p.muted,
-                                                    line: 16,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                            if (matches.isEmpty)
+                              _NoMatches(
+                                query: query,
+                                browse: browse,
+                                onBrowse: () => _open(widget.onCategories),
+                              )
+                            else ...[
+                              Semantics(
+                                liveRegion: searching,
+                                child: _Heading(
+                                  searching
+                                      ? bbCopy(
+                                          context,
+                                          'نتائج البحث',
+                                          'Search results',
+                                        )
+                                      : bbCopy(
+                                          context,
+                                          'جرّب من القائمة',
+                                          'Explore the menu',
+                                        ),
                                 ),
                               ),
-                            ),
-                          ),
-                      ],
+                              const SizedBox(height: 6),
+                              Text(
+                                bbCopy(
+                                  context,
+                                  'البحث ضمن القائمة التجريبية فقط',
+                                  'Search covers the demo menu only',
+                                ),
+                                style: bbText(14, p.secondary, line: 20),
+                              ),
+                              const SizedBox(height: 18),
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final columns = constraints.maxWidth >= 690
+                                      ? 2
+                                      : 1;
+                                  return Wrap(
+                                    spacing: 14,
+                                    runSpacing: 14,
+                                    children: [
+                                      for (final entry in matches)
+                                        SizedBox(
+                                          width:
+                                              (constraints.maxWidth -
+                                                  14 * (columns - 1)) /
+                                              columns,
+                                          child: _ResultCard(
+                                            dish: entry.dish,
+                                            onAction: switch (entry.dish) {
+                                              null => () => _open(
+                                                widget.onRestaurant,
+                                              ),
+                                              DemoDish.pizza => () => _open(
+                                                widget.onProduct,
+                                              ),
+                                              final dish => () {
+                                                _focus.unfocus();
+                                                widget.onQuickAdd(dish);
+                                              },
+                                            },
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton(
+                                  onPressed: () => _open(widget.onCategories),
+                                  child: Text(browse),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+              if (widget.preview) const BloomHomeIndicator(),
             ],
           ),
-          if (widget.preview) const BloomHomeIndicator(),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _SearchHeading extends StatelessWidget {
-  const _SearchHeading(this.title, {this.action});
-  final String title;
-  final Widget? action;
+class _Heading extends StatelessWidget {
+  const _Heading(this.label);
+  final String label;
+
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: bbText(
-            17,
-            BloomColors.of(context).text,
-            weight: 700,
-            line: 24,
-          ),
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      label,
+      style: bbText(20, BloomColors.of(context).text, weight: 800, line: 28),
+    ),
+  );
+}
+
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.dish, required this.onAction});
+  final DemoDish? dish;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final en = Directionality.of(context) == TextDirection.ltr;
+    final title =
+        dish?.label(english: en) ??
+        bbCopy(context, _restaurantAr, _restaurantEn);
+    final action = switch (dish) {
+      null => bbCopy(context, 'عرض المطعم', 'View restaurant'),
+      DemoDish.pizza => bbCopy(context, 'اختيار الإضافات', 'Customize pizza'),
+      _ => bbCopy(context, 'أضف إلى السلة', 'Add to cart'),
+    };
+    final label = switch (dish) {
+      null => en ? 'View $title' : 'عرض $title',
+      DemoDish.pizza => en ? 'Customize $title' : 'اختيار إضافات $title',
+      _ => en ? 'Add $title to cart' : 'أضف $title إلى السلة',
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.elevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          spacing: 12,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                dish?.photo ?? _restaurantPhoto,
+                width: 72,
+                height: 88,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 5,
+                children: [
+                  Text(title, style: bbText(16, p.text, weight: 800, line: 22)),
+                  if (dish case final item?)
+                    Text(
+                      '₪${item.price}',
+                      textDirection: TextDirection.ltr,
+                      style: bbText(14, p.brandText, weight: 700, line: 20),
+                    )
+                  else
+                    Text(
+                      bbCopy(
+                        context,
+                        'مطعم • قائمة تجريبية',
+                        'Restaurant · Demo menu',
+                      ),
+                      style: bbText(13, p.secondary, line: 20),
+                    ),
+                  Semantics(
+                    container: true,
+                    child: BloomAction(
+                      label: label,
+                      onTap: onAction,
+                      radius: 14,
+                      color: p.wash,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 9,
+                          ),
+                          child: Text(
+                            action,
+                            style: bbText(
+                              13,
+                              p.brandText,
+                              weight: 700,
+                              line: 20,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      ?action,
-    ],
-  );
+    );
+  }
+}
+
+class _NoMatches extends StatelessWidget {
+  const _NoMatches({
+    required this.query,
+    required this.browse,
+    required this.onBrowse,
+  });
+  final String query, browse;
+  final VoidCallback onBrowse;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.elevated,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
+        child: Column(
+          spacing: 12,
+          children: [
+            BloomGlyph('search-magnifier', size: 30, color: p.brandText),
+            Semantics(
+              liveRegion: true,
+              header: true,
+              child: Text(
+                bbCopy(
+                  context,
+                  'ما لقينا نتائج لـ «\u2068$query\u2069»',
+                  'No results for “\u2068$query\u2069”',
+                ),
+                textAlign: TextAlign.center,
+                style: bbText(20, p.text, weight: 800, line: 28),
+              ),
+            ),
+            Text(
+              bbCopy(
+                context,
+                'جرّب اسم وجبة ثانية من القائمة التجريبية، مثل بيتزا أو برجر.',
+                'Try another item in the demo menu, such as pizza or burger.',
+              ),
+              textAlign: TextAlign.center,
+              style: bbText(14, p.secondary, line: 20),
+            ),
+            TextButton(onPressed: onBrowse, child: Text(browse)),
+          ],
+        ),
+      ),
+    );
+  }
 }

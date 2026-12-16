@@ -276,11 +276,17 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
           );
           Widget empty(BuildContext _) =>
               NoResultsScreen(preview: preview, onCategories: categories);
-          Widget search(BuildContext _) => SearchScreen(
+          void addPopular(BuildContext context, DemoDish dish) {
+            _cart.addPopular(dish);
+            showBloomPage(context, cart);
+          }
+
+          Widget search(BuildContext pageContext) => SearchScreen(
             preview: preview,
-            onEmpty: empty,
-            onPizza: pizza,
+            onCategories: categories,
+            onProduct: product,
             onRestaurant: restaurant,
+            onQuickAdd: (dish) => addPopular(pageContext, dish),
           );
           emptyFavorites = ({bool direct = false}) => EmptyFavoritesScreen(
             preview: preview,
@@ -426,10 +432,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 BloomTab.orders => (_) => orders(),
                 _ => cart,
               }),
-              onCartAdd: (dish) {
-                _cart.addPopular(dish);
-                showBloomPage(context, cart);
-              },
+              onCartAdd: (dish) => addPopular(context, dish),
             ),
           );
         },

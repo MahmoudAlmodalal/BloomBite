@@ -22,7 +22,6 @@ import 'package:bloombite/features/discovery/pizza_filters.dart';
 import 'package:bloombite/features/discovery/pizza_screen.dart';
 import 'package:bloombite/design/bloom_design.dart';
 import "package:bloombite/features/discovery/categories_screen.dart";
-import "package:bloombite/features/discovery/no_results_screen.dart";
 import "package:bloombite/features/discovery/search_screen.dart";
 import 'package:bloombite/features/home/home_screen.dart';
 import 'package:bloombite/features/onboarding/onboarding.dart';
@@ -1228,7 +1227,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic Light Search links only the verified recent restaurant', (
+  testWidgets('Search restaurant alias opens only the matching demo', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -1238,25 +1237,25 @@ void main() {
     await tester.tap(find.text('ابحث عن مطعم أو وجبة...'));
     await tester.pumpAndSettle();
     final search = tester.state(find.byType(SearchScreen));
-    final list = find
-        .descendant(
-          of: find.byType(SearchScreen),
-          matching: find.byType(ListView),
-        )
-        .first;
-    await tester.drag(list, const Offset(0, -600));
+    final field = find.byKey(const ValueKey('search-query'));
+    await tester.enterText(field, 'رَامِن هاوس');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('بيتزا نابولي'));
-    await tester.pumpAndSettle();
-    expect(tester.state(find.byType(SearchScreen)), same(search));
-    await tester.tap(find.text('رامن هاوس'));
+    await tester.tap(find.bySemanticsLabel('عرض سامبورو رامن'));
     await tester.pumpAndSettle();
     expect(find.byType(RestaurantScreen), findsOneWidget);
     expect(find.text('سامبورو رامن'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('رجوع'));
     await tester.pumpAndSettle();
     expect(tester.state(find.byType(SearchScreen)), same(search));
-    expect(find.text('رامن هاوس').hitTestable(), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller?.text, 'رَامِن هاوس');
+    await tester.enterText(field, 'بيتزا نابولي');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('ما لقينا نتائج لـ «\u2068بيتزا نابولي\u2069»'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('عرض سامبورو رامن'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -2001,78 +2000,123 @@ void main() {
         expect(tester.getCenter(bar), barPosition);
         expect(tester.takeException(), isNull);
       });
-      testWidgets('Search and categories flow $english / $dark', (
-        tester,
-      ) async {
-        await tester.binding.setSurfaceSize(const Size(390, 844));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          BloomBiteApp(english: english, dark: dark, preview: true),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.text(
-            english
-                ? 'Search for a restaurant or dish...'
-                : 'ابحث عن مطعم أو وجبة...',
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(SearchScreen), findsOneWidget);
-        final field = find.byKey(const ValueKey('search-query'));
-        final word = english ? 'Margherita Pizza' : 'كنافة';
-        await tester.tap(find.text(word));
-        await tester.pumpAndSettle();
-        expect(tester.widget<TextField>(field).controller?.text, word);
-        await tester.enterText(field, '  ');
-        await tester.testTextInput.receiveAction(TextInputAction.search);
-        await tester.pumpAndSettle();
-        expect(find.byType(NoResultsScreen), findsNothing);
-        await tester.enterText(field, 'local demo input');
-        await tester.testTextInput.receiveAction(TextInputAction.search);
-        await tester.pumpAndSettle();
-        expect(find.byType(NoResultsScreen), findsOneWidget);
-        expect(
-          find.textContaining(english ? 'vegan sushi' : 'سوشي نباتي'),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.text(english ? 'Browse all categories' : 'تصفّح كل الأصناف'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(CategoriesScreen), findsOneWidget);
-        expect(
-          find.text(english ? 'Burger meals' : 'وجبات البرجر'),
-          findsOneWidget,
-        );
-        final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        expect(find.byType(NoResultsScreen), findsOneWidget);
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        expect(
-          tester.widget<TextField>(field).controller?.text,
-          'local demo input',
-        );
-        await tester.tap(find.text(english ? 'Clear all' : 'مسح الكل'));
-        await tester.pumpAndSettle();
-        // Inactive on all four source boards: the chips stay, and the mic
-        // opens the fixed no-results example instead.
-        expect(
-          find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.bySemanticsLabel(english ? 'Voice search' : 'البحث الصوتي'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(NoResultsScreen), findsOneWidget);
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        expect(find.byType(SearchScreen), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
+      for (final size in [
+        const Size(280, 653),
+        const Size(390, 844),
+        const Size(1440, 900),
+      ]) {
+        testWidgets('Demo Search match and recovery $english/$dark $size', (
+          tester,
+        ) async {
+          await tester.binding.setSurfaceSize(size);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            BloomBiteApp(english: english, dark: dark, preview: true),
+          );
+          await tester.pumpAndSettle();
+          Future<void> tap(Finder finder) async {
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
+
+          await tap(
+            find.text(
+              english
+                  ? 'Search for a restaurant or dish...'
+                  : 'ابحث عن مطعم أو وجبة...',
+            ),
+          );
+          expect(find.byType(SearchScreen), findsOneWidget);
+          expect(
+            find.bySemanticsLabel(english ? 'Voice search' : 'البحث الصوتي'),
+            findsNothing,
+          );
+          final field = find.byKey(const ValueKey('search-query'));
+          Future<void> enter(String query) async {
+            await tester.enterText(field, query);
+            await tester.pumpAndSettle();
+          }
+
+          final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+          await enter('  ');
+          expect(
+            find.text(english ? 'Explore the menu' : 'جرّب من القائمة'),
+            findsOneWidget,
+          );
+          final pizza = english ? 'PIZZA    MARGH' : 'بِيتزا مارغ';
+          await enter(pizza);
+          expect(
+            find.text(english ? 'Search results' : 'نتائج البحث'),
+            findsOneWidget,
+          );
+          expect(
+            find.text(english ? 'Margherita Pizza' : 'بيتزا مارغريتا'),
+            findsOneWidget,
+          );
+          expect(
+            find.text(english ? 'Classic Burger' : 'برجر كلاسيك'),
+            findsNothing,
+          );
+          await tester.testTextInput.receiveAction(TextInputAction.search);
+          await tester.pumpAndSettle();
+          await tap(
+            find.bySemanticsLabel(
+              english
+                  ? 'Customize Margherita Pizza'
+                  : 'اختيار إضافات بيتزا مارغريتا',
+            ),
+          );
+          expect(find.byType(ProductScreen), findsOneWidget);
+          await tap(back);
+          expect(tester.widget<TextField>(field).controller?.text, pizza);
+          await enter(english ? 'BoLoG' : 'بُولون');
+          await tap(
+            find.bySemanticsLabel(
+              english
+                  ? 'Add Pasta Bolognese to cart'
+                  : 'أضف باستا بولونيز إلى السلة',
+            ),
+          );
+          final cart = tester.widget<CartScreen>(find.byType(CartScreen)).cart;
+          expect(
+            cart.items
+                .singleWhere((item) => item.dish == DemoDish.pasta)
+                .quantity,
+            1,
+          );
+          expect(cart.total, 84);
+          await tap(back);
+          final unknown = english ? 'vegan sushi' : 'سوشي نباتي';
+          await enter(unknown);
+          expect(
+            find.text(
+              english
+                  ? 'No results for “\u2068$unknown\u2069”'
+                  : 'ما لقينا نتائج لـ «\u2068$unknown\u2069»',
+            ),
+            findsOneWidget,
+          );
+          expect(find.byType(SearchScreen), findsOneWidget);
+          await tap(
+            find.text(english ? 'Browse all categories' : 'تصفّح كل الأصناف'),
+          );
+          expect(find.byType(CategoriesScreen), findsOneWidget);
+          await tap(back);
+          expect(tester.widget<TextField>(field).controller?.text, unknown);
+          await tap(find.byTooltip(english ? 'Clear search' : 'مسح البحث'));
+          expect(tester.widget<TextField>(field).controller?.text, isEmpty);
+          expect(
+            find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
+            findsOneWidget,
+          );
+          await tap(find.text(english ? 'Clear all' : 'مسح الكل'));
+          expect(
+            find.text(english ? 'Recent searches' : 'عمليات البحث الأخيرة'),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
       testWidgets('Pizza results and local filter $english / $dark', (
         tester,
       ) async {

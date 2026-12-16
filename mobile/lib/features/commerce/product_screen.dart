@@ -341,8 +341,8 @@ class _ProductScreenState extends State<ProductScreen> {
                     ),
                   ],
                 ),
-                SizedBox(
-                  height: MediaQuery.sizeOf(context).width < 340 ? 122 : 80,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 80),
                   child: BloomAction(
                     color: p.background,
                     onTap: () => showBloomPage(context, widget.onRestaurant),
@@ -747,43 +747,53 @@ class _ProductScreenState extends State<ProductScreen> {
                         shadow: bbShadow,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            spacing: 6,
-                            children: [
-                              if (MediaQuery.sizeOf(context).width >= 340)
-                                CommerceGlyph(
-                                  'product',
-                                  item.$1,
-                                  size: item.$6,
-                                ),
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        en ? item.$3 : item.$2,
-                                        style: bbText(
-                                          17,
-                                          p.text,
-                                          weight: 700,
-                                          line: 24,
-                                        ),
-                                      ),
-                                      if (size)
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: 6,
+                              children: [
+                                if (constraints.maxWidth >= item.$6 + 55)
+                                  SizedBox.square(
+                                    dimension: item.$6,
+                                    child: CommerceGlyph(
+                                      'product',
+                                      item.$1,
+                                      size: item.$6,
+                                    ),
+                                  ),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
                                         Text(
-                                          en ? item.$5 : item.$4,
-                                          style: bbText(12, p.muted, line: 15),
+                                          en ? item.$3 : item.$2,
+                                          style: bbText(
+                                            17,
+                                            p.text,
+                                            weight: 700,
+                                            line: 24,
+                                          ),
                                         ),
-                                    ],
+                                        if (size)
+                                          Text(
+                                            en ? item.$5 : item.$4,
+                                            style: bbText(
+                                              12,
+                                              p.muted,
+                                              line: 15,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
