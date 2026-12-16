@@ -1507,45 +1507,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic Light Home dish routes preserve the fixture cart', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const BloomBiteApp(preview: true));
-    await tester.pumpAndSettle();
-    Future<void> tap(Finder target) async {
-      await tester.tap(target);
+  for (final (english, dark, size) in [
+    (false, false, const Size(390, 844)),
+    (true, true, const Size(390, 844)),
+    (true, false, const Size(1440, 900)),
+    (false, true, const Size(1440, 900)),
+  ]) {
+    testWidgets('Home quick add uses the named dish $english/$dark $size', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        BloomBiteApp(preview: true, english: english, dark: dark),
+      );
       await tester.pumpAndSettle();
-    }
-
-    await tester.drag(find.byType(ListView), const Offset(0, -325));
-    await tester.pumpAndSettle();
-    final back = find.bySemanticsLabel('رجوع');
-    final scrollable = find
-        .descendant(
-          of: find.byType(HomeScreen),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
-    for (final dish in ['برجر كلاسيك', 'باستا بولونيز']) {
-      await tap(find.bySemanticsLabel(dish));
-      expect(find.byType(ProductScreen), findsOneWidget);
-      expect(find.text('بيتزا مارغريتا'), findsOneWidget);
-      await tap(back);
-      expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
-    }
-    for (var i = 0; i < 2; i++) {
-      await tap(find.text('أضف إلى السلة').at(i));
-      expect(find.byType(CartScreen), findsOneWidget);
-      expect(find.text('باستا بولونيز'), findsNothing);
-      await tap(back);
-      expect(find.bySemanticsLabel('السلة (2)'), findsOneWidget);
-      expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
-    }
-    expect(tester.takeException(), isNull);
-  });
+      await tester.drag(find.byType(ListView), const Offset(0, -325));
+      await tester.pumpAndSettle();
+      final scrollable = find
+          .descendant(
+            of: find.byType(HomeScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final back = find.bySemanticsLabel(english ? 'Back' : 'رجوع');
+      for (final (dish, count, total) in [
+        (DemoDish.burger, 3, 77),
+        (DemoDish.pasta, 4, 109),
+        (DemoDish.pasta, 5, 141),
+      ]) {
+        final button = find.bySemanticsLabel(
+          english ? 'Add ${dish.en} to cart' : 'أضف ${dish.ar} إلى السلة',
+        );
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        final offset = tester
+            .state<ScrollableState>(scrollable)
+            .position
+            .pixels;
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        final screen = find.byType(CartScreen);
+        expect(screen, findsOneWidget);
+        final cart = tester.widget<CartScreen>(screen).cart;
+        expect(cart.count, count);
+        expect(cart.total, total);
+        final line = cart.items.singleWhere((line) => line.dish == dish);
+        expect(line.quantity, count == 4 ? 1 : 2);
+        expect(line.price, dish.price);
+        expect(find.text(dish.label(english: english)), findsOneWidget);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(
+          find.bySemanticsLabel('${english ? 'Cart' : 'السلة'} ($count)'),
+          findsOneWidget,
+        );
+        expect(
+          tester.state<ScrollableState>(scrollable).position.pixels,
+          offset,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Arabic Light address fixtures do not save or change data', (
     tester,

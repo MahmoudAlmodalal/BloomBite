@@ -2,6 +2,33 @@ import 'package:flutter/foundation.dart';
 
 import 'product_screen.dart';
 
+enum DemoDish {
+  burger(
+    'برجر كلاسيك',
+    'Classic Burger',
+    'assets/figma/home/popular-burger.jpg',
+    25,
+  ),
+  pasta(
+    'باستا بولونيز',
+    'Pasta Bolognese',
+    'assets/figma/home/popular-pasta.jpg',
+    32,
+  ),
+  pizza(
+    'بيتزا مارغريتا',
+    'Margherita Pizza',
+    'assets/figma/search/napoli.jpg',
+    22,
+  );
+
+  const DemoDish(this.ar, this.en, this.photo, this.price);
+  final String ar, en, photo;
+  final int price;
+  String label({required bool english}) => english ? en : ar;
+  bool get fromItaliano => this != burger;
+}
+
 final class DemoLine {
   const DemoLine(
     this.id,
@@ -9,16 +36,16 @@ final class DemoLine {
     this.descriptionEn,
     this.price,
     this.quantity, {
-    required this.pizza,
+    required this.dish,
   });
   final String id, descriptionAr, descriptionEn;
   final int price, quantity;
-  final bool pizza;
+  final DemoDish dish;
   String description({required bool english}) =>
       english ? descriptionEn : descriptionAr;
   int get extended => price * quantity;
   DemoLine withQuantity(int value) =>
-      DemoLine(id, descriptionAr, descriptionEn, price, value, pizza: pizza);
+      DemoLine(id, descriptionAr, descriptionEn, price, value, dish: dish);
 }
 
 /// Session-only Figma cart. No disk, order submission, account or payment API.
@@ -29,18 +56,11 @@ final class DemoCart extends ChangeNotifier {
           'pizza:medium:classic:',
           'وسط • عجينة تقليدية',
           'Medium • Classic crust',
-          22,
+          DemoDish.pizza.price,
           1,
-          pizza: true,
+          dish: DemoDish.pizza,
         ),
-        DemoLine(
-          'burger',
-          'لحم بقر • بطاطا',
-          'Beef • Fries',
-          25,
-          1,
-          pizza: false,
-        ),
+        _quickLine(DemoDish.burger),
       ];
 
   DemoCart.empty() : _items = [];
@@ -65,6 +85,36 @@ final class DemoCart extends ChangeNotifier {
     notifyListeners();
   }
 
+  static DemoLine _quickLine(DemoDish dish) => switch (dish) {
+    DemoDish.burger => DemoLine(
+      'burger',
+      'لحم بقر • بطاطا',
+      'Beef • Fries',
+      dish.price,
+      1,
+      dish: DemoDish.burger,
+    ),
+    DemoDish.pasta => DemoLine(
+      'pasta',
+      'صلصة بولونيز',
+      'Bolognese sauce',
+      dish.price,
+      1,
+      dish: DemoDish.pasta,
+    ),
+    DemoDish.pizza => throw ArgumentError.value(dish, 'dish', 'Use addPizza'),
+  };
+
+  void addPopular(DemoDish dish) {
+    final line = _quickLine(dish);
+    if (_items.any((item) => item.id == line.id)) {
+      change(line.id, 1);
+      return;
+    }
+    _items = [..._items, line];
+    notifyListeners();
+  }
+
   void addPizza(PizzaConfiguration configuration) {
     if (configuration.quantity < 1 || configuration.unitPrice < 1) return;
     if (_items.any((item) => item.id == configuration.key)) {
@@ -77,7 +127,7 @@ final class DemoCart extends ChangeNotifier {
           configuration.descriptionEn,
           configuration.unitPrice,
           configuration.quantity,
-          pizza: true,
+          dish: DemoDish.pizza,
         ),
         ..._items,
       ];

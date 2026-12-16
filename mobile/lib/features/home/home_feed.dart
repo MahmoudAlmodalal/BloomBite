@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
+import '../commerce/demo_cart.dart';
 
 const homeArt = 'assets/figma/home/';
 
@@ -423,21 +424,15 @@ class HomeCategories extends StatelessWidget {
 
 const homeDishes = [
   (
-    id: 'burger',
-    ar: 'برجر كلاسيك',
-    en: 'Classic Burger',
+    dish: DemoDish.burger,
     rank: 1,
-    price: 28,
     rating: '4.8 (12,340)',
     scale: 1.961543,
     shift: -.480769,
   ),
   (
-    id: 'pasta',
-    ar: 'باستا بولونيز',
-    en: 'Pasta Bolognese',
+    dish: DemoDish.pasta,
     rank: 2,
-    price: 32,
     rating: '4.7 (8,921)',
     scale: 1.307695,
     shift: -.153846,
@@ -445,11 +440,10 @@ const homeDishes = [
 ];
 
 class HomeDishes extends StatelessWidget {
-  const HomeDishes({super.key, this.onOpen, this.onSeeAll, this.onAdd});
+  const HomeDishes({super.key, this.onSeeAll, this.onAdd});
 
-  final VoidCallback? onOpen;
   final VoidCallback? onSeeAll;
-  final ValueChanged<String>? onAdd;
+  final ValueChanged<DemoDish>? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -490,73 +484,68 @@ class HomeDishes extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      BloomAction(
-                        onTap: onOpen,
-                        radius: 0,
-                        label: en ? item.en : item.ar,
-                        child: SizedBox(
-                          height: imageHeight,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              BloomCrop(
-                                '${homeArt}popular-${item.id}.jpg',
-                                height: imageHeight,
-                                scale: desktop ? 1 : item.scale,
-                                shift: desktop ? 0 : item.shift,
-                              ),
-                              PositionedDirectional(
-                                end: 10,
-                                top: 10,
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: p.dark
-                                        ? p.background
-                                        : const Color(0xD9FFFFFF),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Center(
-                                    child: BloomGlyph(
-                                      'heart',
-                                      size: 16,
-                                      color: p.text,
-                                    ),
+                      SizedBox(
+                        height: imageHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            BloomCrop(
+                              item.dish.photo,
+                              height: imageHeight,
+                              scale: desktop ? 1 : item.scale,
+                              shift: desktop ? 0 : item.shift,
+                            ),
+                            PositionedDirectional(
+                              end: 10,
+                              top: 10,
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: p.dark
+                                      ? p.background
+                                      : const Color(0xD9FFFFFF),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: BloomGlyph(
+                                    'heart',
+                                    size: 16,
+                                    color: p.text,
                                   ),
                                 ),
                               ),
-                              PositionedDirectional(
-                                start: 15,
-                                top: 12,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: p.brand,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Row(
-                                    spacing: 4,
-                                    children: [
-                                      const BloomGlyph('crown', size: 12),
-                                      Text(
-                                        '#${item.rank}',
-                                        style: bbText(
-                                          12,
-                                          Colors.white,
-                                          weight: 700,
-                                          line: 15,
-                                        ),
+                            ),
+                            PositionedDirectional(
+                              start: 15,
+                              top: 12,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: p.brand,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  spacing: 4,
+                                  children: [
+                                    const BloomGlyph('crown', size: 12),
+                                    Text(
+                                      '#${item.rank}',
+                                      style: bbText(
+                                        12,
+                                        Colors.white,
+                                        weight: 700,
+                                        line: 15,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                       Padding(
@@ -566,7 +555,7 @@ class HomeDishes extends StatelessWidget {
                           spacing: 6,
                           children: [
                             Text(
-                              en ? item.en : item.ar,
+                              item.dish.label(english: en),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: bbText(17, p.text, weight: 700, line: 24),
@@ -589,7 +578,7 @@ class HomeDishes extends StatelessWidget {
                               children: [
                                 if (en)
                                   Text(
-                                    '₪${item.price}',
+                                    '₪${item.dish.price}',
                                     style: bbText(
                                       19,
                                       p.brandText,
@@ -601,7 +590,10 @@ class HomeDishes extends StatelessWidget {
                                   child: BloomAction(
                                     onTap: onAdd == null
                                         ? null
-                                        : () => onAdd!(item.id),
+                                        : () => onAdd!(item.dish),
+                                    label: en
+                                        ? 'Add ${item.dish.en} to cart'
+                                        : 'أضف ${item.dish.ar} إلى السلة',
                                     radius: 99,
                                     color: p.brand,
                                     child: Padding(
@@ -609,7 +601,7 @@ class HomeDishes extends StatelessWidget {
                                         horizontal: 7,
                                       ),
                                       child: SizedBox(
-                                        height: 30,
+                                        height: 44,
                                         child: FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Row(
@@ -640,7 +632,7 @@ class HomeDishes extends StatelessWidget {
                                 ),
                                 if (!en)
                                   Text(
-                                    '₪${item.price}',
+                                    '₪${item.dish.price}',
                                     textDirection: TextDirection.ltr,
                                     style: bbText(
                                       19,

@@ -418,7 +418,6 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onDeals: () => showBloomPage(context, coupons),
               onRestaurant: () => showBloomPage(context, restaurant),
               onAddress: () => showBloomPage(context, addresses),
-              onProduct: () => showBloomPage(context, product),
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,
               enabledTabs: {BloomTab.cart, BloomTab.orders, BloomTab.account},
@@ -427,7 +426,10 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 BloomTab.orders => (_) => orders(),
                 _ => cart,
               }),
-              onCartAdd: (_) => showBloomPage(context, cart),
+              onCartAdd: (dish) {
+                _cart.addPopular(dish);
+                showBloomPage(context, cart);
+              },
             ),
           );
         },

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../../design/bloom_status.dart';
-import '../home/home_feed.dart';
 import '../home/home_header.dart';
 import 'cart_shell.dart';
 import 'demo_cart.dart';
@@ -37,9 +36,9 @@ class CartScreen extends StatelessWidget {
             ? null
             : () => showBloomPage(context, onCheckout!),
         children: [
-          for (final pizza in [true, false])
-            if (cart.items.any((e) => e.pizza == pizza))
-              _group(context, pizza, p, en),
+          for (final italiano in [true, false])
+            if (cart.items.any((e) => e.dish.fromItaliano == italiano))
+              _group(context, italiano, p, en),
           SizedBox(
             height: 56,
             child: BloomAction(
@@ -132,14 +131,11 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _group(BuildContext context, bool pizza, BloomColors p, bool en) {
+  Widget _group(BuildContext context, bool italiano, BloomColors p, bool en) {
     final compact = MediaQuery.sizeOf(context).width <= 330;
-    final title = pizza
+    final title = italiano
         ? bbCopy(context, 'مطعم إيطاليانو', 'Italiano Restaurant')
         : bbCopy(context, 'برجر هب', 'Burger Hub');
-    final name = pizza
-        ? bbCopy(context, 'بيتزا مارغريتا', 'Margherita Pizza')
-        : bbCopy(context, 'برجر كلاسيك', 'Classic Burger');
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -158,20 +154,20 @@ class CartScreen extends StatelessWidget {
                 height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Color(pizza ? 0xFF8C141A : 0xFFDB2126),
+                  color: Color(italiano ? 0xFF8C141A : 0xFFDB2126),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     BloomGlyph(
-                      cartGlyph(context, pizza ? 'chef' : 'burger'),
+                      cartGlyph(context, italiano ? 'chef' : 'burger'),
                       size: 16,
                     ),
                     Text(
-                      pizza ? 'Italiano' : 'Burger Hub',
+                      italiano ? 'Italiano' : 'Burger Hub',
                       style: bbText(
-                        pizza ? 9 : 8,
+                        italiano ? 9 : 8,
                         Colors.white,
                         weight: 700,
                         line: 11,
@@ -198,54 +194,60 @@ class CartScreen extends StatelessWidget {
               ),
             ],
           ),
-          for (final item in cart.items.where((e) => e.pizza == pizza))
-            Row(
-              spacing: 12,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    pizza
-                        ? 'assets/figma/search/napoli.jpg'
-                        : '${homeArt}popular-burger.jpg',
-                    width: compact ? 64 : 76,
-                    height: 70,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 3,
-                    children: [
-                      Text(
-                        name,
-                        style: bbText(17, p.text, weight: 700, line: 24),
-                        maxLines: compact ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
+          for (final item in cart.items.where(
+            (e) => e.dish.fromItaliano == italiano,
+          ))
+            Builder(
+              builder: (context) {
+                final name = item.dish.label(english: en);
+                return Row(
+                  spacing: 12,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        item.dish.photo,
+                        width: compact ? 64 : 76,
+                        height: 70,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
                       ),
-                      Text(
-                        item.description(
-                          english:
-                              Directionality.of(context) == TextDirection.ltr,
-                        ),
-                        style: bbText(12, p.muted, line: 16),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 3,
+                        children: [
+                          Text(
+                            name,
+                            style: bbText(17, p.text, weight: 700, line: 24),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            item.description(
+                              english:
+                                  Directionality.of(context) ==
+                                  TextDirection.ltr,
+                            ),
+                            style: bbText(12, p.muted, line: 16),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          CartAmount(
+                            item.extended,
+                            color: p.brandText,
+                            size: 15,
+                            englishLightSuffix: true,
+                          ),
+                          if (compact) _quantity(context, name, item, p),
+                        ],
                       ),
-                      CartAmount(
-                        item.extended,
-                        color: p.brandText,
-                        size: 15,
-                        englishLightSuffix: true,
-                      ),
-                      if (compact) _quantity(context, name, item, p),
-                    ],
-                  ),
-                ),
-                if (!compact) _quantity(context, name, item, p),
-              ],
+                    ),
+                    if (!compact) _quantity(context, name, item, p),
+                  ],
+                );
+              },
             ),
         ],
       ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
+import '../commerce/demo_cart.dart';
 import 'home_discovery.dart';
 import 'home_feed.dart';
 import 'home_header.dart';
@@ -15,7 +16,6 @@ class HomeScreen extends StatelessWidget {
     this.onSearch,
     this.onCategories,
     this.onResults,
-    this.onProduct,
     this.onRestaurant,
     this.onCartAdd,
     this.onDeals,
@@ -30,12 +30,11 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onSearch,
       onCategories,
       onResults,
-      onProduct,
       onRestaurant,
       onAddress,
       onDeals,
       onNotifications;
-  final ValueChanged<String>? onCartAdd;
+  final ValueChanged<DemoDish>? onCartAdd;
   final ValueChanged<BloomTab>? onTab;
   final Set<BloomTab>? enabledTabs;
 
@@ -49,11 +48,7 @@ class HomeScreen extends StatelessWidget {
       onCategory: onResults == null ? null : (_) => onResults!(),
       onSeeAll: onCategories,
     );
-    final dishes = HomeDishes(
-      onOpen: onProduct,
-      onSeeAll: onCategories,
-      onAdd: onCartAdd,
-    );
+    final dishes = HomeDishes(onSeeAll: onCategories, onAdd: onCartAdd);
     final kitchens = HomeKitchens(onRestaurant: onRestaurant);
     final restaurants = HomeRestaurants(onRestaurant: onRestaurant);
     const gap = SizedBox(height: 16);
