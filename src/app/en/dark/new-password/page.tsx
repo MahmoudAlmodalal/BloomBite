@@ -1,3 +1,4 @@
-import { NewPasswordScreen } from "@/components/onboarding/auth-screens";
-
-export default function DarkAuthPage() { return <NewPasswordScreen theme="dark" />; }
+import type { Metadata } from "next";
+import { DemoAuth } from "@/components/onboarding/demo-auth";
+export const metadata: Metadata = { title: "BloomBite | New-password preview" };
+export default function Page() { return <DemoAuth locale="en" theme="dark" scene="new-password" />; }
