@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cartTotals, demoCartScope, useDemoCart } from "@/lib/demo-cart";
+import { recordDemoReceipt } from "@/lib/demo-checkout-receipt";
 import { CartGlyph } from "./cart-glyph";
 import { CartSummary } from "./cart-summary";
 import { CheckoutGlyph } from "./checkout-glyph";
@@ -27,6 +29,7 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
   const dark = theme === "dark";
   const arDark = dark && !en;
   const items = useDemoCart(demoCartScope(locale, theme));
+  const router = useRouter();
   const [method, setMethod] = useState<Method>("card");
   const paymentHeading = useRef<HTMLLegendElement>(null);
   const hasItems = items.length > 0;
@@ -50,11 +53,22 @@ export function CheckoutScreen({ confirmedHref, failedHref, locale = "ar", theme
     </CheckoutShell>;
   }
   const apple = method === "apple";
-  const actionHref = apple ? failedHref : confirmedHref;
-  const actionLabel = apple ? (en ? "Simulate payment failure" : "محاكاة تعذّر الدفع") : (en ? "Confirm order" : "تأكيد الطلب");
-  const action = <>{actionLabel}<CheckoutGlyph arDark={arDark} name="shield" /></>;
+  const totals = cartTotals(items);
+  function finishDemo() {
+    if (!confirmedHref) return;
+    const id = recordDemoReceipt(`${locale}-${theme}`, {
+      count: items.reduce((sum, item) => sum + item.quantity, 0),
+      total: totals.total,
+    });
+    router.push(`${confirmedHref}?${new URLSearchParams({ demo: id })}`);
+  }
+  const action = apple ? failedHref && <Link className={cart.primary} href={failedHref} aria-describedby="demo-checkout-note">
+    {en ? "Simulate payment failure" : "محاكاة تعذّر الدفع"}<CheckoutGlyph arDark={arDark} name="shield" />
+  </Link> : confirmedHref && <button type="button" className={cart.primary} onClick={finishDemo} aria-describedby="demo-checkout-note">
+    {en ? "Finish demo checkout" : "إنهاء الدفع التجريبي"}<CheckoutGlyph arDark={arDark} name="shield" />
+  </button>;
   return (
-    <CheckoutShell {...shell} summary={<CartSummary arDark={arDark} locale={locale} {...cartTotals(items)} />} action={actionHref && <Link className={cart.primary} href={actionHref} aria-describedby="demo-checkout-note">{action}</Link>}>
+    <CheckoutShell {...shell} summary={<CartSummary arDark={arDark} locale={locale} {...totals} />} action={action}>
       <aside className={styles.demo} id="demo-checkout-note">
         <CartGlyph arDark={arDark} name="info" />
         <p><strong>{en ? "Demo checkout" : "دفع تجريبي"}</strong><span>{en ? "No real order or payment." : "ما رح ينرسل طلب أو ينسحب مبلغ."}</span></p>
