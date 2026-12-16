@@ -15,6 +15,6 @@ export function OrderDetailsScreen() {
     <section className={styles.card}><h2>Items (2)</h2>{[["/bloombite/search/napoli.jpg","Margherita Pizza – Italiano Restaurant","Medium • Classic crust","22.00"],["/bloombite/account/pasta-alfredo.jpg","Pasta Alfredo – Italiano Restaurant","Regular size","25.00"]].map(([src,name,detail,price])=><article className={styles.item} key={name}><span><Image src={src} alt="" fill sizes="56px" /></span><div><h3>{name}</h3><p>{detail}</p></div><div><Amount value={price}/><small>x1</small></div></article>)}</section>
     <section className={styles.card}><h2>Sample payment summary</h2>{[["Subtotal","47.00"],["Delivery fee","10.00"],["Discount","5.00-",true]].map(([l,v,d])=><p className={styles.line} key={l as string}><span>{l}</span><Amount value={v as string} discount={Boolean(d)}/></p>)}<hr/><p className={styles.total}><span>Total</span><Amount value="52.00"/></p></section>
     <section className={styles.card}>{[["Delivery address","Home – Al Rimal, Al Shuhada St."],["Payment method","Sample bank card"],["Order time","Dec 12, 08:24 PM"]].map(([l,v])=><p className={styles.meta} key={l}><span /><span><small>{l}</small><strong>{v}</strong></span></p>)}</section>
-    <footer className={styles.actions}><Link href="/en/cart">View demo cart</Link><Link href="/en/account/help">Help center</Link></footer>
+    <footer className={styles.actions}><Link href="/en/cart">View demo cart</Link><Link href="/en/account/help?from=sample-order">Help center</Link></footer>
   </main>;
 }

@@ -17,7 +17,7 @@ const menu: ReadonlyArray<readonly [AccountGlyphName, string, string, string | u
   ["ticket", "Offers & coupons", "Browse sample coupons", "/en/cart/coupons"],
   ["bellOutline", "Notifications", "Browse sample notifications", "/en/notifications?from=account"],
   ["settings", "Settings", "Language preview and demo settings", "/en/account/settings"],
-  ["headset", "Help & support", "We're here to help", "/en/account/help"],
+  ["headset", "Help & support", "Help using the demo", "/en/account/help"],
 ];
 
 export function AccountScreen() {

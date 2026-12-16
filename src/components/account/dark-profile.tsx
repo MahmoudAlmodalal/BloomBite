@@ -16,10 +16,10 @@ const menu = [
   ["ticket","Offers & coupons","Browse sample coupons","coupons"],
   ["outlineBell","Notifications","Browse sample notifications","/en/dark/notifications?from=account"],
   ["settings","Settings","Language preview and demo settings","settings"],
-  ["headset","Help & support","We're here to help","help"],
+  ["headset","Help & support","Help using the demo","help"],
 ] as const;
 const arStats = [["orders", "طلبات تجريبية", "/ar/dark/orders"], ["location", "العناوين", "addresses"], ["heart", "المفضلة", "favorites"]] as const;
-const arMenu = [["bag", "الطلبات", "تصفّح طلبات تجريبية", "/ar/dark/orders"], ["pin", "العناوين", "تصفّح أمثلة على العناوين", "addresses"], ["card", "طرق الدفع", "معاينة البطاقات والمحفظة", "payment-methods"], ["ticket", "العروض والكوبونات", "تصفّح كوبونات تجريبية", "coupons"], ["outlineBell", "الإشعارات", "تصفّح أمثلة على الإشعارات", "/ar/dark/notifications?from=account"], ["settings", "الإعدادات", "معاينة اللغة والإعدادات", "settings"], ["headset", "المساعدة والدعم", "نحن هنا لمساعدتك", "help"]] as const;
+const arMenu = [["bag", "الطلبات", "تصفّح طلبات تجريبية", "/ar/dark/orders"], ["pin", "العناوين", "تصفّح أمثلة على العناوين", "addresses"], ["card", "طرق الدفع", "معاينة البطاقات والمحفظة", "payment-methods"], ["ticket", "العروض والكوبونات", "تصفّح كوبونات تجريبية", "coupons"], ["outlineBell", "الإشعارات", "تصفّح أمثلة على الإشعارات", "/ar/dark/notifications?from=account"], ["settings", "الإعدادات", "معاينة اللغة والإعدادات", "settings"], ["headset", "المساعدة والدعم", "مساعدة في استخدام النسخة التجريبية", "help"]] as const;
 const arFields = [["الاسم الكامل", "زينب المدلل"], ["البريد الإلكتروني", "zeinab@almudalal.com"], ["رقم الجوال", "+970 59 123 4567"], ["تاريخ الميلاد (اختياري)", "يوم / شهر / سنة"]] as const;
 const fullName = "Zeinab Almudalal";
 const email = "zeinab@almudalal.com";
