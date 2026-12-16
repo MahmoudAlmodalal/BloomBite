@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { HomeNav } from "@/components/home/home-nav";
 import { HomeGlyph } from "@/components/home/home-glyph";
+import { IntroSlide } from "./intro-slide";
 import { Glyph } from "./onboarding-glyph";
 import styles from "./onboarding.module.css";
 
@@ -28,50 +29,8 @@ export function SplashScreen({ theme = "light" }: { theme?: "light" | "dark" }) 
   );
 }
 
-const slides = {
-  restaurants: {
-    image: "/bloombite/onboarding/restaurants.jpg",
-    step: 1,
-    title: "All your restaurants in one place",
-    text: "Discover a wide range of restaurants and signature dishes, and enjoy new flavors that suit your taste and satisfy every craving.",
-    action: "Next",
-    href: "/en/onboarding/customize",
-  },
-  customize: {
-    image: "/bloombite/onboarding/customize.jpg",
-    step: 2,
-    title: "Your meal, your way",
-    text: "Pick your favorite meal, customize its ingredients and add-ons, and order in a few simple steps to enjoy every bite.",
-    action: "Next",
-    href: "/en/onboarding/delivery",
-  },
-  delivery: {
-    image: "/bloombite/onboarding/delivery.jpg",
-    step: 3,
-    title: "Delicious food, delivered with ease",
-    text: "Enjoy your favorite meal effortlessly and follow your order live, from preparation until it reaches your door.",
-    action: "Let's start",
-    href: "/en/location",
-  },
-} as const;
-
-export function OnboardingSlide({ slide, theme = "light" }: { slide: keyof typeof slides; theme?: "light" | "dark" }) {
-  const root = theme === "dark" ? "/en/dark" : "/en";
-  const source = slides[slide];
-  return (
-    <main className={styles.slide} lang="en" dir="ltr" data-theme={theme} data-step={source.step}>
-      <div className={styles.photo}><Image src={source.image} alt="" fill priority sizes="390px" /></div>
-      <span className={styles.slideTime}>9:41</span>
-      <div className={styles.pagination} data-step={source.step} aria-label={`Onboarding step ${source.step} of 3`}><span /><span /><span /></div>
-      <Link className={styles.skip} href={`${root}/location`}>Skip</Link>
-      <section className={styles.panel} data-step={source.step}>
-        <h1>{source.title}</h1>
-        <p>{source.text}</p>
-      </section>
-      <Link className={styles.primary} href={`${root}${source.href.slice(3)}`}>{source.action}</Link>
-      <span className={styles.indicator} aria-hidden="true" />
-    </main>
-  );
+export function OnboardingSlide({ slide, theme = "light" }: { slide: "restaurants" | "customize" | "delivery"; theme?: "light" | "dark" }) {
+  return <IntroSlide slide={slide} locale="en" theme={theme} />;
 }
 
 type LocationTheme = "light" | "dark";
