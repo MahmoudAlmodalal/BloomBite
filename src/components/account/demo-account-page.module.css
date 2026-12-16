@@ -47,3 +47,17 @@
   .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 20px; }
   .languages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.profilePerson { display: flex; align-items: center; gap: 14px; }
+.profileInitial {
+  display: grid; place-items: center; flex: 0 0 54px; height: 54px; border-radius: 50%;
+  background: var(--soft); color: var(--accent); font-size: 24px; font-weight: 800;
+}
+.profileDetails > div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 16px; row-gap: 3px; padding-block: 12px; }
+.profileDetails > div + div { border-top: 1px solid var(--line); }
+.profileDetails dt { color: var(--muted); }
+.profileDetails dd { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+@media (min-width: 600px) and (max-width: 767px) and (max-height: 500px) {
+  .page[data-view="demo-profile"] .frame { width: min(100%, 720px); }
+  .page[data-view="demo-profile"] .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; }
+}
