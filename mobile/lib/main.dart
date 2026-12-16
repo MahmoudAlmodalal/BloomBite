@@ -93,7 +93,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       ),
       home: Builder(
         builder: (context) {
-          late final WidgetBuilder product, restaurant, cancelled, tracking;
+          late final WidgetBuilder product, restaurant, cancelled, tracking, trackingHome;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
@@ -102,14 +102,16 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             cart: _cart,
             preview: preview,
             onCoupons: !dark ? coupons : null,
-            onCheckout: (_) => CheckoutScreen(
-              preview: preview,
-              cart: _cart,
-              onPaymentMethods: payments,
-              onAddresses: !dark ? addresses : null,
-              onTracking: !english && !dark ? tracking : null,
-              onCancelled: !dark ? cancelled : null,
-            ),
+            onCheckout: dark
+                ? null
+                : (_) => CheckoutScreen(
+                  preview: preview,
+                  cart: _cart,
+                  onPaymentMethods: payments,
+                  onAddresses: !dark ? addresses : null,
+                  onTracking: !english && !dark ? trackingHome : null,
+                  onCancelled: !dark ? cancelled : null,
+                ),
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
@@ -159,6 +161,14 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             preview: preview,
             onDetails: details,
             onHelp: help,
+          );
+          // Entered from the Arabic light order confirmation: the source
+          // tracking board's back arrow returns to Home (180:636).
+          trackingHome = (_) => TrackingScreen(
+            preview: preview,
+            onDetails: details,
+            onHelp: help,
+            backToHome: true,
           );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,

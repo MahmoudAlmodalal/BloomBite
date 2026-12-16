@@ -16,8 +16,9 @@ class TrackingScreen extends StatelessWidget {
     this.onDetails,
     this.onHelp,
     this.backToPrevious = false,
+    this.backToHome = false,
   });
-  final bool preview, backToPrevious;
+  final bool preview, backToPrevious, backToHome;
   final WidgetBuilder? onDetails, onHelp;
   @override
   Widget build(BuildContext context) {
@@ -53,8 +54,18 @@ class TrackingScreen extends StatelessWidget {
                   label: bbCopy(context, 'رجوع', 'Back'),
                   glyph: arLight ? 'cart-back' : detailBack(context),
                   ink: arLight ? p.text : null,
-                  onTap: () =>
-                      _openDetails(context, backToPrevious ? null : onDetails),
+                  onTap: () {
+                    if (backToHome) {
+                      Navigator.of(
+                        context,
+                      ).popUntil((route) => route.isFirst);
+                    } else {
+                      _openDetails(
+                        context,
+                        backToPrevious ? null : onDetails,
+                      );
+                    }
+                  },
                 ),
               ),
               if (p.dark || arLight)

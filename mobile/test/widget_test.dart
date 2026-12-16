@@ -2464,6 +2464,14 @@ void main() {
           find.text(english ? 'Continue to payment' : 'متابعة الدفع'),
         );
         await tester.pumpAndSettle();
+        if (dark) {
+          // The dark commerce boards are static in the Figma source: the
+          // dark cart CTA has no prototype route, so checkout stays closed.
+          expect(find.byType(CheckoutScreen), findsNothing);
+          expect(find.byType(CartScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          return;
+        }
         expect(find.byType(CheckoutScreen), findsOneWidget);
         if (english) {
           expect(
@@ -2559,7 +2567,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('0:59'), findsOneWidget);
-        if (english && !dark) {
+        if (english) {
           expect(
             tester.getCenter(find.text('25 - 35')).dx,
             lessThan(tester.getCenter(find.text('min')).dx),
@@ -2568,20 +2576,37 @@ void main() {
             tester.getCenter(find.bySemanticsLabel('Close')).dx,
             greaterThan(tester.getCenter(find.bySemanticsLabel('Share')).dx),
           );
-          await tester.tap(find.bySemanticsLabel('Cancel'));
-          await tester.pumpAndSettle();
-          expect(find.byType(OrderCancelledScreen), findsOneWidget);
-          await tester.tap(find.text('Contact support'));
-          await tester.pumpAndSettle();
-          expect(find.byType(HelpScreen), findsOneWidget);
-          await tester.tap(find.bySemanticsLabel('Back'));
-          await tester.pumpAndSettle();
-          expect(find.byType(OrderCancelledScreen), findsOneWidget);
-          await tester.tap(find.bySemanticsLabel('Back'));
-          await tester.pumpAndSettle();
-          expect(find.text('Order confirmed!'), findsOneWidget);
         }
-        await tester.tap(find.bySemanticsLabel(english ? 'Close' : 'إغلاق'));
+        // Both light variants wire Cancel to the Order cancelled board
+        // (EN 357:5561, AR 336:995) and Contact support to Help.
+        await tester.tap(find.bySemanticsLabel(english ? 'Cancel' : 'إلغاء'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrderCancelledScreen), findsOneWidget);
+        await tester.tap(
+          find.text(english ? 'Contact support' : 'تواصل مع الدعم'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(HelpScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OrderCancelledScreen), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel(english ? 'Back' : 'رجوع'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(english ? 'Order confirmed!' : 'تم تأكيد طلبك!'),
+          findsOneWidget,
+        );
+        if (english) {
+          await tester.tap(find.bySemanticsLabel('Close'));
+        } else {
+          // Arabic light: Track order live opens the tracking board 278:347
+          // and its back arrow returns Home (both verified in-flow). The
+          // English confirmation leaves tracking inactive.
+          await tester.tap(find.text('تتبع الطلب مباشرة'));
+          await tester.pumpAndSettle();
+          expect(find.byType(TrackingScreen), findsOneWidget);
+          await tester.tap(find.bySemanticsLabel('رجوع'));
+        }
         await tester.pumpAndSettle();
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(

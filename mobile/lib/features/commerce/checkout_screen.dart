@@ -52,7 +52,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         step: 2,
         action: bbCopy(context, 'تأكيد الطلب', 'Confirm order'),
         trailingAction: _glyph(context, 'shield', 20),
-        onAction: widget.cart.items.isEmpty
+        onAction: widget.cart.items.isEmpty || p.dark
             ? null
             : () => showBloomPage(
                 context,
@@ -83,13 +83,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   method: item,
                   selected: _method == item,
                   onTap: item == _Method.apple
-                      ? () => showBloomPage(
-                          context,
-                          (_) => _PaymentFailed(
-                            preview: widget.preview,
-                            onPaymentMethods: widget.onPaymentMethods,
-                          ),
-                        )
+                      ? p.dark
+                          ? null
+                          : () => showBloomPage(
+                              context,
+                              (_) => _PaymentFailed(
+                                preview: widget.preview,
+                                onPaymentMethods: widget.onPaymentMethods,
+                              ),
+                            )
                       : () => setState(() => _method = item),
                 ),
             ],
@@ -294,11 +296,11 @@ class _PaymentChoice extends StatelessWidget {
   const _PaymentChoice({
     required this.method,
     required this.selected,
-    required this.onTap,
+    this.onTap,
   });
   final _Method method;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final p = BloomColors.of(context);
