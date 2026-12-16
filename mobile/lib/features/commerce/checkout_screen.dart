@@ -26,12 +26,13 @@ class CheckoutScreen extends StatefulWidget {
     required this.preview,
     required this.cart,
     this.onPaymentMethods,
+    this.onTracking,
     this.onAddresses,
     this.onCancelled,
   });
   final bool preview;
   final DemoCart cart;
-  final WidgetBuilder? onPaymentMethods, onAddresses, onCancelled;
+  final WidgetBuilder? onPaymentMethods, onAddresses, onCancelled, onTracking;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -58,6 +59,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 (_) => OrderConfirmedScreen(
                   preview: widget.preview,
                   onCancelled: widget.onCancelled,
+                  onTracking: widget.onTracking,
                 ),
               ),
         children: [

@@ -93,7 +93,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       ),
       home: Builder(
         builder: (context) {
-          late final WidgetBuilder product, restaurant, cancelled;
+          late final WidgetBuilder product, restaurant, cancelled, tracking;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
@@ -107,7 +107,8 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               cart: _cart,
               onPaymentMethods: payments,
               onAddresses: !dark ? addresses : null,
-              onCancelled: english && !dark ? cancelled : null,
+              onTracking: !english && !dark ? tracking : null,
+              onCancelled: !dark ? cancelled : null,
             ),
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
@@ -154,7 +155,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             onHelp: help,
             onTracking: (_) => TrackingScreen(preview: preview, onHelp: help),
           );
-          Widget tracking(BuildContext _) => TrackingScreen(
+          tracking = (_) => TrackingScreen(
             preview: preview,
             onDetails: details,
             onHelp: help,

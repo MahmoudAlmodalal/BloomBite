@@ -9,9 +9,10 @@ class OrderConfirmedScreen extends StatelessWidget {
     super.key,
     required this.preview,
     this.onCancelled,
+    this.onTracking,
   });
   final bool preview;
-  final WidgetBuilder? onCancelled;
+  final WidgetBuilder? onCancelled, onTracking;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +159,9 @@ class OrderConfirmedScreen extends StatelessWidget {
                       child: BloomAction(
                         color: p.brand,
                         shadow: bbBrandShadow,
+                        onTap: onTracking == null
+                            ? null
+                            : () => showBloomPage(context, onTracking!),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           spacing: 8,
