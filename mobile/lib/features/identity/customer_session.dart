@@ -1,0 +1,256 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+import 'session_channel.dart'
+    if (dart.library.js_interop) 'session_channel_web.dart'
+    as channel;
+
+class AccountError implements Exception {
+  const AccountError(this.code);
+  final String code;
+}
+
+typedef AccountData = Map<String, dynamic>;
+
+@immutable
+class CustomerAccount {
+  CustomerAccount.fromJson(AccountData data)
+    : id = data['id'] as int,
+      email = data['email'] as String,
+      name = data['name'] as String,
+      phone = data['phone'] as String,
+      hasPhoto = data['has_photo'] as bool,
+      language = data['language'] as String,
+      theme = data['theme'] as String,
+      customer = (data['grants'] as List).cast<AccountData>().any(
+        (grant) =>
+            grant['id'] is int &&
+            grant['id'] == data['grant_id'] &&
+            grant['role'] == 'customer',
+      ) {
+    if (!const {'ar', 'en'}.contains(language) ||
+        !const {'light', 'dark'}.contains(theme)) {
+      throw const AccountError('invalid');
+    }
+  }
+
+  final int id;
+  final String email, name, phone, language, theme;
+  final bool hasPhoto, customer;
+}
+
+/// Never persist profile data. Browser requests use same-origin HttpOnly cookies.
+class CustomerSession extends ChangeNotifier {
+  CustomerSession({
+    http.Client? client,
+    Stream<void>? changes,
+    this.web = kIsWeb,
+    this.origin = const String.fromEnvironment(
+      'ACCOUNT_API_BASE_URL',
+      defaultValue: 'http://127.0.0.1:8000',
+    ),
+  }) : _client = client ?? http.Client() {
+    if (web) {
+      _changes = (changes ?? channel.changes()).listen((_) {
+        // Discard private state before fetching the new cookie's identity.
+        _clear();
+        restore();
+      });
+    }
+  }
+
+  StreamSubscription<void>? _changes;
+  final http.Client _client;
+  final String origin;
+  final bool web;
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+  static const _key = 'bloombite.account';
+  String? _token;
+  CustomerAccount? _user;
+  CustomerAccount? get user => _user;
+  bool get hasCustomerAccess => _user?.customer ?? false;
+
+  int _generation = 0;
+
+  Uri _url(String path) {
+    final base = web ? Uri.base : Uri.parse(origin);
+    if (!web &&
+        base.scheme != 'https' &&
+        !(kDebugMode &&
+            base.scheme == 'http' &&
+            ['localhost', '127.0.0.1', '10.0.2.2'].contains(base.host))) {
+      throw const AccountError('origin');
+    }
+    return base.resolve('/api/v1/$path');
+  }
+
+  void _check(int generation) {
+    if (generation != _generation) throw const AccountError('stale');
+  }
+
+  Future<http.Response> _request(
+    String path, {
+    Map<String, String>? data,
+    http.MultipartFile? photo,
+  }) async {
+    final generation = _generation;
+    final uri = _url(path);
+    final http.BaseRequest request;
+    if (photo != null) {
+      request = http.MultipartRequest('POST', uri)
+        ..fields.addAll(data!)
+        ..files.add(photo);
+    } else if (data != null) {
+      request = http.Request('POST', uri)
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode(data);
+    } else {
+      request = http.Request('GET', uri);
+    }
+    if (web && _user != null) {
+      request.headers['X-Identity-ID'] = _user!.id.toString();
+    }
+    if (web && data != null) {
+      final csrf = await _json('auth/csrf');
+      _check(generation);
+      request.headers['X-CSRFToken'] = csrf['csrfToken'] as String;
+    } else if (!web) {
+      request.headers['X-BloomBite-Native'] = '1';
+      if (_token != null) request.headers['Authorization'] = 'Bearer $_token';
+    }
+    final response = await _client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 20));
+    _check(generation);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if ((response.statusCode == 401 || response.statusCode == 403) &&
+          (_user != null || _token != null)) {
+        await _clear();
+      }
+      if (response.statusCode == 429) throw const AccountError('throttled');
+      final error = jsonDecode(response.body)['error'];
+      throw AccountError(error is String ? error : 'invalid');
+    }
+    return response;
+  }
+
+  Future<AccountData> _json(
+    String path, {
+    Map<String, String>? data,
+    http.MultipartFile? photo,
+  }) async {
+    final response = await _request(path, data: data, photo: photo);
+    return jsonDecode(utf8.decode(response.bodyBytes)) as AccountData;
+  }
+
+  Future<void> challenge(String action, Map<String, String> fields) async {
+    await _json('auth/$action', data: fields);
+  }
+
+  Future<void> _apply(AccountData data, int generation) async {
+    _check(generation);
+    final account = CustomerAccount.fromJson(data);
+    if (_user != null && _user!.id != account.id) {
+      await _clear();
+      throw const AccountError('stale');
+    }
+    _user = account;
+    notifyListeners();
+  }
+
+  Future<void> login(String email, String password) async {
+    final generation = ++_generation;
+    final data = await _json(
+      web ? 'auth/login' : 'auth/native-login',
+      data: {'email': email, 'password': password},
+    );
+    _check(generation);
+    if (!web) {
+      final token = data.remove('token') as String;
+      await _storage.write(key: _key, value: token);
+      _check(generation);
+      _token = token;
+    }
+    await _apply(data, generation);
+    if (web) channel.publish();
+  }
+
+  Future<void> restore() async {
+    final generation = _generation;
+    try {
+      if (!web && _token == null) {
+        final token = await _storage.read(key: _key);
+        _check(generation);
+        if (token == null) return;
+        _token = token;
+      }
+      await _apply(await _json('auth/session'), generation);
+    } catch (_) {
+      // A failed check must never expose stale private state.
+      if (generation == _generation && _user != null) await _clear();
+    }
+  }
+
+  Future<void> save(
+    Map<String, String> fields, {
+    http.MultipartFile? photo,
+  }) async {
+    final generation = _generation;
+    await _apply(
+      await _json('account/profile', data: fields, photo: photo),
+      generation,
+    );
+  }
+
+  Future<Uint8List> photo() async =>
+      (await _request('account/photo')).bodyBytes;
+
+  Future<void> changeEmail(String email, String password) async {
+    await _json('account/email', data: {'email': email, 'password': password});
+  }
+
+  Future<void> verifyEmail(String email, String code) async {
+    final generation = _generation;
+    await _apply(
+      await _json('account/email/verify', data: {'email': email, 'code': code}),
+      generation,
+    );
+  }
+
+  Future<void> close(String password) async {
+    await _json('account/close', data: {'password': password});
+    await _clear();
+    if (web) channel.publish();
+  }
+
+  Future<void> logout() async {
+    _generation++;
+    await _json('auth/logout', data: {});
+    await _clear();
+    if (web) channel.publish();
+  }
+
+  Future<void> _clear() async {
+    _generation++;
+    _user = null;
+    _token = null;
+    final deletion = web ? null : _storage.delete(key: _key);
+    notifyListeners();
+    await deletion;
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    _generation++;
+    _client.close();
+    super.dispose();
+  }
+}

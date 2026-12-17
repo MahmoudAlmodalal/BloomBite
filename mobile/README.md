@@ -18,7 +18,15 @@ flutter run -d chrome --web-hostname localhost --web-port 7357 --dart-define=CAT
 flutter build web --no-web-resources-cdn --no-wasm-dry-run --dart-define=CATALOG_API_BASE_URL=http://127.0.0.1:8000
 ```
 
-The web preview starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. A native build uses the device's system chrome instead of the web preview's Figma status and home indicator.
+## Live accounts
+
+Run a native build with `flutter run --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example` and point the catalog at the same service. Use an origin without a path. Debug builds additionally accept HTTP on localhost, 127.0.0.1 and the Android emulator host 10.0.2.2. Native credentials live in secure storage and are checked with Django on restart and resume. Android backup is disabled. Test this integration on each supported device before release.
+
+Serve the Flutter web build behind an HTTPS proxy forwarding the same origin’s `/api/v1/` to Django, including cookies and CSRF headers. Catalog CORS alone only enables public browsing. Account requests always use same-origin cookies on the web.
+
+Open Account to sign in, register or reset a password. Checkout resumes after sign-in. Account settings include language, theme, profile, verified email changes, sign-out and closure. Checkout remains a simulation. Use `flutter test test/identity_test.dart` for widget and HTTP transport checks.
+
+The web app starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. Saved settings take precedence on sign-in. A URL with a `screen` parameter runs the isolated preview without opening a live account.
 
 For screenshot or layout QA, set `screen` to a key in [`test/screen_matrix_test.dart`](test/screen_matrix_test.dart), for example `?lang=en&theme=dark&screen=orders`. These are local prototype fixtures; query parameters do not affect native startup. The matrix checks each listed board in four language/theme variants at 280, 320, 390, 667, 768, 1024, 1440, and 2560 logical pixels. It checks initial screen layout, not every interaction or a Figma pixel match. The separate widget suites exercise navigation and the fixture controls.
 
@@ -32,7 +40,7 @@ Open `http://localhost:7357/?lang=en&theme=dark#/restaurants/samboro-ramen` to c
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
 - Featured pizza, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
-Only the restaurant list and live menus read the catalog. Demo modules, sign-in, checkout, payments and tracking remain previews. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
+Only the restaurant list and live menus read the catalog. Checkout, payments and tracking remain previews. Only the isolated `screen` fixtures use demo sign-in. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 

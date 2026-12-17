@@ -67,6 +67,8 @@ class HomeHeader extends StatelessWidget {
                                     'عنوان توصيل تجريبي',
                                     'Sample delivery address',
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: bbText(14, colors.muted, line: 20),
                                 ),
                                 const SizedBox(height: 4),

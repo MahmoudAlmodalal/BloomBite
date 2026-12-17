@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
+import 'features/identity/customer_session.dart';
+import 'features/identity/customer_screen.dart';
 import 'features/catalog/catalog_repository.dart';
 import 'features/catalog/catalog_screens.dart';
 import 'features/account/account_screen.dart';
@@ -44,9 +46,12 @@ void main() {
     BloomBiteApp(
       english: preview['lang'] == 'en',
       dark: preview['theme'] == 'dark',
-      preview: kIsWeb,
+      preview: preview.containsKey('screen'),
+      session: preview.containsKey('screen') ? null : CustomerSession(),
       previewBoard: preview['screen'],
-      repository: preview.containsKey('screen') ? null : const HttpCatalogRepository(),
+      repository: preview.containsKey('screen')
+          ? null
+          : const HttpCatalogRepository(),
     ),
   );
 }
@@ -59,27 +64,94 @@ class BloomBiteApp extends StatefulWidget {
     this.preview = false,
     this.previewBoard,
     this.repository,
+    this.session,
   });
   final bool english, dark, preview;
   final String? previewBoard;
   final CatalogRepository? repository;
+  final CustomerSession? session;
 
   @override
   State<BloomBiteApp> createState() => _BloomBiteAppState();
 }
 
-class _BloomBiteAppState extends State<BloomBiteApp> {
+class _BloomBiteAppState extends State<BloomBiteApp>
+    with WidgetsBindingObserver {
   bool _launchedPreviewBoard = false;
   late bool _english = widget.english;
-  final _cart = DemoCart();
+  late DemoCart _cart = widget.session == null ? DemoCart() : DemoCart.empty();
+  int _navigationRevision = 0;
+  bool _signedIn = false;
+  bool _shielded = false;
+  int _resumeCheck = 0;
+  var _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.session?.addListener(_onSession);
+    widget.session?.restore();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (!_signedIn) return;
+    final check = ++_resumeCheck;
+    if (!_shielded) setState(() => _shielded = true);
+    if (state != AppLifecycleState.resumed) return;
+    await widget.session?.restore();
+    if (mounted && check == _resumeCheck) setState(() => _shielded = false);
+  }
+
+  void _onSession() {
+    final user = widget.session?.user;
+    setState(() {
+      if (user == null) {
+        _shielded = false;
+        _navigationRevision++;
+        final old = _cart;
+        _cart = DemoCart.empty();
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+        _messenger = GlobalKey<ScaffoldMessengerState>();
+      }
+      _signedIn = user != null;
+      _english = user == null ? widget.english : user.language == 'en';
+    });
+  }
+
   int _listRevision = 0;
 
-  void _toggleLanguage() => setState(() => _english = !_english);
+  Future<void> _toggleLanguage() async {
+    if (!_signedIn) {
+      setState(() => _english = !_english);
+      return;
+    }
+    try {
+      await widget.session!.save({'language': _english ? 'ar' : 'en'});
+    } catch (_) {
+      if (!mounted || !_signedIn) return;
+      _messenger.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(
+            _english
+                ? 'Could not save language. Try again.'
+                : 'تعذّر حفظ اللغة. حاول مجددًا.',
+          ),
+        ),
+      );
+    }
+  }
 
   Route<void>? _catalogRoute(RouteSettings settings) {
     final repository = widget.repository;
     final path = Uri.tryParse(settings.name ?? '')?.pathSegments;
-    if (repository == null || path == null || path.length != 2 || path.first != 'restaurants') {
+    if (repository == null ||
+        path == null ||
+        path.length != 2 ||
+        path.first != 'restaurants') {
       return null;
     }
     final route = MaterialPageRoute<void>(
@@ -98,18 +170,38 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.session?.removeListener(_onSession);
+    widget.session?.dispose();
     _cart.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final preview = widget.preview, english = _english, dark = widget.dark;
+    final session = widget.session;
+    final preview = widget.preview, english = _english;
+    final dark = session?.user == null
+        ? widget.dark
+        : session!.user!.theme == 'dark';
     final p = BloomColors(dark);
     return MaterialApp(
+      key: ValueKey(_navigationRevision),
+      scaffoldMessengerKey: _messenger,
       title: 'BloomBite',
       onGenerateRoute: _catalogRoute,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
+            excluding: _shielded,
+            child: Offstage(offstage: _shielded, child: child),
+          ),
+          if (_shielded)
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        ],
+      ),
       supportedLocales: const [Locale('ar'), Locale('en')],
       locale: Locale(english ? 'en' : 'ar'),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -124,10 +216,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
       ),
       home: Builder(
         builder: (context) {
-          late final WidgetBuilder product,
-              restaurant,
-              cancelled,
-              tracking;
+          late final WidgetBuilder product, restaurant, cancelled, tracking;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
@@ -141,7 +230,10 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
             cart: _cart,
             preview: preview,
             onCoupons: coupons,
-            onCheckout: checkout,
+            onCheckout: session == null
+                ? checkout
+                : (_) =>
+                      CustomerScreen(session: session, destination: checkout),
           );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
@@ -247,21 +339,23 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                 ? null
                 : (value) => setState(() => _english = value),
           );
-          account = (_) => AccountScreen(
-            preview: preview,
-            cart: _cart,
-            cartPage: cart,
-            destinations: {
-              AccountSection.notifications: notifications,
-              AccountSection.orders: (_) => orders(fromAccount: true),
-              AccountSection.coupons: coupons,
-              AccountSection.favorites: (_) => favorites(),
-              AccountSection.payment: payments,
-              AccountSection.addresses: addresses,
-              AccountSection.support: help,
-              AccountSection.settings: accountSettings,
-            },
-          );
+          account = session != null
+              ? (_) => CustomerScreen(session: session)
+              : (_) => AccountScreen(
+                  preview: preview,
+                  cart: _cart,
+                  cartPage: cart,
+                  destinations: {
+                    AccountSection.notifications: notifications,
+                    AccountSection.orders: (_) => orders(fromAccount: true),
+                    AccountSection.coupons: coupons,
+                    AccountSection.favorites: (_) => favorites(),
+                    AccountSection.payment: payments,
+                    AccountSection.addresses: addresses,
+                    AccountSection.support: help,
+                    AccountSection.settings: accountSettings,
+                  },
+                );
           emptyOrders = (_) => EmptyOrdersScreen(
             preview: preview,
             cart: _cart,
@@ -430,7 +524,9 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
                         preview: preview,
                       ),
                       'payment-methods' => payments,
-                      'add-card' => (_) => PaymentCardPreviewScreen(preview: preview),
+                      'add-card' => (_) => PaymentCardPreviewScreen(
+                        preview: preview,
+                      ),
                       'coupons' => coupons,
                       'help' => help,
                       'settings' => accountSettings,
@@ -456,11 +552,13 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onPasta: () => showBloomPage(context, pasta),
               onCoupons: () => showBloomPage(context, coupons),
               onRestaurant: () => showBloomPage(context, restaurant),
-              catalog: widget.repository == null ? null : RestaurantList(
-                key: ValueKey(_listRevision),
-                repository: widget.repository!,
-                onLanguage: _toggleLanguage,
-              ),
+              catalog: widget.repository == null
+                  ? null
+                  : RestaurantList(
+                      key: ValueKey(_listRevision),
+                      repository: widget.repository!,
+                      onLanguage: _toggleLanguage,
+                    ),
               onAddress: () => showBloomPage(context, addresses),
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,
