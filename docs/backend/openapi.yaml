@@ -1,0 +1,243 @@
+openapi: 3.1.0
+info:
+  title: BloomBite Catalog API
+  version: 1.0.0
+  description: Proposed read-only catalog contract. No live server is implied.
+security: []
+servers:
+  - url: /api/v1
+paths:
+  /restaurants:
+    get:
+      operationId: listRestaurants
+      summary: List visible restaurants in display order
+      description: Returns an empty items array when no restaurants are visible.
+      responses:
+        '200':
+          description: Visible restaurants, possibly empty
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantList'
+              examples:
+                empty:
+                  value: {items: []}
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+  /restaurants/{slug}:
+    get:
+      operationId: getRestaurant
+      summary: Read a visible restaurant with its ordered menu
+      description: Includes visible sections even if empty. Excludes hidden sections and their items.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Published slug, checked after path decoding and without normalization.
+          schema:
+            $ref: '#/components/schemas/Slug'
+      responses:
+        '200':
+          description: Restaurant with its visible sections and items
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantDetail'
+        '400':
+          $ref: '#/components/responses/InvalidSlug'
+        '404':
+          $ref: '#/components/responses/RestaurantNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+components:
+  headers:
+    NoStore:
+      description: The catalog response may not be stored in a cache.
+      required: true
+      schema:
+        type: string
+        const: no-store
+  responses:
+    InvalidSlug:
+      description: Invalid restaurant slug
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: invalid_slug
+          example: {error: {code: invalid_slug, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+    RestaurantNotFound:
+      description: Restaurant missing or not visible
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: restaurant_not_found
+          example: {error: {code: restaurant_not_found, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+    InternalError:
+      description: Unexpected catalog service error
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: internal_error
+          example: {error: {code: internal_error, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+    CatalogUnavailable:
+      description: Catalog data temporarily unavailable
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: catalog_unavailable
+          example: {error: {code: catalog_unavailable, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+  schemas:
+    ID:
+      type: string
+      format: uuid
+    Slug:
+      type: string
+      minLength: 1
+      maxLength: 80
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*(?![\s\S])'
+    Text:
+      type: object
+      required: [ar, en]
+      properties:
+        ar: {type: string, minLength: 1, pattern: '\S'}
+        en: {type: string, minLength: 1, pattern: '\S'}
+    MediaURL:
+      type: [string, 'null']
+      format: uri
+      pattern: '^https://[^/?#@\s]+(?:[/?#][^\s]*)?(?![\s\S])'
+    Price:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,9})\.[0-9]{2}(?![\s\S])'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}(?![\s\S])'
+    Restaurant:
+      type: object
+      required: [id, slug, name, description, cover_url]
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          $ref: '#/components/schemas/Text'
+        description:
+          $ref: '#/components/schemas/Text'
+        cover_url:
+          $ref: '#/components/schemas/MediaURL'
+    RestaurantList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Restaurant'
+    RestaurantDetail:
+      allOf:
+        - $ref: '#/components/schemas/Restaurant'
+        - type: object
+          required: [sections]
+          properties:
+            sections:
+              type: array
+              items:
+                $ref: '#/components/schemas/MenuSection'
+    MenuSection:
+      type: object
+      required: [id, name, items]
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        name:
+          $ref: '#/components/schemas/Text'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItem'
+    MenuItem:
+      type: object
+      required: [id, name, description, price, image_url]
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        name:
+          $ref: '#/components/schemas/Text'
+        description:
+          $ref: '#/components/schemas/Text'
+        price:
+          $ref: '#/components/schemas/Price'
+        image_url:
+          $ref: '#/components/schemas/MediaURL'
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, request_id]
+          properties:
+            code:
+              type: string
+              enum: [invalid_slug, restaurant_not_found, internal_error, catalog_unavailable]
+            request_id:
+              description: Correlates the response with a server log entry.
+              $ref: '#/components/schemas/ID'
