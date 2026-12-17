@@ -21,13 +21,17 @@ class CatalogView(APIView):
     def initial(self, request, *args, **kwargs):
         self.started = monotonic()
         self.request_id = str(uuid4())
+        if request.method not in self.allowed_methods:
+            # DRF still needs the format when rendering the 405 after skipping initial negotiation.
+            self.format_kwarg = self.get_format_suffix(**kwargs)
+            self.http_method_not_allowed(request, *args, **kwargs)
         super().initial(request, *args, **kwargs)
 
     def error(self, status, code):
         return Response({"error": {"code": code, "request_id": self.request_id}}, status=status)
 
     def handle_exception(self, exc):
-        if isinstance(exc, APIException):
+        if isinstance(exc, APIException) and 400 <= exc.status_code < 500:
             return super().handle_exception(exc)
         if isinstance(exc, (OperationalError, InterfaceError)):
             return self.error(503, "catalog_unavailable")

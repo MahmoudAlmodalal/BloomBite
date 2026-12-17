@@ -42,7 +42,7 @@ curl -i http://127.0.0.1:8000/api/v1/restaurants/samboro-ramen
 
 The fresh catalog now lists Samboro Ramen with a stable UUID and Arabic and English names and descriptions. Its menu contains Ramen and Sides with four dishes. Prices are decimal strings in ILS for this sample.
 
-Both catalog routes are anonymous and read-only. Use the exact URLs without trailing slashes. Responses include `Cache-Control: no-store`. Errors include a request UUID that matches the catalog log.
+Both catalog routes are anonymous and read-only. Use the exact URLs without trailing slashes. Responses include `Cache-Control: no-store`. Documented GET errors include an `error.request_id` UUID that matches the catalog log. Write attempts return HTTP 405 with a `detail` message. The request UUID for a 405 appears only in the catalog log.
 
 The seed command accepts only `DJANGO_ENV=development` or `test`. A fresh run creates seven records. Run it again and expect `Created 0 catalog records.` It inserts only missing records and preserves edits to names, prices, ordering and visibility.
 

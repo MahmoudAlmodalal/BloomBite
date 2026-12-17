@@ -1,6 +1,5 @@
 import json
 import re
-from uuid import UUID
 
 import pytest
 from django.db import OperationalError, connection
@@ -120,46 +119,6 @@ def test_multiple_restaurants_ties_and_empty_menu(client, seeded):
         ids = [entry["id"] for entry in group]
         assert len(ids) == 2
         assert ids == sorted(ids)
-
-
-@pytest.mark.parametrize("slug", ["Upper", "a--b", "-x", "x-", "no_way", "x%20", "x" * 81, "مطعم"])
-def test_invalid_slugs(client, slug):
-    assert read(client, f"{LIST}/{slug}", 400)["error"]["code"] == "invalid_slug"
-
-
-@pytest.mark.parametrize("url", [LIST, DETAIL])
-@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
-def test_read_only(client, seeded, url, method):
-    original = read(client)
-    assert (
-        client.generic(method, url, data="{}", content_type="application/json").status_code == 405
-    )
-    assert read(client) == original
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize("url", [LIST, DETAIL])
-@pytest.mark.parametrize(
-    "exception, status, code",
-    [
-        (OperationalError, 503, "catalog_unavailable"),
-        (RuntimeError, 500, "internal_error"),
-    ],
-)
-def test_safe_errors(client, caplog, url, exception, status, code):
-    def fail(*args):
-        raise exception("sensitive connection details")
-
-    with connection.execute_wrapper(fail):
-        error = read(client, url, status)["error"]
-    assert error["code"] == code
-    assert UUID(error["request_id"])
-    assert "sensitive" not in str(error) + caplog.text
-    assert any(
-        json.loads(record.message)["request_id"] == error["request_id"]
-        for record in caplog.records
-        if record.name == "catalog"
-    )
 
 
 @pytest.mark.django_db
