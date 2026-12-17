@@ -31,7 +31,7 @@ class Migration(migrations.Migration):
                 (
                     "restaurant",
                     models.OneToOneField(
-                        on_delete=django.db.models.deletion.RESTRICT,
+                        on_delete=django.db.models.deletion.CASCADE,
                         primary_key=True,
                         related_name="application",
                         serialize=False,

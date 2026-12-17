@@ -206,8 +206,9 @@ def _accept(request, *, register):
                         "finance",
                     ]
                 )
-            if reauthenticate:
-                # A session established before elevation must not inherit new authority.
+            if register or reauthenticate:
+                # Registration can also rejoin an existing grantless account. Even
+                # sessions without a selected workspace must lose access on elevation.
                 revoke_all(user)
             invitation.accepted_at = timezone.now()
             invitation.save(update_fields=["accepted_at"])

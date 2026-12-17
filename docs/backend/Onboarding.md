@@ -6,7 +6,7 @@ Back up PostgreSQL and pause management writes during the upgrade. In the backen
 
 Catalog migration 0002 copies the last visible data into approved applications and makes hidden records private drafts. UUIDs, slugs, sort order and menus remain unchanged. Existing listings may show missing contact details until their next review. Accounts migration 0003 restricts older restaurant grants and invitations to kitchen access. Managing platform grants retain operations access. Other staff need explicit permissions.
 
-From the backend directory, run `uv run python -m scripts.rehearse_identity` against local PostgreSQL to compare a fresh installation with a catalog-only upgrade and an accounts upgrade. The script creates disposable databases. Check anonymous list and menu responses after upgrading. Restore the backup with the previous release for rollback. Incomplete new drafts cannot meet the old nonblank database constraints.
+Apply through accounts 0004 and catalog 0003 for stale permission checks and protected application records. From the backend directory, run `uv run python -m scripts.rehearse_identity` against local PostgreSQL to compare a fresh installation with a catalog-only upgrade and an accounts upgrade. The script creates disposable databases. Check anonymous list and menu responses after upgrading. Restore the backup with the previous release for rollback. Incomplete new drafts cannot meet the old nonblank database constraints.
 
 ## Operator guide
 

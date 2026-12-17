@@ -83,6 +83,10 @@ def seed_previous_release(baseline):
 def rehearse(baseline):
     client = Client(HTTP_HOST="localhost", enforce_csrf_checks=True)
     credentials = seed_previous_release(baseline) if baseline != "fresh" else None
+    if baseline == "accounts":
+        # Reopen the migration graph after the initial onboarding release. The
+        # following migrate must add grant revisions to already assigned staff.
+        MigrationExecutor(connection).migrate([("accounts", "0003_onboarding")])
     call_command("migrate", verbosity=0)
     if baseline == "fresh":
         call_command("seed_catalog")

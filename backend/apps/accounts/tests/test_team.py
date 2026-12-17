@@ -216,6 +216,8 @@ def test_staff_without_another_grant_can_rejoin_with_their_own_password(mailoutb
     place = restaurant("rejoin")
     _, (owner, grant) = member("owner@example.com", place, "owner")
     staff, (client, staff_id) = member("solo@example.com", place, "kitchen")
+    other_device = Client()
+    assert login(other_device, staff.email)["grant_id"] is None
     assert (
         post(
             owner, "workspace/team/remove", grant_id=grant, member_id=staff_id, member_revision=1
@@ -232,6 +234,7 @@ def test_staff_without_another_grant_can_rejoin_with_their_own_password(mailoutb
     data = {"email": staff.email, "token": token}
     assert post(client, "auth/invite/register", password=PASSWORD + "x", **data).status_code == 400
     assert post(client, "auth/invite/register", password=PASSWORD, **data).status_code == 200
+    assert other_device.get("/api/v1/auth/session").status_code == 401
     assert login(client, staff.email)["grants"][0]["member_role"] == "manager"
 
 
