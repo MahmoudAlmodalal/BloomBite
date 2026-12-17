@@ -45,3 +45,22 @@ test("only documented menu errors indicate missing restaurants", async (t) => {
   delete error.request_id;
   assert.equal((await getMenu("INVALID")).status, "failed");
 });
+
+test("ambiguous identities are failures even when the entries are individually valid", async (t) => {
+  let body;
+  t.mock.method(globalThis, "fetch", () => Response.json(body));
+  const otherId = "49aa7cfb-c634-46dc-bdb1-87dfa78839a1";
+  for (const other of [{ ...restaurant, slug: "olive" }, { ...restaurant, id: otherId }]) {
+    body = { items: [restaurant, other] };
+    assert.equal((await getRestaurants()).status, "failed");
+  }
+  const dish = {
+    id: "39fda1ce-dcee-4010-a2a6-61a7d6ebb672", name, description: name,
+    image_url: null, price: { amount: "49.00", currency: "ILS" },
+  };
+  const section = { id: "3eef238d-03b5-4eae-835a-fea31442b6ea", name, items: [dish] };
+  for (const other of [{ ...section, items: [] }, { ...section, id: otherId }]) {
+    body = { ...restaurant, sections: [section, other] };
+    assert.equal((await getMenu("samboro")).status, "failed");
+  }
+});

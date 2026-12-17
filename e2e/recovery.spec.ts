@@ -83,6 +83,13 @@ for (const status of [200, 503]) {
     catalog.reply(secondPath, second);
     catalog.reply("/restaurants", list(first, second));
     await page.goto("/en");
+    const settled = new Promise<void>(resolve => {
+      for (const event of ["requestfinished", "requestfailed"] as const) {
+        page.on(event, request => {
+          if (new URL(request.url()).pathname === "/en" + firstPath) resolve();
+        });
+      }
+    });
     await page.locator(`a[href="/en${firstPath}"]`).click();
     await expect(page.getByText("Loading menu…")).toBeVisible();
     await expect(page).toHaveURL("/en" + firstPath);
@@ -92,6 +99,7 @@ for (const status of [200, 503]) {
     const current = page.getByRole("heading", { level: 1 });
     await expect(current).toHaveText(second.name.en);
     release();
+    await settled;
     await expect(page).toHaveURL("/en" + secondPath);
     await expect(current).toHaveText(second.name.en);
     await page.goBack();

@@ -28,15 +28,14 @@ export function CatalogImage({ src, alt, className }: ImageProps) {
   );
 }
 
-type MenuProps = { menu: Menu; lang: "ar" | "en"; homeHref: string; dark: boolean };
+type MenuProps = { menu: Menu; lang: "ar" | "en"; homeHref: string; alternateRoot: string; dark: boolean };
 
-export function CatalogMenu({ menu, lang, homeHref, dark }: MenuProps) {
+export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark }: MenuProps) {
   const en = lang === "en";
   const selectedId = useSearchParams().get("section");
   const selected = menu.sections.find(section => section.id === selectedId);
   const sections = selected ? [selected] : menu.sections;
-  const otherHome = en ? (dark ? "/ar/dark" : "") : (dark ? "/en/dark" : "/en");
-  const otherHref = `${otherHome}/restaurants/${menu.slug}${selected ? `?section=${selected.id}` : ""}`;
+  const otherHref = `${alternateRoot}/restaurants/${menu.slug}${selected ? `?section=${selected.id}` : ""}`;
 
   // Keep the filter in direct links and across language changes without a server navigation.
   function filter(id?: string) {
@@ -88,6 +87,7 @@ export function CatalogMenu({ menu, lang, homeHref, dark }: MenuProps) {
                 <div>
                   <h3>{dish.name[lang]}</h3>
                   <p>{dish.description[lang]}</p>
+                  <span className="sr-only">{en ? "Price" : "السعر"} </span>
                   <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
                 </div>
               </article>

@@ -56,8 +56,13 @@ async function read<T>(path: string, decode: (body: unknown) => T | null): Promi
   }
 }
 
+function uniqueIds(entries: { id: string }[]) {
+  return new Set(entries.map(entry => entry.id.toLowerCase())).size === entries.length;
+}
+
 export function getRestaurants(): Promise<Result<Restaurant[]>> {
   return read("", body => record(body) && Array.isArray(body.items) && body.items.every(restaurant)
+    && uniqueIds(body.items) && new Set(body.items.map(entry => entry.slug)).size === body.items.length
     ? body.items : null);
 }
 
@@ -82,7 +87,8 @@ function section(value: unknown): value is Section {
 
 function menu(value: unknown): value is Menu {
   return restaurant(value) && "sections" in value && Array.isArray(value.sections)
-    && value.sections.every(section);
+    && value.sections.every(section) && uniqueIds(value.sections)
+    && uniqueIds(value.sections.flatMap(section => section.items));
 }
 
 export async function getMenu(slug: string): Promise<Result<Menu>> {

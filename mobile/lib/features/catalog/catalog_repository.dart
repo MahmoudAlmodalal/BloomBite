@@ -30,7 +30,14 @@ class HttpCatalogRepository implements CatalogRepository {
       throw const FormatException('Expected a catalog origin');
     }
     final uri = base.replace(pathSegments:['api','v1','restaurants',?slug]);
-    final response = await (client?.get(uri) ?? http.get(uri)).timeout(timeout);
+    final request = http.Request('GET', uri)..followRedirects = false;
+    final transport = client ?? http.Client();
+    final http.Response response;
+    try {
+      response = await transport.send(request).then(http.Response.fromStream).timeout(timeout);
+    } finally {
+      if (client == null) transport.close();
+    }
     final type = response.headers['content-type']?.split(';').first.trim().toLowerCase();
     if(type!='application/json') throw const FormatException('Expected catalog JSON');
     final body = _object(jsonDecode(utf8.decode(response.bodyBytes)));
@@ -90,7 +97,7 @@ String _string(Object? value, [RegExp? pattern]){
 }
 
 final _uuid = RegExp(r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$');
-String _id(_Json json) => _string(json['id'],_uuid);
+String _id(_Json json) => _string(json['id'],_uuid).toLowerCase();
 
 String? _image(_Json json,String key){
   if(!json.containsKey(key)) throw const FormatException('Missing image field');

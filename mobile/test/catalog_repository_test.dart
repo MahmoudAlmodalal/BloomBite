@@ -28,6 +28,17 @@ void main(){
     expect(urls.map((url)=>url.toString()),['https://catalog.example/api/v1/restaurants','https://catalog.example/api/v1/restaurants/ramen']);
   });
 
+  test('gateway redirects cannot turn into empty or unavailable catalog data', () async {
+    final repo = HttpCatalogRepository(client: MockClient((request) async {
+      if (request.followRedirects) {
+        return http.Response('{"items":[]}', 200, headers: {'content-type': 'application/json'});
+      }
+      return http.Response('', 302, headers: {'location': '/gateway'});
+    }));
+    await expectLater(repo.listRestaurants(), throwsFormatException);
+    await expectLater(repo.getMenu('ramen'), throwsFormatException);
+  });
+
   test('invalid menus are retryable, never empty or unavailable',() async {
     for(final body in [
       null, restaurant, {...menu(dish),'slug':'other'}, {...menu(dish),'id':'broken'},

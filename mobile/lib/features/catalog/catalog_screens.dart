@@ -53,7 +53,6 @@ class _RestaurantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BloomColors.of(context);
-    String local(LocalizedText text) => bbCopy(context, text.ar, text.en);
     return BloomAction(
       onTap: () => Navigator.pushNamed(context, '/restaurants/${restaurant.slug}'),
       border: colors.border,
@@ -66,8 +65,8 @@ class _RestaurantCard extends StatelessWidget {
             spacing: 6,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(local(restaurant.name), style: bbText(18, colors.text, weight: 800)),
-              Text(local(restaurant.description), style: bbText(14, colors.secondary)),
+              Text(restaurant.name.inContext(context), style: bbText(18, colors.text, weight: 800)),
+              Text(restaurant.description.inContext(context), style: bbText(14, colors.secondary)),
               Text(bbCopy(context, 'عرض القائمة', 'View menu'), style: bbText(14, colors.brandText, weight: 700)),
             ],
           ),

@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import 'catalog_repository.dart';
 
+extension CatalogTranslation on LocalizedText {
+  String inContext(BuildContext context) => bbCopy(context, ar, en);
+}
+
 class CatalogImage extends StatelessWidget {
   const CatalogImage({super.key, required this.url});
   final String? url;
@@ -55,7 +59,6 @@ class _CatalogMenuState extends State<CatalogMenu> {
   Widget build(BuildContext context) {
     final menu = widget.menu;
     final colors = BloomColors.of(context);
-    String local(LocalizedText text) => bbCopy(context, text.ar, text.en);
 
     Widget filter(String? id, String label) {
       final active = id == _selected;
@@ -87,9 +90,9 @@ class _CatalogMenuState extends State<CatalogMenu> {
               child: SizedBox(height: 144, child: CatalogImage(url: menu.coverUrl)),
             ),
             const SizedBox(height: 16),
-            Text(local(menu.name), style: bbText(24, colors.text, weight: 800)),
+            Text(menu.name.inContext(context), style: bbText(24, colors.text, weight: 800)),
             const SizedBox(height: 6),
-            Text(local(menu.description), style: bbText(15, colors.secondary)),
+            Text(menu.description.inContext(context), style: bbText(15, colors.secondary)),
             const SizedBox(height: 20),
             if (menu.sections.isEmpty)
               Text(
@@ -103,7 +106,7 @@ class _CatalogMenuState extends State<CatalogMenu> {
                 children: [
                   filter(null, bbCopy(context, 'الكل', 'All')),
                   for (final section in menu.sections)
-                    filter(section.id, local(section.name)),
+                    filter(section.id, section.name.inContext(context)),
                 ],
               ),
             for (final section in menu.sections)
@@ -112,7 +115,7 @@ class _CatalogMenuState extends State<CatalogMenu> {
                   key: ValueKey(section.id),
                   padding: const EdgeInsets.only(top: 24, bottom: 12),
                   child: Text(
-                    local(section.name),
+                    section.name.inContext(context),
                     style: bbText(18, colors.text, weight: 800),
                   ),
                 ),
@@ -163,15 +166,16 @@ class _DishCard extends StatelessWidget {
               spacing: 6,
               children: [
                 Text(
-                  bbCopy(context, dish.name.ar, dish.name.en),
+                  dish.name.inContext(context),
                   style: bbText(16, colors.text, weight: 800),
                 ),
                 Text(
-                  bbCopy(context, dish.description.ar, dish.description.en),
+                  dish.description.inContext(context),
                   style: bbText(14, colors.secondary),
                 ),
                 Text(
                   '${dish.price.amount} ${dish.price.currency}',
+                  semanticsLabel: "${bbCopy(context, 'السعر', 'Price')} ${dish.price.amount} ${dish.price.currency}",
                   textDirection: TextDirection.ltr,
                   style: bbText(16, colors.brandText, weight: 800),
                 ),
