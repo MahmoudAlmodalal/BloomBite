@@ -1,0 +1,185 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import 'catalog_repository.dart';
+
+class CatalogImage extends StatelessWidget {
+  const CatalogImage({super.key, required this.url});
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BloomColors.of(context);
+    final placeholder = Semantics(
+      container: true,
+      label: bbCopy(context, 'الصورة غير متوفرة', 'Image unavailable'),
+      child: ColoredBox(
+        color: colors.elevated,
+        child: Center(
+          child: BloomGlyph('restaurant-info-ar-image', color: colors.muted),
+        ),
+      ),
+    );
+    final source = url;
+    if (source == null) return placeholder;
+    return Image.network(
+      source,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => placeholder,
+    );
+  }
+}
+
+class CatalogMenu extends StatefulWidget {
+  const CatalogMenu({super.key, required this.menu});
+  final Menu menu;
+
+  @override
+  State<CatalogMenu> createState() => _CatalogMenuState();
+}
+
+class _CatalogMenuState extends State<CatalogMenu> {
+  String? _selected;
+
+  @override
+  void didUpdateWidget(CatalogMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.menu.id != widget.menu.id ||
+        !widget.menu.sections.any((s) => s.id == _selected)) {
+      _selected = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = widget.menu;
+    final colors = BloomColors.of(context);
+    String local(LocalizedText text) => bbCopy(context, text.ar, text.en);
+
+    Widget filter(String? id, String label) {
+      final active = id == _selected;
+      return BloomAction(
+        key: ValueKey(id),
+        selected: active,
+        onTap: () => setState(() => _selected = id),
+        color: active ? colors.wash : colors.elevated,
+        border: active ? colors.brandText : colors.border,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Text(
+            label,
+            style: bbText(14, active ? colors.brandText : colors.text, weight: 700),
+          ),
+        ),
+      );
+    }
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 800),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(height: 144, child: CatalogImage(url: menu.coverUrl)),
+            ),
+            const SizedBox(height: 16),
+            Text(local(menu.name), style: bbText(24, colors.text, weight: 800)),
+            const SizedBox(height: 6),
+            Text(local(menu.description), style: bbText(15, colors.secondary)),
+            const SizedBox(height: 20),
+            if (menu.sections.isEmpty)
+              Text(
+                bbCopy(context, 'لا توجد أقسام في القائمة بعد.', 'No menu sections yet.'),
+                style: bbText(16, colors.secondary),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  filter(null, bbCopy(context, 'الكل', 'All')),
+                  for (final section in menu.sections)
+                    filter(section.id, local(section.name)),
+                ],
+              ),
+            for (final section in menu.sections)
+              if (_selected == null || section.id == _selected) ...[
+                Padding(
+                  key: ValueKey(section.id),
+                  padding: const EdgeInsets.only(top: 24, bottom: 12),
+                  child: Text(
+                    local(section.name),
+                    style: bbText(18, colors.text, weight: 800),
+                  ),
+                ),
+                if (section.items.isEmpty)
+                  Text(
+                    bbCopy(context, 'لا توجد أطباق في هذا القسم.', 'No dishes in this section.'),
+                    style: bbText(15, colors.secondary),
+                  ),
+                for (final dish in section.items)
+                  _DishCard(key: ValueKey(dish.id), dish: dish),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DishCard extends StatelessWidget {
+  const _DishCard({required super.key, required this.dish});
+  final Dish dish;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BloomColors.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+        color: colors.card,
+      ),
+      child: Row(
+        spacing: 12,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox.square(
+              dimension: MediaQuery.sizeOf(context).width <= 330 ? 64 : 88,
+              child: CatalogImage(url: dish.imageUrl),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Text(
+                  bbCopy(context, dish.name.ar, dish.name.en),
+                  style: bbText(16, colors.text, weight: 800),
+                ),
+                Text(
+                  bbCopy(context, dish.description.ar, dish.description.en),
+                  style: bbText(14, colors.secondary),
+                ),
+                Text(
+                  '${dish.price.amount} ${dish.price.currency}',
+                  textDirection: TextDirection.ltr,
+                  style: bbText(16, colors.brandText, weight: 800),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
