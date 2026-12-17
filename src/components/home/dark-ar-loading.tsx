@@ -12,7 +12,7 @@ export function DarkArLoading() {
   useEffect(()=>{const timer=window.setTimeout(()=>router.replace("/ar/dark"),1600);return ()=>window.clearTimeout(timer);},[router]);
   return <main className={styles.screen} lang="ar" dir="rtl" data-theme="dark" aria-label="جارٍ تحميل الصفحة الرئيسية">
     <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal"/></div>
-    {blocks.map(([left,top,width,height,borderRadius])=><span className={styles.block} aria-hidden="true" key={`${left}-${top}`} style={{left,top,width,height,borderRadius}}/>)}
+    {blocks.map(([left,top,width,height,borderRadius],index)=><span className={styles.block} data-index={index} aria-hidden="true" key={`${left}-${top}`} style={{left,top,width,height,borderRadius}}/>)}
     <div className={styles.nav}><HomeNav cartCount={2}/></div>
   </main>;
 }

@@ -1,3 +1,4 @@
-import { ForgotPasswordScreen } from "@/components/onboarding/auth-screens";
-
-export default function DarkAuthPage() { return <ForgotPasswordScreen theme="dark" />; }
+import type { Metadata } from "next";
+import { DemoAuth } from "@/components/onboarding/demo-auth";
+export const metadata: Metadata = { title: "BloomBite | Password reset preview" };
+export default function Page() { return <DemoAuth locale="en" theme="dark" scene="forgot-password" />; }

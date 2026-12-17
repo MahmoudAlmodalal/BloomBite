@@ -1,2 +1,2 @@
-import { DarkEditProfile } from "@/components/account/dark-profile";
-export default function Page() { return <DarkEditProfile/>; }
+import { DemoProfilePreview } from "@/components/account/demo-profile-preview";
+export default function Page() { return <DemoProfilePreview/>; }

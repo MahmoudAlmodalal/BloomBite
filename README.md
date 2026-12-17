@@ -23,3 +23,17 @@ Use `npm run lint` and `npm run build` to check the project. `npm start` serves 
 ## Demo behavior
 
 Cart and checkout use local sample data. Payment choices and order confirmation do not charge, submit orders, or contact a payment provider. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Account actions and order-tracking details are demo fixtures, not a live account or delivery connection.
+
+Home quick add updates the local cart in place and offers a View cart link. Classic Burger uses the same ₪25 demo price on Home and in Cart. The pizza results link only Margherita to a matching product page; the other two sample cards are previews. Apple Pay only opens the simulated failure screen after the user chooses that option and activates the separate simulation button. Change payment method returns to the options in checkout. An empty session cart cannot be checked out.
+
+Search matches a small local catalog in Arabic or English. Results distinguish configurable dishes, quick-add items, restaurants and preview-only cards; it does not query a live catalog.
+
+The restaurant menu is view-only, with filters for the dishes shown. Its cart dock reflects the current demo cart count and total, not a restaurant-specific offer.
+
+## Responsive layout
+
+Phone previews keep the Figma layout. At 768 CSS pixels and up, the web app
+switches to tablet and desktop layouts: wider navigation, multi-column lists,
+side-by-side product/checkout panes, and split onboarding and sign-in views.
+Reading and shopping areas grow up to 1660px rather than stretching on ultra-wide
+screens. Both writing directions and themes use the same breakpoints.

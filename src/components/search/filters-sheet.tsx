@@ -1,50 +1,64 @@
 "use client";
 
-import { useId, useState, type RefObject } from "react";
+import { useId, type RefObject } from "react";
+import { defaultPizzaFilters, pizzaPrices, pizzaRatings, pizzaSorts, type PizzaFilters } from "@/lib/demo-pizza-filters";
 import styles from "./filters.module.css";
 
-const sortOptions = ["الأكثر طلبًا", "الأعلى تقييمًا", "الأقرب وقت توصيل", "السعر: من الأقل للأعلى"];
-const priceOptions = ["أقل من 25", "25–40 ₪", "+40 ₪"];
-const ratingOptions = ["+4.5 ★", "+4.0 ★", "الكل"];
-const deliveryOptions = ["توصيل مجاني", "عروض وخصومات", "أعمال بيت فقط"];
+const labels = {
+  ar: {
+    sort: { default: "ترتيب القائمة", rating: "الأعلى تقييمًا", delivery: "الأسرع توصيلًا", price: "السعر: من الأقل للأعلى" },
+    price: { under25: "أقل من 25 ₪", "25to40": "25–40 ₪", over40: "أكثر من 40 ₪" },
+    rating: { all: "أي تقييم", "4.8": "4.8+ ★", "4.9": "4.9+ ★" },
+  },
+  en: {
+    sort: { default: "Menu order", rating: "Top rated", delivery: "Fastest delivery", price: "Price: low to high" },
+    price: { under25: "Under ₪25", "25to40": "₪25–40", over40: "Over ₪40" },
+    rating: { all: "Any rating", "4.8": "4.8+ ★", "4.9": "4.9+ ★" },
+  },
+} as const;
 
-const englishSort = ["Most ordered", "Top rated", "Fastest delivery", "Price: low to high"];
-const englishPrice = ["Under 25", "₪25–40", "₪40+"];
-const englishRating = ["+4.5 ★", "+4.0 ★", "All"];
-const englishDelivery = ["Free delivery", "Offers & discounts", "Home kitchens only"];
+export function pizzaSortLabel(locale: "ar" | "en", sort: PizzaFilters["sort"]) {
+  return labels[locale].sort[sort];
+}
 
-export function FiltersSheet({ dialog, onClose, onApply, locale = "ar", theme = "light" }: { locale?: "ar" | "en"; theme?: "light" | "dark"; dialog: RefObject<HTMLDialogElement | null>; onClose: () => void; onApply: () => void }) {
+type Props = {
+  locale: "ar" | "en";
+  theme: "light" | "dark";
+  dialog: RefObject<HTMLDialogElement | null>;
+  draft: PizzaFilters;
+  count: number;
+  onChange: (filters: PizzaFilters) => void;
+  onApply: () => void;
+};
+
+export function FiltersSheet({ dialog, draft, count, onChange, onApply, locale, theme }: Props) {
   const en = locale === "en";
-  const [sort, setSort] = useState(0);
-  const [price, setPrice] = useState<number | null>(1);
-  const [rating, setRating] = useState(0);
-  const [delivery, setDelivery] = useState([true, false, false]);
+  const text = labels[locale];
   const prefix = useId();
-  function clear() {
-    setSort(0); setPrice(null); setRating(2); setDelivery([false, false, false]);
-  }
   return (
-    <dialog ref={dialog} aria-labelledby={`${prefix}-heading`} className={styles.dialog} lang={locale} data-theme={theme} onClose={onClose}>
-      <div className={styles.scrim} aria-hidden="true" onClick={() => dialog.current?.close()} />
+    <dialog ref={dialog} aria-labelledby={`${prefix}-heading`} className={styles.dialog} lang={locale} data-theme={theme}
+      onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" />
-        <header className={styles.heading}><h2 id={`${prefix}-heading`}>{en ? "Filter & Sort" : "الفلترة والترتيب"}</h2><button type="button" onClick={clear}>{en ? "Clear all" : "مسح الكل"}</button></header>
+        <header className={styles.heading}>
+          <h2 id={`${prefix}-heading`}>{en ? "Filter & sort" : "الفلترة والترتيب"}</h2>
+          <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label={en ? "Close filters" : "إغلاق الفلاتر"}>×</button>
+        </header>
         <fieldset className={styles.sort}>
           <legend>{en ? "Sort by" : "ترتيب حسب"}</legend>
-          <div>{(en ? englishSort : sortOptions).map((label, i) => <label key={label}>{label}<input type="radio" name={`${prefix}-sort`} checked={i === sort} onChange={() => setSort(i)} /></label>)}</div>
+          <div>{pizzaSorts.map((sort) => <label key={sort}>{text.sort[sort]}<input type="radio" name={`${prefix}-sort`} checked={draft.sort === sort} onChange={() => onChange({ ...draft, sort })} /></label>)}</div>
         </fieldset>
         <hr className={styles.separator} />
         <section className={styles.price} aria-labelledby={`${prefix}-price`}>
-          <h3 id={`${prefix}-price`}>{en ? "Price range" : "نطاق السعر"}</h3><div className={styles.chips}>{(en ? englishPrice : priceOptions).map((label, i) => <button key={label} type="button" aria-pressed={price === i} onClick={() => setPrice(i)}><bdi>{label}</bdi></button>)}</div>
+          <h3 id={`${prefix}-price`}>{en ? "Price range" : "نطاق السعر"}</h3><div className={styles.chips}>{pizzaPrices.map((price) => <button key={price} type="button" aria-pressed={draft.price === price} onClick={() => onChange({ ...draft, price: draft.price === price ? null : price })}><bdi>{text.price[price]}</bdi></button>)}</div>
         </section>
         <section className={styles.rating} aria-labelledby={`${prefix}-rating`}>
-          <h3 id={`${prefix}-rating`}>{en ? "Rating" : "التقييم"}</h3><div className={styles.chips}>{(en ? englishRating : ratingOptions).map((label, i) => <button key={label} type="button" aria-pressed={rating === i} onClick={() => setRating(i)}><bdi>{label}</bdi></button>)}</div>
+          <h3 id={`${prefix}-rating`}>{en ? "Rating" : "التقييم"}</h3><div className={styles.chips}>{pizzaRatings.map((rating) => <button key={rating} type="button" aria-pressed={draft.rating === rating} onClick={() => onChange({ ...draft, rating })}><bdi>{text.rating[rating]}</bdi></button>)}</div>
         </section>
-        <div className={styles.switches}>
-          {(en ? englishDelivery : deliveryOptions).map((label, i) => <label key={label}>{label}<input type="checkbox" role="switch" checked={delivery[i]} onChange={(event) => setDelivery((items) => items.map((item, j) => i === j ? event.target.checked : item))} /></label>)}
-        </div>
-        <button className={styles.apply} type="button" onClick={onApply} aria-describedby={`${prefix}-demo`}>{en ? "Show 12 results" : "عرض 12 نتيجة"}</button>
-        <span id={`${prefix}-demo`} className="sr-only">{en ? "Local demo settings. The sample results do not change." : "إعدادات تجريبية محلية. لا تتغير نتائج لوحة التصميم."}</span>
+        <footer className={styles.actions}>
+          <button className={styles.clear} type="button" onClick={() => onChange(defaultPizzaFilters)}>{en ? "Clear all" : "مسح الكل"}</button>
+          <button className={styles.apply} type="button" onClick={onApply} aria-live="polite">{en ? `Show ${count} ${count === 1 ? "result" : "results"}` : `عرض النتائج (${count})`}</button>
+        </footer>
       </div>
     </dialog>
   );

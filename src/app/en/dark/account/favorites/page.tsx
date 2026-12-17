@@ -1,2 +1,2 @@
-import { DarkFavorites } from "@/components/account/dark-favorites";
-export default function Page() { return <DarkFavorites/>; }
+import { DemoFavorites } from "@/components/account/demo-favorites";
+export default function Page() { return <DemoFavorites locale="en" theme="dark" />; }

@@ -1,4 +1,4 @@
 import type { Metadata } from "next";
-import { LanguageScreen } from "@/components/account/account-detail-screens";
+import { DemoLanguage } from "@/components/account/demo-language";
 export const metadata: Metadata = { title: "BloomBite | Language" };
-export default LanguageScreen;
+export default function Page() { return <DemoLanguage locale="en" theme="light" />; }

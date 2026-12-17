@@ -1,0 +1,32 @@
+.screen { min-height: 100dvh; padding: 18px var(--bb-wide-edge) 28px; background: var(--bb-background-default); color: var(--bb-text-primary); font-family: var(--font-app-almarai), sans-serif; }
+.header, .notice, .layout { width: min(100%, var(--bb-wide-max)); margin-inline: auto; }
+.header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--bb-border-default); background: var(--bb-background-default); }
+.screen[dir="rtl"] .back svg { transform: scaleX(-1); }
+.screen[data-theme="dark"] .back path { stroke: var(--bb-text-primary); }
+.header h1 { font-size: clamp(20px, 4vw, 28px); line-height: 1.2; font-weight: 800; }
+.header p { margin-top: 4px; font-size: 13px; color: var(--bb-text-secondary); }
+.notice { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--bb-border-default); border-radius: 14px; background: var(--bb-background-secondary); font-size: 14px; line-height: 1.45; }
+.layout { display: grid; gap: 14px; }
+.map, .panel { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--bb-border-default); border-radius: 20px; background: var(--bb-background-default); }
+.mapArt { display: block; width: 100%; height: clamp(220px, 94vw, 360px); object-fit: contain; background: #15181e; }
+.screen[data-theme="light"] .mapArt { filter: invert(.93) hue-rotate(180deg) saturate(.85); }
+.map figcaption { padding: 10px 14px; border-top: 1px solid var(--bb-border-default); color: var(--bb-text-secondary); font-size: 13px; font-weight: 700; text-align: center; }
+.panel { padding: 16px; }
+.panel h2 { font-size: 17px; font-weight: 800; }
+.stages { display: grid; grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 10px; margin: 12px 0 15px; }
+.stages li { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px; border-radius: 12px; background: var(--bb-background-secondary); font-size: 12px; }
+.stages span { flex: none; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--bb-background-brand); color: var(--bb-text-brand); font-weight: 800; }
+.details { display: grid; min-height: 44px; place-items: center; padding: 8px; border-radius: 14px; background: var(--bb-background-brand); color: var(--bb-text-brand); text-align: center; font-size: 14px; font-weight: 800; }
+.screen a:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
+@media (min-width: 600px) and (max-height: 500px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .mapArt { height: 260px; }
+}
+@media (min-width: 768px) {
+  .screen { padding-top: 30px; background: var(--bb-wide-canvas); }
+  .layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .mapArt { height: clamp(270px, 54dvh, 520px); }
+  .panel { padding: 22px; }
+  .map, .panel { background: var(--bb-wide-panel); }
+}

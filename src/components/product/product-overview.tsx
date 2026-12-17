@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { cleanSearchTerm, demoSearchHref, readDemoSearchOrigin } from "@/lib/demo-search";
+import { pizzaFilterParams, readPizzaFilters } from "@/lib/demo-pizza-filters";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { HomeGlyph } from "../home/home-glyph";
@@ -9,12 +11,16 @@ import { ProductGlyph } from "./product-glyph";
 import styles from "./product.module.css";
 
 function ProductBack({ fallbackHref, locale, dark }: { fallbackHref: string; dark: boolean; locale: "ar" | "en" }) {
-  const from = useSearchParams().get("from");
+  const params = useSearchParams();
+  const from = params.get("from");
   const prefix = locale === "en" ? (dark ? "/en/dark" : "/en") : dark ? "/ar/dark" : "";
-  const href = locale === "ar" && dark && from === "favorites" ? "/ar/dark/account/favorites" : from === "category-search" ? `${prefix}/search/results?from=search` :
-    from === "category-categories" && prefix ? `${prefix}/search/results?from=categories` :
-    from === "category-categories-empty" && prefix ? `${prefix}/search/results?from=categories-empty` :
-    from === "category" ? `${prefix}/search/results` : from === "home" && prefix ? prefix : fallbackHref;
+  const categoryFrom = from === "category-search" ? "search" : from === "category-categories-empty" ? "categories-empty" : from === "category-categories" ? "categories" : null;
+  const pizzaParams = pizzaFilterParams(readPizzaFilters(params), cleanSearchTerm(params.get("q")));
+  if (categoryFrom) pizzaParams.set("from", categoryFrom);
+  const href = from === "search-query" ? demoSearchHref(prefix, params.get("q") ?? "", readDemoSearchOrigin(params.get("origin"))) :
+    prefix && from === "favorites" ? `${prefix}/account/favorites` :
+    categoryFrom || from === "category" ? `${prefix}/search/results${pizzaParams.size ? `?${pizzaParams}` : ""}` :
+    from === "home" && prefix ? prefix : fallbackHref;
   return <ProductBackLink href={href} locale={locale} dark={dark} />;
 }
 
@@ -25,7 +31,7 @@ function ProductBackLink({ href, locale, dark }: { href: string; dark: boolean; 
 export function ProductHero({ backHref, locale = "ar", dark = false }: { backHref: string; dark?: boolean; locale?: "ar" | "en" }) {
   return (
     <header className={styles.hero}>
-      <Image src="/bloombite/search/napoli.jpg" fill preload sizes="390px" alt="" />
+      <Image src="/bloombite/search/napoli.jpg" fill preload sizes="(min-width: 1440px) 630px, (min-width: 768px) 45vw, 390px" alt="" />
       <span className={styles.scrim} aria-hidden="true" />
       <div className={styles.status} dir="ltr" aria-hidden="true"><span>9:41</span><HomeGlyph name="signal" /></div>
       <Suspense fallback={<ProductBackLink href={backHref} locale={locale} dark={dark} />}><ProductBack fallbackHref={backHref} locale={locale} dark={dark} /></Suspense>

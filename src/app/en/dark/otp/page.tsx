@@ -1,3 +1,4 @@
-import { OtpScreen } from "@/components/onboarding/auth-screens";
-
-export default function DarkAuthPage() { return <OtpScreen theme="dark" />; }
+import type { Metadata } from "next";
+import { DemoAuth } from "@/components/onboarding/demo-auth";
+export const metadata: Metadata = { title: "BloomBite | Verification code preview" };
+export default function Page() { return <DemoAuth locale="en" theme="dark" scene="otp" />; }

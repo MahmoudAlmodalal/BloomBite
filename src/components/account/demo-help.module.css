@@ -1,0 +1,14 @@
+.layout { display: grid; gap: 18px; margin-top: 18px; align-items: start; }
+.faqs { gap: 0; }
+.faqs h2 { margin-bottom: 12px; }
+.details { border-top: 1px solid var(--line); }
+.details summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 12px; padding: 10px 0; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.details summary span { width: 8px; height: 8px; flex: none; margin-inline: 4px; border-block-end: 2px solid var(--accent); border-inline-end: 2px solid var(--accent); transform: rotate(45deg); }
+.details summary:dir(rtl) span { transform: rotate(-45deg); }
+.details[open] summary span { transform: rotate(225deg); }
+.details[open] summary:dir(rtl) span { transform: rotate(-225deg); }
+.details > div { padding-bottom: 12px; }
+.answerLink { display: inline-flex; min-height: 44px; align-items: center; color: var(--accent); text-decoration: underline; font-weight: 700; font-size: 14px; }
+@media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; } }

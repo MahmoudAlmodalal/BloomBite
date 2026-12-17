@@ -282,3 +282,106 @@
 :global([data-theme="dark"]) .offerButton path[stroke] { stroke: var(--bb-text-brand); }
 /* Dark AR source Home 338:1612. */
 :global([lang="ar"][data-theme="dark"]) .offerButton { line-height:24px; }
+
+/* Reflow the phone layout below the original 390px board width. */
+@media (max-width: 374px) {
+  .address strong { min-width: 0; }
+  .search span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deals {
+    display: grid;
+    height: auto;
+    gap: 8px;
+    padding: 12px 10px 18px;
+  }
+  .deals[lang] .dealTitle,
+  .deals[lang] .countdown,
+  .deals .offer { position: relative; inset: auto; }
+  .deals .dealTitle h2 { line-height: 28px; }
+  .dealRule { display: none; }
+  .categories .sectionHeader,
+  .categories[lang="en"] .sectionHeader,
+  .popular .sectionHeader { flex-wrap: wrap; gap: 4px 8px; }
+  .categories[lang="en"] .sectionTitle { flex: 1 1 auto; }
+  .categoryList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dishInfo { height: auto; min-height: 104px; grid-template-columns: minmax(0, 1fr); }
+  .buyRow { flex-wrap: wrap; height: auto; min-height: 30px; gap: 4px; }
+  .add, .popular[lang="en"] .add { width: auto; max-width: 100%; }
+}
+
+@media (min-width: 768px) {
+  .header, .header[lang="en"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px; height: 80px; border-radius: 0; padding: 0 var(--bb-wide-edge); }
+  .status, .homeIndicator { display: none; }
+  .locationRow, .searchRow { width: 100%; min-width: 0; overflow: visible; gap: 14px; }
+  .address { flex: 1; min-width: 0; }
+  .bell { width: 44px; height: 44px; }
+  .searchRow, .search, .filters { height: 46px; }
+  .filters { width: 46px; }
+  .search span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .categoryList { gap: 12px; }
+  .category { min-height: 112px; justify-content: center; }
+  .dishList { gap: 20px; }
+  .dishPhoto { height: clamp(155px, 17vw, 225px); }
+  .dishImage, .dishImage[data-dish="pasta"] { inset: 0; height: 100%; }
+  .dishImage img { object-fit: cover; }
+  .buyRow { justify-content: space-between; gap: 8px; }
+  .deals { height: 292px; }
+  .offer { top: 88px; bottom: 12px; height: auto; }
+  .offerPhoto { inset: 0; height: 100%; }
+  .offerPhoto img { object-fit: cover; object-position: center 53%; }
+  .offerShade { background: linear-gradient(90deg, rgb(0 0 0 / .78), rgb(0 0 0 / .2) 52%, transparent); }
+  .ribbon { top: 20px; left: 20px; }
+  .offerCaption { top: 66px; left: 24px; font-size: 13px; }
+  .offerButton { top: auto; bottom: 21px; left: 22px; }
+  .navFade, :global([data-theme="dark"]) .navFade { height: 68px; padding: 6px var(--bb-wide-gutter); background: var(--bb-background-default); }
+  .nav { width: min(100%, 640px); margin-inline: auto; height: 54px; padding: 0 8px; border-radius: 18px; }
+  .tab, .currentTab, .navFade[lang="en"] .currentTab { flex: 1; justify-content: center; flex-direction: row; gap: 8px; width: auto;
+    white-space: nowrap; font-size: 14px; }
+  .currentTab { height: 40px; border-radius: 14px; }
+}
+@media (min-width: 1000px) {
+  .categoryList { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .categories { height: 100%; align-content: start; }
+}
+
+@media (min-width: 768px) {
+  .deals { height: 276px; }
+  .dishPhoto { height: clamp(145px, 15vw, 225px); }
+  .dishList { overflow: visible; }
+  .category { min-height: 91px; }
+  .navFade, :global([data-theme="dark"]) .navFade { border-block-start: 1px solid var(--bb-border-default); }
+}
+@media (min-width: 1000px) { .popular { align-content: center; } }
+
+@media (min-width: 1000px) {
+  .deals { height: auto; min-height: 310px; align-self: stretch; }
+}
+
+/* Quick add stays on Home; both controls remain readable on a compact card. */
+.popular .dishInfo { height: auto; grid-template-columns: minmax(0, 1fr); }
+.popular .dishInfo h3 { white-space: normal; }
+.popular[lang] .buyRow { flex-flow: row wrap; justify-content: space-between; align-items: center; height: auto; min-height: 44px; gap: 6px; overflow: visible; }
+.popular[lang] .price { flex-direction: row; }
+.popular[lang] .add { justify-content: center; width: auto; min-height: 44px; white-space: normal; flex-direction: row; font-weight: 700; }
+.popular[lang] .add:focus-visible, .quickFeedback a:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 3px; }
+.quickFeedback:not([data-added="true"]) { height: 0; margin-top: -14px; }
+.quickFeedback[data-added="true"] { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 5px 12px; border: 1px solid var(--bb-border-default); border-radius: 16px; background: var(--bb-background-brand); color: var(--bb-text-primary); font-size: 13px; }
+.quickFeedback a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--bb-text-brand); font-weight: 700; }
+.quickFeedback a svg { width: 14px; }
+.popular[lang="en"] .quickFeedback a svg { transform: scaleX(-1); }
+@media (max-width: 425px) {
+  .popular[lang] .add { flex: 1 0 100%; }
+}
+
+.categoryList li { min-width: 0; }
+.category { height: 100%; text-align: center; }
+.category small { margin-top: -5px; color: var(--bb-text-secondary); font-size: 10px; line-height: 1.2; }
+.category .roundPhoto { object-fit: cover; }
+a.category:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
+
+.dealTitle, .deals[lang="en"] .dealTitle { inset-inline: 12px; }
+.dealTitle h2 { line-height: 1.25; }
+.dealTitle > div { gap: 4px; }
+.ribbon, .deals[lang="en"] .ribbon { width: auto; }
+.offerButton, .deals[lang="en"] .offerButton { width: auto; min-height: 40px; padding-inline: 12px; }
+.offerButton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

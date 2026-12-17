@@ -6,3 +6,19 @@ body {
   color: var(--bb-text-primary);
   font-family: var(--bb-font);
 }
+
+/* Shared frame for tablet/desktop. Content grows without losing readable line lengths on 4K. */
+:root {
+  --bb-wide-max: clamp(1320px, 65vw, 1660px);
+  --bb-wide-gutter: clamp(24px, 4vw, 56px);
+  --bb-wide-edge: max(var(--bb-wide-gutter), calc((100% - var(--bb-wide-max)) / 2));
+}
+.bb-desktop-brand { display: none; }
+@media (min-width: 768px) {
+  .bb-desktop-brand { display: inline-flex; align-items: center; color: var(--bb-text-brand); font: 800 26px/1 var(--font-inter), sans-serif; letter-spacing: -.045em; }
+}
+
+@media (min-width: 768px) {
+  :root, [data-theme="light"] { --bb-wide-canvas: #f7f5f3; --bb-wide-panel: #fff; }
+  [data-theme="dark"] { --bb-wide-canvas: #111318; --bb-wide-panel: #1a1d24; }
+}

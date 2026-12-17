@@ -13,10 +13,6 @@ export function DarkAccountShell({ title, back, variant, children, footer, rtlBa
   </div>;
 }
 
-export function FixtureField({ label, value, dim = false, direction }: { label: string; value: string; dim?: boolean; direction?: "ltr" | "rtl" }) {
-  return <label className={styles.field} data-dim={dim}><span>{label}</span><input value={value} readOnly dir={direction} /></label>;
-}
-
 export function FixtureSwitch({ label, checked }: { label: string; checked: boolean }) {
   return <span className={styles.switch} role="switch" aria-checked={checked} aria-disabled="true" aria-label={label}/>;
 }

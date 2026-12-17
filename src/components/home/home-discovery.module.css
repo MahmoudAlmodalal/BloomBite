@@ -61,3 +61,43 @@
 :global([data-theme="dark"]) .decideArrow path[stroke] { stroke: var(--bb-brand-primary); }
 :global([data-theme="dark"]) .seeAll { color: var(--bb-text-brand); }
 :global([data-theme="dark"]) .seeAll path[stroke] { stroke: var(--bb-text-brand); }
+
+@media (min-width: 768px) {
+  .kitchenList { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; overflow: visible; }
+  .kitchenList li { min-width: 0; }
+  .kitchen, .kitchenPhoto { width: 100%; }
+  .kitchen { height: 100%; padding: 10px; }
+  :global([lang="en"]) .kitchen { white-space: normal; }
+  :global([lang="en"]) .decideCopy > span { white-space: normal; }
+  :global([lang="en"]) .decideArrow { position: static; }
+  :global([lang="en"]) .decideCopy { flex: 1; }
+  .kitchenPhoto { height: clamp(125px, 17vw, 212px); }
+  .decide { min-height: 82px; }
+}
+@media (min-width: 1000px) {
+  .discovery:has(.decide) { margin-top: 46px; }
+  .decide { min-height: 166px; padding-inline: 20px; }
+  .decideCopy strong { font-size: 20px; }
+}
+
+@media (min-width: 1000px) {
+  .discovery:has(.decide) { margin-top: 0; }
+  .decide { min-height: 86px; height: auto; box-shadow: none; }
+  .kitchenList { gap: 10px; }
+  .kitchen { border: 1px solid var(--bb-border-default); box-shadow: none; border-radius: 16px; }
+  .kitchenPhoto { height: clamp(72px, 7vw, 130px); border-radius: 11px; }
+  .kitchenMenu { overflow-wrap: anywhere; }
+}
+
+.preview { color: var(--bb-text-secondary); font-size: 11px; font-weight: 700; }
+.kitchen, :global([lang="en"]) .kitchen { height: 100%; min-height: 174px; white-space: normal; }
+.kitchenList { padding: 3px; }
+.kitchenMenu { overflow-wrap: anywhere; }
+a.kitchen:focus-visible, .decide:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
+@media (max-width: 345px) {
+  .decide { padding: 12px; gap: 8px; height: auto; min-height: 90px; }
+  :global([lang="en"]) .decideCopy { flex: 1; }
+  :global([lang="en"]) .decideCopy > span { white-space: normal; }
+  :global([lang="en"]) .decideArrow { position: static; }
+  .decideImage { width: 50px; height: 50px; }
+}

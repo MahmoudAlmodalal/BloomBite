@@ -1,2 +1,2 @@
-import { DarkLiveTracking } from "@/components/orders/dark-order-details";
-export default function Page() { return <DarkLiveTracking locale="ar" helpHref="/ar/dark/account/help" />; }
+import { DemoTrackingScreen } from "@/components/orders/demo-tracking-screen";
+export default function Page() { return <DemoTrackingScreen locale="ar" theme="dark" />; }

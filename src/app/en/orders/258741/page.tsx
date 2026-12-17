@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
-import { OrderDetailsScreen } from "@/components/account/account-detail-screens";
+import { DemoOrderDetails } from "@/components/orders/demo-order-details";
+
 export const metadata: Metadata = { title: "BloomBite | Order details" };
-export default OrderDetailsScreen;
+export default function Page() { return <DemoOrderDetails />; }

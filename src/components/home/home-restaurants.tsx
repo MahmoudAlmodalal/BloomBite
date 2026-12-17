@@ -1,108 +1,36 @@
 import Link from "next/link";
 import Image from "next/image";
+import { searchCatalog } from "@/lib/demo-search";
 import { DiscoveryHeading } from "./home-discovery";
-import { DiscoveryGlyph, type DiscoveryGlyphName } from "./home-discovery-glyph";
+import { DiscoveryGlyph } from "./home-discovery-glyph";
 import styles from "./home-restaurants.module.css";
 
-const filters = [
-  { id: "free", title: "توصيل مجاني", width: 115 },
-  { id: "offers", title: "عروض", width: 82 },
-  { id: "topRated", title: "الأعلى تقييمًا", width: 110 },
-  { id: "speed", title: "أقل من ٢٠ د", width: 106 },
-  { id: "new", title: "جديد", width: 70 },
-] as const satisfies ReadonlyArray<{ id: DiscoveryGlyphName; title: string; width: number }>;
-
-const restaurants = [
-  { id: "ramen", title: "رامن هاوس", img: "restaurant-ramen.png", favorite: true, discount: "خصم ٢٠٪", discountWidth: 81, time: "٢٥-٣٥ د", timeWidth: 78, rating: "4.8", ratingCount: "(2.3k)", ratingWidth: 81, meta: "آسيوي • ياباني • $$", minimum: "أقل طلب 25 ₪", fee: null },
-  { id: "wings", title: "كرسبي وينغز", img: "restaurant-wings.jpg", favorite: false, discount: null, time: "٢٠-٣٠ د", timeWidth: 71, rating: "4.6", ratingCount: "(1.1k)", ratingWidth: 78, meta: "دجاج • وجبات سريعة • $", minimum: "أقل طلب ٣٠ ₪", fee: "٧ ₪" },
-  { id: "green-bowl", title: "جرين بول", img: "restaurant-green-bowl.png", favorite: false, discount: "اشترِ ١ واحصل ١", discountWidth: 114, time: "٣٠-٤٠ د", timeWidth: 71, rating: "4.7", ratingCount: "(860)", ratingWidth: 79, meta: "صحي • سلطات • $$", minimum: "أقل طلب ٣٥ ₪", fee: null },
+const previews = [
+  { id: "wings", name: { en: "Crispy Wings", ar: "كرسبي وينغز" }, description: { en: "Chicken · Fast food", ar: "دجاج • وجبات سريعة" }, photo: "/bloombite/home/restaurant-wings.jpg" },
+  { id: "green-bowl", name: { en: "Green Bowl", ar: "جرين بول" }, description: { en: "Salads", ar: "سلطات" }, photo: "/bloombite/home/restaurant-green-bowl.png" },
 ] as const;
 
-export type RestaurantId = (typeof restaurants)[number]["id"];
-type Restaurant = {
-  id: RestaurantId; title: string; img: string; favorite: boolean; discount: string | null; discountWidth?: number;
-  time: string; timeWidth: number; rating: string; ratingCount: string; ratingWidth: number; meta: string; minimum: string; fee: string | null;
-};
-const englishRestaurants: readonly Restaurant[] = [
-  { ...restaurants[0], title: "Ramen House", discount: "20% OFF", discountWidth: 85, time: "25-35 min", timeWidth: 86, meta: "Asian • Japanese • $$", minimum: "Min. order ₪25" },
-  { ...restaurants[1], title: "Crispy Wings", time: "20-30 min", timeWidth: 89, meta: "Chicken • Fast food • $", minimum: "Min. order ₪30", fee: "₪7" },
-  { ...restaurants[2], title: "Green Bowl", discount: "Buy 1 Get 1", discountWidth: 95, time: "30-40 min", timeWidth: 89, meta: "Healthy • Salads • $$", minimum: "Min. order ₪35" },
-];
-const englishFilters = [
-  { id: "free", title: "Free delivery", width: 119 },
-  { id: "offers", title: "Offers", width: 81 },
-  { id: "topRated", title: "Top rated", width: 100 },
-  { id: "speed", title: "Under 20 min", width: 119 },
-  { id: "new", title: "New", width: 71 },
-] as const;
-type FilterId = (typeof filters)[number]["id"];
-
-type RestaurantCardProps = {
-  restaurant: Restaurant;
-  locale: "ar" | "en";
-  favorite: boolean;
-  onFavorite?: () => void;
-  onOpen?: () => void;
-  restaurantHref?: string;
-};
-
-function RestaurantCard({ restaurant, favorite, onFavorite, onOpen, restaurantHref, locale }:  RestaurantCardProps) {
-  const { title, img, discount, time, timeWidth, rating, ratingCount, ratingWidth, meta, minimum, fee } = restaurant;
-  return (
-    <article className={styles.card} data-restaurant={restaurant.id}>
-      <div className={styles.photo}>
-        <Image src={`/bloombite/home/${img}`} fill sizes="350px" alt="" />
-        {discount && <span className={styles.discount} style={{ width: restaurant.discountWidth }}><DiscoveryGlyph name="discount" />{discount}</span>}
-        <button className={styles.favorite} type="button" aria-label={`${locale === "en" ? "Favorite" : "المفضلة"}: ${title}`} aria-pressed={favorite} disabled={!onFavorite} onClick={onFavorite}>
-          <DiscoveryGlyph name={favorite ? "favorite" : "notFavorite"} />
-        </button>
-        <span className={styles.time} style={{ width: timeWidth }}><DiscoveryGlyph name="time" /><bdi>{time}</bdi></span>
-      </div>
-      <div className={styles.nameRow}>
-        <h3>{restaurantHref ? <Link className={styles.open} href={restaurantHref}>{title}</Link> : onOpen ? <button className={styles.open} type="button" onClick={onOpen}>{title}</button> : title}</h3>
-        <span className={styles.rating} style={{ width: ratingWidth }}><DiscoveryGlyph name="rating" /><strong>{rating}</strong><bdi>{ratingCount}</bdi></span>
-      </div>
-      <p className={styles.meta}>{meta}</p>
-      <div className={styles.info}>
-        <span className={styles.fee} data-free={fee === null}><DiscoveryGlyph name={fee === null ? "freeFee" : "paidFee"} />{fee ?? (locale === "en" ? "Free delivery" : "توصيل مجاني")}</span>
-        <span>{minimum}</span>
-      </div>
-    </article>
-  );
-}
-
-type HomeRestaurantsProps = {
-  locale?: "ar" | "en";
-  favoriteIds?: readonly RestaurantId[];
-  restaurantHref?: string;
-  onOpen?: (id: RestaurantId) => void;
-  onFavorite?: (id: RestaurantId) => void;
-  onFilter?: (id: FilterId) => void;
-  onSeeAll?: () => void;
-};
-
-export function HomeRestaurants({ favoriteIds, restaurantHref, onOpen, onFavorite, onFilter, onSeeAll, locale = "ar" }: HomeRestaurantsProps) {
+export function HomeRestaurants({ root = "", locale = "ar" }: { root?: string; locale?: "ar" | "en" }) {
   const en = locale === "en";
-  const title = en ? "All restaurants" : "كل المطاعم";
+  const title = en ? "Restaurant previews" : "معاينة المطاعم";
+  const ramen = searchCatalog.find((item) => item.id === "samboro");
   return (
     <section className={styles.restaurants} aria-label={title}>
-      <DiscoveryHeading title={title} caption={en ? "128 restaurants deliver to you" : "١٢٨ مطعم بيوصل لعندك"} locale={locale} icon={<DiscoveryGlyph name="store" />} onSeeAll={onSeeAll} />
-      <ul className={styles.filters} aria-label={en ? "Filters" : "الفلترة"} tabIndex={0}>
-        {(en ? englishFilters : filters).map(({ id, title, width }) => (
-          <li key={id}>
-            <button className={styles.chip} style={{ width }} type="button" disabled={!onFilter} onClick={onFilter && (() => onFilter(id))}>
-              <DiscoveryGlyph name={id} />{title}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {(en ? englishRestaurants : restaurants).map((restaurant) => (
-        <RestaurantCard key={restaurant.id} restaurant={restaurant} locale={locale} restaurantHref={restaurantHref}
-          favorite={favoriteIds?.includes(restaurant.id) ?? restaurant.favorite}
-          onFavorite={onFavorite && (() => onFavorite(restaurant.id))}
-          onOpen={onOpen && (() => onOpen(restaurant.id))}
-        />
-      ))}
+      <DiscoveryHeading title={title} caption={en ? "Browse sample menus and restaurants" : "تصفّح قوائم ومطاعم تجريبية"} icon={<DiscoveryGlyph name="store" />} />
+      {ramen?.action.type === "details" && <article className={styles.card}>
+        <div className={styles.photo}><Image src={ramen.photo} fill sizes="(min-width: 768px) 31vw, 390px" alt="" /></div>
+        <div className={styles.copy}><h3><Link className={styles.open} href={`${root}${ramen.action.page}?from=home`}>{ramen.name[locale]}</Link></h3>
+          <p>{en ? "Japanese ramen and noodles" : "رامن ونودلز يابانية"}</p>
+          <span className={styles.view}>{en ? "View demo menu" : "عرض القائمة التجريبية"}</span>
+        </div>
+      </article>}
+      {previews.map((restaurant) => <article className={styles.card} key={restaurant.id}>
+        <div className={styles.photo}><Image src={restaurant.photo} fill sizes="(min-width: 768px) 31vw, 390px" alt="" /></div>
+        <div className={styles.copy}><h3>{restaurant.name[locale]}</h3>
+          <p>{restaurant.description[locale]}</p>
+          <span className={styles.preview}>{en ? "Preview only" : "للمعاينة فقط"}</span>
+        </div>
+      </article>)}
     </section>
   );
 }

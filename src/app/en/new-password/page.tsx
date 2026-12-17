@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { NewPasswordScreen } from "@/components/onboarding/auth-screens";
-
-export const metadata: Metadata = { title: "BloomBite | New password" };
-export default NewPasswordScreen;
+import { DemoAuth } from "@/components/onboarding/demo-auth";
+export const metadata: Metadata = { title: "BloomBite | New-password preview" };
+export default function Page() { return <DemoAuth locale="en" theme="light" scene="new-password" />; }

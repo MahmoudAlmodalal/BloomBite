@@ -1,2 +1,3 @@
-import { DarkOrderDetails } from "@/components/orders/dark-order-details";
-export default function Page() { return <DarkOrderDetails locale="ar" helpHref="/ar/dark/account/help" />; }
+import { DemoOrderDetails } from "@/components/orders/demo-order-details";
+
+export default function Page() { return <DemoOrderDetails locale="ar" theme="dark" />; }

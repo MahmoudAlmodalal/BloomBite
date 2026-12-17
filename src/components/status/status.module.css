@@ -59,6 +59,7 @@
 @media (max-width:350px) { .screen[data-variant="offline"] .content h1 { font-size: 20px; } }
 
 /* Figma English Dark Cart Empty 342:4727. */
+.emptyCta:focus-visible { outline: 2px solid var(--bb-text-brand); outline-offset: 3px; }
 .screen[data-theme="dark"][data-variant="empty-cart"] .emptyCta { background: var(--bb-brand-primary); color: var(--bb-background-default); }
 .screen[data-theme="dark"][data-variant="empty-cart"] nav [aria-current="page"] { width: 91px; }
 .screen[data-theme="dark"][data-variant="empty-cart"] nav [aria-current="page"] svg { width: 22px; height: 22px; }
@@ -68,8 +69,8 @@
 .screen[data-theme="dark"][data-variant="payment-failed"] .ring { background: #2e1517; }
 .screen[data-theme="dark"][data-variant="payment-failed"] .illustration > span { background: #ff8a80; }
 .screen[data-theme="dark"][data-variant="payment-failed"] .illustration svg path[stroke] { stroke: #ff8a80; }
-.screen[data-theme="dark"][data-variant="payment-failed"] .bottom { background: linear-gradient(180deg, transparent, #fff 30%); }
-.screen[data-theme="dark"][data-variant="payment-failed"] .changeMethod { color: var(--bb-brand-primary); }
+.screen[data-theme="dark"][data-variant="payment-failed"] .bottom { background: linear-gradient(180deg, transparent, var(--bb-background-default) 30%); }
+.screen[data-theme="dark"][data-variant="payment-failed"] .changeMethod { color: var(--bb-text-brand); }
 
 /* Figma Dark EN Orders – Empty 342:5361. */
 .screen:is([data-variant="empty-orders"],[data-variant="empty-favorites"]) .content { bottom:104px; }
@@ -103,3 +104,14 @@
 /* Figma Dark AR No internet 338:3017. */
 .screen[lang="ar"][data-theme="dark"][data-variant="offline"] .content { padding-bottom: 0; }
 .screen[lang="ar"][data-theme="dark"][data-variant="offline"] .content p { max-width: 320px; min-height: 40px; }
+
+@media (min-width: 768px) {
+  .screen { width: 100%; }
+  .frame { min-height: 590px; }
+  .header { height: 76px; }
+  .header h1 { margin-top: 22px; }
+  .back, .screen[lang="en"] .back { top: 16px; left: auto; right: auto; inset-inline-start: var(--bb-wide-edge); }
+  .content p, .screen[data-variant] .content p { max-width: 510px; text-wrap: pretty; }
+  .bottom, .screen[data-theme="dark"] .bottom { background: var(--bb-background-default); }
+  .bottomAction { max-width: 330px; margin-inline: auto; }
+}

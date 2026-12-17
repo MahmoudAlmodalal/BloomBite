@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
-import { NotificationsScreen } from "@/components/account/account-detail-screens";
+import { DemoNotificationsScreen } from "@/components/status/demo-notifications-screen";
+
 export const metadata: Metadata = { title: "BloomBite | Notifications" };
-export default NotificationsScreen;
+export default function Page() { return <DemoNotificationsScreen locale="en" theme="light" />; }

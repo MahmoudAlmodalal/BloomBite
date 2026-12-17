@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { RegisterScreen } from "@/components/onboarding/auth-screens";
-
-export const metadata: Metadata = { title: "BloomBite | Register" };
-export default RegisterScreen;
+import { DemoAuth } from "@/components/onboarding/demo-auth";
+export const metadata: Metadata = { title: "BloomBite | Account creation preview" };
+export default function Page() { return <DemoAuth locale="en" theme="light" scene="register" />; }

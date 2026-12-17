@@ -12,16 +12,16 @@ export default function Home() {
     <div className={styles.screen} lang="ar" dir="rtl" data-theme="light">
       <div className={styles.blob} aria-hidden="true" />
       <div className={styles.top}>
-        <HomeHeader address="البيت – حي الرمال، شارع الشهداء" hasNotifications searchHref="/search" />
+        <HomeHeader address="البيت · حي المثال" searchHref="/search" />
       </div>
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
-          <HomeDeals remaining={["02", "14", "36"]} orderHref="/search/results" />
-          <CategoryStrip categoryHref="/search/results" seeAllHref="/categories" />
-          <PopularDishes seeAllHref="/categories" />
-          <DecideForMe decideHref="/search/results" />
-          <HomeKitchens kitchenHref="/restaurant" />
-          <HomeRestaurants restaurantHref="/restaurant" />
+          <HomeDeals />
+          <CategoryStrip />
+          <PopularDishes cartHref="/cart" seeAllHref="/categories" />
+          <DecideForMe />
+          <HomeKitchens />
+          <HomeRestaurants />
         </div>
       </main>
       <div className={styles.bottom}><CartAwareHomeNav /></div>

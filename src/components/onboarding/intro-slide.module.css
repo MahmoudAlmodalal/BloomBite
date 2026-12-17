@@ -1,0 +1,45 @@
+.slide {
+  --surface: #fff;
+  --ink: #191922;
+  --secondary: #4b5563;
+  --outline: #767783;
+  --brand: #bf201b;
+  display: grid;
+  grid-template-rows: minmax(min(50svh, 430px), 1fr) auto;
+  min-height: 100svh;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-app-almarai), sans-serif;
+}
+.slide[data-theme="dark"] { --surface: #191b22; --ink: #f7f7f8; --secondary: #d2d5dc; --outline: #9a9eac; }
+.visual { position: relative; min-height: 160px; background: #262421; }
+.visual img { object-fit: cover; object-position: center 55%; }
+.visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .64), transparent 60%); pointer-events: none; }
+.header {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: clamp(14px, 3vw, 32px); color: white;
+}
+.progress { display: grid; gap: 8px; width: min(54%, 218px); padding: 9px 12px; border-radius: 12px; background: rgb(21 21 25 / .92); font-size: 14px; line-height: 1.4; font-weight: 700; }
+.bars { display: flex; gap: 5px; }
+.bars span { flex: 1; height: 4px; border-radius: 5px; background: #a0a3af; }
+.bars span[data-filled="true"] { background: #ff796e; }
+.skip, .previous, .primary { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 9px 16px; border-radius: 13px; text-align: center; font-weight: 700; line-height: 1.4; }
+.skip { min-width: 64px; background: rgb(21 21 25 / .92); }
+.panel { display: grid; align-items: center; padding: clamp(22px, 5vw, 68px); }
+.copy { width: min(100%, 460px); margin-inline: auto; }
+.copy h1 { font-size: clamp(26px, 4.1vw, 52px); line-height: 1.18; font-weight: 800; }
+.copy p { max-width: 38ch; margin-block: 12px 0; color: var(--secondary); font-size: clamp(15px, 1.7vw, 19px); line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: clamp(18px, 3vw, 32px); }
+.previous { border: 1px solid var(--outline); }
+.primary { flex: 1; min-width: 108px; background: var(--brand); color: white; }
+.skip:hover, .previous:hover, .primary:hover { text-decoration: underline; }
+.slide a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.slide .primary:focus-visible { outline-color: var(--ink); }
+
+@media (min-width: 768px) {
+  .slide { grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); grid-template-rows: auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .slide { grid-template-columns: minmax(0, 48fr) minmax(0, 52fr); grid-template-rows: auto; }
+  .panel { padding: 20px; }
+}
