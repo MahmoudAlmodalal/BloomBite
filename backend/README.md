@@ -1,7 +1,8 @@
-# BloomBite catalog API
+# BloomBite API
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).
 Both clients use the anonymous catalog GETs. The preview cart stays separate.
+See [accounts and scoped access](../docs/backend/Identity.md) for registration, email delivery, client configuration and staff setup.
 
 ## Local setup
 
