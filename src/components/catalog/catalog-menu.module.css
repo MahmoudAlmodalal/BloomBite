@@ -1,0 +1,54 @@
+.menu {
+  min-height: 100dvh;
+  padding: 16px max(16px, (100% - 1120px) / 2) 64px;
+  background: var(--bb-wide-canvas, var(--bb-background-default));
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  overflow-wrap: anywhere;
+}
+
+.nav, .filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+.nav { justify-content: space-between; margin-bottom: 12px; }
+.nav a { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; font-family: var(--bb-font); }
+.nav a:hover { text-decoration: underline; }
+.header { display: grid; gap: 16px; align-items: center; margin-bottom: 24px; }
+.cover, .photo { width: 100%; object-fit: cover; border-radius: 16px; }
+.cover { height: clamp(160px, 36vw, 260px); }
+.placeholder { display: grid; place-items: center; background: var(--bb-background-brand); color: var(--bb-text-brand); }
+.cover svg { width: 64px; height: 64px; }
+.menu h1 { font-size: clamp(26px, 4vw, 40px); font-weight: 800; line-height: 1.35; }
+.menu h2 { margin: 28px 0 12px; font-size: 22px; font-weight: 800; }
+.menu h3 { font-size: 18px; font-weight: 700; }
+.menu p { color: var(--bb-text-secondary); line-height: 1.65; margin-top: 4px; }
+.filters button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 18px;
+  border: 1px solid var(--bb-border-default);
+  border-radius: 24px;
+  background: var(--bb-surface-card);
+  cursor: pointer;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--bb-background-inverse);
+  border-color: var(--bb-background-inverse);
+  color: var(--bb-text-inverse);
+}
+.dishes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.dishes article {
+  display: grid;
+  grid-template-columns: clamp(64px, 24vw, 108px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px;
+  background: var(--bb-surface-card);
+  border-radius: 20px;
+  border: 1px solid var(--bb-border-default);
+}
+.photo { aspect-ratio: 1; height: auto; }
+.dishes p { font-size: 14px; }
+.dishes bdi { display: inline-block; margin-top: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 768px) {
+  .header { grid-template-columns: 44% 1fr; gap: 36px; }
+  .dishes article { padding: 16px; }
+}

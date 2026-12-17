@@ -1,0 +1,100 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import type { Menu } from "@/lib/catalog";
+import styles from "./catalog-menu.module.css";
+
+type ImageProps = { src: string | null; alt: string; className?: string };
+
+export function CatalogImage({ src, alt, className }: ImageProps) {
+  const [failed, setFailed] = useState<string>();
+  if (!src || src === failed) {
+    return (
+      <span className={`${styles.placeholder} ${className ?? ""}`} data-placeholder aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M2 11h20a10 10 0 0 1-20 0ZM7 21h10M7 7c2-2-2-3 0-5m5 5c2-2-2-3 0-5m5 5c2-2-2-3 0-5" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Fetch catalog photos directly in the browser, never through the server optimizer.
+  return (
+    <Image unoptimized width={640} height={480} src={src} alt={alt} className={className}
+      referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+  );
+}
+
+type MenuProps = { menu: Menu; lang: "ar" | "en"; homeHref: string; dark: boolean };
+
+export function CatalogMenu({ menu, lang, homeHref, dark }: MenuProps) {
+  const en = lang === "en";
+  const selectedId = useSearchParams().get("section");
+  const selected = menu.sections.find(section => section.id === selectedId);
+  const sections = selected ? [selected] : menu.sections;
+  const otherHome = en ? (dark ? "/ar/dark" : "") : (dark ? "/en/dark" : "/en");
+  const otherHref = `${otherHome}/restaurants/${menu.slug}${selected ? `?section=${selected.id}` : ""}`;
+
+  // Keep the filter in direct links and across language changes without a server navigation.
+  function filter(id?: string) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("section", id);
+    else url.searchParams.delete("section");
+    window.history.replaceState(null, "", url);
+  }
+
+  return (
+    <main className={styles.menu} lang={lang} dir={en ? "ltr" : "rtl"}
+      data-restaurant-id={menu.id} data-theme={dark ? "dark" : "light"}>
+      <nav className={styles.nav}>
+        <Link href={homeHref} prefetch={false}>
+          <span aria-hidden="true">{en ? "←" : "→"}</span> {en ? "Restaurants" : "المطاعم"}
+        </Link>
+        <Link href={otherHref} lang={en ? "ar" : "en"} prefetch={false}>{en ? "العربية" : "English"}</Link>
+      </nav>
+      <header className={styles.header}>
+        <CatalogImage className={styles.cover} src={menu.cover_url} alt="" />
+        <div>
+          <h1>{menu.name[lang]}</h1>
+          <p>{menu.description[lang]}</p>
+        </div>
+      </header>
+      {menu.sections.length === 0 ? (
+        <p role="status">{en ? "No menu sections yet" : "لا توجد أقسام في القائمة بعد"}</p>
+      ) : (
+        <div className={styles.filters} role="group" aria-label={en ? "Menu sections" : "أقسام القائمة"}>
+          <button type="button" aria-pressed={!selected} onClick={() => filter()}>{en ? "All" : "الكل"}</button>
+          {menu.sections.map(section => (
+            <button type="button" key={section.id} data-section-id={section.id}
+              aria-pressed={selected === section} onClick={() => filter(section.id)}>
+              {section.name[lang]}
+            </button>
+          ))}
+        </div>
+      )}
+      {sections.map(section => (
+        <section key={section.id}>
+          <h2>{section.name[lang]}</h2>
+          {section.items.length === 0 && (
+            <p role="status">{en ? "No dishes in this section" : "لا توجد أطباق في هذا القسم"}</p>
+          )}
+          <div className={styles.dishes}>
+            {section.items.map(dish => (
+              <article key={dish.id} data-dish-id={dish.id}>
+                <CatalogImage className={styles.photo} src={dish.image_url} alt="" />
+                <div>
+                  <h3>{dish.name[lang]}</h3>
+                  <p>{dish.description[lang]}</p>
+                  <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+    </main>
+  );
+}
