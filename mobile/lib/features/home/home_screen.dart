@@ -19,6 +19,7 @@ class HomeScreen extends StatelessWidget {
     this.onBurger,
     this.onPasta,
     this.onRestaurant,
+    this.catalog,
     this.onCartAdd,
     this.onCoupons,
     this.onAddress,
@@ -29,6 +30,7 @@ class HomeScreen extends StatelessWidget {
 
   final bool preview;
   final int count;
+  final Widget? catalog;
   final VoidCallback? onSearch,
       onCategories,
       onResults,
@@ -108,6 +110,15 @@ class HomeScreen extends StatelessWidget {
                             preview ? 120 : 102,
                           ),
                           children: [
+                            if (catalog != null) ...[
+                              catalog!,
+                              const SizedBox(height: 24),
+                              Text(
+                                bbCopy(context, 'معاينة تجريبية', 'Demo preview'),
+                                style: bbText(18, p.secondary, weight: 700),
+                              ),
+                              gap,
+                            ],
                             if (desktop) ...[
                               Row(
                                 key: const ValueKey('desktop-home-discovery'),
@@ -133,8 +144,7 @@ class HomeScreen extends StatelessWidget {
                               categories,
                               gap,
                               kitchens,
-                              gap,
-                              restaurants,
+                              if (catalog == null) ...[gap, restaurants],
                             ] else ...[
                               featured,
                               gap,
@@ -145,8 +155,7 @@ class HomeScreen extends StatelessWidget {
                               BrowseDemoMenu(onTap: onCategories),
                               gap,
                               kitchens,
-                              gap,
-                              restaurants,
+                              if (catalog == null) ...[gap, restaurants],
                             ],
                           ],
                         ),

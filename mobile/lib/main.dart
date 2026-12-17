@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
+import 'features/catalog/catalog_repository.dart';
+import 'features/catalog/catalog_screens.dart';
 import 'features/account/account_screen.dart';
 import 'features/account/addresses_screen.dart';
 import 'features/account/settings_screen.dart';
@@ -44,6 +46,7 @@ void main() {
       dark: preview['theme'] == 'dark',
       preview: kIsWeb,
       previewBoard: preview['screen'],
+      repository: preview.containsKey('screen') ? null : const HttpCatalogRepository(),
     ),
   );
 }
@@ -55,9 +58,11 @@ class BloomBiteApp extends StatefulWidget {
     this.dark = false,
     this.preview = false,
     this.previewBoard,
+    this.repository,
   });
   final bool english, dark, preview;
   final String? previewBoard;
+  final CatalogRepository? repository;
 
   @override
   State<BloomBiteApp> createState() => _BloomBiteAppState();
@@ -67,6 +72,30 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
   bool _launchedPreviewBoard = false;
   late bool _english = widget.english;
   final _cart = DemoCart();
+  int _listRevision = 0;
+
+  void _toggleLanguage() => setState(() => _english = !_english);
+
+  Route<void>? _catalogRoute(RouteSettings settings) {
+    final repository = widget.repository;
+    final path = Uri.tryParse(settings.name ?? '')?.pathSegments;
+    if (repository == null || path == null || path.length != 2 || path.first != 'restaurants') {
+      return null;
+    }
+    final route = MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => CatalogScreen(
+        repository: repository,
+        slug: path.last,
+        onLanguage: _toggleLanguage,
+      ),
+    );
+    route.popped.then((_) {
+      if (mounted) setState(() => _listRevision++);
+    });
+    return route;
+  }
+
   @override
   void dispose() {
     _cart.dispose();
@@ -79,6 +108,7 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
     final p = BloomColors(dark);
     return MaterialApp(
       title: 'BloomBite',
+      onGenerateRoute: _catalogRoute,
       debugShowCheckedModeBanner: false,
       supportedLocales: const [Locale('ar'), Locale('en')],
       locale: Locale(english ? 'en' : 'ar'),
@@ -426,6 +456,11 @@ class _BloomBiteAppState extends State<BloomBiteApp> {
               onPasta: () => showBloomPage(context, pasta),
               onCoupons: () => showBloomPage(context, coupons),
               onRestaurant: () => showBloomPage(context, restaurant),
+              catalog: widget.repository == null ? null : RestaurantList(
+                key: ValueKey(_listRevision),
+                repository: widget.repository!,
+                onLanguage: _toggleLanguage,
+              ),
               onAddress: () => showBloomPage(context, addresses),
               onCategories: () => showBloomPage(context, categories),
               count: _cart.count,
