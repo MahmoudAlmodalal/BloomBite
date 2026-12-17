@@ -1,0 +1,445 @@
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'design/bloom_design.dart';
+import 'design/bloom_page.dart';
+import 'features/account/account_screen.dart';
+import 'features/account/addresses_screen.dart';
+import 'features/account/settings_screen.dart';
+import 'features/account/help_screen.dart';
+import 'features/account/payment_methods_screen.dart';
+import 'features/account/favorites_screen.dart';
+import 'features/commerce/restaurant_screen.dart';
+import 'features/commerce/restaurant_info.dart';
+import 'features/commerce/cart_screen.dart';
+import 'features/commerce/checkout_screen.dart';
+import 'features/commerce/checkout_result_screen.dart';
+import 'features/commerce/coupons_screen.dart';
+import 'features/commerce/demo_cart.dart';
+import 'features/home/home_header.dart';
+import 'features/commerce/product_screen.dart';
+import 'features/discovery/categories_screen.dart';
+import 'features/discovery/no_results_screen.dart';
+import 'features/discovery/offline_screen.dart';
+import 'features/discovery/pizza_screen.dart';
+import 'features/discovery/search_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/onboarding/onboarding.dart';
+import 'features/onboarding/demo_auth_screen.dart';
+import 'features/onboarding/home_loading.dart';
+import 'features/onboarding/location_screen.dart';
+import 'features/orders/orders_screen.dart';
+import 'features/orders/order_details_screen.dart';
+import 'features/orders/tracking_screen.dart';
+import 'features/orders/notifications_screen.dart';
+import 'features/orders/rate_order_screen.dart';
+import 'features/orders/order_status_screens.dart';
+
+void main() {
+  // Local Flutter web preview controls; the native app starts in Arabic Light.
+  final preview = kIsWeb ? Uri.base.queryParameters : const <String, String>{};
+  runApp(
+    BloomBiteApp(
+      english: preview['lang'] == 'en',
+      dark: preview['theme'] == 'dark',
+      preview: kIsWeb,
+      previewBoard: preview['screen'],
+    ),
+  );
+}
+
+class BloomBiteApp extends StatefulWidget {
+  const BloomBiteApp({
+    super.key,
+    this.english = false,
+    this.dark = false,
+    this.preview = false,
+    this.previewBoard,
+  });
+  final bool english, dark, preview;
+  final String? previewBoard;
+
+  @override
+  State<BloomBiteApp> createState() => _BloomBiteAppState();
+}
+
+class _BloomBiteAppState extends State<BloomBiteApp> {
+  bool _launchedPreviewBoard = false;
+  late bool _english = widget.english;
+  final _cart = DemoCart();
+  @override
+  void dispose() {
+    _cart.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = widget.preview, english = _english, dark = widget.dark;
+    final p = BloomColors(dark);
+    return MaterialApp(
+      title: 'BloomBite',
+      debugShowCheckedModeBanner: false,
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      locale: Locale(english ? 'en' : 'ar'),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        fontFamily: 'Almarai',
+        scaffoldBackgroundColor: p.background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: p.brand,
+          brightness: dark ? Brightness.dark : Brightness.light,
+        ),
+      ),
+      home: Builder(
+        builder: (context) {
+          late final WidgetBuilder product,
+              restaurant,
+              cancelled,
+              tracking;
+          Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
+          Widget payments(BuildContext _) =>
+              PaymentMethodsScreen(preview: preview);
+          Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
+          Widget checkout(BuildContext _) => CheckoutScreen(
+            preview: preview,
+            cart: _cart,
+            onAddresses: addresses,
+          );
+          Widget cart(BuildContext _) => CartScreen(
+            cart: _cart,
+            preview: preview,
+            onCoupons: coupons,
+            onCheckout: checkout,
+          );
+          Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
+            preview: preview,
+            offlinePage: (_) => OfflineScreen(preview: preview),
+          );
+          Widget signIn(BuildContext _) => DemoAuthScreen(
+            scene: DemoAuthScene.signIn,
+            preview: preview,
+            arabicLightAuthLoading: !english && !dark
+                ? arabicLightLoading
+                : null,
+          );
+          Widget location(BuildContext _) => WelcomeLocation(
+            preview: preview,
+            addresses: addresses,
+            signIn: signIn,
+          );
+          Widget slide(WelcomeStep step) {
+            final last = step == WelcomeStep.delivery;
+            final linkedIntro = english || !dark;
+            return WelcomeSlide(
+              preview: preview,
+              step: step,
+              onNext: last
+                  ? location
+                  : linkedIntro
+                  ? (_) => slide(WelcomeStep.values[step.index + 1])
+                  : null,
+              onSkip: (last || linkedIntro) ? location : null,
+            );
+          }
+
+          Widget splash(BuildContext _) => WelcomeSplash(
+            preview: preview,
+            arabicLight: !english && !dark,
+            next: (_) => slide(WelcomeStep.restaurants),
+          );
+          late final WidgetBuilder account;
+          Widget help(BuildContext _) => HelpScreen(
+            preview: preview,
+            onCart: cart,
+            onAddresses: addresses,
+            onTracking: (_) => TrackingScreen(preview: preview),
+          );
+          Widget detailsPage({bool returnToTracking = false}) =>
+              OrderDetailsScreen(
+                preview: preview,
+                cart: _cart,
+                cartPage: cart,
+                onHelp: help,
+                returnToTracking: returnToTracking,
+                onTracking: returnToTracking
+                    ? null
+                    : (_) => TrackingScreen(preview: preview, onHelp: help),
+              );
+          Widget details(BuildContext _) => detailsPage();
+          tracking = (_) => TrackingScreen(
+            preview: preview,
+            onDetails: (_) => detailsPage(returnToTracking: true),
+            onHelp: help,
+          );
+          Widget notifications(BuildContext _) => NotificationsScreen(
+            preview: preview,
+            onTracking: tracking,
+            onRating: (_) => RateOrderScreen(preview: preview),
+          );
+          late final WidgetBuilder emptyOrders;
+          Widget orders({bool fromAccount = false}) => OrdersScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            onAccount: account,
+            onDetails: details,
+            onTracking: tracking,
+            onNotifications: notifications,
+            onCompleted: english && !dark ? emptyOrders : null,
+            fromAccount: fromAccount,
+          );
+          void addPopular(BuildContext context, DemoDish dish) {
+            _cart.addPopular(dish);
+            showBloomPage(context, cart);
+          }
+
+          late final Widget Function({bool direct}) emptyFavorites;
+          Widget favorites({bool direct = false}) => FavoritesScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            ordersPage: (_) => orders(),
+            onAddBurger: (pageContext) =>
+                addPopular(pageContext, DemoDish.burger),
+            productPage: product,
+            accountPage: direct ? account : null,
+          );
+          Widget accountSettings(BuildContext _) => SettingsScreen(
+            preview: preview,
+            onSignOut: dark
+                ? signIn
+                : english
+                ? (_) => WelcomeSplash(preview: preview, englishLogout: true)
+                : splash,
+            onApplyLanguage: dark
+                ? null
+                : (value) => setState(() => _english = value),
+          );
+          account = (_) => AccountScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            destinations: {
+              AccountSection.notifications: notifications,
+              AccountSection.orders: (_) => orders(fromAccount: true),
+              AccountSection.coupons: coupons,
+              AccountSection.favorites: (_) => favorites(),
+              AccountSection.payment: payments,
+              AccountSection.addresses: addresses,
+              AccountSection.support: help,
+              AccountSection.settings: accountSettings,
+            },
+          );
+          emptyOrders = (_) => EmptyOrdersScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            ordersPage: (_) => orders(),
+            accountPage: account,
+          );
+          cancelled = (_) => OrderCancelledScreen(
+            onHelp: help,
+            preview: preview,
+            ordersPage: (_) => orders(),
+          );
+          restaurant = (_) => RestaurantScreen(
+            preview: preview,
+            cart: _cart,
+            onCart: cart,
+            onReviews: (_) =>
+                RestaurantInfoScreen(preview: preview, reviews: true),
+            onAbout: (_) => RestaurantInfoScreen(preview: preview),
+          );
+          product = (pageContext) => ProductScreen(
+            preview: preview,
+            onAdd: (configuration) {
+              _cart.addPizza(configuration);
+              showBloomPage(pageContext, cart);
+            },
+          );
+          Widget pizza(BuildContext _) => ListenableBuilder(
+            listenable: _cart,
+            builder: (context, _) => PizzaScreen(
+              preview: preview,
+              onProduct: product,
+              onCart: cart,
+              cartCount: _cart.count,
+            ),
+          );
+          late final WidgetBuilder burger, pasta;
+          Widget categories(BuildContext _) => CategoriesScreen(
+            preview: preview,
+            onPizza: pizza,
+            onBurger: burger,
+            onPasta: pasta,
+            onRestaurant: restaurant,
+          );
+          Widget empty(BuildContext _) =>
+              NoResultsScreen(preview: preview, onCategories: categories);
+
+          Widget search(BuildContext pageContext, {String initialQuery = ''}) =>
+              SearchScreen(
+                preview: preview,
+                onCategories: categories,
+                initialQuery: initialQuery,
+                onProduct: product,
+                onRestaurant: restaurant,
+                onQuickAdd: (dish) => addPopular(pageContext, dish),
+              );
+          burger = (context) =>
+              search(context, initialQuery: bbCopy(context, 'برجر', 'burger'));
+          pasta = (context) =>
+              search(context, initialQuery: bbCopy(context, 'باستا', 'pasta'));
+          emptyFavorites = ({bool direct = false}) => EmptyFavoritesScreen(
+            preview: preview,
+            cart: _cart,
+            cartPage: cart,
+            ordersPage: (_) => orders(),
+            accountPage: direct ? account : null,
+            favoritesPage: (_) => favorites(direct: direct),
+            categoriesPage: categories,
+          );
+          final WidgetBuilder? welcomeBoard = !preview
+              ? null
+              : switch (widget.previewBoard) {
+                  'home-loading' when english && !dark =>
+                    (_) => WelcomeHomeLoading(
+                      preview: preview,
+                      offlinePage: (_) => OfflineScreen(preview: preview),
+                    ),
+                  'home-loading' when dark => (_) => WelcomeHomeLoading(
+                    preview: preview,
+                  ),
+                  'home-loading' => arabicLightLoading,
+                  'sign-in' => signIn,
+                  'register' => (_) => DemoAuthScreen(
+                    preview: preview,
+                    scene: DemoAuthScene.register,
+                    arabicLightAuthLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
+                  'forgot-password' => (_) => DemoAuthScreen(
+                    preview: preview,
+                    scene: DemoAuthScene.forgot,
+                    arabicLightAuthLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
+                  'otp' => (_) => DemoAuthScreen(
+                    preview: preview,
+                    scene: DemoAuthScene.otp,
+                    arabicLightAuthLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
+                  'new-password' => (_) => DemoAuthScreen(
+                    preview: preview,
+                    scene: DemoAuthScene.newPassword,
+                    arabicLightAuthLoading: !english && !dark
+                        ? arabicLightLoading
+                        : null,
+                  ),
+                  'welcome' => splash,
+                  'onboarding-restaurants' => (_) => slide(
+                    WelcomeStep.restaurants,
+                  ),
+                  'onboarding-customize' => (_) => slide(WelcomeStep.customize),
+                  'onboarding-delivery' => (_) => slide(WelcomeStep.delivery),
+                  'location' => location,
+                  'location-out-of-coverage' => (_) => WelcomeLocation(
+                    preview: preview,
+                    outside: true,
+                    addresses: addresses,
+                  ),
+                  _ => null,
+                };
+          final WidgetBuilder? previewBoard =
+              welcomeBoard ??
+              (!preview
+                  ? null
+                  : switch (widget.previewBoard) {
+                      'offline' => (_) => OfflineScreen(preview: preview),
+                      'favorites-empty' => (_) => emptyFavorites(direct: true),
+                      'rate-order' => (_) => RateOrderScreen(preview: preview),
+                      'categories' => categories,
+                      'search' => search,
+                      'no-results' => empty,
+                      'pizza' => pizza,
+                      'product' => product,
+                      'restaurant' => restaurant,
+                      'restaurant-about' => (_) => RestaurantInfoScreen(
+                        preview: preview,
+                      ),
+                      'restaurant-reviews' => (_) => RestaurantInfoScreen(
+                        preview: preview,
+                        reviews: true,
+                      ),
+                      'cart' => cart,
+                      'cart-empty' => (_) => CartScreen(
+                        preview: preview,
+                        cart: DemoCart.empty(),
+                      ),
+                      'checkout' => checkout,
+                      'order-confirmed' => (_) => CheckoutResultScreen(
+                        preview: preview,
+                      ),
+                      'orders' => (_) => orders(),
+                      'order-details' => details,
+                      'tracking' => tracking,
+                      'notifications' => notifications,
+                      'account' => account,
+                      'edit-profile' => (_) => EditProfileScreen(
+                        preview: preview,
+                      ),
+                      'favorites' => (_) => favorites(direct: true),
+                      'addresses' => addresses,
+                      'add-address' => (_) => AddressMapPreviewScreen(
+                        preview: preview,
+                      ),
+                      'payment-methods' => payments,
+                      'add-card' => (_) => PaymentCardPreviewScreen(preview: preview),
+                      'coupons' => coupons,
+                      'help' => help,
+                      'settings' => accountSettings,
+                      'language' => (_) => LanguageScreen(preview: preview),
+                      'orders-empty' => emptyOrders,
+                      'order-cancelled' => cancelled,
+                      _ => null,
+                    });
+          if (previewBoard != null && !_launchedPreviewBoard) {
+            _launchedPreviewBoard = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) showBloomPage(context, previewBoard);
+            });
+          }
+          return ListenableBuilder(
+            listenable: _cart,
+            builder: (context, _) => HomeScreen(
+              preview: preview,
+              onNotifications: () => showBloomPage(context, notifications),
+              onSearch: () => showBloomPage(context, search),
+              onResults: () => showBloomPage(context, pizza),
+              onBurger: () => showBloomPage(context, burger),
+              onPasta: () => showBloomPage(context, pasta),
+              onCoupons: () => showBloomPage(context, coupons),
+              onRestaurant: () => showBloomPage(context, restaurant),
+              onAddress: () => showBloomPage(context, addresses),
+              onCategories: () => showBloomPage(context, categories),
+              count: _cart.count,
+              enabledTabs: {BloomTab.cart, BloomTab.orders, BloomTab.account},
+              onTab: (tab) => showBloomPage(context, switch (tab) {
+                BloomTab.account => account,
+                BloomTab.orders => (_) => orders(),
+                _ => cart,
+              }),
+              onCartAdd: (dish) => addPopular(context, dish),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

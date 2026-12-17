@@ -1,0 +1,40 @@
+name: bloombite
+description: BloomBite V4 Flutter frontend prototype.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+  flutter: '>=3.50.3'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  flutter_svg: ^2.2.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/figma/home/
+    - assets/figma/home-icons/
+    - assets/figma/search/
+    - assets/figma/categories/
+    - assets/figma/results/
+    - assets/figma/product/
+    - assets/figma/account/
+    - assets/figma/onboarding/
+  fonts:
+    - family: Almarai
+      fonts:
+        - asset: assets/fonts/Almarai-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Almarai-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Almarai-ExtraBold.ttf
+          weight: 800
