@@ -2,7 +2,8 @@ openapi: 3.1.0
 info:
   title: BloomBite Catalog API
   version: 1.0.0
-  description: Proposed read-only catalog contract; no live server is implied.
+  description: Proposed read-only catalog contract. No live server is implied.
+security: []
 servers:
   - url: /api/v1
 paths:
@@ -10,6 +11,7 @@ paths:
     get:
       operationId: listRestaurants
       summary: List visible restaurants in display order
+      description: Returns an empty items array when no restaurants are visible.
       responses:
         '200':
           description: Visible restaurants, possibly empty
@@ -20,6 +22,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RestaurantList'
+              examples:
+                empty:
+                  value: {items: []}
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -28,10 +33,12 @@ paths:
     get:
       operationId: getRestaurant
       summary: Read a visible restaurant with its ordered menu
+      description: Includes visible sections even if empty. Excludes hidden sections and their items.
       parameters:
         - name: slug
           in: path
           required: true
+          description: Published slug, checked after path decoding and without normalization.
           schema:
             $ref: '#/components/schemas/Slug'
       responses:
@@ -55,6 +62,8 @@ paths:
 components:
   headers:
     NoStore:
+      description: The catalog response may not be stored in a cache.
+      required: true
       schema:
         type: string
         const: no-store
@@ -67,7 +76,15 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: invalid_slug
           example: {error: {code: invalid_slug, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
     RestaurantNotFound:
       description: Restaurant missing or not visible
@@ -77,7 +94,15 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: restaurant_not_found
           example: {error: {code: restaurant_not_found, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
     InternalError:
       description: Unexpected catalog service error
@@ -87,7 +112,15 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: internal_error
           example: {error: {code: internal_error, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
     CatalogUnavailable:
       description: Catalog data temporarily unavailable
@@ -97,7 +130,15 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        const: catalog_unavailable
           example: {error: {code: catalog_unavailable, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
   schemas:
     ID:
@@ -107,7 +148,7 @@ components:
       type: string
       minLength: 1
       maxLength: 80
-      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*(?![\s\S])'
     Text:
       type: object
       required: [ar, en]
@@ -117,17 +158,17 @@ components:
     MediaURL:
       type: [string, 'null']
       format: uri
-      pattern: '^https://[^/\s]+(?:/[^\s]*)?$'
+      pattern: '^https://[^/?#@\s]+(?:[/?#][^\s]*)?(?![\s\S])'
     Price:
       type: object
       required: [amount, currency]
       properties:
         amount:
           type: string
-          pattern: '^(0|[1-9][0-9]{0,9})\.[0-9]{2}$'
+          pattern: '^(0|[1-9][0-9]{0,9})\.[0-9]{2}(?![\s\S])'
         currency:
           type: string
-          pattern: '^[A-Z]{3}$'
+          pattern: '^[A-Z]{3}(?![\s\S])'
     Restaurant:
       type: object
       required: [id, slug, name, description, cover_url]
@@ -195,6 +236,8 @@ components:
           required: [code, request_id]
           properties:
             code:
+              type: string
               enum: [invalid_slug, restaurant_not_found, internal_error, catalog_unavailable]
             request_id:
+              description: Correlates the response with a server log entry.
               $ref: '#/components/schemas/ID'

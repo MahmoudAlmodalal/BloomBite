@@ -1,18 +1,19 @@
 # Diagrams | تدفق الكتالوج
 
-هذه الرسومات تصف التصميم المقترح. التطبيق الحالي لا ينفّذ هذه الاستدعاءات. النص تحت كل رسم مرجع سريع إذا عارض Markdown لا يدعم Mermaid.
+تصميم مقترح. الواجهتان حالياً تستخدمان بيانات محلية ولا تنفّذان هذه الطلبات.
 
 ## حدود النظام
 
 ```mermaid
 flowchart LR
-    Web[Next.js] -->|Read JSON| API[Catalog API v1]
-    Flutter[Flutter] -->|Read JSON| API
+    Browser[Web browser] -->|Open page| Web[Next.js server]
+    Web -->|GET JSON| API[Catalog API v1]
+    Flutter[Flutter] -->|GET JSON| API
     API -->|Read catalog| DB[(Catalog database)]
-    Seed[Staging seed] -.->|Load demo dataset| DB
+    Seed[Test seed] -.->|Load demo data| DB
 ```
 
-Next.js وFlutter يقرآن من API واحدة. تهيئة البيانات التجريبية خطوة منفصلة عن الواجهتين. ما رسمنا منفذ إدارة نهائي لأن هوية محرّر المنيو لسه مفتوحة.
+في الويب، خادم Next.js يقرأ الكتالوج لعرض الصفحة؛ Flutter يقرأ API مباشرة. الـseed للاختبار ولا يمر عبر API القراءة. ما رسمنا مسار إدارة لأن صاحب القائمة لسه غير محسوم.
 
 ## علاقات البيانات
 
@@ -24,6 +25,7 @@ erDiagram
     RESTAURANTS {
         uuid id PK
         string slug UK
+        int sort_order
         boolean is_visible
     }
     MENU_SECTIONS {
@@ -42,36 +44,33 @@ erDiagram
     }
 ```
 
-المطعم ممكن يكون بدون أقسام والقسم ممكن يكون بدون أصناف؛ السجل الابن دائماً له أب واحد. الرسم يعرض مفاتيح وأعمدة مختارة؛ القائمة الكاملة والقيود في [DB.md](DB.md).
+القسم يتبع لمطعم واحد والصنف لقسم واحد؛ الأب ممكن ما يكون له أبناء. حقول النص والصور والقيود في [DB.md](DB.md).
 
 ## رحلة فتح المنيو
 
 ```mermaid
 sequenceDiagram
-    actor Reader
     participant Client as Next.js or Flutter
     participant API as Catalog API
     participant DB as Catalog database
-    Reader->>Client: Open list
     Client->>API: GET /api/v1/restaurants
     API->>DB: Read visible restaurants
     DB-->>API: Ordered rows
-    API-->>Client: 200 items
-    opt A restaurant is selected
-        Reader->>Client: Open restaurant
+    API-->>Client: 200 items (possibly empty)
+    opt Select a restaurant by its slug
         Client->>API: GET /api/v1/restaurants/{slug}
-        API->>DB: Read visible menu
+        API->>DB: Read visible restaurant and menu
         alt Visible restaurant
-            DB-->>API: Ordered menu
+            DB-->>API: Consistent menu snapshot
             API-->>Client: 200 restaurant and sections
-            Client-->>Reader: Show localized menu
         else Hidden or missing
             DB-->>API: No visible restaurant
             API-->>Client: 404 restaurant_not_found
-            Client-->>Reader: Show unavailable
+        else Data source unavailable
+            DB-->>API: Read failed
+            API-->>Client: 503 catalog_unavailable
         end
     end
 ```
 
-يستبدل العميل `{slug}` بقيمة مثل `samboro-ramen`. إذا تعذّر الاتصال بالخدمة أو تعطل مصدر البيانات، تعرض الواجهة خطأً قابلاً لإعادة المحاولة، كما هو موضّح في [API.md](API.md).
-
+البطاقة تمرّر `slug` من القائمة، مش اسماً مترجماً ولا عنوان بيتزا. القائمة نفسها ممكن تفشل أيضاً. إذا ما وصل رد أو وصل رد خارج العقد، يعرض العميل خطأ عاماً بدل الرجوع للبيانات المحلية. كل الحالات في [API.md](API.md).
