@@ -11,6 +11,8 @@ from django.db import connection
 from django.http import HttpResponse, HttpResponseNotFound
 from django.test.utils import setup_test_environment
 from django.urls import path
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 
 
 def stop(*_):
@@ -26,6 +28,26 @@ def mailbox(request):
     return HttpResponseNotFound()
 
 
+@csrf_exempt
+def change_fixture(request, action):
+    """Simulate elapsed invitation time or grant removal by an external operator."""
+    from apps.accounts.models import Grant, Invitation
+
+    if request.method != "POST" or request.headers.get("Authorization") != (
+        "Bearer " + os.environ["BB02_MAIL_KEY"]
+    ):
+        return HttpResponseNotFound()
+    if action == "expire":
+        Invitation.objects.filter(email="driver@example.test").update(expires_at=timezone.now())
+    elif action == "remove":
+        Grant.objects.filter(user__email="employee@example.test", role="restaurant").update(
+            active=False
+        )
+    else:
+        return HttpResponseNotFound()
+    return HttpResponse(status=204)
+
+
 def main():
     os.environ.update(
         DJANGO_SETTINGS_MODULE="config.settings",
@@ -36,14 +58,23 @@ def main():
     )
     django.setup()
     from apps.accounts.models import User
+    from apps.catalog.models import Restaurant
     from config.urls import urlpatterns
 
     urlpatterns.append(path("mailbox", mailbox))
+    urlpatterns.append(path("fixtures/<str:action>", change_fixture))
     setup_test_environment()
     connection.creation.create_test_db(verbosity=0, autoclobber=False, serialize=False)
     try:
         signal.signal(signal.SIGTERM, stop)
         call_command("seed_catalog")
+        other = Restaurant.objects.create(
+            slug="other",
+            name_ar="آخر",
+            name_en="Other",
+            description_ar="آخر",
+            description_en="Other",
+        )
         for email in (
             os.environ["BB02_EMAIL"],
             os.environ["BB02_EMAIL2"],
@@ -56,6 +87,8 @@ def main():
                 email, os.environ["BB02_PASSWORD"], is_verified=True, language="en"
             )
             person.grants.create(role="customer")
+            if email == "operator@example.test":
+                person.grants.create(role="restaurant", restaurant=other)
         call_command("bootstrap_platform", "operator@example.test", operator="playwright")
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:

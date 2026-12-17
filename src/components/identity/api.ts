@@ -67,17 +67,36 @@ export async function api<T = void>(path: string, data?: FormData | object, user
   return result;
 }
 
-export function clearDevice() {
+const signedIn = "bloombite-authenticated";
+
+export function markAuthenticated() {
+  try { sessionStorage.setItem(signedIn, "1"); } catch { /* Storage disabled. */ }
+}
+
+export function clearDevice(keepGuestCart = false) {
   try {
+    const guest = keepGuestCart && !sessionStorage.getItem(signedIn);
+    sessionStorage.removeItem(signedIn);
     for (const key of Object.keys(sessionStorage)) {
+      if (guest && key.startsWith("bloombite-demo-cart")) continue;
       if (/^bloombite-demo-(cart|receipt)/.test(key)) sessionStorage.removeItem(key);
     }
   } catch { /* Storage may be disabled. */ }
 }
 
 export const sessionChannel = "bloombite-session";
-export function replaceSession(url: string) {
-  clearDevice();
+export function replaceSession(url: string, resumeCheckout = false) {
+  clearDevice(resumeCheckout);
+  if (resumeCheckout) {
+    markAuthenticated();
+    // The demo stores separate carts for light and localized dark previews.
+    const key = (path: string) => "bloombite-demo-cart" +
+      (path.startsWith("/en/dark/") ? "-en-dark" : path.startsWith("/ar/dark/") ? "-ar-dark" : "");
+    try {
+      const items = sessionStorage.getItem(key(location.pathname));
+      if (items) sessionStorage.setItem(key(url), items);
+    } catch { /* Storage disabled. */ }
+  }
   // Storage events are delivered only to other tabs. No identity data is persisted.
   try {
     const stamp = String(Date.now());

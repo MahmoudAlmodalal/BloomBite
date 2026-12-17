@@ -4,8 +4,6 @@ import re
 from io import BytesIO
 
 from django.contrib.auth.hashers import check_password
-from django.core.exceptions import ValidationError
-from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.urls import path
@@ -14,6 +12,7 @@ from PIL import Image, ImageOps
 
 from .core import endpoint, error, revoke_all, session_data
 from .models.core import LoginSession, User
+from .validators import account_email
 from .verification import consume_code, issue_code
 
 
@@ -89,18 +88,6 @@ def photo(request):
     return HttpResponse(bytes(request.identity.photo), content_type="image/jpeg")
 
 
-def _email(data):
-    raw = data.get("email")
-    if not isinstance(raw, str):
-        return None
-    value = raw.strip().lower()
-    try:
-        validate_email(value)
-    except ValidationError:
-        return None
-    return value if len(value) <= 254 else None
-
-
 def _reauthenticated(user, password):
     return (
         isinstance(password, str)
@@ -115,7 +102,7 @@ def _purpose(request):
 
 @endpoint(access="customer")
 def request_email(request):
-    email = _email(request.data)
+    email = account_email(request.data.get("email"))
     if request.GET or not email or set(request.data) != {"email", "password"}:
         return error("invalid")
     if not _reauthenticated(request.identity, request.data["password"]):
@@ -128,7 +115,7 @@ def request_email(request):
 @endpoint(access="customer")
 @transaction.atomic
 def verify_email(request):
-    email = _email(request.data)
+    email = account_email(request.data.get("email"))
     if request.GET or not email or set(request.data) != {"email", "code"}:
         return error("invalid")
     user = User.objects.select_for_update().get(pk=request.identity.pk)

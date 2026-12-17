@@ -9,10 +9,16 @@ async function signIn(page: Page, email: string, password: string) {
 test("guest can return to checkout, sign out and switch customers safely", async ({ page }) => {
   const { BB02_EMAIL, BB02_EMAIL2, BB02_PASSWORD } = process.env;
   test.skip(!BB02_EMAIL, "Needs the isolated Django setup in playwright.identity.config.ts");
+  await page.goto("/en/cart");
+  await page.getByRole("button", { name: /Increase quantity/ }).first().click();
+  const summary = page.getByRole("region", { name: "Order summary" });
+  const amounts = await summary.locator("bdi").allTextContents();
+  expect(amounts.length).toBeGreaterThan(0);
   await page.goto("/en/checkout");
   await expect(page).toHaveURL(/\/en\/sign-in\?returnTo=/);
   await signIn(page, BB02_EMAIL!, BB02_PASSWORD!);
   await expect(page).toHaveURL(/\/en\/checkout$/);
+  await expect(summary.locator("bdi")).toHaveText(amounts);
   await page.goto("/en/account");
   await expect(page.getByText(BB02_EMAIL!, { exact: true })).toBeVisible();
   const sharedTab = await page.context().newPage();

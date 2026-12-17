@@ -18,6 +18,18 @@ function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
 
+async function changeFixture(page: Page, action: "expire" | "remove") {
+  const response = await page.request.post("http://127.0.0.1:3211/fixtures/" + action, {
+    headers: { Authorization: "Bearer " + process.env.BB02_MAIL_KEY },
+  });
+  expect(response.status()).toBe(204);
+}
+
+async function post(page: Page, path: string, data: object) {
+  const { csrfToken } = await (await page.request.get("/api/v1/auth/csrf")).json();
+  return page.request.post("/api/v1/" + path, { data, headers: { "X-CSRFToken": csrfToken } });
+}
+
 async function signIn(page: Page, email: string, secret = password) {
   await page.goto("/en/sign-in");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -85,6 +97,10 @@ function authenticator(key: string) {
 
 test("bootstrap, second factor, invitation, workspace isolation and remote revocation", async ({ page, browser }) => {
   await signIn(page, operator);
+  const { grants } = await (await page.request.get("/api/v1/auth/session")).json();
+  const other = grants.find((grant: {role: string}) => grant.role === "restaurant");
+  const platform = grants.find((grant: {role: string}) => grant.role === "platform");
+  expect((await post(page, "workspace/select", { grant_id: platform.id })).status()).toBe(403);
   await button(page, "Platform").click();
   await expect(button(page, "View sessions")).toHaveCount(0);
   await button(page, "Set up authenticator").click();
@@ -103,8 +119,14 @@ test("bootstrap, second factor, invitation, workspace isolation and remote revoc
   const issued = page.waitForResponse("**/staff/invite");
   await button(page, "Send invitation").click();
   expect((await issued).status()).toBe(200);
-  const invite = (await delivered(page, driver)).trim().split("\n").at(-1)!;
+  const expired = (await delivered(page, driver)).trim().split("\n").at(-1)!;
+  await changeFixture(page, "expire");
   const newcomer = await browser.newPage();
+  expect((await post(newcomer, "auth/invite/register", {
+    email: driver, password, token: expired,
+  })).status()).toBe(400);
+  expect((await post(page, "staff/invite", { email: driver, role: "driver" })).ok()).toBe(true);
+  const invite = (await delivered(page, driver)).trim().split("\n").at(-1)!;
   await newcomer.goto("/en/invite");
   await newcomer.getByLabel("Email", { exact: true }).fill("wrong@example.test");
   await newcomer.getByLabel("Password").fill(password);
@@ -125,19 +147,35 @@ test("bootstrap, second factor, invitation, workspace isolation and remote revoc
   await button(device, "Join workspace").click();
   await device.getByRole("button", { name: /Restaurant · Samboro/ }).click();
   await expect(device.getByText("Members · 1")).toBeVisible();
+  expect((await post(device, "auth/invite/accept", { token })).status()).toBe(400);
+  expect((await post(device, "workspace/select", { grant_id: other.id })).status()).toBe(403);
+  const crossScope = await device.request.get("/api/v1/workspace?restaurant_id=" + other.restaurant_id);
+  expect(crossScope.status()).toBe(403);
   const { id } = await (await device.request.get("/api/v1/auth/session")).json();
+  await changeFixture(page, "remove");
+  await device.reload();
+  await expect(device).toHaveURL(/sign-in/);
+  await signIn(device, employee);
+  const second = await browser.newPage();
+  await signIn(second, employee);
   await page.getByLabel("User ID").fill(String(id));
   await button(page, "View sessions").click();
   page.on("dialog", dialog => dialog.accept());
-  await page.getByRole("button", { name: /Revoke #/ }).click();
+  await page.getByRole("button", { name: /Revoke #/ }).first().click();
   await expect(page.getByText("Session revoked.")).toBeVisible();
   await device.reload();
   await expect(device).toHaveURL(/sign-in/);
+  await second.reload();
+  await expect(second.getByText(employee, { exact: true })).toBeVisible();
   await signIn(device, employee);
   await button(page, "Suspend account #" + id).click();
   await expect(page.getByText("Account suspended.")).toBeVisible();
   await device.reload();
   await expect(device).toHaveURL(/sign-in/);
+  await second.reload();
+  await expect(second).toHaveURL(/sign-in/);
+  expect((await post(device, "auth/login", { email: employee, password })).status()).toBe(401);
+  await second.close();
   await device.close();
   await button(page, "Sign out").click();
   await expect(page).toHaveURL(/sign-in/);

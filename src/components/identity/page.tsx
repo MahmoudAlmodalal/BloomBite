@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { api, appRoot, clearDevice, replaceSession, RequestError, type Session } from "./api";
+import { api, appRoot, clearDevice, markAuthenticated, replaceSession, RequestError, type Session } from "./api";
 import { Auth, type Scene } from "./auth";
 import { Profile } from "./profile";
 import { Workspaces } from "./workspaces";
@@ -31,6 +31,7 @@ function Identity({ children }: { children?: ReactNode }) {
       try {
         const session = await api<Session>("auth/session");
         if (!current) return;
+        markAuthenticated();
         const preferred = appRoot(session.language, session.theme);
         const customer = session.grants.some(g => g.id === session.grant_id && g.role === "customer");
         if (children && !customer) window.location.replace(preferred + "/account");
@@ -39,7 +40,7 @@ function Identity({ children }: { children?: ReactNode }) {
       } catch (error) {
         if (!current) return;
         if (error instanceof RequestError && [401, 403].includes(error.status)) {
-          clearDevice();
+          clearDevice(route.startsWith("/checkout"));
           window.location.replace(root + "/sign-in?returnTo=" + encodeURIComponent(route));
         } else setOffline(true);
       }
@@ -52,7 +53,7 @@ function Identity({ children }: { children?: ReactNode }) {
 
   if (user && children) return children;
   const home = root || "/";
-  return <main className={styles.page} lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"} data-theme={root.endsWith("/dark") ? "dark" : "light"}>
+  return <main className={styles.page} data-auth={!privatePage} lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"} data-theme={root.endsWith("/dark") ? "dark" : "light"}>
     <div className={styles.card}>
       <header>
         <a href={home}>BloomBite</a>

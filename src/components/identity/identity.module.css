@@ -54,3 +54,24 @@
 .card [role=alert] { background: var(--bb-status-error-background); color: var(--bb-status-error-text); }
 .card [role=status] { background: var(--bb-status-success-background); color: var(--bb-status-success-text); }
 .card img { object-fit: cover; border-radius: 50%; }
+
+@media (min-width: 768px) {
+  .page[data-auth=true] {
+    display: grid;
+    grid-template-columns: minmax(22rem, 30rem) minmax(0, 34rem);
+    align-content: center;
+    justify-content: center;
+    padding-inline: 4vw;
+    gap: clamp(18px, 3vw, 48px);
+  }
+
+  .page[data-auth=true]::after {
+    content: "";
+    background: center / cover url("/bloombite/auth/brand.jpg");
+    border-radius: var(--radius-bb-2xl);
+  }
+
+  .page[data-auth=true]:lang(ar)::after {
+    background-image: url("/bloombite/onboarding/restaurants.jpg");
+  }
+}

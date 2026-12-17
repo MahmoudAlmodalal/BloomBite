@@ -10,7 +10,6 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.urls import path
@@ -20,25 +19,12 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .core import endpoint, error, revoke_all
 from .models.core import Grant, User
 from .models.verification import EmailChallenge
+from .validators import account_email
 
 MAX_SENDS = 5
 MAX_ATTEMPTS = 5
 REGISTER = "register"
 RECOVER = "recover"
-
-
-def _email(data):
-    raw = data.get("email")
-    if not isinstance(raw, str):
-        return None
-    email = raw.strip().lower()
-    if len(email) > 254:
-        return None
-    try:
-        validate_email(email)
-    except ValidationError:
-        return None
-    return email
 
 
 def _valid_password(password):
@@ -189,7 +175,7 @@ def consume_code(email, purpose, code):
 
 
 def _request_code(request, purpose, *, register=False):
-    email = _email(request.data)
+    email = account_email(request.data.get("email"))
     password = request.data.get("password") if register else None
     if not email or (register and not _valid_password(password)):
         return error("invalid")
@@ -216,7 +202,7 @@ def recover(request):
 @endpoint()
 @transaction.atomic
 def verify(request):
-    email = _email(request.data)
+    email = account_email(request.data.get("email"))
     password = request.data.get("password")
     if not email or not _valid_password(password):
         return error("invalid")
@@ -239,7 +225,7 @@ def verify(request):
 @endpoint()
 @transaction.atomic
 def reset(request):
-    email = _email(request.data)
+    email = account_email(request.data.get("email"))
     password = request.data.get("password")
     if not email or not _valid_password(password):
         return error("invalid")

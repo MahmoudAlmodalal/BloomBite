@@ -7,7 +7,6 @@ from uuid import UUID
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.urls import path
@@ -17,6 +16,7 @@ from apps.catalog.models import Restaurant
 
 from .core import endpoint, error, revoke_all
 from .models import Grant, Invitation, LoginSession, OperatorEvent, User
+from .validators import account_email
 
 
 def _pk(value):
@@ -52,24 +52,20 @@ def operator(view):
 @operator
 def invite(request, event):
     data = request.data
-    email, role = data.get("email"), data.get("role")
+    email, role = account_email(data.get("email")), data.get("role")
     if set(data) - {"email", "role", "restaurant_id"}:
         return error("invalid")
-    if not isinstance(email, str) or role not in ("platform", "restaurant", "driver"):
+    if not email or role not in ("platform", "restaurant", "driver"):
         return error("invalid")
-    email = email.strip().lower()
     restaurant_id = data.get("restaurant_id")
     try:
-        validate_email(email)
-        if len(email) > 254:
-            return error("invalid")
         if role == "restaurant":
             restaurant_id = UUID(str(restaurant_id))
             if not Restaurant.objects.filter(pk=restaurant_id).exists():
                 return error("invalid")
         elif restaurant_id is not None:
             return error("invalid")
-    except (ValidationError, ValueError):
+    except ValueError:
         return error("invalid")
 
     token = secrets.token_urlsafe(32)
@@ -104,14 +100,9 @@ def _accept(request, *, register):
     if not isinstance(token, str) or not token.isascii() or len(token) != 43:
         return error("invalid")
     if register:
-        email, password = data.get("email"), data.get("password")
-        if (
-            not isinstance(email, str)
-            or not isinstance(password, str)
-            or not 8 <= len(password) <= 128
-        ):
+        email, password = account_email(data.get("email")), data.get("password")
+        if not email or not isinstance(password, str) or not 8 <= len(password) <= 128:
             return error("invalid")
-        email = email.strip().lower()
         try:
             validate_password(password, User(email=email))
         except ValidationError:
