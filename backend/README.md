@@ -1,7 +1,7 @@
 # BloomBite catalog API
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).
-The Next.js and Flutter previews still use their own sample data.
+Both clients use the anonymous catalog GETs. The preview cart stays separate.
 
 ## Local setup
 
@@ -19,6 +19,8 @@ uv run --locked python manage.py runserver 127.0.0.1:8000
 The example credentials are only for a private local environment. Keep the backend environment file separate from Next.js. PostgreSQL listens on loopback port 55432. Set `POSTGRES_PORT` or `BLOOMBITE_SUBNET` in the local environment file if the port or Docker subnet conflicts. The default subnet is `10.237.16.0/28`. Changing the password after database initialization also requires updating the PostgreSQL role.
 
 On later starts, start the database, apply pending migrations and run the server. Stop the server with Ctrl+C and use `docker compose down` to stop PostgreSQL while keeping its volume.
+
+For Flutter Web, set `CATALOG_CORS_ALLOWED_ORIGINS` in `backend/.env` to the browser's exact origins, comma separated, then restart Django. For example, use `http://localhost:7357,http://127.0.0.1:7357` for a fixed local port. Leave it empty to disable cross-origin reads. Only simple anonymous catalog GETs receive CORS headers, including error responses. Keep custom request headers and credentials off. `DJANGO_ALLOWED_HOSTS` separately names the API server hosts.
 
 ## Verify the catalog before and after seeding
 
@@ -58,7 +60,25 @@ uv run --locked pytest -q apps/catalog/tests/services/test_seed.py \
   apps/catalog/tests/api/test_catalog.py::test_committed_edits_and_visibility
 ```
 
-The detail request first shows Chicken Ramen at `49.00` ILS. After a committed edit, the next request shows `51.25` ILS with the same dish UUID. Hiding the dish leaves Spicy Miso Ramen visible. Restoring the dish brings back the edited price. Hiding Samboro removes it from the list and returns `404 restaurant_not_found` on the detail route. Restoring it brings back the listing and the edited menu.
+### Exercise both clients with isolated live data
+
+From `backend/`, run the same test interactively. It starts a temporary server at `http://127.0.0.1:8001` and uses a disposable PostgreSQL database named `test_bloombite_walkthrough`. Reserve that database name for this test. Set both client API origins to the temporary server and run Flutter Web at `http://localhost:7357`.
+
+```sh
+CATALOG_CORS_ALLOWED_ORIGINS=http://localhost:7357 \
+  CATALOG_WALKTHROUGH=1 POSTGRES_DB=bloombite_walkthrough \
+  uv run --locked pytest -qs --liveserver=127.0.0.1:8001 \
+  apps/catalog/tests/api/test_catalog.py::test_committed_edits_and_visibility
+```
+
+Press Enter at each prompt after checking both clients. Refresh the web page and reopen the Flutter screen to see each committed change.
+
+1. Only Samboro Ramen appears.
+2. The list shows Samboro followed by Olive Cafe. Open `samboro-ramen` for Chicken Ramen at `49.00` ILS and `olive-cafe` for Mint Tea at `2.50` ILS. Olive Cafe exists only in tests.
+3. The same dish UUID now has the English name New Chicken Ramen and price `51.25` ILS. Its Arabic name stays the same.
+4. Chicken Ramen disappears while Spicy Miso Ramen stays visible.
+5. Only Olive Cafe remains. The old Samboro link returns `404 restaurant_not_found`.
+6. Samboro and the original dish return at `49.00` ILS. Press Enter again to stop the server and remove the test database.
 
 ## Checks
 

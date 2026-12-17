@@ -3,8 +3,10 @@ import logging
 from time import monotonic
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import InterfaceError, OperationalError
+from django.utils.cache import patch_vary_headers
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -40,6 +42,14 @@ class CatalogView(APIView):
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
         response["Cache-Control"] = "no-store"
+        if request.method == "GET":
+            patch_vary_headers(response, ["Origin"])
+            origin = request.headers.get("Origin", "")
+            if (
+                origin.startswith(("https://", "http://"))
+                and origin in settings.CATALOG_CORS_ALLOWED_ORIGINS
+            ):
+                response["Access-Control-Allow-Origin"] = origin
         logger.log(
             logging.ERROR if response.status_code >= 500 else logging.INFO,
             json.dumps(

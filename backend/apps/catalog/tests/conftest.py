@@ -17,8 +17,18 @@ def seeded(db, settings):
 @pytest.fixture
 def cafe(db, settings):
     settings.CATALOG_CURRENCIES = ["ILS", "USD"]
+    return _create_cafe(currency="USD")
+
+
+@pytest.fixture
+def create_cafe(db):
+    return _create_cafe
+
+
+def _create_cafe(*, currency):
     restaurant = Restaurant.objects.create(
         slug="olive-cafe",
+        sort_order=10,
         name_ar="مقهى الزيتون",
         name_en="Olive Cafe",
         description_ar="مشروبات وحلويات",
@@ -39,7 +49,7 @@ def cafe(db, settings):
         description_ar="شاي أسود بالنعناع الطازج",
         description_en="Black tea with fresh mint",
         price_amount=Decimal("2.50"),
-        currency="USD",
+        currency=currency,
         sort_order=10,
         is_visible=True,
     )
@@ -50,7 +60,7 @@ def cafe(db, settings):
         description_ar="قهوة بالهيل",
         description_en="Coffee with cardamom",
         price_amount=Decimal("3.25"),
-        currency="USD",
+        currency=currency,
         sort_order=20,
         is_visible=True,
     )
@@ -61,7 +71,7 @@ def cafe(db, settings):
         description_ar="كنافة بالجبن والفستق",
         description_en="Knafeh with cheese and pistachios",
         price_amount=Decimal("5.05"),
-        currency="USD",
+        currency=currency,
         is_visible=True,
     )
     return restaurant

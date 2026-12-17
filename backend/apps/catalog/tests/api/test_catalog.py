@@ -1,5 +1,7 @@
 import json
+import os
 import re
+from urllib.request import urlopen
 
 import pytest
 from django.db import OperationalError, connection
@@ -53,11 +55,26 @@ def test_list_and_bilingual_menu(client, seeded):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_committed_edits_and_visibility(client, seeded):
+def test_committed_edits_and_visibility(client, seeded, live_server, create_cafe):
+    def checkpoint(message):
+        if os.getenv("CATALOG_WALKTHROUGH") == "1":
+            input(f"{live_server.url} — {message}. Press Enter to continue.\n")
+
+    with urlopen(live_server.url + LIST, timeout=5) as response:
+        assert [r["slug"] for r in json.load(response)["items"]] == ["samboro-ramen"]
+    checkpoint("Only Samboro visible")
+    create_cafe(currency="ILS")
     listing = read(client, LIST)
-    before = read(client)["sections"][0]["items"][0]
+    assert [r["slug"] for r in listing["items"]] == ["samboro-ramen", "olive-cafe"]
+    cafe_menu = read(client, f"{LIST}/olive-cafe")
+    assert cafe_menu["id"] == listing["items"][1]["id"]
+    assert cafe_menu["sections"][0]["items"][0]["name"]["en"] == "Mint Tea"
+    original = read(client)
+    assert original["id"] == listing["items"][0]["id"]
+    before = original["sections"][0]["items"][0]
     assert before["name"]["en"] == "Chicken Ramen"
     assert before["price"] == {"amount": "49.00", "currency": "ILS"}
+    checkpoint("Both restaurants visible, Chicken Ramen at 49.00 ILS")
     dish = MenuItem.objects.filter(pk=before["id"])
     dish.update(price_amount="51.25", name_en="New Chicken Ramen")
     edited_menu = read(client)
@@ -65,19 +82,25 @@ def test_committed_edits_and_visibility(client, seeded):
     assert after["price"] == {"amount": "51.25", "currency": "ILS"}
     assert after["name"] == {"ar": before["name"]["ar"], "en": "New Chicken Ramen"}
     assert after["id"] == before["id"]
+    checkpoint("New Chicken Ramen at 51.25 ILS")
 
     dish.update(is_visible=False)
     assert [d["name"]["en"] for d in read(client)["sections"][0]["items"]] == ["Spicy Miso Ramen"]
-    dish.update(is_visible=True)
-    assert read(client) == edited_menu
+    checkpoint("Chicken Ramen hidden")
 
     restaurant = Restaurant.objects.filter(pk=seeded.pk)
     restaurant.update(is_visible=False)
-    assert read(client, LIST)["items"] == []
+    assert read(client, LIST)["items"] == listing["items"][1:]
     assert read(client, DETAIL, 404)["error"]["code"] == "restaurant_not_found"
+    assert read(client, f"{LIST}/olive-cafe") == cafe_menu
+    checkpoint("Samboro hidden, Olive Cafe still visible")
     restaurant.update(is_visible=True)
-    assert read(client, LIST) == listing
+    dish.update(is_visible=True)
     assert read(client) == edited_menu
+    dish.update(price_amount="49.00", name_en="Chicken Ramen")
+    assert read(client, LIST) == listing
+    assert read(client) == original
+    checkpoint("Samboro restored at 49.00 ILS")
 
 
 def test_restoring_parents_preserves_hidden_dishes(client, seeded):
