@@ -2,7 +2,7 @@
 
 ## الموجود اليوم
 
-على `main`، بطاقات المطاعم في الصفحة الرئيسية بيانات محلية. مدخل المطعم نفسه ممكن يفتح Samboro من بطاقات بأسماء مختلفة. المنيو مصفوفة أصناف مسطّحة، وفي مسارات الويب الحالية زر الصنف يفتح صفحة البيتزا التجريبية بدل تفاصيل الصنف. في Flutter القائمة والمنيو محليان أيضاً: بطاقة Samboro وحدها تفتح المنيو من قائمة المطاعم، ولا يمر `slug` للشاشة. التطبيقان ما بيقرؤوا من Catalog API إلى الآن.
+في الويب وFlutter، قائمة المطاعم والمنيو بيانات محلية. بطاقة Samboro وحدها تفتح المنيو من قائمة المطاعم من دون تمرير `slug`. في الويب، بطاقات الأصناف للعرض فقط، والفلتر يفرز الأصناف حسب المجموعة. التطبيقان ما بيقرؤوا من Catalog API إلى الآن.
 
 في هذه الدفعة نعيد استخدام القائمة والمنيو. البحث العام، فئات الاستكشاف وصفحة تخصيص مارغريتا تبقى مسارات منفصلة. ما نربط الطلب أو السلة أو الدفع أو التقييمات، ولا نعرض حقول النموذج مثل ساعات العمل والتوصيل والشعبية على أنها بيانات الكتالوج.
 
@@ -36,5 +36,5 @@
 
 | الفرع واللقطة | ملفات الربط الحالية |
 | --- | --- |
-| `main` · `57dae626b7815b354ee7de0b757935bbad439b9b` | `src/components/home/home-restaurants.tsx` للقائمة؛ `src/components/restaurant/restaurant-screen.tsx` للمنيو و`restaurant-menu-card.tsx` لبطاقة الصنف. مداخل المنيو: `/restaurant` و`/en/restaurant` و`/ar/dark/restaurant` و`/en/dark/restaurant`. |
+| `fix/responsive-web-qa` · `6de5149f13067b3d0827047584e6f6a517f610d8` | `src/components/home/home-restaurants.tsx` للقائمة؛ `src/components/restaurant/restaurant-screen.tsx` للمنيو و`restaurant-menu.tsx` للفلترة و`restaurant-menu-card.tsx` لبطاقة الصنف. مداخل المنيو: `/restaurant` و`/en/restaurant` و`/ar/dark/restaurant` و`/en/dark/restaurant`. |
 | `feat/flutter-frontend` · `ffca8a39437b1f076ebfd528696711c13684e95b` | `mobile/lib/features/home/home_discovery.dart` لبطاقات المطاعم و`mobile/lib/main.dart` للتنقّل؛ `mobile/lib/features/commerce/restaurant_screen.dart` للمنيو و`product_screen.dart` للبيتزا التجريبية. |

@@ -30,5 +30,5 @@
 ## 3. تشغيل الفحوص محلياً
 
 - من جذر الويب: `npm ci`، ثم `npm run lint` و`npm run build`؛ استخدم `npm run dev` للتجربة في المتصفح. تحقّق من مسارات المنيو الأربعة المذكورة في [Architecture.md](Architecture.md#source-map).
-- من `mobile/` على الفرع الذي فيه Flutter: `flutter pub get`، `flutter analyze` و`flutter test`. `flutter run -d chrome` لفحص Flutter Web. إذا اختلف origin، اختبر إعداد CORS الفعلي.
+- من `mobile/`: `flutter pub get`، `flutter analyze` و`flutter test`. `flutter run -d chrome` لفحص Flutter Web. إذا اختلف origin، اختبر إعداد CORS الفعلي.
 - افحص Android وiOS على النطاق المتفق عليه بشكل منفصل عن Chrome. استخدم عنوان API يمكن للجهاز الوصول إليه؛ `localhost` على الجهاز ليس حاسوب التطوير. سجّل المنصة والنسخة ونتيجة كل فحص، وما تحسب جهازاً لم تختبره على أنه ناجح.
