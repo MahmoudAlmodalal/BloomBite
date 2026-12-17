@@ -12,6 +12,7 @@ from PIL import Image, ImageOps
 
 from .core import endpoint, error, revoke_all, session_data
 from .models.core import LoginSession, User
+from .team import can_relinquish_ownership, cancel_invitations
 from .validators import account_email
 from .verification import consume_code, issue_code
 
@@ -146,9 +147,12 @@ def close(request):
         return JsonResponse({"ok": True})
     if not _reauthenticated(user, request.data["password"]):
         return error("invalid_password")
+    if not can_relinquish_ownership(user):
+        return error("last_owner", 409)
     user.closed_at = timezone.now()
     user.is_active = False
     user.save(update_fields=["closed_at", "is_active"])
+    cancel_invitations(user)
     revoke_all(user)
     return JsonResponse({"ok": True})
 

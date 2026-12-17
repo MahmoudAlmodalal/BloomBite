@@ -1,0 +1,4 @@
+{% csrf_token %}
+<input type="hidden" name="grant_id" value="{{ grant.id }}">
+<input type="hidden" name="restaurant_id" value="{{ profile.id }}">
+<input type="hidden" name="revision" value="{{ profile.revision }}">

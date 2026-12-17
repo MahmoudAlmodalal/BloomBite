@@ -90,6 +90,15 @@ def main():
             if email == "operator@example.test":
                 person.grants.create(role="restaurant", restaurant=other)
         call_command("bootstrap_platform", "operator@example.test", operator="playwright")
+        reviewer = User.objects.create_user(
+            "onboarding@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+        )
+        reviewer.grants.create(role="platform", can_manage=True)
+        reviewer.grants.create(role="customer")
+        owner = User.objects.create_user(
+            "other-owner@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+        )
+        owner.grants.create(role="restaurant", restaurant=other, member_role="owner")
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)

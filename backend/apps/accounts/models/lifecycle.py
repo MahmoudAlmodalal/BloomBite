@@ -1,7 +1,10 @@
 from django.db import models
 
+from .core import ScopedRole
 
-class Invitation(models.Model):
+
+class Invitation(ScopedRole):
+    revoked_at = models.DateTimeField(null=True)
     inviter = models.ForeignKey("accounts.Grant", on_delete=models.CASCADE)
     email = models.EmailField()
     role = models.CharField(max_length=20)
@@ -16,6 +19,10 @@ class Invitation(models.Model):
 
 class OperatorEvent(models.Model):
     # Keep audit IDs even when a session or account is no longer available.
+    restaurant_id = models.UUIDField(null=True)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    reason = models.CharField(max_length=500, blank=True, default="")
     operator_id = models.BigIntegerField(null=True)
     target_user_id = models.BigIntegerField(null=True)
     target_session_id = models.BigIntegerField(null=True)

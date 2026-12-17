@@ -1,0 +1,44 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Platform staff{% else %}فريق المنصة{% endif %}</h1>
+<p class="muted">{% if en %}Changes sign the staff member out of every device. Administrators also have restaurant operations access.{% else %}تؤدي التغييرات إلى تسجيل خروج الموظف من جميع الأجهزة. يملك مسؤولو المنصة أيضًا صلاحيات عمليات المطاعم.{% endif %}</p>
+{% if saved %}
+  <p class="success" role="status">{% if en %}Staff access updated.{% else %}تم تحديث صلاحيات الموظف.{% endif %}</p>
+{% elif failure %}
+  <p class="error" role="alert">{% if en %}Access unchanged. Check the staff member, change and reason.{% else %}لم تتغير الصلاحيات. تحقّق من الموظف والتغيير والسبب.{% endif %}</p>
+{% endif %}
+{% for member in staff %}
+  <section class="panel">
+    <div class="row split">
+      <h2><bdi>{{ member.user.email }}</bdi></h2>
+      {% if member.pk == grant.pk %}<span class="badge">{% if en %}You{% else %}أنت{% endif %}</span>{% endif %}
+      {% if not member.active %}<span class="badge">{% if en %}Suspended{% else %}موقوف{% endif %}</span>{% endif %}
+    </div>
+    {% if member.pk != grant.pk %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="target" value="{{ member.pk }}">
+        <fieldset class="row" {% if not member.active %}disabled{% endif %}>
+          <legend>{% if en %}Permissions{% else %}الصلاحيات{% endif %}</legend>
+          <label class="row"><input type="checkbox" name="can_manage" {% if member.can_manage %}checked{% endif %}> {% if en %}Administrator{% else %}مسؤول المنصة{% endif %}</label>
+          <label class="row"><input type="checkbox" name="operations" {% if member.operations %}checked{% endif %}> {% if en %}Restaurant operations{% else %}عمليات المطاعم{% endif %}</label>
+          <label class="row"><input type="checkbox" name="support" {% if member.support %}checked{% endif %}> {% if en %}Support{% else %}الدعم{% endif %}</label>
+          <label class="row"><input type="checkbox" name="finance" {% if member.finance %}checked{% endif %}> {% if en %}Finance{% else %}الشؤون المالية{% endif %}</label>
+        </fieldset>
+        <label>{% if en %}Reason for change{% else %}سبب التغيير{% endif %}
+          <input name="reason" maxlength="500" required>
+        </label>
+        <div class="row">
+          {% if member.active %}
+            <button name="action" value="permissions">{% if en %}Save permissions{% else %}حفظ الصلاحيات{% endif %}</button>
+            <button class="danger" name="action" value="suspend">{% if en %}Suspend platform access{% else %}إيقاف الوصول إلى المنصة{% endif %}</button>
+          {% else %}
+            <button name="action" value="restore">{% if en %}Restore platform access{% else %}استعادة الوصول إلى المنصة{% endif %}</button>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="{% if en %}en{% else %}ar{% endif %}" dir="{% if en %}ltr{% else %}rtl{% endif %}" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BloomBite · {% if en %}Staff console{% else %}لوحة الموظفين{% endif %}</title>
+  <style nonce="{{ nonce }}">
+    :root {
+      --bg:#f7f6f5; --surface:#fff; --ink:#272020; --muted:#6a6261; --line:#ddd7d5;
+      --accent:#bb0902; --soft:#feecea; --ok:#116346; --ok-bg:#e0f6ed;
+    }
+    :root[data-theme=dark] {
+      color-scheme:dark;
+      --bg:#171516; --surface:#252223; --ink:#faf6f4; --muted:#c4bdbc; --line:#564c4d;
+      --accent:#ff998d; --soft:#4a2423; --ok:#84e0c0; --ok-bg:#103b2d;
+    }
+    * {box-sizing:border-box}
+    body {margin:0; color:var(--ink); background:var(--bg); font:1rem/1.55 system-ui,sans-serif; overflow-wrap:anywhere}
+    header {background:var(--surface); border-bottom:1px solid var(--line)}
+    header > div,main {max-width:76rem; padding:1.25rem; margin:auto}
+    main {display:grid; gap:1rem; padding-block:2rem 5rem}
+    h1,h2,h3,p,ul {margin:0}
+    h1 {font-size:clamp(1.55rem,4vw,2rem); line-height:1.25}
+    h2 {font-size:1.22rem}
+    h3 {font-size:1rem}
+    a {color:var(--accent); font-weight:650; text-underline-offset:.25em}
+    nav a {text-decoration:none}
+    nav a:hover {text-decoration:underline}
+    .brand {font-size:1.6rem; letter-spacing:-.055em; color:var(--accent)}
+    .panel {padding:clamp(1rem,3vw,1.55rem); border-radius:1.15rem; background:var(--surface); border:1px solid var(--line)}
+    .panel,form,.grid,.stack {display:grid; gap:1rem; min-width:0; align-content:start}
+    .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+    .row {display:flex; align-items:center; flex-wrap:wrap; gap:.8rem}
+    .split {justify-content:space-between}
+    .muted {color:var(--muted)}
+    label {font-weight:650; display:grid; gap:.35rem; min-width:0}
+    form.row {align-items:end}
+    form.row label {flex:1 1 12rem}
+    input,textarea,select,button {border-radius:.75rem; font:inherit; padding:.65rem .85rem}
+    input,textarea,select {background:var(--bg); color:inherit; width:100%; min-width:0; border:1px solid var(--line); font-weight:400}
+    input[type=checkbox] {width:auto}
+    textarea {resize:vertical}
+    button {background:#c90700; color:#fff; border:1px solid transparent; font-weight:650; cursor:pointer}
+    button:hover {filter:brightness(.88)}
+    :focus-visible {outline:3px solid var(--accent); outline-offset:3px}
+    .error,.success,.badge {padding:.65rem .9rem; border-radius:.75rem; font-weight:600}
+    .secondary,.badge {background:var(--bg); color:var(--ink); border:1px solid var(--line)}
+    .badge {display:inline-block; padding:.28rem .7rem; border-radius:9rem; font-size:.88rem}
+    .danger,.error {background:var(--soft); color:var(--accent)}
+    .success {background:var(--ok-bg); color:var(--ok)}
+    .table-scroll {overflow:auto}
+    table {width:100%; border-collapse:collapse; text-align:start}
+    th,td {border-bottom:1px solid var(--line); text-align:start; padding:.85rem .55rem}
+    th {font-size:.9rem; color:var(--muted)}
+    @media (max-width:42rem) {
+      header > div,main {padding:1rem}
+      .table-scroll table {min-width:35rem}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row split">
+      <div class="row"><strong class="brand" dir="ltr">BloomBite</strong><span class="muted">{% if en %}Staff console{% else %}لوحة الموظفين{% endif %}</span></div>
+      <nav class="row">
+        {% if grant.can_manage or grant.operations %}
+          <a href="/api/v1/staff/console">{% if en %}Restaurants{% else %}المطاعم{% endif %}</a>
+        {% endif %}
+        {% if grant.can_manage %}
+          <a href="/api/v1/staff/console/admin">{% if en %}Staff{% else %}الموظفون{% endif %}</a>
+          <a href="/api/v1/staff/console/audit">{% if en %}Audit history{% else %}سجل التدقيق{% endif %}</a>
+        {% endif %}
+        {% if grant.support %}
+          <a href="/api/v1/staff/console/support">{% if en %}Support{% else %}الدعم{% endif %}</a>
+        {% endif %}
+        <a href="{{ account_url }}">{% if en %}Account{% else %}حسابي{% endif %}</a>
+      </nav>
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -73,6 +73,53 @@ def _authenticate(request, access):
     return None
 
 
+def require_scope(request, access, *, legacy=False):
+    """Recheck authority within the transaction, including the tab's expected grant."""
+    data = request.GET if request.method == "GET" else request.data
+    session = request.login_session
+    expected = data.get("grant_id")
+    if not (legacy and "grant_id" not in data):
+        if type(expected) not in (int, str) or str(expected) != str(session.grant_id):
+            return error("forbidden", 403)
+        if hasattr(data, "getlist") and len(data.getlist("grant_id")) != 1:
+            return error("invalid")
+    current = (
+        LoginSession.objects.select_for_update(of=("self", "grant"))
+        .select_related("grant")
+        .filter(
+            pk=session.pk,
+            user=request.identity,
+            user__is_active=True,
+            user__is_verified=True,
+            user__closed_at=None,
+            revoked_at=None,
+            expires_at__gt=timezone.now(),
+            grant_id=session.grant_id,
+            grant__active=True,
+            grant__user=request.identity,
+        )
+        .first()
+    )
+    if not current:
+        return error("forbidden", 403)
+    request.login_session = current
+    grant = current.grant
+    if grant.role == "platform" and current.mfa_verified:
+        allowed = {
+            "admin": grant.can_manage,
+            "operations": grant.can_manage or grant.operations,
+            "support": grant.support,
+        }
+    elif grant.role == "restaurant":
+        allowed = {
+            "owner": grant.member_role == "owner",
+            "manager": grant.member_role in ("owner", "manager"),
+        }
+    else:
+        allowed = {}
+    return None if allowed.get(access) else error("forbidden", 403)
+
+
 def endpoint(method="POST", access="public", *, native_login=False, web_login=False):
     methods = (method,) if isinstance(method, str) else method
 
@@ -125,7 +172,7 @@ def endpoint(method="POST", access="public", *, native_login=False, web_login=Fa
             except RequestDataTooBig:
                 return error("too_large", 413)
             except OperationalError as exc:
-                if getattr(exc.__cause__, "sqlstate", None) == "40001":
+                if getattr(exc.__cause__, "sqlstate", None) in ("40001", "40P01"):
                     return error("retry", 409)
                 raise
 
@@ -144,9 +191,14 @@ def session_data(login_session):
                 "id": grant.pk,
                 "role": grant.role,
                 "can_manage": grant.can_manage,
+                "member_role": grant.member_role,
+                "operations": grant.operations or grant.can_manage,
+                "support": grant.support,
+                "finance": grant.finance,
                 "restaurant_id": grant.restaurant_id,
                 "restaurant_name": (
-                    restaurant.name_ar if user.language == "ar" else restaurant.name_en
+                    (restaurant.name_ar if user.language == "ar" else restaurant.name_en)
+                    or restaurant.slug
                 )
                 if restaurant
                 else None,

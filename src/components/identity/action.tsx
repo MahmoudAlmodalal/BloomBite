@@ -4,6 +4,15 @@ import { useState } from "react";
 import { replaceSession, RequestError } from "./api";
 
 const messages: Record<string, [string, string]> = {
+  invalid_email: ["Enter a valid email address.", "أدخل بريدًا إلكترونيًا صالحًا."],
+  incomplete_profile: ["Complete both translations and contact details before submitting.", "أكمل البيانات باللغتين ومعلومات التواصل قبل الإرسال."],
+  invalid_profile: ["Check your restaurant details.", "تحقق من بيانات المطعم."],
+  invalid_transition: ["This action is no longer available. Refresh the page.", "لم يعد هذا الإجراء متاحًا. حدّث الصفحة."],
+  stale_revision: ["The listing changed. Copy your edits and refresh the page.", "تغيّرت بيانات المطعم. انسخ تعديلاتك وحدّث الصفحة."],
+  retry: ["Another change is in progress. Try again.", "هناك تعديل آخر قيد التنفيذ. حاول مجددًا."],
+  last_owner: ["Another owner must accept an invitation first.", "يجب أن يقبل مالك آخر الدعوة أولًا."],
+  already_member: ["This person is already a team member.", "هذا الشخص عضو في الفريق بالفعل."],
+  delivery_failed: ["The invitation could not be delivered. Try again.", "تعذّر إيصال الدعوة. حاول مجددًا."],
   expired: ["Code expired. Request a new one.", "انتهت صلاحية الرمز. اطلب رمزًا جديدًا."],
   throttled: ["Too many attempts. Wait and try again.", "محاولات كثيرة. انتظر ثم حاول مجددًا."],
   invalid_name: ["Enter a valid name.", "أدخل اسمًا صالحًا."],

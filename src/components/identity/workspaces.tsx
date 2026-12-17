@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, replaceSession, type Grant, type Session } from "./api";
 import { useAction } from "./action";
 import { Operator } from "./operator";
+import { membershipLabels, RestaurantWorkspace } from "./restaurant";
 
 const roles = {
   customer: ["Customer", "عميل"],
@@ -21,7 +22,7 @@ export function Workspaces({ user }: { user: Session }) {
   const active = user.grants.find(g => g.id === user.grant_id);
 
   useEffect(() => {
-    if (active?.role !== "restaurant") return;
+    if (active?.role !== "restaurant" || active.member_role === "owner") return;
     let current = true;
     api<Grant & { member_count: number }>("workspace", undefined, user.id).then(scope => {
       if (!current) return;
@@ -45,7 +46,8 @@ export function Workspaces({ user }: { user: Session }) {
   return <>
     <fieldset disabled={busy}>
       <h2>{active ? label(active) : (en ? "Choose a workspace" : "اختر مساحة العمل")}</h2>
-      {members !== undefined && <p>{en ? "Members" : "الأعضاء"} · {members}</p>}
+      {active?.member_role && <strong>{membershipLabels[active.member_role][en ? 0 : 1]}</strong>}
+      {members !== undefined && active?.member_role !== "owner" && <p>{en ? "Members" : "الأعضاء"} · {members}</p>}
       {(user.grants.length > 1 || !active) && user.grants.map(grant =>
         <button type="button" key={grant.id} aria-pressed={grant.id === active?.id} onClick={() => {
           reset();
@@ -86,6 +88,15 @@ export function Workspaces({ user }: { user: Session }) {
         </form>
       </details>
     </fieldset>
-    {active?.role === "platform" && active.can_manage && user.mfa_verified && <Operator user={user} />}
+    {active?.role === "restaurant" && (active.member_role === "owner" || active.member_role === "manager") &&
+      <RestaurantWorkspace key={active.id} user={user} grant={active} />}
+    {active?.role === "platform" && user.mfa_verified && <>
+      {(active.can_manage || active.operations || active.support) ?
+        <a href={active.can_manage || active.operations ? "/api/v1/staff/console" : "/api/v1/staff/console/support"}>
+          {en ? "Staff console" : "لوحة الموظفين"}
+        </a> :
+        active.finance && <p>{en ? "Finance tools are unavailable." : "أدوات الشؤون المالية غير متاحة."}</p>}
+      {active.can_manage && <Operator user={user} />}
+    </>}
   </>;
 }

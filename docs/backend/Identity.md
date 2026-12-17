@@ -1,5 +1,7 @@
 # BB-02 accounts and access
 
+See [restaurant onboarding and operations](Onboarding.md) for the staff console, partner workspace, additional grant fields and upgrade steps.
+
 Django serves accounts and the public catalog from the same PostgreSQL database. The accounts app has its own initial migration and depends on the existing catalog. The original catalog migration stays unchanged. A verified email identifies a single principal. Customer, restaurant, driver and platform access are explicit grants. There is no shared demo identity.
 
 ## Start locally

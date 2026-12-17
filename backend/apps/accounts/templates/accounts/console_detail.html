@@ -1,0 +1,156 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+  <div class="row split">
+    <h1 dir="auto">{{ title }}</h1>
+    <div class="row">
+      <span class="badge">{{ status_label }}</span>
+      {% if profile.suspended %}<span class="badge error">{% if en %}Suspended{% else %}موقوف{% endif %}</span>{% endif %}
+      {% if profile.published %}<span class="badge">{% if en %}Published{% else %}منشور{% endif %}</span>
+      {% else %}<span class="badge">{% if en %}Private{% else %}خاص{% endif %}</span>{% endif %}
+    </div>
+  </div>
+  <p class="muted"><bdi dir="ltr">/{{ profile.slug }}</bdi> · {% if en %}Revision{% else %}الإصدار{% endif %} {{ profile.revision }}</p>
+  {% if error %}
+    <p role="alert" class="error">{{ error }}</p>
+  {% elif completed %}
+    <p role="status" class="success">
+      {% if completed == "invite_owner" %}
+        {% if en %}Invitation sent.{% else %}أُرسلت الدعوة.{% endif %}
+      {% else %}
+        {% if en %}Changes saved.{% else %}حُفظت التغييرات.{% endif %}
+      {% endif %}
+    </p>
+  {% endif %}
+  <div class="grid">
+    <section class="panel">
+      <h2>{% if en %}Setup and services{% else %}الإعداد والخدمات{% endif %}</h2>
+      <ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+    </section>
+    <section class="panel">
+      <h2>{% if en %}Ownership{% else %}الملكية{% endif %}</h2>
+      {% for owner in owners %}
+        <form class="row split" method="post">
+          {% include "accounts/console_fields.html" %}
+          <input type="hidden" name="member_id" value="{{ owner.id }}">
+          <bdi dir="ltr">{{ owner.user.email }}</bdi>
+          {% if owners|length > 1 %}
+            <button class="danger" name="action" value="remove_owner">{% if en %}Remove owner{% else %}إزالة المالك{% endif %}</button>
+          {% endif %}
+        </form>
+      {% endfor %}
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <label>{% if en %}Owner email{% else %}بريد المالك الإلكتروني{% endif %}
+          <input name="email" required type="email" dir="ltr" maxlength="254">
+        </label>
+        <button name="action" value="invite_owner">{% if en %}Invite owner{% else %}دعوة مالك{% endif %}</button>
+      </form>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>{% if en %}Restaurant profile{% else %}ملف المطعم{% endif %}</h2>
+    {% if profile.reason %}
+      <p class="error">{% if en %}Returned for changes{% else %}أُعيد للتعديل{% endif %} · <bdi>{{ profile.reason }}</bdi></p>
+    {% endif %}
+    {% if profile.published %}
+      <p class="muted">{% if en %}Customers see the last published version. Changes require review and publication.{% else %}يرى العملاء آخر نسخة منشورة. تحتاج التغييرات إلى مراجعة ونشر.{% endif %}</p>
+    {% endif %}
+    <form method="post">
+      {% include "accounts/console_fields.html" %}
+      {% with values=inputs|default:profile %}
+        <div class="grid">
+          <label>{% if en %}English name{% else %}الاسم بالإنجليزية{% endif %}
+            <input name="name_en" dir="ltr" maxlength="150" value="{{ values.name_en }}"{% if profile.state == "submitted" %} readonly{% endif %}>
+          </label>
+          <label>{% if en %}Arabic name{% else %}الاسم بالعربية{% endif %}
+            <input name="name_ar" dir="rtl" maxlength="150" value="{{ values.name_ar }}"{% if profile.state == "submitted" %} readonly{% endif %}>
+          </label>
+        </div>
+        <div class="grid">
+          <label>{% if en %}English description{% else %}الوصف بالإنجليزية{% endif %}
+            <textarea name="description_en" dir="ltr" rows="4" maxlength="4000"{% if profile.state == "submitted" %} readonly{% endif %}>{{ values.description_en }}</textarea>
+          </label>
+          <label>{% if en %}Arabic description{% else %}الوصف بالعربية{% endif %}
+            <textarea name="description_ar" dir="rtl" rows="4" maxlength="4000"{% if profile.state == "submitted" %} readonly{% endif %}>{{ values.description_ar }}</textarea>
+          </label>
+        </div>
+        <div class="grid">
+          <label>{% if en %}Contact email{% else %}البريد الإلكتروني للتواصل{% endif %}
+            <input name="email" type="email" dir="ltr" maxlength="254" value="{{ values.email }}"{% if profile.state == "submitted" %} readonly{% endif %}>
+          </label>
+          <label>{% if en %}Contact phone{% else %}الهاتف للتواصل{% endif %}
+            <input name="phone" type="tel" dir="ltr" maxlength="31" value="{{ values.phone }}"{% if profile.state == "submitted" %} readonly{% endif %}>
+          </label>
+        </div>
+      {% endwith %}
+      {% if profile.state != "submitted" %}
+        <div class="row">
+          <button name="action" value="save">{% if en %}Save draft{% else %}حفظ المسودة{% endif %}</button>
+          {% if profile.state == "approved" %}
+            <span class="muted">{% if en %}Saving starts a new review cycle.{% else %}يبدأ الحفظ دورة مراجعة جديدة.{% endif %}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </form>
+    {% if profile.state == "draft" or profile.state == "returned" %}
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <button name="action" value="submit" class="secondary">{% if en %}Submit saved draft{% else %}إرسال المسودة المحفوظة{% endif %}</button>
+      </form>
+    {% elif profile.state == "submitted" %}
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <label>{% if en %}Return reason{% else %}سبب الإعادة{% endif %}
+          <input required name="reason" dir="auto" maxlength="500">
+        </label>
+        <button name="action" value="return" class="secondary">{% if en %}Return for changes{% else %}إعادة للتعديل{% endif %}</button>
+      </form>
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <button name="action" value="approve">{% if en %}Approve{% else %}اعتماد{% endif %}</button>
+      </form>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <h2>{% if en %}Publication and suspension{% else %}النشر والإيقاف{% endif %}</h2>
+    {% if profile.pending_publication and not profile.suspended %}
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <button name="action" value="publish">{% if en %}Publish{% else %}نشر{% endif %}</button>
+      </form>
+    {% endif %}
+    {% if profile.published %}
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <label>{% if en %}Unpublish reason{% else %}سبب إلغاء النشر{% endif %}
+          <input required name="reason" dir="auto" maxlength="500">
+        </label>
+        <button name="action" value="unpublish" class="danger">{% if en %}Unpublish{% else %}إلغاء النشر{% endif %}</button>
+      </form>
+    {% endif %}
+    {% if profile.suspended %}
+      <p class="muted">
+        {% if profile.published %}
+          {% if en %}Restoring will make the last publication visible again.{% else %}عند الاستعادة ستظهر النسخة المنشورة مجددًا.{% endif %}
+        {% else %}
+          {% if en %}The listing will remain private after restoration.{% else %}سيبقى المطعم خاصًا بعد الاستعادة.{% endif %}
+        {% endif %}
+      </p>
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <label>{% if en %}Restoration reason{% else %}سبب الاستعادة{% endif %}
+          <input required name="reason" dir="auto" maxlength="500">
+        </label>
+        <button name="action" value="restore">{% if en %}Restore{% else %}استعادة{% endif %}</button>
+      </form>
+    {% else %}
+      <form method="post" class="row">
+        {% include "accounts/console_fields.html" %}
+        <label>{% if en %}Suspension reason{% else %}سبب الإيقاف{% endif %}
+          <input required name="reason" dir="auto" maxlength="500">
+        </label>
+        <button name="action" value="suspend" class="danger">{% if en %}Suspend{% else %}إيقاف{% endif %}</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

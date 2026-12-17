@@ -6,4 +6,8 @@ urlpatterns = [
     path("", include("apps.accounts.profile")),
     path("", include("apps.accounts.staff")),
     path("", include("apps.accounts.lifecycle")),
+    path("", include("apps.accounts.team")),
+    path("", include("apps.accounts.onboarding")),
+    path("", include("apps.accounts.console")),
+    path("", include("apps.accounts.platform")),
 ]

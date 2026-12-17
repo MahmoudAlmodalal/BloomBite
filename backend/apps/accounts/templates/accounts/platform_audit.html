@@ -1,0 +1,49 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Audit history{% else %}سجل التدقيق{% endif %}</h1>
+<div class="panel">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Event{% else %}الحدث{% endif %}</th>
+          <th scope="col">{% if en %}Actor{% else %}المنفّذ{% endif %}</th>
+          <th scope="col">{% if en %}Target{% else %}الهدف{% endif %}</th>
+          <th scope="col">{% if en %}Before{% else %}قبل{% endif %}</th>
+          <th scope="col">{% if en %}After{% else %}بعد{% endif %}</th>
+          <th scope="col">{% if en %}Reason{% else %}السبب{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td>
+              <strong dir="ltr">{{ event.action }}</strong>
+              <div class="muted" dir="ltr">{{ event.created_at|date:"Y-m-d H:i:s T" }}</div>
+              <span class="badge" dir="ltr">HTTP {{ event.status }}</span>
+            </td>
+            <td>{% if event.operator_id %}{% if en %}User{% else %}مستخدم{% endif %} #{{ event.operator_id }}{% else %}—{% endif %}</td>
+            <td>
+              {% if event.restaurant_id %}<div>{% if en %}Restaurant{% else %}مطعم{% endif %} <bdi>{{ event.restaurant_id }}</bdi></div>{% endif %}
+              {% if event.target_user_id %}<div>{% if en %}User{% else %}مستخدم{% endif %} #{{ event.target_user_id }}</div>{% endif %}
+              {% if event.target_session_id %}<div>{% if en %}Session{% else %}جلسة{% endif %} #{{ event.target_session_id }}</div>{% endif %}
+            </td>
+            <td dir="ltr">{% for key,value in event.before.items %}<div>{{ key }} = {{ value }}</div>{% empty %}—{% endfor %}</td>
+            <td dir="ltr">{% for key,value in event.after.items %}<div>{{ key }} = {{ value }}</div>{% empty %}—{% endfor %}</td>
+            <td dir="auto">{{ event.reason|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">{% if en %}No activity recorded.{% else %}لا توجد أحداث مسجّلة.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if events.has_other_pages %}
+    <nav class="row split">
+      {% if events.has_previous %}<a href="?page={{ events.previous_page_number }}">{% if en %}Newer events{% else %}أحداث أحدث{% endif %}</a>{% endif %}
+      <span class="muted">{{ events.number }} / {{ events.paginator.num_pages }}</span>
+      {% if events.has_next %}<a href="?page={{ events.next_page_number }}">{% if en %}Older events{% else %}أحداث أقدم{% endif %}</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

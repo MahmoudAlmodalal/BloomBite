@@ -1,12 +1,9 @@
 import hashlib
-import secrets
-from datetime import timedelta
 from functools import wraps
 from uuid import UUID
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.urls import path
@@ -14,8 +11,17 @@ from django.utils import timezone
 
 from apps.catalog.models import Restaurant
 
-from .core import endpoint, error, revoke_all
+from .audit import record
+from .core import endpoint, error, require_scope, revoke_all
 from .models import Grant, Invitation, LoginSession, OperatorEvent, User
+from .team import (
+    can_relinquish_ownership,
+    cancel_invitations,
+    issue_invitation,
+    may_invite,
+    serialize_assignment,
+    serialize_membership,
+)
 from .validators import account_email
 
 
@@ -30,18 +36,14 @@ def operator(view):
     @wraps(view)
     @transaction.atomic
     def checked(request):
-        session = request.login_session
-        grant = session.grant
         event = OperatorEvent(
             operator_id=request.identity.pk,
             action=view.__name__,
             target_user_id=_pk(request.data.get("user_id")),
             target_session_id=_pk(request.data.get("session_id")),
         )
-        if grant and grant.role == "platform" and session.mfa_verified and grant.can_manage:
-            response = view(request, event)
-        else:
-            response = error("forbidden", 403)
+        denied = require_scope(request, "admin", legacy=True)
+        response = view(request, event) if denied is None else denied
         event.status = response.status_code
         event.save()
         return response
@@ -53,7 +55,7 @@ def operator(view):
 def invite(request, event):
     data = request.data
     email, role = account_email(data.get("email")), data.get("role")
-    if set(data) - {"email", "role", "restaurant_id"}:
+    if set(data) - {"email", "role", "restaurant_id", "grant_id"}:
         return error("invalid")
     if not email or role not in ("platform", "restaurant", "driver"):
         return error("invalid")
@@ -68,28 +70,14 @@ def invite(request, event):
     except ValueError:
         return error("invalid")
 
-    token = secrets.token_urlsafe(32)
-    invitation = Invitation.objects.create(
-        inviter=request.login_session.grant,
-        email=email,
-        role=role,
-        restaurant_id=restaurant_id,
-        digest=hashlib.sha256(token.encode()).hexdigest(),
-        expires_at=timezone.now() + timedelta(days=1),
+    member_role = "kitchen" if restaurant_id else ""
+    event.restaurant_id = restaurant_id
+    response = issue_invitation(
+        request.login_session.grant, email, role, restaurant_id, member_role
     )
-    try:
-        delivered = send_mail(
-            "BloomBite staff invitation",
-            f"Use this invitation code in BloomBite within 24 hours to join as {role}:\n{token}",
-            None,
-            [email],
-        )
-    except OSError:
-        delivered = False
-    if not delivered:
-        invitation.delete()
-        return error("delivery_failed", 503)
-    return JsonResponse({})
+    if response.status_code == 200:
+        event.after = {"role": role, "member_role": member_role}
+    return response
 
 
 def _accept(request, *, register):
@@ -111,17 +99,28 @@ def _accept(request, *, register):
         email = request.identity.email
     try:
         with transaction.atomic():
-            invitation = Invitation.objects.select_for_update().get(
-                digest=hashlib.sha256(token.encode()).hexdigest(),
-                email=email,
-                accepted_at__isnull=True,
-                expires_at__gt=timezone.now(),
-                inviter__active=True,
-                inviter__role="platform",
-                inviter__can_manage=True,
-                inviter__user__is_active=True,
-                inviter__user__is_verified=True,
+            invitation = (
+                Invitation.objects.select_for_update()
+                .select_related("inviter")
+                .get(
+                    digest=hashlib.sha256(token.encode()).hexdigest(),
+                    email=email,
+                    accepted_at__isnull=True,
+                    revoked_at__isnull=True,
+                    expires_at__gt=timezone.now(),
+                    inviter__active=True,
+                    inviter__user__is_active=True,
+                    inviter__user__is_verified=True,
+                    inviter__user__closed_at=None,
+                )
             )
+            if not may_invite(
+                invitation.inviter,
+                invitation.role,
+                invitation.restaurant_id,
+                invitation.member_role,
+            ):
+                return error("invalid")
             if register:
                 # An invitation must never replace an existing account's password.
                 user = User.objects.create_user(email, password, is_verified=True)
@@ -142,20 +141,58 @@ def _accept(request, *, register):
                 ):
                     return error("unauthorized", 401)
             grant, created = Grant.objects.get_or_create(
-                user=user, role=invitation.role, restaurant_id=invitation.restaurant_id
+                user=user,
+                role=invitation.role,
+                restaurant_id=invitation.restaurant_id,
+                defaults={"member_role": invitation.member_role},
             )
-            reauthenticate = (
-                not register and grant.role == "platform" and (created or not grant.active)
-            )
-            if not created and not grant.active:
+            if not created and grant.active:
+                return error("already_member", 409)
+            if not register:
+                # Conflict with closure/suspension transactions that cannot otherwise
+                # see this new assignment in their REPEATABLE READ snapshot.
+                serialize_assignment(email)
+            if invitation.restaurant_id:
+                serialize_membership(invitation.restaurant_id)
+            reauthenticate = not register and grant.role == "platform"
+            if not created:
                 grant.active = True
                 grant.can_manage = False
-                grant.save(update_fields=["active", "can_manage"])
+                grant.member_role = invitation.member_role
+                grant.operations = grant.support = grant.finance = False
+                grant.save(
+                    update_fields=[
+                        "active",
+                        "can_manage",
+                        "member_role",
+                        "operations",
+                        "support",
+                        "finance",
+                    ]
+                )
             if reauthenticate:
                 # Pre-existing customer sessions must never enroll a platform factor.
                 revoke_all(user)
             invitation.accepted_at = timezone.now()
             invitation.save(update_fields=["accepted_at"])
+            if invitation.restaurant_id:
+                Invitation.objects.filter(
+                    email=email,
+                    restaurant_id=invitation.restaurant_id,
+                    accepted_at=None,
+                    revoked_at=None,
+                ).update(revoked_at=timezone.now())
+            if register:
+                # The invitation establishes this identity without signing it in.
+                request.identity = user
+            record(
+                request,
+                "accept_invite",
+                restaurant_id=grant.restaurant_id,
+                target_user_id=user.pk,
+                before={"active": False},
+                after={"role": grant.role, "member_role": grant.member_role, "active": True},
+            )
     except (User.DoesNotExist, Invitation.DoesNotExist, IntegrityError):
         return error("invalid")
     return JsonResponse({"reauthenticate": True} if reauthenticate else {})
@@ -189,6 +226,8 @@ def revoke(request, event):
     if not session:
         return error("invalid")
     event.target_user_id = session.user_id
+    event.before = {"active": session.revoked_at is None and session.expires_at > timezone.now()}
+    event.after = {"active": False}
     if not session.revoked_at:
         session.revoked_at = timezone.now()
         session.save(update_fields=["revoked_at"])
@@ -200,8 +239,13 @@ def suspend(request, event):
     target = User.objects.select_for_update().filter(pk=event.target_user_id).first()
     if not target:
         return error("invalid")
+    if target.is_active and not can_relinquish_ownership(target):
+        return error("last_owner", 409)
+    event.before = {"active": target.is_active}
+    event.after = {"active": False}
     target.is_active = False
     target.save(update_fields=["is_active"])
+    cancel_invitations(target)
     revoke_all(target)
     return JsonResponse({})
 

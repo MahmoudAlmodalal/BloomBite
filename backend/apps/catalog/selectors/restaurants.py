@@ -5,7 +5,7 @@ from ..models import MenuItem, MenuSection, Restaurant
 
 
 def visible_restaurants():
-    return Restaurant.objects.filter(is_visible=True)
+    return Restaurant.objects.filter(is_visible=True, suspended=False)
 
 
 @transaction.atomic

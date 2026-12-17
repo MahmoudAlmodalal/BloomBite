@@ -20,7 +20,7 @@ export function Operator({ user }: { user: Session }) {
         const form = event.currentTarget;
         const values = Object.fromEntries(new FormData(form));
         void run(async () => {
-          await api("staff/invite", values, user.id);
+          await api("staff/invite", { ...values, grant_id: user.grant_id }, user.id);
           form.reset();
           setNotice(en ? "Invitation sent." : "أُرسلت الدعوة.");
         });
@@ -28,7 +28,7 @@ export function Operator({ user }: { user: Session }) {
         <label>{en ? "Recipient email" : "بريد المستلم"}<input type="email" name="email" required /></label>
         <label>{en ? "Role" : "الدور"}
           <select name="role" value={role} onChange={e => setRole(e.target.value)}>
-            <option value="restaurant">{en ? "Restaurant" : "مطعم"}</option>
+            <option value="restaurant">{en ? "Restaurant · Kitchen" : "مطعم · المطبخ"}</option>
             <option value="platform">{en ? "Platform" : "المنصة"}</option>
             <option value="driver">{en ? "Driver" : "سائق"}</option>
           </select>
@@ -42,7 +42,7 @@ export function Operator({ user }: { user: Session }) {
       event.preventDefault();
       const id = Number(new FormData(event.currentTarget).get("user_id"));
       void run(async () => {
-        const { sessions } = await api<{sessions: Device[]}>("staff/sessions", { user_id: id }, user.id);
+        const { sessions } = await api<{sessions: Device[]}>("staff/sessions", { user_id: id, grant_id: user.grant_id }, user.id);
         setTarget({ id, sessions });
       });
     }}>
@@ -53,7 +53,7 @@ export function Operator({ user }: { user: Session }) {
       {target.sessions.map(device => <button type="button" key={device.id} onClick={() => {
         if (!window.confirm((en ? "Revoke session " : "إلغاء الجلسة ") + device.id + "?")) return;
         void run(async () => {
-          await api("staff/revoke", { session_id: device.id }, user.id);
+          await api("staff/revoke", { session_id: device.id, grant_id: user.grant_id }, user.id);
           if (target.id === user.id) window.location.reload();
           setTarget({ ...target, sessions: target.sessions.filter(other => other.id !== device.id) });
           setNotice(en ? "Session revoked." : "تم إلغاء الجلسة.");
@@ -62,7 +62,7 @@ export function Operator({ user }: { user: Session }) {
       <button type="button" onClick={() => {
         if (!window.confirm((en ? "Suspend this account on all devices? " : "تعليق الحساب على جميع الأجهزة؟ ") + target.id)) return;
         void run(async () => {
-          await api("staff/suspend", { user_id: target.id }, user.id);
+          await api("staff/suspend", { user_id: target.id, grant_id: user.grant_id }, user.id);
           if (target.id === user.id) window.location.reload();
           setTarget(undefined);
           setNotice(en ? "Account suspended." : "تم تعليق الحساب.");

@@ -7,6 +7,7 @@ from django.db import transaction
 
 from ..models import MenuItem, MenuSection, Restaurant
 from ..selectors.seed import existing_entry, restaurant_for_slug
+from .onboarding import _application
 
 SAMBORO_ID = UUID("a8265288-42e9-4c3d-8dd2-0512ba50c4bd")
 
@@ -104,5 +105,7 @@ def seed_catalog():
         entry.is_visible = True
         entry.full_clean()
         entry.save(force_insert=True)
+        if isinstance(entry, Restaurant):
+            _application(entry).save()
         created += 1
     return created

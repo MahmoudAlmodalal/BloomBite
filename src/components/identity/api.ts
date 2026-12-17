@@ -1,9 +1,15 @@
+export type MemberRole = "owner" | "manager" | "kitchen";
+
 export type Grant = {
   id: number;
   role: "customer" | "restaurant" | "driver" | "platform";
   restaurant_name: string | null;
   restaurant_id: string | null;
   can_manage: boolean;
+  member_role: MemberRole | "";
+  operations: boolean;
+  support: boolean;
+  finance: boolean;
 };
 
 export type Session = {

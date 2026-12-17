@@ -49,6 +49,12 @@ async function forward(request: NextRequest) {
     });
     for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
     responseHeaders.set("Content-Type", result.headers.get("content-type") || "application/json");
+    if (pathname.startsWith("/api/v1/staff/console")) {
+      for (const name of ["content-security-policy", "x-frame-options", "referrer-policy", "x-content-type-options"]) {
+        const value = result.headers.get(name);
+        if (value) responseHeaders.set(name, value);
+      }
+    }
     return new Response(result.body, { status: result.status, headers: responseHeaders });
   } catch {
     return Response.json({ error: "unavailable" }, { status: 503, headers: responseHeaders });

@@ -32,15 +32,42 @@ class User(AbstractBaseUser):
         super().save(*args, **kwargs)
 
 
-class Grant(models.Model):
+class ScopedRole(models.Model):
+    """Invitations and grants share one restaurant access vocabulary."""
+
+    member_role = models.CharField(max_length=12, blank=True, default="")
+
+    class Meta:
+        abstract = True
+        constraints = (
+            models.CheckConstraint(
+                condition=(
+                    models.Q(role="restaurant", member_role__in=("owner", "manager", "kitchen"))
+                    | (~models.Q(role="restaurant") & models.Q(member_role=""))
+                ),
+                name="%(class)s_member_role",
+            ),
+        )
+
+    def save(self, *args, **kwargs):
+        if self.role == "restaurant" and not self.member_role:
+            self.member_role = "kitchen"
+        super().save(*args, **kwargs)
+
+
+class Grant(ScopedRole):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="grants")
     role = models.CharField(max_length=16)
     restaurant = models.ForeignKey("catalog.Restaurant", null=True, on_delete=models.CASCADE)
     active = models.BooleanField(default=True)
     can_manage = models.BooleanField(default=False)
+    operations = models.BooleanField(default=False)
+    support = models.BooleanField(default=False)
+    finance = models.BooleanField(default=False)
 
     class Meta:
         constraints = (
+            *ScopedRole.Meta.constraints,
             models.CheckConstraint(
                 condition=models.Q(role="restaurant", restaurant__isnull=False)
                 | models.Q(role__in=["customer", "platform", "driver"], restaurant__isnull=True),

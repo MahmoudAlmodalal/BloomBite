@@ -1,0 +1,38 @@
+.workspace {
+  border-block-start: 1px solid var(--bb-border-default);
+  padding-block-start: 24px;
+}
+.status, .summary, .review {
+  background: var(--bb-background-secondary);
+  padding: 14px 18px;
+  border-radius: 14px;
+}
+.status {
+  padding: 6px 14px;
+  font-weight: 700;
+  background: var(--bb-action-secondary-default);
+  color: var(--bb-action-secondary-foreground);
+}
+.review {
+  border-inline-start: 4px solid var(--bb-icon-brand);
+  white-space: pre-wrap;
+}
+.workspace textarea { resize: vertical; }
+.fields { display: grid; gap: 16px; }
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 10px;
+  gap: 12px;
+  border-bottom: 1px solid var(--bb-border-default);
+}
+.workspace nav button { flex: 1 1 12rem; }
+.workspace nav button[value=save]:not(:disabled) {
+  background: var(--bb-action-secondary-default);
+  color: var(--bb-action-secondary-foreground);
+}
+@media (min-width: 768px) {
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

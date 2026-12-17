@@ -1,0 +1,25 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Customer lookup{% else %}البحث عن عميل{% endif %}</h1>
+<form method="post" class="panel" autocomplete="off">
+  {% csrf_token %}
+  <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+  <label>{% if en %}Customer ID or exact email address{% else %}رقم العميل أو البريد الإلكتروني بالكامل{% endif %}
+    <input dir="ltr" name="query" required maxlength="254">
+  </label>
+  <p class="muted">{% if en %}Each search is recorded in the audit history.{% else %}يُسجّل كل بحث في سجل التدقيق.{% endif %}</p>
+  <button>{% if en %}Find customer{% else %}البحث عن العميل{% endif %}</button>
+</form>
+{% if invalid %}
+  <p class="error" role="alert">{% if en %}Enter a valid customer ID or a complete email address.{% else %}أدخل رقم عميل صالحًا أو عنوان بريد إلكتروني كاملًا.{% endif %}</p>
+{% elif missing %}
+  <p role="status">{% if en %}No matching customer.{% else %}لم يتم العثور على عميل مطابق.{% endif %}</p>
+{% elif customer_id %}
+  <section class="panel" aria-live="polite">
+    <h2>{% if en %}Customer #{{ customer_id }}{% else %}العميل رقم {{ customer_id }}{% endif %}</h2>
+    <p class="badge">{% if active %}{% if en %}Active{% else %}نشط{% endif %}{% else %}{% if en %}Suspended{% else %}موقوف{% endif %}{% endif %}</p>
+    <p>{% if en %}Email{% else %}البريد الإلكتروني{% endif %} <bdi dir="ltr">{{ masked_email }}</bdi></p>
+    <p>{% if en %}Phone{% else %}الهاتف{% endif %} <bdi dir="ltr">{{ masked_phone }}</bdi></p>
+  </section>
+{% endif %}
+{% endblock %}

@@ -4,6 +4,7 @@ A local Next.js prototype built from the BloomBite V4 Figma design. Source notes
 
 The [Django catalog backend](backend/README.md) runs separately with PostgreSQL 16. Next.js and [Flutter](mobile/README.md) read the same published restaurant list and menus without signing in.
 See [account setup](docs/backend/Identity.md) for email verification, sign-in, profile settings and staff access. Checkout requires a customer session.
+The [restaurant onboarding guide](docs/backend/Onboarding.md) covers platform permissions, owner invitations, profile review and publication.
 
 ## Run locally
 

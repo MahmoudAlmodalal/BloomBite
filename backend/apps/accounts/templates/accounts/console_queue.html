@@ -1,0 +1,58 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+  <h1>{% if en %}Restaurant onboarding{% else %}تسجيل المطاعم{% endif %}</h1>
+  {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+  <section class="panel">
+    <h2>{% if en %}New private listing{% else %}مطعم خاص جديد{% endif %}</h2>
+    <form method="post" class="row" action="/api/v1/staff/console">
+      {% csrf_token %}
+      <input type="hidden" name="grant_id" value="{{ grant.id }}">
+      <label>{% if en %}Restaurant slug{% else %}معرّف رابط المطعم{% endif %}
+        <input required name="slug" maxlength="80" dir="ltr" placeholder="olive-cafe" value="{{ slug }}">
+      </label>
+      <button name="action" value="create">{% if en %}Create draft{% else %}إنشاء مسودة{% endif %}</button>
+    </form>
+    <p class="muted">{% if en %}Use lowercase English letters, numbers and hyphens. This link is permanent.{% else %}استخدم حروفًا إنجليزية صغيرة وأرقامًا وشرطات. هذا الرابط دائم.{% endif %}</p>
+  </section>
+  <section class="panel">
+    <div class="row split">
+      <h2>{% if en %}Review queue{% else %}قائمة المراجعة{% endif %}</h2>
+      <form class="row" method="get">
+        <label>{% if en %}Review status{% else %}حالة المراجعة{% endif %}
+          <select name="state">
+            <option value="">{% if en %}All{% else %}الكل{% endif %}</option>
+            {% for value, label in states.items %}
+              <option value="{{ value }}"{% if value == state %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="secondary">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+      </form>
+    </div>
+    {% for restaurant in page %}
+      <article class="row split">
+        <a href="?restaurant_id={{ restaurant.id }}">{{ restaurant.title }} <bdi dir="ltr">/{{ restaurant.slug }}</bdi></a>
+        <div class="row">
+          <span class="muted">{{ restaurant.updated_at|date:"Y-m-d H:i" }} UTC</span>
+          <span class="badge">{{ restaurant.status_label }}</span>
+          {% if restaurant.suspended %}
+            <span class="badge error">{% if en %}Suspended{% else %}موقوف{% endif %}</span>
+          {% elif restaurant.is_visible %}
+            <span class="badge success">{% if en %}Published{% else %}منشور{% endif %}</span>
+          {% else %}
+            <span class="badge">{% if en %}Private{% else %}خاص{% endif %}</span>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p class="muted">{% if en %}No restaurants in this queue.{% else %}لا توجد مطاعم في هذه القائمة.{% endif %}</p>
+    {% endfor %}
+    {% if page.has_other_pages %}
+      <nav class="row">
+        {% if page.has_previous %}<a href="?state={{ state|urlencode }}&amp;page={{ page.previous_page_number }}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+        {{ page.number }} / {{ page.paginator.num_pages }}
+        {% if page.has_next %}<a href="?state={{ state|urlencode }}&amp;page={{ page.next_page_number }}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

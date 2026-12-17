@@ -1,22 +1,9 @@
-import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { authenticator, button, delivered, signIn } from "./identity-helpers";
 
 const password = process.env.BB02_PASSWORD!;
 const operator = "operator@example.test";
 const employee = "employee@example.test";
-
-async function delivered(page: Page, email: string) {
-  const response = await page.request.get("http://127.0.0.1:3211/mailbox", {
-    params: { email },
-    headers: { Authorization: "Bearer " + process.env.BB02_MAIL_KEY },
-  });
-  expect(response.status()).toBe(200);
-  return response.text();
-}
-
-function button(page: Page, name: string) {
-  return page.getByRole("button", { name, exact: true });
-}
 
 async function changeFixture(page: Page, action: "expire" | "remove") {
   const response = await page.request.post("http://127.0.0.1:3211/fixtures/" + action, {
@@ -28,14 +15,6 @@ async function changeFixture(page: Page, action: "expire" | "remove") {
 async function post(page: Page, path: string, data: object) {
   const { csrfToken } = await (await page.request.get("/api/v1/auth/csrf")).json();
   return page.request.post("/api/v1/" + path, { data, headers: { "X-CSRFToken": csrfToken } });
-}
-
-async function signIn(page: Page, email: string, secret = password) {
-  await page.goto("/en/sign-in");
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(secret);
-  await button(page, "Sign in").click();
-  await expect(page.getByText(email, { exact: true })).toBeVisible();
 }
 
 test("emailed replacement verifies only once and recovery ends a second browser session", async ({ page, browser }) => {
@@ -83,17 +62,6 @@ test("emailed replacement verifies only once and recovery ends a second browser 
   await signIn(second, email, password + "2");
   await second.close();
 });
-
-// A test authenticator reading the enrollment key from the same UI a user sees.
-function authenticator(key: string) {
-  const bits = Array.from(key, c => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c)
-    .toString(2).padStart(5, "0")).join("");
-  const bytes = Buffer.from(bits.match(/.{8}/g)!.map(byte => parseInt(byte, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-  const hash = createHmac("sha1", bytes).update(counter).digest();
-  return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000).padStart(6, "0");
-}
 
 test("bootstrap, second factor, invitation, workspace isolation and remote revocation", async ({ page, browser }) => {
   await signIn(page, operator);
