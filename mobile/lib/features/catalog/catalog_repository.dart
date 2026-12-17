@@ -15,9 +15,12 @@ class CatalogUnavailable implements Exception {
 
 class HttpCatalogRepository implements CatalogRepository {
   const HttpCatalogRepository({
-    this.origin = const String.fromEnvironment('CATALOG_API_BASE_URL',defaultValue:'http://127.0.0.1:8000'),
+    this.origin = const String.fromEnvironment(
+      'CATALOG_API_BASE_URL',
+      defaultValue: 'http://127.0.0.1:8000',
+    ),
     this.client,
-    this.timeout = const Duration(seconds:12),
+    this.timeout = const Duration(seconds: 12),
   });
 
   final String origin;
@@ -26,27 +29,42 @@ class HttpCatalogRepository implements CatalogRepository {
 
   Future<_Json> _read([String? slug]) async {
     final base = Uri.parse(origin);
-    if(!['http','https'].contains(base.scheme) || base.host.isEmpty || base.userInfo.isNotEmpty || base.hasQuery || base.hasFragment || !['','/'].contains(base.path)){
+    if (!['http', 'https'].contains(base.scheme) ||
+        base.host.isEmpty ||
+        base.userInfo.isNotEmpty ||
+        base.hasQuery ||
+        base.hasFragment ||
+        !['', '/'].contains(base.path)) {
       throw const FormatException('Expected a catalog origin');
     }
-    final uri = base.replace(pathSegments:['api','v1','restaurants',?slug]);
+    final uri = base.replace(pathSegments: ['api', 'v1', 'restaurants', ?slug]);
     final request = http.Request('GET', uri)..followRedirects = false;
     final transport = client ?? http.Client();
     final http.Response response;
     try {
-      response = await transport.send(request).then(http.Response.fromStream).timeout(timeout);
+      response = await transport
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
     } finally {
       if (client == null) transport.close();
     }
-    final type = response.headers['content-type']?.split(';').first.trim().toLowerCase();
-    if(type!='application/json') throw const FormatException('Expected catalog JSON');
+    final type = response.headers['content-type']
+        ?.split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    if (type != 'application/json') {
+      throw const FormatException('Expected catalog JSON');
+    }
     final body = _object(jsonDecode(utf8.decode(response.bodyBytes)));
-    if(response.statusCode==200) return body;
-    if(slug!=null){
+    if (response.statusCode == 200) return body;
+    if (slug != null) {
       final error = _object(body['error']);
       _string(error["request_id"], _uuid);
-      if((response.statusCode==404 && error['code']=='restaurant_not_found') ||
-         (response.statusCode==400 && error['code']=='invalid_slug')){
+      if ((response.statusCode == 404 &&
+              error['code'] == 'restaurant_not_found') ||
+          (response.statusCode == 400 && error['code'] == 'invalid_slug')) {
         throw const CatalogUnavailable();
       }
     }
@@ -55,104 +73,163 @@ class HttpCatalogRepository implements CatalogRepository {
 
   @override
   Future<List<Restaurant>> listRestaurants() async {
-    final items = _list((await _read())['items'], Restaurant.fromJson);
-    _unique(items.map((r)=>r.slug));
+    final items = _list((await _read())['items'], Restaurant._fromJson);
+    _unique(items.map((r) => r.slug));
     return items;
   }
 
   @override
   Future<Menu> getMenu(String slug) async {
     final json = await _read(slug);
-    final restaurant = Restaurant.fromJson(json);
-    if(restaurant.slug!=slug) throw const FormatException('Wrong restaurant');
-    final sections = _list(json['sections'],Section.fromJson);
-    _unique(sections.expand((s)=>s.items.map((dish)=>dish.id)));
-    return Menu(id:restaurant.id,slug:slug,name:restaurant.name,description:restaurant.description,coverUrl:restaurant.coverUrl,sections:sections);
+    final restaurant = Restaurant._fromJson(json);
+    if (restaurant.slug != slug) {
+      throw const FormatException('Wrong restaurant');
+    }
+    final sections = _list(json['sections'], Section._fromJson);
+    _unique(sections.expand((s) => s.items.map((dish) => dish.id)));
+    return Menu(
+      id: restaurant.id,
+      slug: slug,
+      name: restaurant.name,
+      description: restaurant.description,
+      coverUrl: restaurant.coverUrl,
+      sections: sections,
+    );
   }
 }
 
-typedef _Json = Map<String,dynamic>;
+typedef _Json = Map<String, dynamic>;
 
-_Json _object(Object? value) => value is _Json ? value : throw const FormatException('Expected object');
+_Json _object(Object? value) =>
+    value is _Json ? value : throw const FormatException('Expected object');
 
-void _unique(Iterable<String> values){
+void _unique(Iterable<String> values) {
   final seen = <String>{};
-  for(final value in values){
-    if(!seen.add(value)) throw const FormatException('Duplicate catalog identity');
+  for (final value in values) {
+    if (!seen.add(value)) {
+      throw const FormatException('Duplicate catalog identity');
+    }
   }
 }
 
-List<T> _list<T>(Object? value, T Function(_Json) decode){
-  if(value is! List) throw const FormatException('Expected list');
+List<T> _list<T>(Object? value, T Function(_Json) decode) {
+  if (value is! List) throw const FormatException('Expected list');
   final entries = value.map(_object).toList();
   _unique(entries.map(_id));
-  return entries.map(decode).toList(growable:false);
+  return entries.map(decode).toList(growable: false);
 }
 
-String _string(Object? value, [RegExp? pattern]){
-  if(value is! String || value.trim().isEmpty || (pattern!=null && !pattern.hasMatch(value))){
+String _string(Object? value, [RegExp? pattern]) {
+  if (value is! String ||
+      value.trim().isEmpty ||
+      (pattern != null && !pattern.hasMatch(value))) {
     throw const FormatException('Invalid catalog field');
   }
   return value;
 }
 
 final _uuid = RegExp(r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$');
-String _id(_Json json) => _string(json['id'],_uuid).toLowerCase();
+String _id(_Json json) => _string(json['id'], _uuid).toLowerCase();
 
-String? _image(_Json json,String key){
-  if(!json.containsKey(key)) throw const FormatException('Missing image field');
-  if(json[key]==null) return null;
-  final url = _string(json[key],RegExp(r'^https://[^/?#@\s]+(?:[/?#][^\s]*)?$'));
+String? _image(_Json json, String key) {
+  if (!json.containsKey(key)) {
+    throw const FormatException('Missing image field');
+  }
+  if (json[key] == null) return null;
+  final url = _string(
+    json[key],
+    RegExp(r'^https://[^/?#@\s]+(?:[/?#][^\s]*)?$'),
+  );
   final uri = Uri.tryParse(url);
-  if(uri==null || uri.host.isEmpty || uri.userInfo.isNotEmpty) throw const FormatException('Invalid image');
+  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+    throw const FormatException('Invalid image');
+  }
   return url;
 }
 
 class LocalizedText {
-  const LocalizedText({required this.ar,required this.en});
-  final String ar,en;
-  factory LocalizedText.fromJson(Object? value){
+  const LocalizedText({required this.ar, required this.en});
+  final String ar, en;
+  factory LocalizedText._fromJson(Object? value) {
     final json = _object(value);
-    return LocalizedText(ar:_string(json['ar']),en:_string(json['en']));
+    return LocalizedText(ar: _string(json['ar']), en: _string(json['en']));
   }
 }
 
 class Restaurant {
-  const Restaurant({required this.id,required this.slug,required this.name,required this.description,required this.coverUrl});
-  final String id,slug;
-  final LocalizedText name,description;
+  const Restaurant({
+    required this.id,
+    required this.slug,
+    required this.name,
+    required this.description,
+    required this.coverUrl,
+  });
+  final String id, slug;
+  final LocalizedText name, description;
   final String? coverUrl;
-  factory Restaurant.fromJson(_Json json){
-    final slug = _string(json['slug'],RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$'));
-    if(slug.length>80) throw const FormatException('Invalid slug');
-    return Restaurant(id:_id(json),slug:slug,name:LocalizedText.fromJson(json['name']),description:LocalizedText.fromJson(json['description']),coverUrl:_image(json,'cover_url'));
+  factory Restaurant._fromJson(_Json json) {
+    final slug = _string(json['slug'], RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$'));
+    if (slug.length > 80) throw const FormatException('Invalid slug');
+    return Restaurant(
+      id: _id(json),
+      slug: slug,
+      name: LocalizedText._fromJson(json['name']),
+      description: LocalizedText._fromJson(json['description']),
+      coverUrl: _image(json, 'cover_url'),
+    );
   }
 }
 
 class Menu extends Restaurant {
-  const Menu({required super.id,required super.slug,required super.name,required super.description,required super.coverUrl,required this.sections});
+  const Menu({
+    required super.id,
+    required super.slug,
+    required super.name,
+    required super.description,
+    required super.coverUrl,
+    required this.sections,
+  });
   final List<Section> sections;
 }
 
 class Section {
-  const Section({required this.id,required this.name,required this.items});
+  const Section({required this.id, required this.name, required this.items});
   final String id;
   final LocalizedText name;
   final List<Dish> items;
-  factory Section.fromJson(_Json json)=>Section(id:_id(json),name:LocalizedText.fromJson(json['name']),items:_list(json['items'],Dish.fromJson));
+  factory Section._fromJson(_Json json) => Section(
+    id: _id(json),
+    name: LocalizedText._fromJson(json['name']),
+    items: _list(json['items'], Dish._fromJson),
+  );
 }
 
 class Dish {
-  const Dish({required this.id,required this.name,required this.description,required this.price,required this.imageUrl});
+  const Dish({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.price,
+    required this.imageUrl,
+  });
   final String id;
-  final LocalizedText name,description;
+  final LocalizedText name, description;
   final Price price;
   final String? imageUrl;
-  factory Dish.fromJson(_Json json)=>Dish(id:_id(json),name:LocalizedText.fromJson(json['name']),description:LocalizedText.fromJson(json['description']),price:Price.fromJson(_object(json['price'])),imageUrl:_image(json,'image_url'));
+  factory Dish._fromJson(_Json json) => Dish(
+    id: _id(json),
+    name: LocalizedText._fromJson(json['name']),
+    description: LocalizedText._fromJson(json['description']),
+    price: Price._fromJson(_object(json['price'])),
+    imageUrl: _image(json, 'image_url'),
+  );
 }
 
 class Price {
-  const Price({required this.amount,required this.currency});
-  final String amount,currency;
-  factory Price.fromJson(_Json json)=>Price(amount:_string(json['amount'],RegExp(r'^(0|[1-9][0-9]{0,9})\.[0-9]{2}$')),currency:_string(json['currency'],RegExp(r'^[A-Z]{3}$')));
+  const Price({required this.amount, required this.currency});
+  final String amount, currency;
+  factory Price._fromJson(_Json json) => Price(
+    amount: _string(json['amount'], RegExp(r'^(0|[1-9][0-9]{0,9})\.[0-9]{2}$')),
+    currency: _string(json['currency'], RegExp(r'^[A-Z]{3}$')),
+  );
 }

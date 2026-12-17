@@ -72,7 +72,11 @@ class _CatalogMenuState extends State<CatalogMenu> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Text(
             label,
-            style: bbText(14, active ? colors.brandText : colors.text, weight: 700),
+            style: bbText(
+              14,
+              active ? colors.brandText : colors.text,
+              weight: 700,
+            ),
           ),
         ),
       );
@@ -87,16 +91,29 @@ class _CatalogMenuState extends State<CatalogMenu> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: SizedBox(height: 144, child: CatalogImage(url: menu.coverUrl)),
+              child: SizedBox(
+                height: 144,
+                child: CatalogImage(url: menu.coverUrl),
+              ),
             ),
             const SizedBox(height: 16),
-            Text(menu.name.inContext(context), style: bbText(24, colors.text, weight: 800)),
+            Text(
+              menu.name.inContext(context),
+              style: bbText(24, colors.text, weight: 800),
+            ),
             const SizedBox(height: 6),
-            Text(menu.description.inContext(context), style: bbText(15, colors.secondary)),
+            Text(
+              menu.description.inContext(context),
+              style: bbText(15, colors.secondary),
+            ),
             const SizedBox(height: 20),
             if (menu.sections.isEmpty)
               Text(
-                bbCopy(context, 'لا توجد أقسام في القائمة بعد.', 'No menu sections yet.'),
+                bbCopy(
+                  context,
+                  'لا توجد أقسام في القائمة بعد.',
+                  'No menu sections yet.',
+                ),
                 style: bbText(16, colors.secondary),
               )
             else
@@ -121,7 +138,11 @@ class _CatalogMenuState extends State<CatalogMenu> {
                 ),
                 if (section.items.isEmpty)
                   Text(
-                    bbCopy(context, 'لا توجد أطباق في هذا القسم.', 'No dishes in this section.'),
+                    bbCopy(
+                      context,
+                      'لا توجد أطباق في هذا القسم.',
+                      'No dishes in this section.',
+                    ),
                     style: bbText(15, colors.secondary),
                   ),
                 for (final dish in section.items)
@@ -175,7 +196,8 @@ class _DishCard extends StatelessWidget {
                 ),
                 Text(
                   '${dish.price.amount} ${dish.price.currency}',
-                  semanticsLabel: "${bbCopy(context, 'السعر', 'Price')} ${dish.price.amount} ${dish.price.currency}",
+                  semanticsLabel:
+                      "${bbCopy(context, 'السعر', 'Price')} ${dish.price.amount} ${dish.price.currency}",
                   textDirection: TextDirection.ltr,
                   style: bbText(16, colors.brandText, weight: 800),
                 ),

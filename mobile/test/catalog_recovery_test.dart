@@ -22,13 +22,14 @@ http.Response jsonResponse(Object body, [int status = 200]) => http.Response(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
-Widget app(Widget child, {bool arabic = false, bool dark = false}) => MaterialApp(
-  theme: dark ? ThemeData.dark() : ThemeData.light(),
-  home: Directionality(
-    textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
-    child: Scaffold(body: child),
-  ),
-);
+Widget app(Widget child, {bool arabic = false, bool dark = false}) =>
+    MaterialApp(
+      theme: dark ? ThemeData.dark() : ThemeData.light(),
+      home: Directionality(
+        textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(body: child),
+      ),
+    );
 
 void main() {
   for (final menu in [false, true]) {
@@ -41,25 +42,33 @@ void main() {
         client: MockClient((request) async {
           paths.add(request.url.path);
           if (paths.length == 1) throw http.ClientException('Offline');
-          return jsonResponse(menu ? {...restaurant, 'sections': []} : {
-            'items': [restaurant],
-          });
+          return jsonResponse(
+            menu
+                ? {...restaurant, 'sections': []}
+                : {
+                    'items': [restaurant],
+                  },
+          );
         }),
       );
-      await tester.pumpWidget(app(
-        menu
-          ? CatalogRequest(
-              load: () => repo.getMenu('olive-cafe'),
-              builder: (_, data) => Text(data.name.en),
-              onBack: () {},
-            )
-          : ListView(children: [
-              CatalogRequest(
-                load: repo.listRestaurants,
-                builder: (_, data) => Text(data.single.name.en),
-              ),
-            ]),
-      ));
+      await tester.pumpWidget(
+        app(
+          menu
+              ? CatalogRequest(
+                  load: () => repo.getMenu('olive-cafe'),
+                  builder: (_, data) => Text(data.name.en),
+                  onBack: () {},
+                )
+              : ListView(
+                  children: [
+                    CatalogRequest(
+                      load: repo.listRestaurants,
+                      builder: (_, data) => Text(data.single.name.en),
+                    ),
+                  ],
+                ),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -76,16 +85,22 @@ void main() {
     testWidgets('$code leads back to restaurants', (tester) async {
       final repo = HttpCatalogRepository(
         origin: 'https://catalog.test',
-        client: MockClient((_) async => jsonResponse({
-          'error': {'code': code, 'request_id': restaurant['id']},
-        }, status)),
+        client: MockClient(
+          (_) async => jsonResponse({
+            'error': {'code': code, 'request_id': restaurant['id']},
+          }, status),
+        ),
       );
       var returned = false;
-      await tester.pumpWidget(app(CatalogRequest(
-        load: () => repo.getMenu('saved'),
-        builder: (_, data) => Text(data.name.en),
-        onBack: () => returned = true,
-      )));
+      await tester.pumpWidget(
+        app(
+          CatalogRequest(
+            load: () => repo.getMenu('saved'),
+            builder: (_, data) => Text(data.name.en),
+            onBack: () => returned = true,
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Try again'), findsNothing);
       await tester.tap(find.text('Back to restaurants'));
@@ -93,7 +108,9 @@ void main() {
     });
   }
 
-  testWidgets('gateway and malformed responses remain retryable', (tester) async {
+  testWidgets('gateway and malformed responses remain retryable', (
+    tester,
+  ) async {
     final failures = [
       http.Response('<html>Missing</html>', 404),
       jsonResponse({}, 503),
@@ -104,11 +121,15 @@ void main() {
       origin: 'https://catalog.test',
       client: MockClient((_) async => failures.removeAt(0)),
     );
-    await tester.pumpWidget(app(CatalogRequest(
-      load: () => repo.getMenu('olive-cafe'),
-      builder: (_, data) => Text(data.name.en),
-      onBack: () {},
-    )));
+    await tester.pumpWidget(
+      app(
+        CatalogRequest(
+          load: () => repo.getMenu('olive-cafe'),
+          builder: (_, data) => Text(data.name.en),
+          onBack: () {},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     for (var attempt = 1; attempt < attempts; attempt++) {
       await tester.tap(find.text('Try again'));
@@ -121,48 +142,53 @@ void main() {
   });
 
   for (final fails in [true, false]) {
-    testWidgets('late ${fails ? 'error' : 'success'} after switching, retrying and leaving', (tester) async {
-      final first = Completer<String>();
-      final last = Completer<String>();
-      Widget page(String slug, Future<String> Function() load) => app(
-        CatalogRequest(
-          key: ValueKey(slug),
-          load: load,
-          builder: (_, name) => Text(name),
-        ),
-      );
-      void finish(Completer<String> pending) {
-        if (fails) {
-          pending.completeError(TimeoutException('Slow restaurant'));
-        } else {
-          pending.complete('Old menu');
+    testWidgets(
+      'late ${fails ? 'error' : 'success'} after switching, retrying and leaving',
+      (tester) async {
+        final first = Completer<String>();
+        final last = Completer<String>();
+        Widget page(String slug, Future<String> Function() load) => app(
+          CatalogRequest(
+            key: ValueKey(slug),
+            load: load,
+            builder: (_, name) => Text(name),
+          ),
+        );
+        void finish(Completer<String> pending) {
+          if (fails) {
+            pending.completeError(TimeoutException('Slow restaurant'));
+          } else {
+            pending.complete('Old menu');
+          }
         }
-      }
 
-      await tester.pumpWidget(page('first', () => first.future));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      var offline = true;
-      await tester.pumpWidget(page('olive-cafe', () async {
-        if (offline) throw http.ClientException('Offline');
-        return 'Olive';
-      }));
-      await tester.pumpAndSettle();
-      offline = false;
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(find.text('Olive'), findsOneWidget);
-      finish(first);
-      await tester.pumpAndSettle();
-      expect(find.text('Olive'), findsOneWidget);
-      expect(find.text('Try again'), findsNothing);
+        await tester.pumpWidget(page('first', () => first.future));
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        var offline = true;
+        await tester.pumpWidget(
+          page('olive-cafe', () async {
+            if (offline) throw http.ClientException('Offline');
+            return 'Olive';
+          }),
+        );
+        await tester.pumpAndSettle();
+        offline = false;
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.text('Olive'), findsOneWidget);
+        finish(first);
+        await tester.pumpAndSettle();
+        expect(find.text('Olive'), findsOneWidget);
+        expect(find.text('Try again'), findsNothing);
 
-      await tester.pumpWidget(page('last', () => last.future));
-      await tester.pumpWidget(app(const Text('Restaurants')));
-      finish(last);
-      await tester.pumpAndSettle();
-      expect(find.text('Restaurants'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        await tester.pumpWidget(page('last', () => last.future));
+        await tester.pumpWidget(app(const Text('Restaurants')));
+        finish(last);
+        await tester.pumpAndSettle();
+        expect(find.text('Restaurants'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final arabic in [true, false]) {
@@ -183,24 +209,31 @@ void main() {
         ]) {
           tester.view.physicalSize = size;
           var online = false;
-          await tester.pumpWidget(app(
-            CatalogRequest<String>(
-              key: ValueKey(size),
-              load: () async {
-                if (!online) throw TimeoutException('Offline');
-                throw const CatalogUnavailable();
-              },
-              builder: (_, value) => Text(value),
-              onBack: () {},
+          await tester.pumpWidget(
+            app(
+              CatalogRequest<String>(
+                key: ValueKey(size),
+                load: () async {
+                  if (!online) throw TimeoutException('Offline');
+                  throw const CatalogUnavailable();
+                },
+                builder: (_, value) => Text(value),
+                onBack: () {},
+              ),
+              arabic: arabic,
+              dark: dark,
             ),
-            arabic: arabic,
-            dark: dark,
-          ));
+          );
           await tester.pumpAndSettle();
           online = true;
           await tester.tap(find.text(arabic ? 'إعادة المحاولة' : 'Try again'));
           await tester.pumpAndSettle();
-          expect(find.text(arabic ? 'العودة إلى المطاعم' : 'Back to restaurants').hitTestable(), findsOneWidget);
+          expect(
+            find
+                .text(arabic ? 'العودة إلى المطاعم' : 'Back to restaurants')
+                .hitTestable(),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull, reason: '$size');
         }
       });

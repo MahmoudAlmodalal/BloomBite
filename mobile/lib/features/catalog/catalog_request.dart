@@ -47,7 +47,8 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
         if (!snapshot.hasError) {
           return widget.builder(context, snapshot.requireData);
         }
-        final missing = snapshot.error is CatalogUnavailable && widget.onBack != null;
+        final missing =
+            snapshot.error is CatalogUnavailable && widget.onBack != null;
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -56,8 +57,16 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
               children: [
                 Text(
                   missing
-                      ? bbCopy(context, 'هذا المطعم غير متاح.', 'This restaurant is unavailable.')
-                      : bbCopy(context, 'تعذر تحميل البيانات.', 'Could not load the catalog.'),
+                      ? bbCopy(
+                          context,
+                          'هذا المطعم غير متاح.',
+                          'This restaurant is unavailable.',
+                        )
+                      : bbCopy(
+                          context,
+                          'تعذر تحميل البيانات.',
+                          'Could not load the catalog.',
+                        ),
                   textAlign: TextAlign.center,
                   style: bbText(16, colors.text, weight: 700),
                 ),
@@ -66,10 +75,17 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
                   onTap: missing ? widget.onBack : _retry,
                   color: colors.wash,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
                     child: Text(
                       missing
-                          ? bbCopy(context, 'العودة إلى المطاعم', 'Back to restaurants')
+                          ? bbCopy(
+                              context,
+                              'العودة إلى المطاعم',
+                              'Back to restaurants',
+                            )
                           : bbCopy(context, 'إعادة المحاولة', 'Try again'),
                       textAlign: TextAlign.center,
                       style: bbText(16, colors.brandText, weight: 700),

@@ -59,7 +59,9 @@ Widget _screen({bool english = true, bool dark = false, Menu menu = _menu}) =>
     );
 
 void main() {
-  testWidgets('identical names filter independently across languages', (tester) async {
+  testWidgets('identical names filter independently across languages', (
+    tester,
+  ) async {
     await tester.pumpWidget(_screen());
     await tester.pumpAndSettle();
     final first = find.text('51.25 ILS');
@@ -83,7 +85,9 @@ void main() {
   for (final english in [true, false]) {
     for (final dark in [true, false]) {
       final variant = '${english ? 'en' : 'ar'} ${dark ? 'dark' : 'light'}';
-      testWidgets('empty menu, empty section and All • $variant', (tester) async {
+      testWidgets('empty menu, empty section and All • $variant', (
+        tester,
+      ) async {
         await tester.binding.setSurfaceSize(const Size(800, 1300));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await tester.pumpWidget(_screen(english: english, dark: dark));
@@ -92,7 +96,11 @@ void main() {
         await tester.tap(drinks);
         await tester.pumpAndSettle();
         expect(
-          find.text(english ? 'No dishes in this section.' : 'لا توجد أطباق في هذا القسم.'),
+          find.text(
+            english
+                ? 'No dishes in this section.'
+                : 'لا توجد أطباق في هذا القسم.',
+          ),
           findsOneWidget,
         );
         expect(find.text('51.25 ILS'), findsNothing);
@@ -104,21 +112,25 @@ void main() {
           english ? 'Image unavailable' : 'الصورة غير متوفرة',
         );
         expect(fallback, findsNWidgets(3));
-        await tester.pumpWidget(_screen(
-          english: english,
-          dark: dark,
-          menu: Menu(
-            id: _menu.id,
-            slug: _menu.slug,
-            name: _menu.name,
-            description: _menu.description,
-            coverUrl: 'https://example.invalid/cover.png',
-            sections: const [],
+        await tester.pumpWidget(
+          _screen(
+            english: english,
+            dark: dark,
+            menu: Menu(
+              id: _menu.id,
+              slug: _menu.slug,
+              name: _menu.name,
+              description: _menu.description,
+              coverUrl: 'https://example.invalid/cover.png',
+              sections: const [],
+            ),
           ),
-        ));
+        );
         await tester.pumpAndSettle();
         expect(
-          find.text(english ? 'No menu sections yet.' : 'لا توجد أقسام في القائمة بعد.'),
+          find.text(
+            english ? 'No menu sections yet.' : 'لا توجد أقسام في القائمة بعد.',
+          ),
           findsOneWidget,
         );
         expect(fallback, findsOneWidget);
@@ -147,7 +159,10 @@ void main() {
           expect(offset, english ? greaterThan(0) : lessThan(0));
           await tester.scrollUntilVisible(find.text('4.00 USD'), 150);
           await tester.pumpAndSettle();
-          expect(find.text(english ? _description.en : _description.ar), findsWidgets);
+          expect(
+            find.text(english ? _description.en : _description.ar),
+            findsWidgets,
+          );
           expect(tester.takeException(), isNull);
         });
       }
