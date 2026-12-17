@@ -40,8 +40,8 @@ def test_team_is_limited_to_selected_owner():
     team = "/api/v1/workspace/team"
     assert client.get(team, {"grant_id": grant}).json() == {
         "members": [
-            {"id": grant, "email": owner.email, "member_role": "owner"},
-            {"id": staff_grant, "email": manager.email, "member_role": "manager"},
+            {"id": grant, "email": owner.email, "revision": 1, "member_role": "owner"},
+            {"id": staff_grant, "email": manager.email, "revision": 1, "member_role": "manager"},
         ]
     }
     assert staff.get(team, {"grant_id": staff_grant}).status_code == 403
@@ -84,10 +84,19 @@ def test_team_removal_cannot_cross_scope_or_affect_other_grants(mailoutbox):
     other = staff.grants.create(role="restaurant", restaurant=restaurant("other"))
     remove = "workspace/team/remove"
     for member_id in [grant, other.pk]:
-        assert post(owner, remove, grant_id=grant, member_id=member_id).status_code == 403
-    assert post(client, remove, grant_id=staff_id, member_id=staff_id).status_code == 403
+        assert (
+            post(owner, remove, grant_id=grant, member_id=member_id, member_revision=1).status_code
+            == 403
+        )
+    assert (
+        post(client, remove, grant_id=staff_id, member_id=staff_id, member_revision=1).status_code
+        == 403
+    )
     assert client.get("/api/v1/workspace").status_code == 200
-    assert post(owner, remove, grant_id=grant, member_id=staff_id).status_code == 200
+    assert (
+        post(owner, remove, grant_id=grant, member_id=staff_id, member_revision=1).status_code
+        == 200
+    )
     assert client.get("/api/v1/workspace").status_code == 401
     surviving = login(client, staff.email)["grants"]
     assert {g["role"] for g in surviving} == {"customer", "restaurant"}
@@ -102,6 +111,10 @@ def test_team_removal_cannot_cross_scope_or_affect_other_grants(mailoutbox):
     assert post(client, "auth/invite/accept", token=token).status_code == 200
     grants = client.get("/api/v1/auth/session").json()["grants"]
     assert next(g for g in grants if g["id"] == staff_id)["member_role"] == "manager"
+    assert (
+        post(owner, remove, grant_id=grant, member_id=staff_id, member_revision=1).status_code
+        == 409
+    )
 
 
 @pytest.mark.parametrize("deactivate", ["suspend", "close"])
@@ -167,7 +180,7 @@ def test_owner_transfer_requires_acceptance_and_revokes_old_invites(mailoutbox):
         == 200
     )
     owner_token = mailoutbox[-1].body.splitlines()[-1]
-    remove = {**data, "action": "remove_owner", "member_id": old_grant}
+    remove = {**data, "action": "remove_owner", "member_id": old_grant, "member_revision": 1}
     assert admin.post(console, remove).status_code == 409
     assert (
         post(
@@ -195,5 +208,51 @@ def test_owner_transfer_requires_acceptance_and_revokes_old_invites(mailoutbox):
     )
     selected, grant = select(replacement)
     assert selected.get("/api/v1/workspace/team", {"grant_id": grant}).json()["members"] == [
-        {"id": grant, "member_role": "owner", "email": replacement.email},
+        {"id": grant, "member_role": "owner", "email": replacement.email, "revision": 1},
     ]
+
+
+def test_staff_without_another_grant_can_rejoin_with_their_own_password(mailoutbox):
+    place = restaurant("rejoin")
+    _, (owner, grant) = member("owner@example.com", place, "owner")
+    staff, (client, staff_id) = member("solo@example.com", place, "kitchen")
+    assert (
+        post(
+            owner, "workspace/team/remove", grant_id=grant, member_id=staff_id, member_revision=1
+        ).status_code
+        == 200
+    )
+    assert (
+        post(
+            owner, "workspace/team/invite", grant_id=grant, email=staff.email, member_role="manager"
+        ).status_code
+        == 200
+    )
+    token = mailoutbox[-1].body.splitlines()[-1]
+    data = {"email": staff.email, "token": token}
+    assert post(client, "auth/invite/register", password=PASSWORD + "x", **data).status_code == 400
+    assert post(client, "auth/invite/register", password=PASSWORD, **data).status_code == 200
+    assert login(client, staff.email)["grants"][0]["member_role"] == "manager"
+
+
+def test_operator_can_invite_existing_kitchen_staff_to_accept_ownership(mailoutbox):
+    listing = restaurant("legacy")
+    person, (staff, grant_id) = member("original@example.com", listing, "kitchen")
+    admin = Client()
+    operator = admin_login(admin)
+    response = admin.post(
+        "/api/v1/staff/console",
+        {
+            "grant_id": operator.grants.get().pk,
+            "restaurant_id": listing.pk,
+            "action": "invite_owner",
+            "email": person.email,
+        },
+    )
+    assert response.status_code == 200
+    assert staff.get("/api/v1/workspace").json()["member_role"] == "kitchen"
+    token = mailoutbox[-1].body.splitlines()[-1]
+    assert post(staff, "auth/invite/accept", token=token).json() == {"reauthenticate": True}
+    assert staff.get("/api/v1/workspace").status_code == 401
+    grant = login(staff, person.email)["grants"][0]
+    assert grant["id"] == grant_id and grant["member_role"] == "owner"

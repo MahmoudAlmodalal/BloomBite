@@ -19,6 +19,11 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name="grant",
+            name="revision",
+            field=models.PositiveBigIntegerField(default=1),
+        ),
+        migrations.AddField(
+            model_name="grant",
             name="finance",
             field=models.BooleanField(default=False),
         ),

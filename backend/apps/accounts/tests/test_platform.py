@@ -75,6 +75,7 @@ def test_admin_changes_platform_permissions_and_requires_fresh_login():
     payload = {
         "grant_id": operator.pk,
         "target": target.pk,
+        "revision": 1,
         "action": "permissions",
         "support": "on",
         "reason": "Help desk rotation",
@@ -83,6 +84,7 @@ def test_admin_changes_platform_permissions_and_requires_fresh_login():
     assert admin.post(ADMIN, payload | {"reason": " "}).status_code == 400
     assert staff.get("/api/v1/auth/session").status_code == 200
     assert admin.post(ADMIN, payload).status_code == 200
+    assert admin.post(ADMIN, payload | {"finance": "on"}).status_code == 409
     assert staff.get("/api/v1/auth/session").status_code == 401
     user = staff.post(
         "/api/v1/auth/login",
@@ -99,7 +101,12 @@ def test_suspension_and_restoration_affect_platform_access_only():
     admin, operator, _ = platform("admin@example.com", can_manage=True)
     staff, target, password = platform("staff@example.com", operations=True)
     customer = target.user.grants.create(role="customer")
-    payload = {"grant_id": operator.pk, "target": target.pk, "reason": "Temporary leave"}
+    payload = {
+        "grant_id": operator.pk,
+        "target": target.pk,
+        "reason": "Temporary leave",
+        "revision": 1,
+    }
 
     def roles():
         return staff.post(
@@ -114,7 +121,7 @@ def test_suspension_and_restoration_affect_platform_access_only():
     assert admin.post(ADMIN, payload | {"action": "suspend"}).status_code == 200
     assert staff.get("/api/v1/auth/session").status_code == 401
     assert [g["role"] for g in roles()] == ["customer"]
-    assert admin.post(ADMIN, payload | {"action": "restore"}).status_code == 200
+    assert admin.post(ADMIN, payload | {"action": "restore", "revision": 2}).status_code == 200
     assert staff.get("/api/v1/auth/session").status_code == 401
     assert next(g for g in roles() if g["role"] == "platform")["operations"]
 
@@ -128,6 +135,7 @@ def test_audit_links_changes_and_lookups_to_ids_without_contact_details():
     change = {
         "grant_id": operator.pk,
         "target": target.pk,
+        "revision": 1,
         "action": "permissions",
         "reason": "Rotation completed",
         "finance": "on",

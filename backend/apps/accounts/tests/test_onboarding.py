@@ -35,8 +35,21 @@ def test_same_user_switch_invalidates_stale_tabs(client):
     for grant in (first, second):
         assert post(client, "workspace/select", grant_id=grant.pk).status_code == 200
     url = "/api/v1/workspace/team"
+    assert client.get("/api/v1/workspace", {"grant_id": first.pk}).status_code == 403
+    assert client.get("/api/v1/workspace", {"grant_id": second.pk}).status_code == 200
     assert client.get(url, {"grant_id": first.pk}).status_code == 403
     assert client.get(url, {"grant_id": second.pk}).status_code == 200
+    path = "workspace/profile"
+    current = client.get("/api/v1/" + path, {"grant_id": second.pk}).json()
+    fields = {"revision": current["revision"], "name_en": "Stale tab"}
+    assert post(client, path, grant_id=first.pk, **fields).status_code == 403
+    assert (
+        post(
+            client, path + f"?restaurant_id={first.restaurant_id}", grant_id=second.pk, **fields
+        ).status_code
+        == 400
+    )
+    assert client.get("/api/v1/" + path, {"grant_id": second.pk}).json() == current
 
 
 def test_owner_saves_private_revision_and_manager_only_reads(client):

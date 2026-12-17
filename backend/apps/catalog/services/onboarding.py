@@ -61,14 +61,7 @@ def _warnings(restaurant, application):
     warnings = []
     if not _complete(application):
         warnings.append("incomplete_profile")
-    if not restaurant.grant_set.filter(
-        role="restaurant",
-        member_role="owner",
-        active=True,
-        user__is_active=True,
-        user__is_verified=True,
-        user__closed_at=None,
-    ).exists():
+    if not restaurant.grant_set.active_members().filter(member_role="owner").exists():
         warnings.append("no_owner")
     if not restaurant.sections.filter(is_visible=True, items__is_visible=True).exists():
         warnings.append("no_menu")
@@ -125,6 +118,7 @@ def _edit(application, fields):
         setattr(application, key, value)
     if application.state == "approved":
         application.state = "draft"
+        application.reason = ""
         application.pending_publication = False
         application.reviewer_id = application.reviewed_at = None
 
@@ -140,7 +134,7 @@ def change_profile(restaurant, action, revision, fields, reason="", actor_id=Non
         raise OnboardingError("invalid_profile")
     if not isinstance(reason, str) or len(reason.strip()) > 500:
         raise OnboardingError("invalid_reason")
-    if action in ("return", "unpublish", "suspend", "restore") and not reason.strip():
+    if action in ("approve", "return", "unpublish", "suspend", "restore") and not reason.strip():
         raise OnboardingError("reason_required")
     if action == "save" and application.state != "submitted":
         _edit(application, fields)
@@ -152,7 +146,7 @@ def change_profile(restaurant, action, revision, fields, reason="", actor_id=Non
         application.reviewer_id = application.reviewed_at = None
     elif action in ("approve", "return") and application.state == "submitted":
         application.state = "approved" if action == "approve" else "returned"
-        application.reason = reason.strip() if action == "return" else ""
+        application.reason = reason.strip()
         application.reviewer_id = actor_id
         application.reviewed_at = timezone.now()
         application.pending_publication = action == "approve"

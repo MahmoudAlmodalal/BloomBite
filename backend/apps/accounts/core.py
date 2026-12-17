@@ -103,8 +103,12 @@ def require_scope(request, access, *, legacy=False):
     if not current:
         return error("forbidden", 403)
     request.login_session = current
-    grant = current.grant
-    if grant.role == "platform" and current.mfa_verified:
+    return check_permission(current, access)
+
+
+def check_permission(session, access):
+    grant = session.grant
+    if grant.role == "platform" and session.mfa_verified:
         allowed = {
             "admin": grant.can_manage,
             "operations": grant.can_manage or grant.operations,

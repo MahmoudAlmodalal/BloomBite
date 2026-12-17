@@ -148,7 +148,7 @@ export function RestaurantWorkspace({ user, grant }: WorkspaceProps) {
   </section>;
 }
 
-type Member = { id: number; email: string; member_role: MemberRole };
+type Member = { id: number; email: string; member_role: MemberRole; revision: number };
 
 function Team({ user, grant }: WorkspaceProps) {
   const { data, setData, placeholder } = useWorkspaceData<{ members: Member[] }>("team", { user, grant });
@@ -170,7 +170,9 @@ function Team({ user, grant }: WorkspaceProps) {
   function remove(member: Member) {
     if (!window.confirm(en ? `Remove ${member.email} from this restaurant?` : `إزالة ${member.email} من هذا المطعم؟`)) return;
     void run(async () => {
-      await api("workspace/team/remove", { grant_id: grant.id, member_id: member.id }, user.id);
+      await api("workspace/team/remove", {
+        grant_id: grant.id, member_id: member.id, member_revision: member.revision,
+      }, user.id);
       setData(current => current && { members: current.members.filter(item => item.id !== member.id) });
       setNotice(en ? "Team member removed." : "تمت إزالة الموظف.");
     });

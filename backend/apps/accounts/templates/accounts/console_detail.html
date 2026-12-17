@@ -32,6 +32,7 @@
         <form class="row split" method="post">
           {% include "accounts/console_fields.html" %}
           <input type="hidden" name="member_id" value="{{ owner.id }}">
+          <input type="hidden" name="member_revision" value="{{ owner.revision }}">
           <bdi dir="ltr">{{ owner.user.email }}</bdi>
           {% if owners|length > 1 %}
             <button class="danger" name="action" value="remove_owner">{% if en %}Remove owner{% else %}إزالة المالك{% endif %}</button>
@@ -50,7 +51,7 @@
   <section class="panel">
     <h2>{% if en %}Restaurant profile{% else %}ملف المطعم{% endif %}</h2>
     {% if profile.reason %}
-      <p class="error">{% if en %}Returned for changes{% else %}أُعيد للتعديل{% endif %} · <bdi>{{ profile.reason }}</bdi></p>
+      <p class="{% if profile.state == 'returned' %}error{% else %}success{% endif %}">{% if en %}Review feedback{% else %}ملاحظات المراجعة{% endif %} · <bdi>{{ profile.reason }}</bdi></p>
     {% endif %}
     {% if profile.published %}
       <p class="muted">{% if en %}Customers see the last published version. Changes require review and publication.{% else %}يرى العملاء آخر نسخة منشورة. تحتاج التغييرات إلى مراجعة ونشر.{% endif %}</p>
@@ -107,6 +108,9 @@
       </form>
       <form method="post" class="row">
         {% include "accounts/console_fields.html" %}
+        <label>{% if en %}Approval reason{% else %}سبب الاعتماد{% endif %}
+          <input required name="reason" dir="auto" maxlength="500">
+        </label>
         <button name="action" value="approve">{% if en %}Approve{% else %}اعتماد{% endif %}</button>
       </form>
     {% endif %}

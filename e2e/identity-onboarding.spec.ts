@@ -131,7 +131,7 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
     await expect(profile.locator('[name="phone"]')).toHaveValue(fields.phone);
     await profile.locator('[name="description_en"]').fill("Freshly baked desserts");
     await submit();
-    await decide(admin, "approve");
+    await decide(admin, "approve", "Profile verified");
     await publicListing(guest, id);
     await decide(admin, "publish");
     await publicListing(guest, id, name);
@@ -143,7 +143,7 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
     await expect(owner.getByText("تم حفظ المسودة.")).toBeVisible();
     await submit();
     await publicListing(guest, id, name);
-    await decide(admin, "approve");
+    await decide(admin, "approve", "Name change verified");
     await publicListing(guest, id, name);
     await decide(admin, "publish");
     await publicListing(guest, id, renamed);

@@ -66,7 +66,7 @@ export function Auth({ initial, en, destination }: { initial: Scene; en: boolean
     {feedback}
     <form onSubmit={submit} key={scene} method="post">
       <fieldset disabled={busy}>
-        {invitation && <p>{en ? "Already registered? Sign in and accept the invitation in your account." : "لديك حساب؟ سجّل الدخول واقبل الدعوة في حسابك."}</p>}
+        {invitation && <p>{en ? "Already registered? Accept the invitation in Account. If your last assignment ended, use your existing password here." : "لديك حساب؟ اقبل الدعوة من حسابك. إذا انتهت آخر عضوية لك، استخدم كلمة مرورك الحالية هنا."}</p>}
         <label>{en ? "Email" : "البريد الإلكتروني"}
           <input dir="ltr" name="email" type="email" autoComplete="email" value={email} required onChange={e => setEmail(e.target.value)} />
         </label>

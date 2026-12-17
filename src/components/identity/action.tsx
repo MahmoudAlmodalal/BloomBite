@@ -9,7 +9,7 @@ const messages: Record<string, [string, string]> = {
   invalid_profile: ["Check your restaurant details.", "تحقق من بيانات المطعم."],
   invalid_transition: ["This action is no longer available. Refresh the page.", "لم يعد هذا الإجراء متاحًا. حدّث الصفحة."],
   stale_revision: ["The listing changed. Copy your edits and refresh the page.", "تغيّرت بيانات المطعم. انسخ تعديلاتك وحدّث الصفحة."],
-  retry: ["Another change is in progress. Try again.", "هناك تعديل آخر قيد التنفيذ. حاول مجددًا."],
+  retry: ["Another change was made. Review the latest version before retrying.", "حدث تغيير آخر. راجع النسخة الحالية قبل إعادة المحاولة."],
   last_owner: ["Another owner must accept an invitation first.", "يجب أن يقبل مالك آخر الدعوة أولًا."],
   already_member: ["This person is already a team member.", "هذا الشخص عضو في الفريق بالفعل."],
   delivery_failed: ["The invitation could not be delivered. Try again.", "تعذّر إيصال الدعوة. حاول مجددًا."],
@@ -28,9 +28,11 @@ export function useAction(en: boolean, authenticated = false) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [conflict, setConflict] = useState(false);
   const message = error || notice;
 
   function reset() {
+    setConflict(false);
     setNotice("");
     setError("");
   }
@@ -48,6 +50,7 @@ export function useAction(en: boolean, authenticated = false) {
           return;
         }
         const code = reason.status === 429 ? "throttled" : reason.message;
+        setConflict(authenticated && (code === "retry" || code === "stale_revision"));
         setError((code === "invalid_password" && !authenticated ? undefined : messages[code]?.[en ? 0 : 1]) ?? fallback ??
           (en ? "Check your details and try again." : "تحقق من البيانات وحاول مجددًا."));
       } else {
@@ -59,6 +62,10 @@ export function useAction(en: boolean, authenticated = false) {
   }
   return {
     busy, run, reset, setNotice,
-    feedback: message && <p role={error ? "alert" : "status"}>{message}</p>,
+    feedback: message && <p role={error ? "alert" : "status"}>{message}
+      {conflict && <> <a href={window.location.pathname} target="_blank" rel="noopener">
+        {en ? "Open current version in a new tab" : "افتح النسخة الحالية في علامة تبويب جديدة"}
+      </a></>}
+    </p>,
   };
 }

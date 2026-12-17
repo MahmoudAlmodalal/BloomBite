@@ -38,7 +38,7 @@ class RestaurantApplication(models.Model):
     """Private working copy. Only publication updates the public restaurant text."""
 
     restaurant = models.OneToOneField(
-        Restaurant, on_delete=models.CASCADE, primary_key=True, related_name="application"
+        Restaurant, on_delete=models.RESTRICT, primary_key=True, related_name="application"
     )
     state = models.CharField(max_length=12, default="draft")
     revision = models.PositiveBigIntegerField(default=1)

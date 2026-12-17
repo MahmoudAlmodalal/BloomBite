@@ -24,7 +24,7 @@ export function Workspaces({ user }: { user: Session }) {
   useEffect(() => {
     if (active?.role !== "restaurant" || active.member_role === "owner") return;
     let current = true;
-    api<Grant & { member_count: number }>("workspace", undefined, user.id).then(scope => {
+    api<Grant & { member_count: number }>(`workspace?grant_id=${active.id}`, undefined, user.id).then(scope => {
       if (!current) return;
       if (scope.id !== active.id) window.location.reload();
       else setMembers(scope.member_count);

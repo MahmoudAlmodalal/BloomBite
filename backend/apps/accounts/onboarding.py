@@ -21,7 +21,7 @@ _ACTION_FIELDS = {
     "suspend": {"reason"},
     "restore": {"reason"},
     "invite_owner": {"email"},
-    "remove_owner": {"member_id"},
+    "remove_owner": {"member_id", "member_revision"},
 }
 
 
@@ -39,6 +39,8 @@ def run_action(request, action, restaurant=None):
     allowed = _ACTION_FIELDS[action] | {"grant_id", "revision"}
     if request.login_session.grant.role == "platform":
         allowed.update(("csrfmiddlewaretoken", "action", "restaurant_id"))
+    elif request.GET:
+        return error("invalid")
     if set(data) - allowed or (
         hasattr(data, "getlist") and any(len(data.getlist(k)) != 1 for k in data)
     ):

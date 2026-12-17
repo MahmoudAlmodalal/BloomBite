@@ -94,7 +94,10 @@ def test_operator_can_save_submit_review_and_publish_without_an_owner(client, op
     assert 'value="save"' not in submitted.content.decode()
     assert "/pie" in client.get(CONSOLE, {"state": "submitted"}).content.decode()
     assert "/pie" not in client.get(CONSOLE, {"state": "draft"}).content.decode()
-    approved = client.post(CONSOLE, {**fields(submitted), "action": "approve"})
+    decision = {**fields(submitted), "action": "approve"}
+    assert client.post(CONSOLE, decision).status_code == 400
+    approved = client.post(CONSOLE, {**decision, "reason": "Profile verified"})
+    assert "Profile verified" in client.get(CONSOLE + "/audit").content.decode()
     assert 'value="publish"' in approved.content.decode()
     assert client.get("/api/v1/restaurants/pie").status_code == 404
     published = client.post(CONSOLE, {**fields(approved), "action": "publish"})

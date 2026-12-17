@@ -53,6 +53,14 @@ def test_restrict_parent_deletion(seeded):
         MenuSection.objects.first().delete()
 
 
+def test_private_application_protects_its_restaurant(db):
+    from ...services.onboarding import create_restaurant
+
+    draft = create_restaurant("new-cafe")
+    with pytest.raises(RestrictedError):
+        draft.delete()
+
+
 def test_unique_slug_even_if_hidden(seeded):
     seeded.is_visible = False
     seeded.save()

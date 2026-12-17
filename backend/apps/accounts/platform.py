@@ -36,6 +36,8 @@ def _update_staff(request):
     )
     if target is None:
         return 403
+    if form.get("revision") != str(target.revision):
+        return 409
     action = form.get("action")
     if action == "permissions" and target.active:
         after = {key: form.get(key) == "on" for key in _PERMISSIONS}
@@ -48,7 +50,8 @@ def _update_staff(request):
         return 400
     for key, value in after.items():
         setattr(target, key, value)
-    target.save(update_fields=after.keys())
+    target.revision += 1
+    target.save(update_fields=[*after, "revision"])
     # Invalidate stale REPEATABLE READ snapshots racing a login or new invitation.
     User.objects.filter(pk=target.user_id).update(last_login=F("last_login"))
     if any(before[key] and not after[key] for key in after):
@@ -80,7 +83,7 @@ def administration(request):
     staff = (
         Grant.objects.filter(role="platform", user__is_active=True, user__closed_at=None)
         .select_related("user")
-        .only("user__email", "active", *_PERMISSIONS)
+        .only("user__email", "active", "revision", *_PERMISSIONS)
         .order_by("user__email")
     )
     return render_console(
@@ -90,6 +93,7 @@ def administration(request):
             "staff": staff,
             "saved": request.method == "POST" and status == 200,
             "failure": status >= 400,
+            "conflict": status == 409,
         },
         status=status,
     )

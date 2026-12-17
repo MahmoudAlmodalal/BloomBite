@@ -33,7 +33,12 @@ def test_only_explicit_publication_exposes_the_approved_text(client):
     revision = onboarding.profile_data(cafe)["revision"]
     for action in ("save", "submit", "approve"):
         profile = onboarding.change_profile(
-            cafe, action, revision, FIELDS if action == "save" else {}, actor_id=1
+            cafe,
+            action,
+            revision,
+            FIELDS if action == "save" else {},
+            reason="Verified" if action == "approve" else "",
+            actor_id=1,
         )
         revision = profile["revision"]
         assert read(client, LIST) == {"items": []}
@@ -69,7 +74,9 @@ def test_returned_edits_survive_and_never_leak_to_live_readers(client, seeded):
     assert revised["name_ar"] == "مقهى"
     assert read(client) == before
     resubmitted = onboarding.change_profile(seeded, "submit", revised["revision"], {})
-    approved = onboarding.change_profile(seeded, "approve", resubmitted["revision"], {}, actor_id=2)
+    approved = onboarding.change_profile(
+        seeded, "approve", resubmitted["revision"], {}, reason="Verified", actor_id=2
+    )
     assert read(client) == before
     onboarding.change_profile(seeded, "publish", approved["revision"], {})
     after = read(client)
@@ -92,7 +99,9 @@ def test_edit_invalidates_approval_without_replacing_the_live_snapshot(client, s
     before = read(client)
     draft = onboarding.change_profile(seeded, "save", 1, FIELDS)
     submitted = onboarding.change_profile(seeded, "submit", draft["revision"], {})
-    approved = onboarding.change_profile(seeded, "approve", submitted["revision"], {}, actor_id=2)
+    approved = onboarding.change_profile(
+        seeded, "approve", submitted["revision"], {}, reason="Verified", actor_id=2
+    )
     edited = onboarding.change_profile(seeded, "save", approved["revision"], {"name_en": "New"})
     for revision in (approved["revision"], edited["revision"]):
         with pytest.raises(onboarding.OnboardingError, match="stale_revision|invalid_transition"):

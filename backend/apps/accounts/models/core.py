@@ -55,6 +55,17 @@ class ScopedRole(models.Model):
         super().save(*args, **kwargs)
 
 
+class GrantQuerySet(models.QuerySet):
+    def active_members(self):
+        return self.filter(
+            role="restaurant",
+            active=True,
+            user__is_active=True,
+            user__is_verified=True,
+            user__closed_at=None,
+        )
+
+
 class Grant(ScopedRole):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="grants")
     role = models.CharField(max_length=16)
@@ -64,6 +75,8 @@ class Grant(ScopedRole):
     operations = models.BooleanField(default=False)
     support = models.BooleanField(default=False)
     finance = models.BooleanField(default=False)
+    revision = models.PositiveBigIntegerField(default=1)
+    objects = GrantQuerySet.as_manager()
 
     class Meta:
         constraints = (

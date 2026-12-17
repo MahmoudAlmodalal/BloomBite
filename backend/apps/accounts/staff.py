@@ -103,7 +103,10 @@ def select_workspace(request):
 @endpoint(method="GET", access="auth")
 def workspace(request):
     session = request.login_session
-    if request.GET:
+    if request.GET and (
+        set(request.GET) != {"grant_id"}
+        or request.GET.getlist("grant_id") != [str(session.grant_id)]
+    ):
         return error("forbidden", 403)
     # Resolve through the active assignments for this user, never a caller-supplied scope.
     grants = session_data(session)["grants"]
@@ -111,12 +114,9 @@ def workspace(request):
     if not scope or (scope["role"] == "platform" and not session.mfa_verified):
         return error("forbidden", 403)
     if scope["role"] == "restaurant":
-        scope["member_count"] = Grant.objects.filter(
-            role="restaurant",
-            restaurant_id=scope["restaurant_id"],
-            active=True,
-            user__is_active=True,
-        ).count()
+        scope["member_count"] = (
+            Grant.objects.active_members().filter(restaurant_id=scope["restaurant_id"]).count()
+        )
     return JsonResponse(scope)
 
 

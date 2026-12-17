@@ -4,6 +4,8 @@
 <p class="muted">{% if en %}Changes sign the staff member out of every device. Administrators also have restaurant operations access.{% else %}تؤدي التغييرات إلى تسجيل خروج الموظف من جميع الأجهزة. يملك مسؤولو المنصة أيضًا صلاحيات عمليات المطاعم.{% endif %}</p>
 {% if saved %}
   <p class="success" role="status">{% if en %}Staff access updated.{% else %}تم تحديث صلاحيات الموظف.{% endif %}</p>
+{% elif conflict %}
+  <p class="error" role="alert">{% if en %}Staff access changed. Review the latest permissions below before saving again.{% else %}تغيّرت صلاحيات الموظف. راجع الصلاحيات الحالية أدناه قبل الحفظ مجددًا.{% endif %}</p>
 {% elif failure %}
   <p class="error" role="alert">{% if en %}Access unchanged. Check the staff member, change and reason.{% else %}لم تتغير الصلاحيات. تحقّق من الموظف والتغيير والسبب.{% endif %}</p>
 {% endif %}
@@ -19,6 +21,7 @@
         {% csrf_token %}
         <input type="hidden" name="grant_id" value="{{ grant.pk }}">
         <input type="hidden" name="target" value="{{ member.pk }}">
+        <input type="hidden" name="revision" value="{{ member.revision }}">
         <fieldset class="row" {% if not member.active %}disabled{% endif %}>
           <legend>{% if en %}Permissions{% else %}الصلاحيات{% endif %}</legend>
           <label class="row"><input type="checkbox" name="can_manage" {% if member.can_manage %}checked{% endif %}> {% if en %}Administrator{% else %}مسؤول المنصة{% endif %}</label>

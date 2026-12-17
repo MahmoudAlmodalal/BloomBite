@@ -14,7 +14,6 @@ from apps.catalog.models import Restaurant
 from apps.catalog.services.onboarding import PROFILE_FIELDS, profile_data
 
 from . import core
-from .models import Grant
 from .onboarding import run_action
 
 STATES = {
@@ -62,15 +61,7 @@ def console_denial(request, capability):
         return core.error("forbidden", 403)
     if request.method == "POST":
         return core.require_scope(request, capability)
-    grant = session.grant
-    allowed = {
-        "admin": grant.can_manage,
-        "operations": grant.can_manage or grant.operations,
-        "support": grant.support,
-    }
-    if not allowed[capability]:
-        return core.error("forbidden", 403)
-    return None
+    return core.check_permission(session, capability)
 
 
 def render_console(request, template, context, *, status=200):
@@ -137,16 +128,9 @@ def _detail(request, restaurant, context, status):
     locale = 0 if request.identity.language == "en" else 1
     profile = profile_data(restaurant)
     owners = (
-        Grant.objects.select_related("user")
-        .filter(
-            restaurant=restaurant,
-            role="restaurant",
-            active=True,
-            member_role="owner",
-            user__is_active=True,
-            user__is_verified=True,
-            user__closed_at=None,
-        )
+        restaurant.grant_set.active_members()
+        .select_related("user")
+        .filter(member_role="owner")
         .order_by("id")
     )
     context.update(

@@ -15,9 +15,9 @@ from .audit import record
 from .core import endpoint, error, require_scope, revoke_all
 from .models import Grant, Invitation, LoginSession, OperatorEvent, User
 from .team import (
-    can_relinquish_ownership,
     cancel_invitations,
     issue_invitation,
+    lock_ownership_for_departure,
     may_invite,
     serialize_assignment,
     serialize_membership,
@@ -80,6 +80,23 @@ def invite(request, event):
     return response
 
 
+def _join_identity(email, password):
+    user = User.objects.select_for_update().filter(email=email).first()
+    if not user:
+        return User.objects.create_user(email, password, is_verified=True)
+    # People whose only assignment ended cannot sign in to accept another one.
+    # Require both their existing password and the new invitation, never reset it.
+    if (
+        user.is_active
+        and user.is_verified
+        and user.closed_at is None
+        and not user.grants.filter(active=True).exists()
+        and user.check_password(password)
+    ):
+        return user
+    return None
+
+
 def _accept(request, *, register):
     data = request.data
     token = data.get("token")
@@ -122,8 +139,9 @@ def _accept(request, *, register):
             ):
                 return error("invalid")
             if register:
-                # An invitation must never replace an existing account's password.
-                user = User.objects.create_user(email, password, is_verified=True)
+                user = _join_identity(email, password)
+                if not user:
+                    return error("invalid")
             else:
                 user = User.objects.select_for_update().get(
                     pk=request.identity.pk,
@@ -146,22 +164,40 @@ def _accept(request, *, register):
                 restaurant_id=invitation.restaurant_id,
                 defaults={"member_role": invitation.member_role},
             )
-            if not created and grant.active:
+            promotion = (
+                not created
+                and grant.active
+                and grant.role == "restaurant"
+                and invitation.member_role == "owner"
+                and grant.member_role != "owner"
+            )
+            if not created and grant.active and not promotion:
                 return error("already_member", 409)
+            previous = (
+                {"active": False}
+                if created
+                else {
+                    "active": grant.active,
+                    "member_role": grant.member_role,
+                    "role": grant.role,
+                }
+            )
             if not register:
                 # Conflict with closure/suspension transactions that cannot otherwise
                 # see this new assignment in their REPEATABLE READ snapshot.
                 serialize_assignment(email)
             if invitation.restaurant_id:
                 serialize_membership(invitation.restaurant_id)
-            reauthenticate = not register and grant.role == "platform"
+            reauthenticate = not register and (grant.role == "platform" or promotion)
             if not created:
+                grant.revision += 1
                 grant.active = True
                 grant.can_manage = False
                 grant.member_role = invitation.member_role
                 grant.operations = grant.support = grant.finance = False
                 grant.save(
                     update_fields=[
+                        "revision",
                         "active",
                         "can_manage",
                         "member_role",
@@ -171,7 +207,7 @@ def _accept(request, *, register):
                     ]
                 )
             if reauthenticate:
-                # Pre-existing customer sessions must never enroll a platform factor.
+                # A session established before elevation must not inherit new authority.
                 revoke_all(user)
             invitation.accepted_at = timezone.now()
             invitation.save(update_fields=["accepted_at"])
@@ -190,7 +226,7 @@ def _accept(request, *, register):
                 "accept_invite",
                 restaurant_id=grant.restaurant_id,
                 target_user_id=user.pk,
-                before={"active": False},
+                before=previous,
                 after={"role": grant.role, "member_role": grant.member_role, "active": True},
             )
     except (User.DoesNotExist, Invitation.DoesNotExist, IntegrityError):
@@ -239,7 +275,7 @@ def suspend(request, event):
     target = User.objects.select_for_update().filter(pk=event.target_user_id).first()
     if not target:
         return error("invalid")
-    if target.is_active and not can_relinquish_ownership(target):
+    if target.is_active and not lock_ownership_for_departure(target):
         return error("last_owner", 409)
     event.before = {"active": target.is_active}
     event.after = {"active": False}

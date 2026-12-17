@@ -20,14 +20,7 @@ from .validators import account_email
 
 
 def active_members(restaurant_id):
-    return Grant.objects.filter(
-        restaurant_id=restaurant_id,
-        role="restaurant",
-        active=True,
-        user__is_active=True,
-        user__is_verified=True,
-        user__closed_at=None,
-    )
+    return Grant.objects.active_members().filter(restaurant_id=restaurant_id)
 
 
 def serialize_membership(restaurant_id):
@@ -36,7 +29,7 @@ def serialize_membership(restaurant_id):
     Restaurant.objects.filter(pk=restaurant_id).update(updated_at=timezone.now())
 
 
-def can_relinquish_ownership(user, restaurant_id=None):
+def lock_ownership_for_departure(user, restaurant_id=None):
     """Check one membership on removal, or all of them on account deactivation."""
     ownerships = user.grants.filter(role="restaurant", active=True, member_role="owner")
     if restaurant_id is not None:
@@ -89,7 +82,10 @@ def issue_invitation(grant, email, role, restaurant_id=None, member_role=""):
     if not email:
         return error("invalid")
     if restaurant_id:
-        if active_members(restaurant_id).filter(user__email=email).exists():
+        existing = active_members(restaurant_id).filter(user__email=email)
+        if member_role == "owner":
+            existing = existing.filter(member_role="owner")
+        if existing.exists():
             return error("already_member", 409)
         serialize_membership(restaurant_id)
     elif role == "platform":
@@ -167,8 +163,10 @@ def _remove(request, restaurant, member_id, roles):
     member = active_members(restaurant.pk).filter(pk=member_id, member_role__in=roles).first()
     if not member:
         return error("forbidden", 403)
+    if str(request.data.get("member_revision")) != str(member.revision):
+        return error("stale_revision", 409)
     if member.member_role == "owner":
-        if not can_relinquish_ownership(member.user, restaurant.pk):
+        if not lock_ownership_for_departure(member.user, restaurant.pk):
             return error("last_owner", 409)
     else:
         serialize_membership(restaurant.pk)
@@ -206,7 +204,7 @@ def remove(request):
     denied = require_scope(request, "owner")
     if denied is not None:
         return denied
-    if set(request.data) != {"grant_id", "member_id"} or request.GET:
+    if set(request.data) != {"grant_id", "member_id", "member_revision"} or request.GET:
         return error("invalid")
     return _remove(
         request,
@@ -228,7 +226,9 @@ def team(request):
     return JsonResponse(
         {
             "members": list(
-                members.order_by("id").values("id", "member_role", email=F("user__email"))
+                members.order_by("id").values(
+                    "id", "member_role", "revision", email=F("user__email")
+                )
             )
         }
     )
