@@ -53,17 +53,36 @@ def test_list_and_bilingual_menu(client, seeded):
     assert all(d["image_url"] is None for d in dishes)
 
 
+@pytest.mark.django_db(transaction=True)
 def test_committed_edits_and_visibility(client, seeded):
+    listing = read(client, LIST)
     before = read(client)["sections"][0]["items"][0]
+    assert before["name"]["en"] == "Chicken Ramen"
+    assert before["price"] == {"amount": "49.00", "currency": "ILS"}
     dish = MenuItem.objects.filter(pk=before["id"])
     dish.update(price_amount="51.25", name_en="New Chicken Ramen")
-    after = read(client)["sections"][0]["items"][0]
+    edited_menu = read(client)
+    after = edited_menu["sections"][0]["items"][0]
     assert after["price"] == {"amount": "51.25", "currency": "ILS"}
     assert after["name"] == {"ar": before["name"]["ar"], "en": "New Chicken Ramen"}
     assert after["id"] == before["id"]
 
     dish.update(is_visible=False)
     assert [d["name"]["en"] for d in read(client)["sections"][0]["items"]] == ["Spicy Miso Ramen"]
+    dish.update(is_visible=True)
+    assert read(client) == edited_menu
+
+    restaurant = Restaurant.objects.filter(pk=seeded.pk)
+    restaurant.update(is_visible=False)
+    assert read(client, LIST)["items"] == []
+    assert read(client, DETAIL, 404)["error"]["code"] == "restaurant_not_found"
+    restaurant.update(is_visible=True)
+    assert read(client, LIST) == listing
+    assert read(client) == edited_menu
+
+
+def test_restoring_parents_preserves_hidden_dishes(client, seeded):
+    MenuItem.objects.filter(name_en="Chicken Ramen").update(is_visible=False)
     seeded.sections.update(is_visible=False)
     assert read(client)["sections"] == []
     seeded.sections.update(is_visible=True)
@@ -71,8 +90,6 @@ def test_committed_edits_and_visibility(client, seeded):
     MenuItem.objects.update(is_visible=False)
     assert [s["items"] for s in read(client)["sections"]] == [[], []]
     Restaurant.objects.update(is_visible=False)
-    assert read(client, LIST)["items"] == []
-    assert read(client, DETAIL, 404)["error"]["code"] == "restaurant_not_found"
     Restaurant.objects.update(is_visible=True)
     assert [s["items"] for s in read(client)["sections"]] == [[], []]
 

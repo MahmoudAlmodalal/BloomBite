@@ -44,7 +44,21 @@ The fresh catalog now lists Samboro Ramen with a stable UUID and Arabic and Engl
 
 Both catalog routes are anonymous and read-only. Use the exact URLs without trailing slashes. Responses include `Cache-Control: no-store`. Errors include a request UUID that matches the catalog log.
 
-The seed command accepts only `DJANGO_ENV=development` or `test`. It adds missing sample records in one transaction and leaves edits intact. Conflicting restaurant identities abort the transaction. Use a fresh isolated database for a clean sample. Never seed production.
+The seed command accepts only `DJANGO_ENV=development` or `test`. A fresh run creates seven records. Run it again and expect `Created 0 catalog records.` It inserts only missing records and preserves edits to names, prices, ordering and visibility.
+
+The whole run rolls back if the Samboro slug and restaurant UUID disagree, a sample section UUID belongs to another restaurant, or a sample dish UUID belongs to another section. Moving a dish between Ramen and Sides also triggers this check. Resolve the conflict in your development data or use a fresh isolated database.
+
+## Verify menu edits and visibility
+
+From `backend/`, run these tests with PostgreSQL running. They use an isolated test database and Django's HTTP test client, so your development menu stays intact.
+
+```sh
+uv run --locked pytest -q apps/catalog/tests/services/test_seed.py \
+  apps/catalog/tests/api/test_catalog.py::test_list_and_bilingual_menu \
+  apps/catalog/tests/api/test_catalog.py::test_committed_edits_and_visibility
+```
+
+The detail request first shows Chicken Ramen at `49.00` ILS. After a committed edit, the next request shows `51.25` ILS with the same dish UUID. Hiding the dish leaves Spicy Miso Ramen visible. Restoring the dish brings back the edited price. Hiding Samboro removes it from the list and returns `404 restaurant_not_found` on the detail route. Restoring it brings back the listing and the edited menu.
 
 ## Checks
 

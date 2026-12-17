@@ -96,6 +96,10 @@ def seed_catalog():
         if existing:
             if isinstance(entry, Restaurant) and existing.slug != entry.slug:
                 raise ValidationError("The sample restaurant ID has a different slug.")
+            if isinstance(entry, MenuSection) and existing.restaurant_id != entry.restaurant_id:
+                raise ValidationError("The sample section ID belongs to a different restaurant.")
+            if isinstance(entry, MenuItem) and existing.section_id != entry.section_id:
+                raise ValidationError("The sample dish ID belongs to a different section.")
             continue
         entry.is_visible = True
         entry.full_clean()
