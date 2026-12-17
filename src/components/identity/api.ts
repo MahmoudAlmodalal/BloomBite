@@ -1,0 +1,89 @@
+export type Grant = {
+  id: number;
+  role: "customer" | "restaurant" | "driver" | "platform";
+  restaurant_name: string | null;
+  restaurant_id: string | null;
+  can_manage: boolean;
+};
+
+export type Session = {
+  id: number;
+  email: string;
+  name: string;
+  phone: string;
+  has_photo: boolean;
+  language: "en" | "ar";
+  theme: "light" | "dark";
+  grant_id: number | null;
+  grants: Grant[];
+  mfa_verified: boolean;
+};
+
+export function appRoot(language: Session["language"], theme: Session["theme"]) {
+  if (theme === "dark") return "/" + language + "/dark";
+  return language === "en" ? "/en" : "";
+}
+
+export class RequestError extends Error {
+  constructor(readonly status: number, code: string) {
+    super(code);
+  }
+}
+
+async function request(path: string, data?: FormData | object, userId?: number) {
+  const headers = new Headers();
+  if (userId) headers.set("X-Identity-ID", String(userId));
+  let body;
+  if (data) {
+    const { csrfToken } = await api<{ csrfToken: string }>("auth/csrf");
+    headers.set("X-CSRFToken", csrfToken);
+    if (data instanceof FormData) body = data;
+    else {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(data);
+    }
+  }
+  const response = await fetch("/api/v1/" + path, {
+    method: data ? "POST" : "GET",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers,
+    body,
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new RequestError(response.status, result?.error ?? "failed");
+  }
+  return response;
+}
+
+export async function profilePhoto(userId: number) {
+  return (await request("account/photo", undefined, userId)).blob();
+}
+
+export async function api<T = void>(path: string, data?: FormData | object, userId?: number): Promise<T> {
+  const result = await (await request(path, data, userId)).json();
+  if (!result) throw new Error("Unexpected response");
+  return result;
+}
+
+export function clearDevice() {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (/^bloombite-demo-(cart|receipt)/.test(key)) sessionStorage.removeItem(key);
+    }
+  } catch { /* Storage may be disabled. */ }
+}
+
+export const sessionChannel = "bloombite-session";
+export function replaceSession(url: string) {
+  clearDevice();
+  // Storage events are delivered only to other tabs. No identity data is persisted.
+  try {
+    const stamp = String(Date.now());
+    localStorage.setItem(sessionChannel, stamp);
+    sessionStorage.setItem(sessionChannel, stamp);
+  } catch { /* Storage disabled. */ }
+  // Discard the previous React tree and in-memory stores.
+  window.location.replace(url);
+}

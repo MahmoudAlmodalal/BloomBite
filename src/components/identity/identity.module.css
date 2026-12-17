@@ -1,0 +1,56 @@
+.page {
+  min-height: 100dvh;
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font: 400 1rem/1.55 var(--font-app-almarai), sans-serif;
+  padding: clamp(16px, 5vw, 54px) 12px;
+  overflow-wrap: anywhere;
+}
+.page:lang(en) { font-family: var(--font-inter), sans-serif; }
+.card {
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  display: grid;
+  gap: 20px;
+  border-radius: var(--radius-bb-2xl);
+  background: var(--bb-surface-card);
+  padding: clamp(18px, 5vw, 36px);
+  box-shadow: var(--shadow-bb-sm);
+}
+.card :is(header, nav) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.card a, .card button { cursor: pointer; font-weight: 700; }
+.card a, .link { color: var(--bb-icon-brand); }
+.card header a:first-child { font: 800 1.55rem/1.25 var(--font-inter), sans-serif; letter-spacing: -.05em; }
+.card h1 { font-size: 1.65rem; font-weight: 800; line-height: 1.3; }
+.card h2, .card summary { font-weight: 700; font-size: 1.1rem; }
+.card p { color: var(--bb-text-secondary); }
+.card details { border-top: 1px solid var(--bb-border-default); padding-top: 16px; }
+.card summary { cursor: pointer; }
+.card details[open] summary { margin-bottom: 14px; }
+.card :is(form, fieldset, section) { display: grid; gap: 16px; min-width: 0; }
+.card label { display: grid; font-weight: 700; gap: 6px; min-width: 0; }
+.card :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 12px;
+  font-weight: 400;
+  background: var(--bb-background-secondary);
+  border: 1px solid var(--bb-border-default);
+}
+.card :focus-visible { outline: 2px solid var(--bb-border-focus); outline-offset: 2px; }
+.card input::file-selector-button { color: var(--bb-icon-brand); cursor: pointer; margin-inline-end: 12px; }
+.card button:not(.link) {
+  padding: 12px 16px;
+  min-height: 48px;
+  background: var(--bb-action-secondary-default);
+  color: var(--bb-action-secondary-foreground);
+  border-radius: 14px;
+}
+.card button[type=submit]:not(.link) { background: var(--color-foundation-primary-600); color: white; }
+.card button:disabled { opacity: .6; cursor: wait; }
+.card [aria-pressed=true] { outline: 2px solid var(--bb-border-focus); }
+.card [role=alert], .card [role=status] { padding: 10px 14px; font-weight: 700; border-radius: 12px; }
+.card [role=alert] { background: var(--bb-status-error-background); color: var(--bb-status-error-text); }
+.card [role=status] { background: var(--bb-status-success-background); color: var(--bb-status-success-text); }
+.card img { object-fit: cover; border-radius: 50%; }

@@ -1,0 +1,91 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api, replaceSession, type Grant, type Session } from "./api";
+import { useAction } from "./action";
+import { Operator } from "./operator";
+
+const roles = {
+  customer: ["Customer", "عميل"],
+  restaurant: ["Restaurant", "مطعم"],
+  driver: ["Driver", "سائق"],
+  platform: ["Platform", "المنصة"],
+};
+
+export function Workspaces({ user }: { user: Session }) {
+  const en = user.language === "en";
+  const { busy, run, feedback, reset } = useAction(en, true);
+  const [factor, setFactor] = useState<number>();
+  const [secret, setSecret] = useState("");
+  const [members, setMembers] = useState<number>();
+  const active = user.grants.find(g => g.id === user.grant_id);
+
+  useEffect(() => {
+    if (active?.role !== "restaurant") return;
+    let current = true;
+    api<Grant & { member_count: number }>("workspace", undefined, user.id).then(scope => {
+      if (!current) return;
+      if (scope.id !== active.id) window.location.reload();
+      else setMembers(scope.member_count);
+    }).catch(() => {
+      if (current) replaceSession("/sign-in");
+    });
+    return () => { current = false; };
+  }, [user.id, active]);
+
+  function label(grant: Grant) {
+    return [roles[grant.role][en ? 0 : 1], grant.restaurant_name].filter(Boolean).join(" · ");
+  }
+
+  async function select(id: number) {
+    await api("workspace/select", { grant_id: id }, user.id);
+    replaceSession(window.location.pathname);
+  }
+
+  return <>
+    <fieldset disabled={busy}>
+      <h2>{active ? label(active) : (en ? "Choose a workspace" : "اختر مساحة العمل")}</h2>
+      {members !== undefined && <p>{en ? "Members" : "الأعضاء"} · {members}</p>}
+      {(user.grants.length > 1 || !active) && user.grants.map(grant =>
+        <button type="button" key={grant.id} aria-pressed={grant.id === active?.id} onClick={() => {
+          reset();
+          if (grant.role === "platform" && !user.mfa_verified) setFactor(grant.id);
+          else void run(() => select(grant.id));
+        }}>{label(grant)}</button>)}
+      {factor && <form method="post" onSubmit={event => {
+        event.preventDefault();
+        const code = new FormData(event.currentTarget).get("code");
+        void run(async () => {
+          await api("auth/mfa/verify", { code }, user.id);
+          setSecret("");
+          await select(factor);
+        });
+      }}>
+        {secret ? <p>{en ? "Add this key to your authenticator app" : "أضف هذا المفتاح إلى تطبيق المصادقة"} <code dir="ltr">{secret}</code></p> :
+          <button type="button" onClick={() => run(async () => {
+            const result = await api<{secret: string}>("auth/mfa/enroll", {}, user.id);
+            setSecret(result.secret);
+          })}>{en ? "Set up authenticator" : "إعداد تطبيق المصادقة"}</button>}
+        <label>{en ? "Authenticator code" : "رمز المصادقة"}<input name="code" autoComplete="one-time-code" inputMode="numeric" required /></label>
+        <button type="submit">{en ? "Verify and enter" : "تحقق وادخل"}</button>
+        <button type="button" onClick={() => { setSecret(""); setFactor(undefined); reset(); }}>{en ? "Cancel" : "إلغاء"}</button>
+      </form>}
+      {feedback}
+      <details>
+        <summary>{en ? "Accept invitation" : "قبول الدعوة"}</summary>
+        <form method="post" onSubmit={event => {
+          event.preventDefault();
+          const token = new FormData(event.currentTarget).get("token");
+          void run(async () => {
+            const result = await api<{ reauthenticate?: boolean }>("auth/invite/accept", { token }, user.id);
+            replaceSession(result.reauthenticate ? (en ? "/en/sign-in" : "/sign-in") : window.location.pathname);
+          });
+        }}>
+          <label>{en ? "Invitation code" : "رمز الدعوة"}<input name="token" type="password" autoComplete="off" required /></label>
+          <button type="submit">{en ? "Join workspace" : "الانضمام لمساحة العمل"}</button>
+        </form>
+      </details>
+    </fieldset>
+    {active?.role === "platform" && active.can_manage && user.mfa_verified && <Operator user={user} />}
+  </>;
+}

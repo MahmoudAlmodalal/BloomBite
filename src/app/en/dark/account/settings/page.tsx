@@ -1,2 +1,1 @@
-import { DarkSettings } from "@/components/account/dark-settings";
-export default function Page() { return <DarkSettings/>; }
+export { default } from "@/components/identity/page";

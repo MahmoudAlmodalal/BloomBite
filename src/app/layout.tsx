@@ -1,3 +1,4 @@
+import { SessionBoundary } from "@/components/identity/session-boundary";
 import type { Metadata } from "next";
 import { Almarai, Baloo_Bhaijaan_2, Cairo, Inter } from "next/font/google";
 import "./globals.css";
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ar"
       className={`${inter.variable} ${cairo.variable} ${almarai.variable} ${baloo.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><SessionBoundary />{children}</body>
     </html>
   );
 }

@@ -1,0 +1,79 @@
+"use client";
+
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { api, appRoot, clearDevice, replaceSession, RequestError, type Session } from "./api";
+import { Auth, type Scene } from "./auth";
+import { Profile } from "./profile";
+import { Workspaces } from "./workspaces";
+import { useAction } from "./action";
+import styles from "./identity.module.css";
+
+const destinations = ["/account", "/account/edit", "/account/settings", "/account/settings/language", "/checkout", "/checkout/payment-failed"];
+
+function Identity({ children }: { children?: ReactNode }) {
+  const path = usePathname();
+  const prefix = path.match(/^\/(en\/dark|ar\/dark|en)\//)?.[1];
+  const root = prefix ? "/" + prefix : "";
+  const route = path.slice(root.length);
+  const en = root.startsWith("/en");
+  const target = useSearchParams().get("returnTo") || "";
+  const destination = destinations.includes(target) ? target : "/account";
+  const privatePage = destinations.includes(route);
+  const [user, setUser] = useState<Session>();
+  const [offline, setOffline] = useState(false);
+  const { feedback, run, busy } = useAction(en, true);
+
+  useEffect(() => {
+    let current = true;
+
+    async function load() {
+      try {
+        const session = await api<Session>("auth/session");
+        if (!current) return;
+        const preferred = appRoot(session.language, session.theme);
+        const customer = session.grants.some(g => g.id === session.grant_id && g.role === "customer");
+        if (children && !customer) window.location.replace(preferred + "/account");
+        else if (preferred !== root) window.location.replace(preferred + route);
+        else setUser(session);
+      } catch (error) {
+        if (!current) return;
+        if (error instanceof RequestError && [401, 403].includes(error.status)) {
+          clearDevice();
+          window.location.replace(root + "/sign-in?returnTo=" + encodeURIComponent(route));
+        } else setOffline(true);
+      }
+    }
+    if (privatePage) void load();
+    return () => {
+      current = false;
+    };
+  }, [root, route, privatePage, children]);
+
+  if (user && children) return children;
+  const home = root || "/";
+  return <main className={styles.page} lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"} data-theme={root.endsWith("/dark") ? "dark" : "light"}>
+    <div className={styles.card}>
+      <header>
+        <a href={home}>BloomBite</a>
+        {user ? <button className={styles.link} type="button" disabled={busy} onClick={() => run(async () => {
+          await api("auth/logout", {}, user.id);
+          replaceSession("/sign-in");
+        })}>{en ? "Sign out" : "تسجيل الخروج"}</button> :
+        <a href={home}>{en ? "Browse as guest" : "تصفح كزائر"}</a>}
+      </header>
+      {feedback}
+      {!privatePage ? <Auth key={path} initial={route.slice(1) as Scene} en={en} destination={destination} /> :
+        offline ? <button type="button" onClick={() => location.reload()}>{en ? "Retry" : "حاول مجددًا"}</button> :
+        !user ? <p>{en ? "Checking session…" : "جارٍ التحقق من الجلسة…"}</p> : <>
+          <section><h1>{en ? "Account" : "حسابي"}</h1><p dir="ltr">{user.email}</p></section>
+          <Workspaces user={user} />
+          {user.grants.some(g => g.id === user.grant_id && g.role === "customer") && <Profile user={user} />}
+        </>}
+    </div>
+  </main>;
+}
+
+export default function IdentityPage({ children }: { children?: ReactNode }) {
+  return <Suspense><Identity>{children}</Identity></Suspense>;
+}

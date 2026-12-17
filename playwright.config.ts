@@ -4,6 +4,7 @@ const dev = process.env.E2E_DEV === "1";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: "identity*.spec.ts",
   // Next reads from one loopback catalog. Each test owns that server in turn.
   workers: 1,
   timeout: dev ? 60_000 : 30_000,

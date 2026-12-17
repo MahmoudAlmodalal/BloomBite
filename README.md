@@ -3,6 +3,7 @@
 A local Next.js prototype built from the BloomBite V4 Figma design. Source notes and component details are in [`design/figma`](design/figma).
 
 The [Django catalog backend](backend/README.md) runs separately with PostgreSQL 16. Next.js and [Flutter](mobile/README.md) read the same published restaurant list and menus without signing in.
+See [account setup](docs/backend/Identity.md) for email verification, sign-in, profile settings and staff access. Checkout requires a customer session.
 
 ## Run locally
 
@@ -34,11 +35,12 @@ npm run test:catalog
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npx playwright test -c playwright.identity.config.ts
 ```
 
 ## Demo behavior
 
-Cart and checkout use local sample data. Payment choices and order confirmation do not charge, submit orders, or contact a payment provider. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Account actions and order-tracking details are demo fixtures, not a live account or delivery connection.
+Cart and checkout use local sample data. Payment choices and order confirmation do not charge, submit orders, or contact a payment provider. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Order tracking uses sample data.
 
 Home quick add updates the local cart in place and offers a View cart link. Classic Burger uses the same ₪25 demo price on Home and in Cart. The pizza results link only Margherita to a matching product page; the other two sample cards are previews. Apple Pay only opens the simulated failure screen after the user chooses that option and activates the separate simulation button. Change payment method returns to the options in checkout. An empty session cart cannot be checked out.
 

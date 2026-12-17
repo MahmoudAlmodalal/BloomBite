@@ -7,6 +7,9 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    "backend/.venv/**",
+    "mobile/.dart_tool/**",
+    "mobile/build/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

@@ -1,0 +1,58 @@
+import { type NextRequest } from "next/server";
+
+// Same-origin browser boundary. Keep Django's cookie, CSRF and grant checks
+// intact without exposing native login or forwarding arbitrary proxy headers.
+async function forward(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (!/^\/api\/v1\/(auth|account|workspace|staff)(\/[a-z-]+)*$/.test(pathname)
+    || pathname === "/api/v1/auth/native-login") {
+    return new Response(null, { status: 404 });
+  }
+
+  const headers = new Headers();
+  for (const key of ["content-type", "origin", "referer", "x-csrftoken", "x-identity-id"]) {
+    const value = request.headers.get(key);
+    if (value) headers.set(key, value);
+  }
+  const cookies = ["csrftoken", "bb_session"].flatMap((key) => {
+    const cookie = request.cookies.get(key);
+    return cookie ? [key + "=" + encodeURIComponent(cookie.value)] : [];
+  });
+  if (cookies.length) headers.set("cookie", cookies.join("; "));
+
+  const origin = process.env.IDENTITY_API_BASE_URL || "http://127.0.0.1:8000";
+  const responseHeaders = new Headers({ "Cache-Control": "private, no-store" });
+  try {
+    // Django's WSGI server needs a known Content-Length even for multipart data.
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    if (request.method === "POST" && request.body) {
+      const reader = request.body.getReader();
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 6 * 1024 * 1024) {
+          await reader.cancel();
+          return Response.json({ error: "too_large" }, { status: 413, headers: responseHeaders });
+        }
+        chunks.push(new Uint8Array(value));
+      }
+    }
+    const result = await fetch(new URL(pathname + request.nextUrl.search, origin), {
+      method: request.method,
+      headers,
+      body: request.method === "POST" ? new Blob(chunks) : undefined,
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+    for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
+    responseHeaders.set("Content-Type", result.headers.get("content-type") || "application/json");
+    return new Response(result.body, { status: result.status, headers: responseHeaders });
+  } catch {
+    return Response.json({ error: "unavailable" }, { status: 503, headers: responseHeaders });
+  }
+}
+
+export { forward as GET, forward as POST };
