@@ -84,11 +84,11 @@ for (const status of [200, 503]) {
     catalog.reply("/restaurants", list(first, second));
     await page.goto("/en");
     const settled = new Promise<void>(resolve => {
-      for (const event of ["requestfinished", "requestfailed"] as const) {
-        page.on(event, request => {
-          if (new URL(request.url()).pathname === "/en" + firstPath) resolve();
-        });
-      }
+      const onComplete = (request: { url(): string }) => {
+        if (new URL(request.url()).pathname === "/en" + firstPath) resolve();
+      };
+      page.on("requestfinished", onComplete);
+      page.on("requestfailed", onComplete);
     });
     await page.locator(`a[href="/en${firstPath}"]`).click();
     await expect(page.getByText("Loading menu…")).toBeVisible();
