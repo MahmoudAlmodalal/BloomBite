@@ -2,6 +2,8 @@
 
 A local Next.js prototype built from the BloomBite V4 Figma design. Source notes and component details are in [`design/figma`](design/figma).
 
+The [Django catalog backend](backend/README.md) runs separately with PostgreSQL 16. It serves the bilingual restaurant list and menu. The web and [Flutter](mobile/README.md) prototypes still use local fixtures.
+
 ## Run locally
 
 ```bash
