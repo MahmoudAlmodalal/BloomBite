@@ -6,14 +6,16 @@ Flutter frontend for the BloomBite V4 Figma prototype. The Next.js app stays at 
 
 Use Flutter 3.50.3 stable or a compatible newer SDK. For Android, install the Android SDK and use a Gradle-compatible JDK (21 recommended). For iOS, run on macOS with Xcode and choose a simulator or connected device.
 
+Start the [Django catalog](../backend/README.md) with `CATALOG_CORS_ALLOWED_ORIGINS=http://localhost:7357` in its environment for local Flutter Web. Use the service origin without an API path. For devices, use a reachable HTTPS service.
+
 ```sh
 cd mobile
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d chrome
+flutter run -d chrome --web-hostname localhost --web-port 7357 --dart-define=CATALOG_API_BASE_URL=http://127.0.0.1:8000
 # Locally built web preview, with the renderer bundled instead of fetched from a CDN:
-flutter build web --no-web-resources-cdn --no-wasm-dry-run
+flutter build web --no-web-resources-cdn --no-wasm-dry-run --dart-define=CATALOG_API_BASE_URL=http://127.0.0.1:8000
 ```
 
 The web preview starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. A native build uses the device's system chrome instead of the web preview's Figma status and home indicator.
@@ -22,13 +24,15 @@ For screenshot or layout QA, set `screen` to a key in [`test/screen_matrix_test.
 
 Core browsing and ordering screens keep their compact Figma layout on phones, use a wider tablet canvas from 600 px, and rearrange content from 1024 px. Desktop Home places featured pizza and dishes side by side; Categories, Pizza, Restaurant and Orders add columns. Product, Cart, Checkout, Tracking and Account use distinct content sections rather than stretching a single phone column. Short forms and fixed welcome artwork keep a bounded measure.
 
+Open `http://localhost:7357/?lang=en&theme=dark#/restaurants/samboro-ramen` to check a published menu after seeding. Reopen a menu to read edits. The build-time origin stays the same throughout the [isolated PostgreSQL exercise](../backend/README.md), so use the walkthrough server's port when building for that exercise.
+
 ## Implemented
 
 - Home: Arabic Light `180:636`, English Light `357:1650`, Arabic Dark `338:1612`, English Dark `342:2303`.
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
 - Featured pizza, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
-No server calls, real sign-in, checkout submission, payment, geolocation, live tracking, or persistence. Display text and the initial cart badge are fixtures. The platform project shells are not store-ready releases.
+Only the restaurant list and live menus read the catalog. Demo modules, sign-in, checkout, payments and tracking remain previews. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 

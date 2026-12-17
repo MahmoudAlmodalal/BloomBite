@@ -1,6 +1,6 @@
 # Testing | كيف نثبت إن الربط شغّال؟
 
-المرحلة الحالية تختبر طلبات HTTP مقابل PostgreSQL معزولة. راجع [خطوات التشغيل والفحص](../../backend/README.md). معايير قبول الواجهتين أدناه تخص مرحلة الربط اللاحقة.
+اختبر طلبات HTTP مقابل PostgreSQL معزولة باتباع [خطوات التشغيل والفحص](../../backend/README.md). شغّل الواجهتين مع عنوان خادم الاختبار في `CATALOG_API_BASE_URL` واتبع خطوات التحقق عند كل توقف.
 
 ## 1. العقد والقاعدة
 
@@ -29,6 +29,6 @@
 
 ## 3. تشغيل الفحوص محلياً
 
-- من جذر الويب: `npm ci`، ثم `npm run lint` و`npm run build`؛ استخدم `npm run dev` للتجربة في المتصفح. تحقّق من مسارات المنيو الأربعة المذكورة في [Architecture.md](Architecture.md#source-map).
+- من جذر الويب شغّل [فحوص العقد والمتصفح](../../README.md) بما فيها `npm run test:catalog` و`npm run test:e2e`. تحقّق من مسارات المنيو الأربعة المذكورة في [Architecture.md](Architecture.md#source-map).
 - من `mobile/`: `flutter pub get`، `flutter analyze` و`flutter test`. `flutter run -d chrome` لفحص Flutter Web. إذا اختلف origin، اختبر إعداد CORS الفعلي.
 - افحص Android وiOS على النطاق المتفق عليه بشكل منفصل عن Chrome. استخدم عنوان API يمكن للجهاز الوصول إليه؛ `localhost` على الجهاز ليس حاسوب التطوير. سجّل المنصة والنسخة ونتيجة كل فحص، وما تحسب جهازاً لم تختبره على أنه ناجح.

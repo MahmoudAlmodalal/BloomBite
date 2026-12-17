@@ -2,12 +2,15 @@
 
 A local Next.js prototype built from the BloomBite V4 Figma design. Source notes and component details are in [`design/figma`](design/figma).
 
-The [Django catalog backend](backend/README.md) runs separately with PostgreSQL 16. It serves the bilingual restaurant list and menu. The web and [Flutter](mobile/README.md) prototypes still use local fixtures.
+The [Django catalog backend](backend/README.md) runs separately with PostgreSQL 16. Next.js and [Flutter](mobile/README.md) read the same published restaurant list and menus without signing in.
 
 ## Run locally
 
+Follow the [backend setup and seed instructions](backend/README.md) first. In a second terminal at the repository root, use Node.js 22.23 or newer and set the service origin without an API path.
+
 ```bash
 npm ci
+export CATALOG_API_BASE_URL=http://127.0.0.1:8000
 npm run dev
 ```
 
@@ -20,7 +23,18 @@ Open `http://localhost:3000`. Entry points:
 | Arabic Dark | `/ar/dark` |
 | English Dark | `/en/dark` |
 
-Use `npm run lint` and `npm run build` to check the project. `npm start` serves the production build after it succeeds.
+Append `/restaurants/samboro-ramen` to any entry point (for example `/en/dark/restaurants/samboro-ramen`). A refresh reads the current data. Section filters work locally. An unreachable or unconfigured service shows a retry action. Set the same origin for `npm start` in production.
+
+Run the web checks from the repository root. The browser tests start their own production server and controlled upstream on ports 3110 and 3111. For real PostgreSQL edits, use the [backend walkthrough](backend/README.md) and point both clients at its origin.
+
+```sh
+npm run lint
+npx tsc --noEmit
+npm run test:catalog
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
 
 ## Demo behavior
 
@@ -30,7 +44,7 @@ Home quick add updates the local cart in place and offers a View cart link. Clas
 
 Search matches a small local catalog in Arabic or English. Results distinguish configurable dishes, quick-add items, restaurants and preview-only cards; it does not query a live catalog.
 
-The restaurant menu is view-only, with filters for the dishes shown. Its cart dock reflects the current demo cart count and total, not a restaurant-specific offer.
+The singular `/restaurant` routes retain the Samboro preview and its demo cart dock. Live menus under `/restaurants/<slug>` are view-only and cannot change the cart.
 
 ## Responsive layout
 
