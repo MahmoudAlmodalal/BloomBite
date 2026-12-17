@@ -1,0 +1,35 @@
+[project]
+name = "bloombite-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-environ>=0.12,<1",
+    "djangorestframework>=3.16,<4",
+    "psycopg[binary]>=3.2,<4",
+]
+
+[dependency-groups]
+dev = [
+    "jsonschema[format]>=4.23,<5",
+    "openapi-spec-validator>=0.7,<1",
+    "pytest>=8,<10",
+    "pytest-django>=4.10,<5",
+    "pyyaml>=6,<7",
+    "ruff>=0.11,<1",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["apps"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["**/migrations"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+# Django Meta declarations and nullable media URLs from the catalog contract.
+"apps/catalog/models/*.py" = ["RUF012", "DJ001"]

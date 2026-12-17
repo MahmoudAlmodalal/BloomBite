@@ -1,0 +1,24 @@
+name: bloombite
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: bloombite
+      POSTGRES_USER: bloombite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in backend/.env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloombite -d bloombite"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  catalog-data:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${BLOOMBITE_SUBNET:-10.237.16.0/28}

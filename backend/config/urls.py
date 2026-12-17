@@ -1,0 +1,22 @@
+from django.db import DatabaseError, connection
+from django.http import JsonResponse
+from django.urls import include, path
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
+
+
+@never_cache
+@require_safe
+def readiness(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except DatabaseError:
+        return JsonResponse({"ready": False}, status=503)
+    return JsonResponse({"ready": True})
+
+
+urlpatterns = [
+    path("health/ready", readiness),
+    path("api/v1/", include("apps.catalog.urls.public")),
+]
