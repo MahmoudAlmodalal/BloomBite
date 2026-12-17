@@ -1,36 +1,49 @@
 import Link from "next/link";
-import Image from "next/image";
-import { searchCatalog } from "@/lib/demo-search";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { CatalogFailure } from "@/components/catalog/catalog-failure";
+import { CatalogImage } from "@/components/catalog/catalog-menu";
+import { getRestaurants } from "@/lib/catalog";
 import { DiscoveryHeading } from "./home-discovery";
 import { DiscoveryGlyph } from "./home-discovery-glyph";
 import styles from "./home-restaurants.module.css";
 
-const previews = [
-  { id: "wings", name: { en: "Crispy Wings", ar: "كرسبي وينغز" }, description: { en: "Chicken · Fast food", ar: "دجاج • وجبات سريعة" }, photo: "/bloombite/home/restaurant-wings.jpg" },
-  { id: "green-bowl", name: { en: "Green Bowl", ar: "جرين بول" }, description: { en: "Salads", ar: "سلطات" }, photo: "/bloombite/home/restaurant-green-bowl.png" },
-] as const;
+type Props = { root: string; locale: "ar" | "en" };
 
-export function HomeRestaurants({ root = "", locale = "ar" }: { root?: string; locale?: "ar" | "en" }) {
+export function HomeRestaurants({ root = "", locale = "ar" }: Partial<Props>) {
   const en = locale === "en";
-  const title = en ? "Restaurant previews" : "معاينة المطاعم";
-  const ramen = searchCatalog.find((item) => item.id === "samboro");
+  const title = en ? "Restaurants" : "المطاعم";
   return (
     <section className={styles.restaurants} aria-label={title}>
-      <DiscoveryHeading title={title} caption={en ? "Browse sample menus and restaurants" : "تصفّح قوائم ومطاعم تجريبية"} icon={<DiscoveryGlyph name="store" />} />
-      {ramen?.action.type === "details" && <article className={styles.card}>
-        <div className={styles.photo}><Image src={ramen.photo} fill sizes="(min-width: 768px) 31vw, 390px" alt="" /></div>
-        <div className={styles.copy}><h3><Link className={styles.open} href={`${root}${ramen.action.page}?from=home`}>{ramen.name[locale]}</Link></h3>
-          <p>{en ? "Japanese ramen and noodles" : "رامن ونودلز يابانية"}</p>
-          <span className={styles.view}>{en ? "View demo menu" : "عرض القائمة التجريبية"}</span>
-        </div>
-      </article>}
-      {previews.map((restaurant) => <article className={styles.card} key={restaurant.id}>
-        <div className={styles.photo}><Image src={restaurant.photo} fill sizes="(min-width: 768px) 31vw, 390px" alt="" /></div>
-        <div className={styles.copy}><h3>{restaurant.name[locale]}</h3>
-          <p>{restaurant.description[locale]}</p>
-          <span className={styles.preview}>{en ? "Preview only" : "للمعاينة فقط"}</span>
-        </div>
-      </article>)}
+      <DiscoveryHeading title={title} caption={en ? "Explore menus" : "تصفّح قوائم الطعام"} icon={<DiscoveryGlyph name="store" />} />
+      <Suspense fallback={<p role="status">{en ? "Loading restaurants…" : "جارٍ تحميل المطاعم…"}</p>}>
+        <RestaurantList root={root} locale={locale} />
+      </Suspense>
     </section>
   );
+}
+
+async function RestaurantList({ root, locale }: Props) {
+  await connection();
+  const result = await getRestaurants();
+  if (result.status !== "ok") {
+    return <CatalogFailure lang={locale} homeHref={root || "/"} missing={false} />;
+  }
+  if (!result.data.length) {
+    return <p role="status">{locale === "en" ? "No restaurants available" : "لا توجد مطاعم متاحة"}</p>;
+  }
+  return result.data.map(restaurant => (
+    <article key={restaurant.id} data-restaurant-id={restaurant.id} className={styles.card}>
+      <CatalogImage src={restaurant.cover_url} alt="" className={styles.photo} />
+      <div className={styles.copy}>
+        <h3>
+          <Link className={styles.open} href={`${root}/restaurants/${restaurant.slug}`} prefetch={false}>
+            {restaurant.name[locale]}
+          </Link>
+        </h3>
+        <p>{restaurant.description[locale]}</p>
+        <span className={styles.view}>{locale === "en" ? "View menu" : "عرض القائمة"}</span>
+      </div>
+    </article>
+  ));
 }

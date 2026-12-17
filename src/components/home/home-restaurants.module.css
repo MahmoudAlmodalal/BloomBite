@@ -1,14 +1,12 @@
 .restaurants { display: grid; min-width: 0; gap: 14px; font-family: var(--font-app-almarai), sans-serif; }
 .card { position: relative; min-width: 0; height: 100%; overflow: hidden; border: 1px solid var(--bb-border-default); border-radius: 20px; background: var(--bb-background-default); color: var(--bb-text-primary); }
-.photo { position: relative; height: 160px; }
-.photo img { object-fit: cover; }
+.photo { display: grid; place-items: center; width: 100%; height: 160px; object-fit: cover; background: var(--bb-background-secondary); color: var(--bb-text-secondary); }
 .copy { display: grid; justify-items: start; gap: 4px; padding: 12px 16px; }
 .copy h3 { font-size: 17px; line-height: 24px; font-weight: 800; }
 .copy p { color: var(--bb-text-secondary); font-size: 13px; line-height: 18px; }
 .open::after { content: ""; position: absolute; inset: 0; }
 .card:has(.open:focus-visible) { outline: 2px solid var(--bb-text-brand); outline-offset: 2px; }
-.preview, .view { margin-top: 4px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 16px; }
-.preview { color: var(--bb-text-secondary); background: var(--bb-background-secondary); }
+.view { margin-top: 4px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 16px; }
 .view { color: var(--bb-text-brand); background: var(--bb-background-brand); }
 @media (min-width: 768px) {
   .restaurants { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }

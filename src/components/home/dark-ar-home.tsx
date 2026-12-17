@@ -13,9 +13,13 @@ export function DarkArHome({ categories, cart, notifications, orders, account }:
     <div className={styles.blob} aria-hidden="true"/>
     <div className={styles.top}><HomeHeader addressHref={`${root}/account/addresses?from=home`} address="البيت · حي المثال" searchHref={`${root}/search`} filtersHref={categories} notificationsHref={notifications}/></div>
     <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}><div className={styles.content}>
-      <HomeDeals root={root}/><CategoryStrip root={root}/>
-      <PopularDishes seeAllHref={categories} theme="dark" cartHref={cart ?? `${root}/cart`}/><DecideForMe root={root}/>
-      <HomeKitchens root={root}/><HomeRestaurants root={root}/>
+      <HomeRestaurants root={root}/>
+      <h2>معاينة تجريبية</h2>
+      <div className={styles.preview}>
+        <HomeDeals root={root}/><CategoryStrip root={root}/>
+        <PopularDishes seeAllHref={categories} theme="dark" cartHref={cart ?? `${root}/cart`}/><DecideForMe root={root}/>
+        <HomeKitchens root={root}/>
+      </div>
     </div></main>
     <div className={styles.bottom}><CartAwareHomeNav theme="dark" cartHref={cart || ""} ordersHref={orders} accountHref={account}/></div>
   </div>;

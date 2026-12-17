@@ -39,10 +39,21 @@
   scroll-padding-block: var(--header-height) var(--nav-height);
 }
 
-.content {
+.preview, .content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  color: var(--bb-text-primary);
+}
+
+.content > h2 {
+  border-top: 1px solid var(--bb-border-default);
+  padding-top: 1.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.content {
   padding: 204px 17px 120px;
 }
 
@@ -60,27 +71,26 @@
     gap: 30px; padding: calc(var(--header-height) + 26px) 0 calc(var(--nav-height) + 28px); }
 }
 @media (min-width: 1000px) {
-  .content { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); align-items: start; }
-  .content > :nth-child(n + 3) { grid-column: 1 / -1; }
-  .content > :nth-child(3) { grid-column: 1; }
-  .content > :nth-child(4) { grid-column: 2; }
+  .preview { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); align-items: start; }
+  .preview > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .preview > :nth-child(3) { grid-column: 1; }
+  .preview > :nth-child(4) { grid-column: 2; }
 }
 
 @media (min-width: 768px) {
   .screen, .screen[data-theme="dark"] { background: var(--bb-wide-canvas); }
   .blob { display: none; }
-  .content { gap: 22px; }
-  .content > section:not(:first-child):not(:nth-child(4)) {
+  .content, .preview { gap: 22px; }
+  .preview > section:not(:first-child):not(:nth-child(4)) {
     border: 1px solid var(--bb-border-default); border-radius: 24px; background: var(--bb-wide-panel);
     padding: clamp(14px, 1.6vw, 24px); min-width: 0;
   }
 }
 @media (min-width: 1000px) {
-  .content { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-  .content > :first-child { grid-area: 1 / 1; }
-  .content > :nth-child(2) { grid-area: 1 / 2; }
-  .content > :nth-child(3) { grid-area: 2 / 1 / span 2; align-self: stretch; }
-  .content > :nth-child(4) { grid-area: 2 / 2; }
-  .content > :nth-child(5) { grid-area: 3 / 2; align-self: end; }
-  .content > :nth-child(6) { grid-area: 4 / 1 / auto / -1; }
+  .preview { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .preview > :first-child { grid-area: 1 / 1; }
+  .preview > :nth-child(2) { grid-area: 1 / 2; }
+  .preview > :nth-child(3) { grid-area: 2 / 1 / span 2; align-self: stretch; }
+  .preview > :nth-child(4) { grid-area: 2 / 2; }
+  .preview > :nth-child(5) { grid-area: 3 / 2; align-self: end; }
 }

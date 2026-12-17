@@ -1,0 +1,17 @@
+.page {
+  background: var(--bb-background-default);
+  color: var(--bb-text-primary);
+  min-height: 100dvh;
+}
+
+.loading {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 2rem;
+}
+
+.loading a {
+  display: inline-block;
+  color: var(--bb-text-brand);
+  margin-bottom: 2rem;
+}

@@ -17,12 +17,15 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
     </div>
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
-        <HomeDeals locale="en" root={root} />
-        <CategoryStrip locale="en" root={root} />
-        <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
-        <DecideForMe locale="en" root={root} />
-        <HomeKitchens locale="en" root={root} />
         <HomeRestaurants locale="en" root={root} />
+        <h2>Demo preview</h2>
+        <div className={styles.preview}>
+          <HomeDeals locale="en" root={root} />
+          <CategoryStrip locale="en" root={root} />
+          <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
+          <DecideForMe locale="en" root={root} />
+          <HomeKitchens locale="en" root={root} />
+        </div>
       </div>
     </main>
     <div className={styles.bottom}>{dark ? <CartAwareHomeNav locale="en" theme="dark" ordersHref="/en/dark/orders" accountHref="/en/dark/account" homeHref="/en/dark" cartHref="/en/dark/cart" /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>
