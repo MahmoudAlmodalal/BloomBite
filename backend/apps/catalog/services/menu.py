@@ -95,14 +95,12 @@ def _validate(sections, originals, *, publish):
     section_fields = {"id", "name", "visible", "archived", "items"}
     item_fields = {"id", "name", "description", "price", "image_url", "visible", "groups"}
     for section, old_section in _entries(sections, originals, section_fields):
-        if section["archived"] is not old_section.get("archived", False) or section[
-            "visible"
-        ] is not old_section.get("visible", True):
+        if type(section["archived"]) is not bool or type(section["visible"]) is not bool:
             raise MenuError()
         _translations(section["name"], publish=publish)
         for item, old_item in _entries(section["items"], old_section.get("items", []), item_fields):
             if (
-                item["visible"] is not old_item.get("visible", True)
+                type(item["visible"]) is not bool
                 or item["image_url"] != old_item.get("image_url")
                 or item["groups"] != []
             ):
@@ -121,7 +119,7 @@ def _publish(restaurant, sections):
                 "name_ar": section["name"]["ar"],
                 "name_en": section["name"]["en"],
                 "sort_order": index,
-                "is_visible": section["visible"],
+                "is_visible": section["visible"] and not section["archived"],
             },
         )
         for position, item in enumerate(section["items"]):

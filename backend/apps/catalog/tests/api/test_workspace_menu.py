@@ -202,3 +202,48 @@ def test_create_save_reorder_and_publish_sections_and_dishes(client, seeded):
     assert sections[1]["items"][0]["price"] == {"amount": "3.25", "currency": "ILS"}
     assert sections[-1]["items"] == list(reversed(before["sections"][0]["items"]))
     assert sections[-1]["id"] == before["sections"][0]["id"]
+
+
+@pytest.mark.parametrize("hidden", ["visible", "archived"])
+def test_hide_or_archive_preserves_individual_visibility_and_links(client, seeded, cafe, hidden):
+    owner = partner(client, seeded, "owner")
+    original = client.get(LIVE).json()
+    ramen, sides = original["sections"]
+    chicken_item, miso = ramen["items"]
+    products = f"/api/v1/restaurants/{seeded.pk}/products/"
+    draft = preview(client, owner)
+    section = draft["sections"][0]
+    section[hidden] = not section[hidden]
+    chicken(draft)["visible"] = False
+    other = Client()
+    foreign = partner(other, cafe)
+    assert post(other, MENU, grant_id=foreign, **draft).status_code == 400
+    saved = post(client, MENU, grant_id=owner, **draft)
+    assert saved.status_code == 200
+    assert client.get(LIVE).json() == original
+    assert client.get(products + chicken_item["id"]).status_code == 200
+    assert (
+        post(client, PUBLISH, grant_id=owner, revision=saved.json()["revision"]).status_code == 200
+    )
+    assert client.get(LIVE).json()["sections"] == [sides]
+    for item in ramen["items"]:
+        assert client.get(products + item["id"]).status_code == 404
+
+    draft = preview(client, owner)
+    assert draft["sections"][0] == section
+    draft["sections"][0][hidden] = not section[hidden]
+    saved = post(client, MENU, grant_id=owner, **draft)
+    assert (
+        post(client, PUBLISH, grant_id=owner, revision=saved.json()["revision"]).status_code == 200
+    )
+    assert client.get(LIVE).json()["sections"] == [{**ramen, "items": [miso]}, sides]
+    assert client.get(products + chicken_item["id"]).status_code == 404
+    assert client.get(products + miso["id"]).status_code == 200
+
+    draft = preview(client, owner)
+    chicken(draft)["visible"] = True
+    saved = post(client, MENU, grant_id=owner, **draft)
+    assert (
+        post(client, PUBLISH, grant_id=owner, revision=saved.json()["revision"]).status_code == 200
+    )
+    assert client.get(LIVE).json() == original
