@@ -1,38 +1,19 @@
 """Private, self-scoped customer account endpoints."""
 
 import re
-from io import BytesIO
 
 from django.contrib.auth.hashers import check_password
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.urls import path
 from django.utils import timezone
-from PIL import Image, ImageOps
 
 from .core import endpoint, error, revoke_all, session_data
+from .images import normalized_jpeg
 from .models.core import LoginSession, User
 from .team import cancel_invitations, lock_ownership_for_departure
 from .validators import account_email
 from .verification import consume_code, issue_code
-
-
-def _jpeg(upload):
-    if upload.size > 5 * 1024 * 1024:
-        raise ValueError
-    with Image.open(upload, formats=["PNG", "JPEG", "WEBP"]) as image:
-        if (
-            Image.MIME.get(image.format) != upload.content_type
-            or image.width * image.height > 12_000_000
-            or getattr(image, "is_animated", False)
-        ):
-            raise ValueError
-        image.thumbnail((768, 768))
-        portrait = ImageOps.exif_transpose(image).convert("RGB")
-        portrait.info.clear()
-        output = BytesIO()
-        portrait.save(output, "JPEG", quality=85)
-        return output.getvalue()
 
 
 @endpoint(method=("GET", "POST"), access="customer")
@@ -71,8 +52,8 @@ def profile(request):
 
     if "photo" in request.FILES:
         try:
-            changes["photo"] = _jpeg(request.FILES["photo"])
-        except (OSError, ValueError, Image.DecompressionBombError, SyntaxError, EOFError):
+            changes["photo"] = normalized_jpeg(request.FILES["photo"])
+        except ValueError:
             return error("invalid_photo")
     if not changes:
         return error("invalid")
