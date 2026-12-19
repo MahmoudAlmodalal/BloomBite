@@ -1,9 +1,9 @@
 import IdentityPage from "@/components/identity/page";
 import type { Metadata } from "next";
-import { CheckoutScreen } from "@/components/checkout/checkout-screen";
+import { LiveCheckout } from "@/components/checkout/live-checkout";
 
-export const metadata: Metadata = { title: "BloomBite | Demo checkout" };
+export const metadata: Metadata = { title: "BloomBite | Checkout" };
 
 export default function EnglishCheckoutPage() {
-  return <IdentityPage><CheckoutScreen locale="en" confirmedHref="/en/order-confirmed" failedHref="/en/checkout/payment-failed" /></IdentityPage>;
+  return <IdentityPage><LiveCheckout locale="en" confirmedHref="/en/order-confirmed" failedHref="/en/checkout/payment-failed" /></IdentityPage>;
 }

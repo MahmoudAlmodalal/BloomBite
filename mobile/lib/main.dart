@@ -19,6 +19,7 @@ import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
 import 'features/commerce/live_cart.dart';
 import 'features/commerce/live_cart_screen.dart';
+import 'features/commerce/checkout_quote_screen.dart';
 import 'features/commerce/checkout_screen.dart';
 import 'features/commerce/checkout_result_screen.dart';
 import 'features/commerce/coupons_screen.dart';
@@ -85,10 +86,22 @@ class _BloomBiteAppState extends State<BloomBiteApp>
   late DemoCart _cart = widget.session == null ? DemoCart() : DemoCart.empty();
   late final LiveCart? _live = widget.repository == null
       ? null
-      : LiveCart(widget.repository!);
+      : LiveCart(widget.repository!, session: widget.session);
 
-  Widget _liveCart(BuildContext _) =>
-      LiveCartScreen(cart: _live!, session: widget.session);
+  Widget _liveCart(BuildContext context) => LiveCartScreen(
+    cart: _live!,
+    session: widget.session,
+    onCheckout: () => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CheckoutQuoteScreen(
+          session: widget.session!,
+          restaurantId: _live!.lines.first.restaurantId,
+          revision: _live!.revision,
+        ),
+      ),
+    ),
+  );
   int _navigationRevision = 0;
   bool _signedIn = false;
   bool _shielded = false;
@@ -192,9 +205,9 @@ class _BloomBiteAppState extends State<BloomBiteApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.session?.removeListener(_onSession);
+    _live?.dispose();
     widget.session?.dispose();
     _cart.dispose();
-    _live?.dispose();
     super.dispose();
   }
 

@@ -30,7 +30,7 @@ def mailbox(request):
 
 @csrf_exempt
 def change_fixture(request, action):
-    """Simulate elapsed invitation time or grant removal by an external operator."""
+    """Simulate external changes on the disposable server."""
     from apps.accounts.models import Grant, Invitation
 
     if request.method != "POST" or request.headers.get("Authorization") != (
@@ -51,6 +51,22 @@ def change_fixture(request, action):
         zone.selected_mode = ""
         zone.revision += 1
         zone.save()
+    elif action in {"quote-price", "quote-sold-out", "quote-coverage", "quote-reset"}:
+        from apps.catalog.models import MenuItem, SoldOut
+        from apps.delivery.models import DeliveryZone
+
+        soup = MenuItem.objects.get(section__restaurant__slug="quote-cafe")
+        zones = DeliveryZone.objects.filter(restaurant__slug="quote-cafe")
+        if action == "quote-sold-out":
+            SoldOut.objects.get_or_create(item=soup)
+        elif action == "quote-coverage":
+            zones.update(enabled=False)
+        else:
+            soup.price_amount = "55.00" if action == "quote-price" else "51.25"
+            soup.save()
+            if action == "quote-reset":
+                SoldOut.objects.filter(item=soup).delete()
+                zones.update(enabled=True)
     else:
         return HttpResponseNotFound()
     return HttpResponse(status=204)
@@ -61,7 +77,30 @@ def delivery_fixtures(other):
     from apps.delivery.models import DeliveryZone
 
     harbor = Restaurant.objects.get(slug="samboro-ramen")
-    for restaurant, name, mode in ((harbor, "Harbor", "platform"), (other, "Market", "")):
+    cafe = Restaurant.objects.create(
+        slug="quote-cafe",
+        sort_order=100,
+        name_en="Quote Cafe",
+        name_ar="مقهى",
+        description_en="Lunch",
+        description_ar="غداء",
+        is_visible=True,
+    )
+    soups = cafe.sections.create(name_en="Soups", name_ar="شوربات", is_visible=True)
+    soups.items.create(
+        name_en="Lentil Soup",
+        name_ar="شوربة عدس",
+        description_en="Red lentils",
+        description_ar="عدس أحمر",
+        price_amount="51.25",
+        currency="ILS",
+        is_visible=True,
+    )
+    for restaurant, name, mode, fee, minimum in (
+        (harbor, "Harbor", "platform", "8.50", "35.00"),
+        (other, "Market", "", "8.50", "35.00"),
+        (cafe, "Cafe", "platform", "5.00", "60.00"),
+    ):
         zone = DeliveryZone.objects.create(
             restaurant=restaurant,
             name=name,
@@ -76,8 +115,8 @@ def delivery_fixtures(other):
         zone.options.create(
             mode=mode or "merchant",
             enabled=True,
-            fee="8.50",
-            minimum_subtotal="35.00",
+            fee=fee,
+            minimum_subtotal=minimum,
             currency="ILS",
         )
 
@@ -128,6 +167,9 @@ def main():
             os.environ["BB02_EMAIL2"],
             "closure@example.test",
             "checkout@example.test",
+            "quote@example.test",
+            "cart@example.test",
+            "cart2@example.test",
             "email-change@example.test",
             "operator@example.test",
             "employee@example.test",

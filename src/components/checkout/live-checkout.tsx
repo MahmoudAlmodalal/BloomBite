@@ -1,0 +1,705 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { api, appRoot, RequestError } from "@/components/identity/api";
+import type { CartLine } from "@/lib/live-cart";
+import { CheckoutScreen as PreviewCheckout } from "./checkout-screen";
+import menu from "../catalog/catalog-menu.module.css";
+import styles from "./checkout.module.css";
+
+type CartResponse = {
+  revision: number;
+  lines: CartLine[];
+};
+
+type SavedAddress = {
+  id: number;
+  name: string;
+  is_default: boolean;
+  revision: number;
+  address: string;
+  instructions: string;
+  latitude: string | number;
+  longitude: string | number;
+};
+
+type AddressesResponse = {
+  addresses: SavedAddress[];
+};
+
+type Quote = {
+  quote_id: string;
+  expires_at: string;
+  revision: number;
+  address_id: number;
+  address_revision: number;
+  restaurant_id: string;
+  lines: CartLine[];
+  changed: boolean;
+  reasons: string[];
+  mode: "platform" | "merchant";
+  subtotal: string;
+  fee: string;
+  discount: string;
+  total: string;
+  minimum_subtotal: string;
+  shortfall: string;
+  currency: string;
+  reviewed: boolean;
+};
+
+type Props = {
+  confirmedHref?: string;
+  failedHref?: string;
+  locale?: "ar" | "en";
+  theme?: "light" | "dark";
+};
+
+const reasonMessages: Record<string, { en: string; ar: string }> = {
+  price_changed: {
+    en: "Prices have changed since your last quote.",
+    ar: "تغيّرت الأسعار منذ آخر عرض سعر.",
+  },
+  stock_changed: {
+    en: "One or more items are sold out or unavailable.",
+    ar: "أصبح أحد الأصناف أو أكثر غير متوفر.",
+  },
+  cart_changed: {
+    en: "Your cart was updated on another tab or device.",
+    ar: "تم تحديث سلتك من جهاز أو تبويب آخر.",
+  },
+  options_changed: {
+    en: "Selected item options have changed.",
+    ar: "تغيّرت خيارات الأصناف المحددة.",
+  },
+  address_changed: {
+    en: "Your saved delivery address has changed.",
+    ar: "تغيّر عنوان التوصيل المحفوظ.",
+  },
+  address_inaccessible: {
+    en: "The selected address is not accessible for delivery.",
+    ar: "لا يمكن الوصول إلى العنوان المحدد للتوصيل.",
+  },
+  coverage_changed: {
+    en: "Delivery coverage changed or this address is outside the delivery area.",
+    ar: "تغيّرت تغطية التوصيل أو أن العنوان خارج نطاق التوصيل.",
+  },
+  fee_changed: {
+    en: "The delivery fee has changed.",
+    ar: "تغيّرت رسوم التوصيل.",
+  },
+  mode_changed: {
+    en: "The fulfillment mode has changed.",
+    ar: "تغيّرت طريقة التوصيل.",
+  },
+  minimum_changed: {
+    en: "The minimum order subtotal has changed.",
+    ar: "تغيّر الحد الأدنى للطلب.",
+  },
+  currency_changed: {
+    en: "The order currency has changed.",
+    ar: "تغيّرت عملة الطلب.",
+  },
+  cart_empty: {
+    en: "Your cart is now empty.",
+    ar: "أصبحت سلتك فارغة.",
+  },
+  minimum_not_met: {
+    en: "Your subtotal is below the minimum order amount.",
+    ar: "المجموع الفرعي أقل من الحد الأدنى للطلب.",
+  },
+  expired: {
+    en: "This quote has expired. Refresh to get current pricing.",
+    ar: "انتهت صلاحية عرض السعر. حدّث العرض للحصول على السعر الحالي.",
+  },
+};
+
+function describeReason(reason: string, locale: "ar" | "en") {
+  return (
+    reasonMessages[reason]?.[locale] ??
+    (locale === "en"
+      ? "Quote terms changed. Refresh and review again."
+      : "تغيّرت تفاصيل عرض السعر. يُرجى التحديث والمراجعة مجددًا.")
+  );
+}
+
+function asReasons(data?: Record<string, unknown>): string[] {
+  return Array.isArray(data?.reasons)
+    ? data.reasons.filter((value): value is string => typeof value === "string")
+    : [];
+}
+
+function asQuote(value: unknown): Quote | null {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Record<string, unknown>;
+  if (
+    typeof candidate.quote_id !== "string" ||
+    !Array.isArray(candidate.lines) ||
+    typeof candidate.total !== "string" ||
+    typeof candidate.subtotal !== "string" ||
+    typeof candidate.fee !== "string" ||
+    typeof candidate.discount !== "string" ||
+    typeof candidate.currency !== "string" ||
+    typeof candidate.expires_at !== "string"
+  ) {
+    return null;
+  }
+  return { ...(candidate as Quote), reviewed: candidate.reviewed === true };
+}
+
+function formatExpiry(value: string, locale: "ar" | "en") {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+}
+
+function lineIdentity(line: CartLine) {
+  const picks = line.selections.map(s => `${s.group_id}:${s.choice_id}`).sort().join("/");
+  return `${line.restaurant_id}/${line.item_id}/${picks}`;
+}
+
+function Checkout({ locale = "ar", theme = "light" }: Props) {
+  const en = locale === "en";
+  const dark = theme === "dark";
+  const root = appRoot(locale, theme);
+  const homeHref = root || "/";
+  const cartHref = `${root}/cart`;
+  const addressesHref = dark ? `${en ? "/en" : ""}/account/addresses` : `${root}/account/addresses`;
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [cart, setCart] = useState<CartResponse | null>(null);
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
+
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoting, setQuoting] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [quoteError, setQuoteError] = useState<{ title: string; reasons: string[] } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const requestSeq = useRef(0);
+  const lastQuoteId = useRef<string | undefined>(undefined);
+
+  const redirectToSignIn = useCallback(() => {
+    window.location.replace(`${root}/sign-in?returnTo=${encodeURIComponent("/checkout")}`);
+  }, [root]);
+
+  const requestQuote = useCallback(
+    async (currentCart: CartResponse, address: SavedAddress, previousQuoteId?: string) => {
+      if (!currentCart.lines.length) {
+        setQuote(null);
+        setQuoteError(null);
+        return;
+      }
+      const seq = ++requestSeq.current;
+      setQuoting(true);
+      setQuote(null);
+      setQuoteError(null);
+      try {
+        const body: {
+          revision: number;
+          address_id: number;
+          address_revision: number;
+          previous_quote_id?: string;
+        } = {
+          revision: currentCart.revision,
+          address_id: address.id,
+          address_revision: address.revision,
+        };
+        if (previousQuoteId) body.previous_quote_id = previousQuoteId;
+        const result = await api<Quote>("account/quote", body);
+        if (seq !== requestSeq.current) return;
+        const next: Quote = { ...result, reviewed: false };
+        lastQuoteId.current = next.quote_id;
+        setNow(Date.now());
+        setQuote(next);
+        if (next.changed && next.reasons.length > 0) {
+          setQuoteError({
+            title: en ? "Your quote has changed" : "تغيّر عرض السعر",
+            reasons: next.reasons,
+          });
+        }
+      } catch (failure) {
+        if (seq !== requestSeq.current) return;
+        if (failure instanceof RequestError) {
+          if ([401, 403].includes(failure.status)) {
+            redirectToSignIn();
+            return;
+          }
+          const reasons = asReasons(failure.data);
+          if (failure.message === "empty_cart") {
+            setCart({ revision: currentCart.revision, lines: [] });
+            setQuote(null);
+            setQuoteError(null);
+            return;
+          }
+          if (failure.message === "unsupported_destination") {
+            setQuoteError({
+              title: en ? "Outside delivery area" : "خارج نطاق التوصيل",
+              reasons: reasons.length ? reasons : ["coverage_changed"],
+            });
+            return;
+          }
+          if (failure.message === "cart_unavailable") {
+            setQuoteError({
+              title: en ? "Some items in your cart are unavailable" : "بعض أصناف سلتك غير متوفرة حاليًا",
+              reasons: reasons.length ? reasons : ["stock_changed"],
+            });
+            return;
+          }
+          if (failure.message === "address_changed" || failure.message === "address_not_found") {
+            setQuoteError({
+              title: en ? "Your saved address changed" : "تغيّر عنوانك المحفوظ",
+              reasons: ["address_changed"],
+            });
+            return;
+          }
+          if (failure.message === "stale_cart") {
+            setQuoteError({
+              title: en ? "Your cart was updated" : "تم تحديث سلتك",
+              reasons: ["cart_changed"],
+            });
+            return;
+          }
+          if (failure.message === "currency_mismatch") {
+            setQuoteError({
+              title: en ? "Currency mismatch" : "تعارض في عملة الطلب",
+              reasons: ["currency_changed"],
+            });
+            return;
+          }
+        }
+        setQuoteError({
+          title: en ? "Unable to calculate your quote" : "تعذر احتساب عرض السعر",
+          reasons: [],
+        });
+      } finally {
+        if (seq === requestSeq.current) setQuoting(false);
+      }
+    },
+    [en, redirectToSignIn],
+  );
+
+  const loadCheckout = useCallback(
+    async (preferredAddressId?: number | null) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const [cartData, addressData] = await Promise.all([
+          api<CartResponse>("account/cart"),
+          api<AddressesResponse>("account/addresses"),
+        ]);
+        setCart(cartData);
+        const saved = addressData.addresses ?? [];
+        setAddresses(saved);
+        if (!cartData.lines.length || !saved.length) {
+          setSelectedAddressId(null);
+          setQuote(null);
+          setQuoteError(null);
+          return;
+        }
+        const chosen =
+          (preferredAddressId != null ? saved.find(row => row.id === preferredAddressId) : undefined) ??
+          saved.find(row => row.is_default) ??
+          saved[0];
+        setSelectedAddressId(chosen.id);
+        await requestQuote(cartData, chosen, lastQuoteId.current);
+      } catch (failure) {
+        if (failure instanceof RequestError && [401, 403].includes(failure.status)) {
+          redirectToSignIn();
+          return;
+        }
+        setLoadError(
+          en ? "Unable to load checkout details. Please try again." : "تعذر تحميل تفاصيل الدفع. يُرجى المحاولة مجددًا.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [en, redirectToSignIn, requestQuote],
+  );
+
+  useEffect(() => {
+    let active = true;
+    async function init() {
+      try {
+        const [cartData, addressData] = await Promise.all([
+          api<CartResponse>("account/cart"),
+          api<AddressesResponse>("account/addresses"),
+        ]);
+        if (!active) return;
+        setCart(cartData);
+        const saved = addressData.addresses ?? [];
+        setAddresses(saved);
+        if (!cartData.lines.length || !saved.length) {
+          setSelectedAddressId(null);
+          setQuote(null);
+          setQuoteError(null);
+          return;
+        }
+        const chosen = saved.find(row => row.is_default) ?? saved[0];
+        setSelectedAddressId(chosen.id);
+        await requestQuote(cartData, chosen, lastQuoteId.current);
+      } catch (failure) {
+        if (!active) return;
+        if (failure instanceof RequestError && [401, 403].includes(failure.status)) {
+          redirectToSignIn();
+          return;
+        }
+        setLoadError(
+          en ? "Unable to load checkout details. Please try again." : "تعذر تحميل تفاصيل الدفع. يُرجى المحاولة مجددًا.",
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [en, redirectToSignIn, requestQuote]);
+
+  useEffect(() => {
+    if (!quote) return;
+    const ms = Date.parse(quote.expires_at) - Date.now();
+    if (Number.isNaN(ms)) return;
+    const delay = ms <= 0 ? 0 : Math.min(ms + 50, 2_147_483_647);
+    const timer = window.setTimeout(() => setNow(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [quote]);
+
+  const selectedAddress = addresses.find(row => row.id === selectedAddressId) ?? null;
+
+  function handleAddressChange(addressId: number) {
+    setSelectedAddressId(addressId);
+    const nextAddress = addresses.find(row => row.id === addressId);
+    if (cart && nextAddress) {
+      void requestQuote(cart, nextAddress, lastQuoteId.current);
+    }
+  }
+
+  async function handleRefreshQuote() {
+    if (!cart || !selectedAddress) {
+      await loadCheckout(selectedAddressId);
+      return;
+    }
+    await loadCheckout(selectedAddress.id);
+  }
+
+  async function handleReviewQuote() {
+    if (!quote || reviewing || quoting) return;
+    const seq = ++requestSeq.current;
+    setReviewing(true);
+    setQuoteError(null);
+    try {
+      const reviewed = await api<Quote>("account/quote/review", { quote_id: quote.quote_id });
+      if (seq !== requestSeq.current) return;
+      setNow(Date.now());
+      lastQuoteId.current = reviewed.quote_id;
+      setQuote({ ...reviewed, reviewed: true });
+    } catch (failure) {
+      if (seq !== requestSeq.current) return;
+      if (failure instanceof RequestError) {
+        if ([401, 403].includes(failure.status)) {
+          redirectToSignIn();
+          return;
+        }
+        const reasons = asReasons(failure.data);
+        if (failure.message === "quote_expired") {
+          setQuote(null);
+          setQuoteError({
+            title: en ? "Quote expired" : "انتهت صلاحية عرض السعر",
+            reasons: reasons.length ? reasons : ["expired"],
+          });
+          return;
+        }
+        if (failure.message === "minimum_not_met") {
+          setQuoteError({
+            title: en ? "Minimum order not met" : "لم يكتمل الحد الأدنى للطلب",
+            reasons: reasons.length ? reasons : ["minimum_not_met"],
+          });
+          return;
+        }
+        if (failure.message === "quote_stale") {
+          const replacement = asQuote(failure.data?.replacement);
+          if (replacement) {
+            lastQuoteId.current = replacement.quote_id;
+            setNow(Date.now());
+            setQuote({ ...replacement, reviewed: false });
+            setQuoteError({
+              title: en ? "Your quote changed — review the updated total" : "تغيّر عرض السعر — راجع الإجمالي المحدّث",
+              reasons: reasons.length ? reasons : ["price_changed"],
+            });
+          } else {
+            setQuote(null);
+            setQuoteError({
+              title: en ? "Quote is no longer available" : "لم يعد عرض السعر متاحًا",
+              reasons: reasons.length ? reasons : ["stock_changed"],
+            });
+          }
+          return;
+        }
+      }
+      setQuoteError({
+        title: en ? "Unable to review quote. Please try again." : "تعذر مراجعة عرض السعر. يُرجى المحاولة مجددًا.",
+        reasons: [],
+      });
+    } finally {
+      if (seq === requestSeq.current) setReviewing(false);
+    }
+  }
+
+  const hasShortfall = quote != null && Number(quote.shortfall) > 0;
+  const expired = quote != null && !Number.isNaN(Date.parse(quote.expires_at)) && Date.parse(quote.expires_at) <= now;
+  const canReview = Boolean(quote && !quoting && !reviewing && !hasShortfall && !expired && !quote.reviewed);
+
+  return (
+    <main className={menu.menu} data-theme={theme} lang={locale} dir={en ? "ltr" : "rtl"}>
+      <nav className={menu.nav}>
+        <Link href={cartHref}>{en ? "Back to cart" : "العودة إلى السلة"}</Link>
+        <Link href={homeHref}>{en ? "Browse restaurants" : "تصفح المطاعم"}</Link>
+      </nav>
+
+      <h1>{en ? "Checkout" : "إتمام الطلب"}</h1>
+
+      {loading ? (
+        <p role="status">{en ? "Loading checkout…" : "جارٍ تحميل صفحة الدفع…"}</p>
+      ) : loadError ? (
+        <section className={styles.empty} role="alert">
+          <p>{loadError}</p>
+          <button type="button" className={menu.buy} onClick={() => void loadCheckout(selectedAddressId)}>
+            {en ? "Retry" : "حاول مجددًا"}
+          </button>
+        </section>
+      ) : !cart || cart.lines.length === 0 ? (
+        <section className={styles.empty} aria-labelledby="empty-checkout-title">
+          <h2 id="empty-checkout-title">{en ? "Your cart is empty" : "سلتك فارغة"}</h2>
+          <p>{en ? "Add something to your cart before checking out." : "أضف وجبة إلى سلتك قبل متابعة الدفع."}</p>
+          <Link className={menu.buy} href={homeHref}>
+            {en ? "Browse restaurants" : "تصفح المطاعم"}
+          </Link>
+        </section>
+      ) : addresses.length === 0 ? (
+        <section className={styles.empty} aria-labelledby="no-address-title">
+          <h2 id="no-address-title">{en ? "No saved delivery addresses" : "لا توجد عناوين توصيل محفوظة"}</h2>
+          <p>{en ? "Add a delivery address to get a quote for your cart." : "أضف عنوان توصيل للحصول على عرض سعر لسلتك."}</p>
+          <Link className={menu.buy} href={addressesHref}>
+            {en ? "Add delivery address" : "إضافة عنوان توصيل"}
+          </Link>
+        </section>
+      ) : (
+        <div className={menu.product}>
+          <div>
+            <section className={styles.address} aria-labelledby="delivery-address-heading">
+              <h2 id="delivery-address-heading">{en ? "Delivery address" : "عنوان التوصيل"}</h2>
+              <label className={styles.choice}>
+                {en ? "Deliver to" : "التوصيل إلى"}
+                <select
+                  value={selectedAddressId ?? ""}
+                  disabled={reviewing}
+                  onChange={event => handleAddressChange(Number(event.target.value))}
+                >
+                  {addresses.map(row => (
+                    <option key={row.id} value={row.id}>
+                      {row.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selectedAddress && (
+                <div>
+                  <p>{selectedAddress.address}</p>
+                  {selectedAddress.instructions && <small>{selectedAddress.instructions}</small>}
+                </div>
+              )}
+              <Link href={addressesHref}>{en ? "Manage addresses" : "إدارة العناوين"}</Link>
+            </section>
+
+            {quoteError && (
+              <aside className={menu.notice} role="alert" aria-live="assertive">
+                <strong>{quoteError.title}</strong>
+                {quoteError.reasons.length > 0 && (
+                  <ul>
+                    {quoteError.reasons.map((reason, idx) => (
+                      <li key={`${reason}-${idx}`}>{describeReason(reason, locale)}</li>
+                    ))}
+                  </ul>
+                )}
+              </aside>
+            )}
+
+            {expired && !quoteError && (
+              <aside className={menu.notice} role="alert">
+                <strong>{en ? "Quote expired" : "انتهت صلاحية عرض السعر"}</strong>
+                <p>{describeReason("expired", locale)}</p>
+              </aside>
+            )}
+
+            {quoting && (
+              <p role="status">{en ? "Calculating quote…" : "جارٍ احتساب عرض السعر…"}</p>
+            )}
+
+            {quote && (
+              <section aria-labelledby="quote-items-heading">
+                <h2 id="quote-items-heading">{en ? "Order items" : "الأصناف"}</h2>
+                <div>
+                  {quote.lines.map(line => (
+                    <article key={lineIdentity(line)} className={menu.row}>
+                      <div>
+                        <h3>
+                          {line.quantity} × {line.name[locale]}
+                        </h3>
+                        {line.choice_names.length > 0 && (
+                          <p>{line.choice_names.map(name => name[locale]).join(" · ")}</p>
+                        )}
+                      </div>
+                      <bdi dir="ltr">
+                        {line.amount} {line.currency}
+                      </bdi>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <section className={styles.address} aria-labelledby="quote-summary-heading" aria-live="polite">
+            <h2 id="quote-summary-heading">{en ? "Quote summary" : "ملخص عرض السعر"}</h2>
+
+            {quote ? (
+              <>
+                <p>
+                  <strong>{en ? "Fulfillment" : "طريقة التوصيل"}: </strong>
+                  {quote.mode === "platform"
+                    ? en ? "Platform delivery" : "التوصيل عبر المنصة"
+                    : en ? "Merchant delivery" : "التوصيل عبر المطعم"}
+                </p>
+
+                <div className={menu.row}>
+                  <span>{en ? "Subtotal" : "المجموع الفرعي"}</span>
+                  <output dir="ltr">
+                    {quote.subtotal} {quote.currency}
+                  </output>
+                </div>
+                <div className={menu.row}>
+                  <span>{en ? "Delivery fee" : "رسوم التوصيل"}</span>
+                  <output dir="ltr">
+                    {quote.fee} {quote.currency}
+                  </output>
+                </div>
+                <div className={menu.row}>
+                  <span>{en ? "Discount" : "الخصم"}</span>
+                  <output dir="ltr">
+                    {quote.discount} {quote.currency}
+                  </output>
+                </div>
+                <div className={menu.row}>
+                  <strong>{en ? "Total" : "الإجمالي"}</strong>
+                  <output dir="ltr">
+                    {quote.total} {quote.currency}
+                  </output>
+                </div>
+
+                <p>
+                  {en ? "Expires " : "ينتهي "}
+                  <time dateTime={quote.expires_at}>{formatExpiry(quote.expires_at, locale)}</time>
+                </p>
+
+                {hasShortfall && (
+                  <aside className={menu.notice} role="alert">
+                    <strong>{en ? "Minimum order not met" : "لم يكتمل الحد الأدنى للطلب"}</strong>
+                    <p>
+                      {en ? (
+                        <>
+                          Minimum subtotal is <bdi dir="ltr">{quote.minimum_subtotal} {quote.currency}</bdi>. Add{" "}
+                          <bdi dir="ltr">{quote.shortfall} {quote.currency}</bdi> more to continue.
+                        </>
+                      ) : (
+                        <>
+                          الحد الأدنى للمجموع الفرعي هو{" "}
+                          <bdi dir="ltr">{quote.minimum_subtotal} {quote.currency}</bdi>. أضف{" "}
+                          <bdi dir="ltr">{quote.shortfall} {quote.currency}</bdi> للمتابعة.
+                        </>
+                      )}
+                    </p>
+                  </aside>
+                )}
+
+                {quote.reviewed && !expired ? (
+                  <div className={styles.demo} role="status">
+                    <div>
+                      <strong>{en ? "Quote reviewed" : "تمت مراجعة السعر"}</strong>
+                      <span>
+                        {en
+                          ? "Order placement is coming in the next release."
+                          : "إرسال الطلب سيكون متاحًا في الإصدار القادم."}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={menu.buy}
+                    disabled={!canReview}
+                    onClick={() => void handleReviewQuote()}
+                  >
+                    {reviewing
+                      ? en ? "Reviewing…" : "جارٍ المراجعة…"
+                      : en ? "Review quote" : "مراجعة عرض السعر"}
+                  </button>
+                )}
+
+                {quote.reviewed && !expired && (
+                  <button type="button" className={menu.buy} disabled>
+                    {en ? "Place order (coming soon)" : "إرسال الطلب (قريبًا)"}
+                  </button>
+                )}
+              </>
+            ) : (
+              !quoting && (
+                <p>
+                  {en
+                    ? "Quote unavailable. Refresh to try again or return to your cart."
+                    : "عرض السعر غير متاح حاليًا. حدّث المحاولة أو عُد إلى سلتك."}
+                </p>
+              )
+            )}
+
+            <button
+              type="button"
+              className={menu.retry}
+              disabled={quoting || reviewing}
+              onClick={() => void handleRefreshQuote()}
+            >
+              {en ? "Refresh quote" : "تحديث عرض السعر"}
+            </button>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export function LiveCheckout(props: Props) {
+  return (
+    <Suspense>
+      <LiveCheckoutGate {...props} />
+    </Suspense>
+  );
+}
+
+function LiveCheckoutGate(props: Props) {
+  if (useSearchParams().get("demo") === "1") {
+    return <PreviewCheckout {...props} />;
+  }
+  return <Checkout {...props} />;
+}
