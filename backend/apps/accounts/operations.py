@@ -1,13 +1,13 @@
-"""Immediate stock changes are independent of draft menu publication."""
+"""Operating controls are independent of draft menu publication."""
 
 from uuid import UUID
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.urls import path
 
-from apps.catalog.models import SoldOut
-from apps.catalog.services.availability import visible_items
+from apps.catalog.models import ServiceHours, SoldOut
+from apps.catalog.services.availability import valid_hours, visible_items
 
 from .audit import record
 from .core import endpoint, error, require_scope
@@ -62,4 +62,51 @@ def stock(request):
     )
 
 
-urlpatterns = [path("workspace/stock", stock)]
+@endpoint(method=("GET", "POST"), access="restaurant")
+@transaction.atomic
+def hours(request):
+    denied = require_scope(request, "owner")
+    if denied is not None:
+        return denied
+    restaurant = request.login_session.grant.restaurant
+    schedule = ServiceHours.objects.select_for_update().filter(restaurant=restaurant).first()
+    if schedule is None:
+        schedule = ServiceHours(
+            restaurant=restaurant,
+            revision=0,
+            timezone="UTC",
+            weekly=[{"start": "00:00", "end": "00:00"}] * 7,
+        )
+    if request.method == "POST":
+        data = request.data
+        if (
+            request.GET
+            or set(data) != {"grant_id", "revision", "timezone", "weekly", "exceptions"}
+            or type(data["revision"]) is not int
+            or not valid_hours(data["timezone"], data["weekly"], data["exceptions"])
+        ):
+            return error("invalid")
+        if schedule.revision != data["revision"]:
+            return error("stale_revision", 409)
+        schedule.timezone = data["timezone"]
+        schedule.weekly = data["weekly"]
+        schedule.exceptions = data["exceptions"]
+        schedule.revision += 1
+        try:
+            schedule.save(force_insert=schedule.revision == 1)
+        except IntegrityError:
+            return error("stale_revision", 409)
+        record(request, "hours", restaurant_id=restaurant.pk, after={"revision": schedule.revision})
+    elif set(request.GET) != {"grant_id"}:
+        return error("invalid")
+    return JsonResponse(
+        {
+            "revision": schedule.revision,
+            "timezone": schedule.timezone,
+            "weekly": schedule.weekly,
+            "exceptions": schedule.exceptions,
+        }
+    )
+
+
+urlpatterns = [path("workspace/stock", stock), path("workspace/hours", hours)]
