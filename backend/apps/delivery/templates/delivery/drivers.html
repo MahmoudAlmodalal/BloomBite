@@ -1,0 +1,56 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+  <h1>{% if en %}Drivers{% else %}السائقون{% endif %}</h1>
+  <p>{% if en %}Accepted driver invitations appear here. Changing fleets ends driver sessions and resets availability.{% else %}تظهر هنا دعوات السائقين المقبولة. تغيير الأسطول ينهي جلسات السائق ويلغي توافره.{% endif %}</p>
+  {% if not platform_enabled %}<p class="muted">{% if en %}Platform offers are paused.{% else %}عروض المنصة متوقفة مؤقتًا.{% endif %}</p>{% endif %}
+  {% if not merchant_enabled %}<p class="muted">{% if en %}Restaurant offers are paused.{% else %}عروض المطاعم متوقفة مؤقتًا.{% endif %}</p>{% endif %}
+  <form method="get" class="row">
+    <label>{% if en %}Roster{% else %}القائمة{% endif %}
+      <select name="fleet">
+        <option value="">{% if en %}All drivers{% else %}كل السائقين{% endif %}</option>
+        <option value="pending" {% if fleet == "pending" %}selected{% endif %}>{% if en %}Pending approval{% else %}بانتظار الموافقة{% endif %}</option>
+        {% include "delivery/fleets.html" with selected=fleet %}
+      </select>
+    </label>
+    <button class="secondary">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+  </form>
+  {% if status == 200 %}
+    <p role="status" class="success">{% if en %}Roster updated.{% else %}تم تحديث القائمة.{% endif %}</p>
+  {% elif status %}
+    <p role="alert" class="error">{% if en %}Change rejected. Review the current fleet and approval before retrying.{% else %}رُفض التغيير. راجع الأسطول وحالة الموافقة قبل المحاولة مجددًا.{% endif %}</p>
+  {% endif %}
+  {% for candidate in candidates %}
+    <section class="panel">
+      <div class="row split">
+        <h2 dir="ltr">{{ candidate.user.email }}</h2>
+        <span class="badge">
+          {% if not candidate.driver %}{% if en %}Pending approval{% else %}بانتظار الموافقة{% endif %}
+          {% elif not candidate.driver.approved %}{% if en %}Suspended{% else %}موقوف{% endif %}
+          {% elif candidate.driver.available %}{% if en %}Approved · Available{% else %}معتمد · متاح{% endif %}
+          {% else %}{% if en %}Approved · Unavailable{% else %}معتمد · غير متاح{% endif %}{% endif %}
+        </span>
+      </div>
+      <form method="post" class="row">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="driver_id" value="{{ candidate.pk }}">
+        <input type="hidden" name="revision" value="{{ candidate.revision }}">
+        <label>{% if en %}Fleet{% else %}الأسطول{% endif %}
+          <select name="fleet">
+            {% include "delivery/fleets.html" with selected=candidate.driver.restaurant_id|stringformat:"s" %}
+          </select>
+        </label>
+        {% if candidate.user_id != grant.user_id %}
+          {% if candidate.driver.approved %}
+            <button name="action" value="approve">{% if en %}Change fleet{% else %}تغيير الأسطول{% endif %}</button>
+            <button class="danger" name="action" value="suspend">{% if en %}Suspend{% else %}إيقاف{% endif %}</button>
+          {% else %}
+            <button name="action" value="approve">{% if en %}Approve{% else %}اعتماد{% endif %}</button>
+          {% endif %}
+        {% endif %}
+      </form>
+    </section>
+  {% empty %}
+    <p>{% if en %}No drivers in this roster.{% else %}لا يوجد سائقون في هذه القائمة.{% endif %}</p>
+  {% endfor %}
+{% endblock %}

@@ -3,6 +3,8 @@ import time
 import pytest
 from django.test import Client
 
+from apps.delivery.models import Driver
+
 from ..models import User
 
 BOOK = "/api/v1/account/addresses"
@@ -25,7 +27,7 @@ def devices(db, settings):
     credentials = {"email": "sam@example.test", "password": "private sample"}
     user = User.objects.create_user(**credentials, is_verified=True)
     user.grants.create(role="customer")
-    user.grants.create(role="driver")
+    Driver.objects.create(grant=user.grants.create(role="driver"), approved=True)
     web = Client()
     assert post(web, "/api/v1/auth/login", **credentials).status_code == 200
     token = post(Client(), "/api/v1/auth/native-login", **credentials).json()["token"]

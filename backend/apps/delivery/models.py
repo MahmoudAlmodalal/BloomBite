@@ -102,3 +102,52 @@ class DeliveryOption(models.Model):
 
     def __str__(self):
         return f"{self.zone_id} / {self.mode}"
+
+
+def fleet_enabled(mode):
+    return (mode == "platform" and settings.PLATFORM_DRIVERS_ENABLED) or (
+        mode == "merchant" and settings.MERCHANT_DRIVERS_ENABLED
+    )
+
+
+class DriverQuerySet(models.QuerySet):
+    def approved(self):
+        return self.filter(
+            approved=True,
+            grant__role="driver",
+            grant__active=True,
+            grant__user__is_active=True,
+            grant__user__is_verified=True,
+            grant__user__closed_at=None,
+        )
+
+    def eligible_for(self, mode, restaurant_id):
+        """Use the order's frozen mode and restaurant, never the driver's choice."""
+        if not fleet_enabled(mode) or (mode == "merchant" and not restaurant_id):
+            return self.none()
+        return self.approved().filter(
+            available=True, restaurant_id=restaurant_id if mode == "merchant" else None
+        )
+
+
+class Driver(models.Model):
+    # A driver grant without a roster entry is awaiting approval.
+    grant = models.OneToOneField("accounts.Grant", on_delete=models.CASCADE)
+    restaurant = models.ForeignKey("catalog.Restaurant", null=True, on_delete=models.CASCADE)
+    approved = models.BooleanField(default=False)
+    available = models.BooleanField(default=False)
+    objects = DriverQuerySet.as_manager()
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(approved=True) | Q(available=False), name="available_driver_approved"
+            ),
+        )
+
+    def __str__(self):
+        return f"Driver {self.grant_id}"
+
+    @property
+    def mode(self):
+        return "merchant" if self.restaurant_id else "platform"

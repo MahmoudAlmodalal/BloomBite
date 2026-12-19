@@ -1,0 +1,4 @@
+<option value="platform" {% if selected == "platform" %}selected{% endif %}>{% if en %}Platform{% else %}المنصة{% endif %}</option>
+{% for restaurant in restaurants %}
+  <option value="{{ restaurant.pk }}" {% if selected == restaurant.pk|stringformat:"s" %}selected{% endif %}>{{ restaurant.slug }}</option>
+{% endfor %}

@@ -51,6 +51,7 @@ class CustomerSession extends ChangeNotifier {
     http.Client? client,
     Stream<void>? changes,
     this.web = kIsWeb,
+    this.driver = false,
     this.origin = const String.fromEnvironment(
       'ACCOUNT_API_BASE_URL',
       defaultValue: 'http://127.0.0.1:8000',
@@ -72,7 +73,9 @@ class CustomerSession extends ChangeNotifier {
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
-  static const _key = 'bloombite.account';
+  final bool driver;
+  String get _key => driver ? 'bloombite.driver' : 'bloombite.account';
+  int? _driverGrant;
   String? _token;
   CustomerAccount? _user;
   CustomerAccount? get user => _user;
@@ -158,6 +161,21 @@ class CustomerSession extends ChangeNotifier {
   Future<AccountData> customerRequest(String path, {AccountData? data}) async {
     if (!hasCustomerAccess) throw const AccountError('unauthorized');
     return _json(path, data: data);
+  }
+
+  Future<AccountData> driverAvailability({bool? available}) async {
+    final grant = _driverGrant;
+    if (grant == null) throw const AccountError('unauthorized');
+    final result = available == null
+        ? await _json('delivery/driver?grant_id=$grant')
+        : await _json(
+            'delivery/driver',
+            data: {'grant_id': grant, 'available': available},
+          );
+    if (_driverGrant != grant || result['grant_id'] != grant) {
+      throw const AccountError('stale');
+    }
+    return result;
   }
 
   Future<List<AccountData>> searchAddress(String query) async {
@@ -264,6 +282,17 @@ class CustomerSession extends ChangeNotifier {
       _removedAddressIds.clear();
       destination.value = null;
     }
+    if (driver) {
+      final selected = data['grant_id'];
+      if (selected is! int ||
+          !(data['grants'] as List).cast<AccountData>().any(
+            (grant) => grant['id'] == selected && grant['role'] == 'driver',
+          )) {
+        await _clear();
+        throw const AccountError('driver_not_approved');
+      }
+      _driverGrant = selected;
+    }
     _user = account;
     notifyListeners();
   }
@@ -272,7 +301,11 @@ class CustomerSession extends ChangeNotifier {
     final generation = ++_generation;
     final data = await _json(
       web ? 'auth/login' : 'auth/native-login',
-      data: {'email': email, 'password': password},
+      data: {
+        'email': email,
+        'password': password,
+        if (driver) 'workspace': 'driver',
+      },
     );
     _check(generation);
     if (!web) {
@@ -342,6 +375,7 @@ class CustomerSession extends ChangeNotifier {
 
   Future<void> _clear() async {
     _generation++;
+    _driverGrant = null;
     _user = null;
     _token = null;
     _removedAddressIds.clear();

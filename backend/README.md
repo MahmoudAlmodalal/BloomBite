@@ -15,6 +15,33 @@ Both clients use the anonymous catalog GETs. The preview cart stays separate.
 See [Menu publishing and kitchen controls](../docs/backend/Menus.md) for draft publication, product details, media hosting and availability.
 See [accounts and scoped access](../docs/backend/Identity.md) for registration, email delivery, client configuration and staff setup.
 
+## Driver rosters and availability
+
+Run migrations, then invite a driver from the managing platform account.
+Existing driver grants and newly accepted invitations start pending. In
+**Staff console → Drivers** (`/api/v1/staff/console/drivers`), an MFA-verified
+platform operator with operations or management access can approve another
+driver for the platform or one restaurant. Filter by roster or open the
+restaurant's **Restaurant drivers** link. Suspension and reassignment revoke
+driver sessions and reset availability. Other workspaces keep their sessions.
+The audit log records roster changes.
+
+Both rollout switches default to false. Enable `PLATFORM_DRIVERS_ENABLED` and
+`MERCHANT_DRIVERS_ENABLED` independently in the backend environment and
+restart Django. A paused fleet still allows approved drivers to save their
+availability. For dispatch, use `Driver.objects.eligible_for(mode, restaurant_id)`
+with the order's frozen delivery mode and restaurant. A platform driver can
+serve platform orders across restaurants. Merchant drivers can serve only
+merchant orders for their assigned restaurant.
+
+The [driver app](../mobile/README.md#driver-app) sends `"workspace": "driver"`
+with the usual browser or native login credentials. Only an approved grant
+can start that workspace. GET `/api/v1/delivery/driver?grant_id=<id>` reads
+the current fleet, availability, rollout state and eligibility. POST JSON
+`{"grant_id": 42, "available": true}` to `/api/v1/delivery/driver` with the
+selected grant ID to change availability. Both calls recheck the session and
+approval and return the same fields.
+
 ## Local setup
 
 Use Python 3.12, uv and Docker Compose v2 or later. Run these commands from the repository root on first setup.

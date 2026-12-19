@@ -1,0 +1,199 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:bloombite/features/identity/customer_session.dart';
+import 'package:bloombite/main_driver.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+const account = {
+  'id': 1,
+  'name': 'Ada',
+  'email': 'ada@example.org',
+  'language': 'en',
+  'theme': 'light',
+  'phone': '',
+  'has_photo': false,
+  'grant_id': 2,
+  'grants': [
+    {'id': 1, 'role': 'customer'},
+    {'id': 2, 'role': 'driver'},
+  ],
+};
+
+http.Response reply(Object body, [int code = 200]) =>
+    http.Response(jsonEncode(body), code);
+
+Future<void> start(WidgetTester tester, MockClientHandler handler) async {
+  await tester.pumpWidget(
+    DriverApp(
+      session: CustomerSession(driver: true, client: MockClient(handler)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> signIn(WidgetTester tester) async {
+  expect(find.text('Driver sign-in'), findsOneWidget);
+  await tester.enterText(find.byType(TextField).first, 'ada@example.org');
+  await tester.enterText(find.byType(TextField).last, 'secret');
+  await tester.tap(find.text('Sign in'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'bloombite.account': 'customer-token',
+    }),
+  );
+
+  for (final merchant in [false, true]) {
+    testWidgets(
+      'driver availability, reconnect and suspension (merchant=$merchant)',
+      (tester) async {
+        var available = false;
+        var enabled = false;
+        final suspended = Completer<http.Response>();
+        var revoking = false;
+        final calls = <http.Request>[];
+        final writes = <bool>[];
+        Future<http.Response> service(http.Request request) async {
+          calls.add(request);
+          if (request.url.path == '/api/v1/auth/native-login') {
+            return reply({...account, 'token': 'driver-token'});
+          }
+          if (request.url.path == '/api/v1/auth/session') return reply(account);
+          if (revoking) return suspended.future;
+          if (request.method == 'POST') {
+            final body = jsonDecode(request.body);
+            available = body['available'] as bool;
+            writes.add(available);
+          }
+          return reply({
+            'grant_id': 2,
+            'mode': merchant ? 'merchant' : 'platform',
+            'restaurant_id': merchant ? 'cafe-id' : null,
+            'restaurant_name': merchant ? 'Cafe' : null,
+            'enabled': enabled,
+            'available': available,
+            'eligible': available && enabled,
+          });
+        }
+
+        await start(tester, service);
+        await signIn(tester);
+        expect(
+          find.text(merchant ? 'Restaurant · Cafe' : 'Platform fleet'),
+          findsOneWidget,
+        );
+        expect(find.text('Offers are paused for this fleet.'), findsOneWidget);
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(writes, [true]);
+        expect(find.text('Ready to receive offers'), findsNothing);
+
+        enabled = true;
+        await tester.pumpWidget(const SizedBox());
+        await start(tester, service);
+        expect(find.text('Ready to receive offers'), findsOneWidget);
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(writes, [true, false]);
+        expect(find.text('Unavailable for offers'), findsOneWidget);
+
+        revoking = true;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+        expect(find.byType(Switch), findsNothing);
+        suspended.complete(reply({'error': 'unauthorized'}, 401));
+        await tester.pumpAndSettle();
+        expect(find.text('Driver sign-in'), findsOneWidget);
+        expect(jsonDecode(calls.first.body)['workspace'], 'driver');
+        expect(calls.first.headers['Authorization'], isNull);
+        for (final request in calls.skip(1)) {
+          expect(request.headers['Authorization'], 'Bearer driver-token');
+          if (request.url.path == '/api/v1/auth/session') continue;
+          expect(request.url.path, '/api/v1/delivery/driver');
+          if (request.method == 'GET') {
+            expect(request.url.queryParameters, {'grant_id': '2'});
+          } else {
+            final body = jsonDecode(request.body);
+            expect(body, {'grant_id': 2, 'available': isA<bool>()});
+          }
+        }
+        expect(find.byType(Switch), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  testWidgets(
+    'a failed write requires confirmation and a live suspension closes the shift',
+    (tester) async {
+      var suspended = false;
+      await start(tester, (request) async {
+        if (request.url.path.endsWith('native-login')) {
+          return reply({...account, 'token': 'driver-token'});
+        }
+        if (suspended) return reply({'error': 'driver_not_approved'}, 403);
+        if (request.method == 'POST') return reply({'error': 'retry'}, 409);
+        return reply({
+          'grant_id': 2,
+          'mode': 'platform',
+          'enabled': true,
+          'available': false,
+          'eligible': false,
+        });
+      });
+      await signIn(tester);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.byType(Switch), findsNothing);
+      expect(find.text('Ready to receive offers'), findsNothing);
+      await tester.tap(find.text('Refresh'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      suspended = true;
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.text('Driver sign-in'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final pending in [true, false]) {
+    testWidgets(
+      'reject unapproved driver or selected customer (pending=$pending)',
+      (tester) async {
+        final calls = <String>[];
+        await start(tester, (request) async {
+          calls.add(request.url.path);
+          return pending
+              ? reply({'error': 'driver_not_approved'}, 403)
+              : reply({...account, 'grant_id': 1, 'token': 'other'});
+        });
+        await signIn(tester);
+        expect(calls, ['/api/v1/auth/native-login']);
+        expect(
+          find.text('An approved driver account is required.'),
+          findsOneWidget,
+        );
+        expect(find.byType(Switch), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+}

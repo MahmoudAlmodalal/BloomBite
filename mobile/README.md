@@ -18,6 +18,23 @@ flutter run -d chrome --web-hostname localhost --web-port 7357 --dart-define=CAT
 flutter build web --no-web-resources-cdn --no-wasm-dry-run --dart-define=CATALOG_API_BASE_URL=http://127.0.0.1:8000
 ```
 
+## Driver app
+
+Use an [approved driver account](../backend/README.md#driver-rosters-and-availability).
+Run the dedicated entry point from `mobile/` with the same account API origin
+and security requirements as the customer app.
+
+```sh
+flutter run -t lib/main_driver.dart --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example
+flutter test test/driver_test.dart
+```
+
+Native driver credentials have their own secure storage key. Web builds use
+the same-origin session cookie. The availability switch saves to the server
+and persists across devices and sign-ins. Turn it off to end availability.
+A paused fleet cannot receive offers. The app verifies access before showing
+the controls on resume and refreshes every 30 seconds while open.
+
 ## Live accounts
 
 Run a native build with `flutter run --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example` and point the catalog at the same service. Use an origin without a path. Debug builds additionally accept HTTP on localhost, 127.0.0.1 and the Android emulator host 10.0.2.2. Native credentials live in secure storage and are checked with Django on restart and resume. Android backup is disabled. Test this integration on each supported device before release.

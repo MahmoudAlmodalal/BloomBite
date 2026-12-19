@@ -114,6 +114,8 @@ def check_permission(session, access):
             "operations": grant.can_manage or grant.operations,
             "support": grant.support,
         }
+    elif grant.role == "driver":
+        allowed = {"driver": True}
     elif grant.role == "restaurant":
         allowed = {
             "owner": grant.member_role == "owner",
@@ -244,6 +246,12 @@ def _login(request, native):
     grants = user.grants.filter(active=True)
     if not grants.exists():
         return error("invalid_credentials", 401)
+    if request.data.get("workspace") == "driver":
+        selected = grants.select_for_update().filter(role="driver", driver__approved=True).first()
+        if not selected:
+            return error("driver_not_approved", 403)
+    else:
+        selected = grants.filter(role="customer").first()
     # Force concurrent password resets to restart a stale REPEATABLE READ
     # snapshot before they revoke sessions, including the one created below.
     user.last_login = timezone.now()
@@ -252,7 +260,7 @@ def _login(request, native):
     age = settings.SESSION_COOKIE_AGE
     session = LoginSession.objects.create(
         user=user,
-        grant=grants.filter(role="customer").first(),
+        grant=selected,
         native=native,
         token_digest=_digest(token),
         expires_at=timezone.now() + timedelta(seconds=age),

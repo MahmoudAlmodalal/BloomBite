@@ -5,6 +5,7 @@ from django.core.management import CommandError, call_command
 from apps.accounts.models.core import Grant, User
 from apps.accounts.models.staff import BootstrapAttempt
 from apps.catalog.models import Restaurant
+from apps.delivery.models import Driver
 
 pytestmark = pytest.mark.django_db
 
@@ -86,6 +87,7 @@ def test_membership_does_not_authorize_cross_restaurant_reads(client, customer):
     local = membership("local", customer)
     other = membership("other", User.objects.create_user("other@example.com", PASSWORD))
     driver = Grant.objects.create(user=customer, role="driver")
+    Driver.objects.create(grant=driver, approved=True)
     grants = sign_in(client, customer)["grants"]
     assert {g["role"] for g in grants} == {"customer", "restaurant", "driver"}
     assert post(client, "workspace/select", grant_id=other.pk).status_code == 403

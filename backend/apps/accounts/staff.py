@@ -93,6 +93,10 @@ def select_workspace(request):
     if not grant:
         return error("forbidden", 403)
     session = request.login_session
+    if grant.role == "driver":
+        driver = getattr(grant, "driver", None)
+        if not driver or not driver.approved:
+            return error("driver_not_approved", 403)
     if grant.role == "platform" and not session.mfa_verified:
         return error("mfa_required", 403)
     session.grant = grant

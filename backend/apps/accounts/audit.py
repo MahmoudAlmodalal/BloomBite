@@ -27,6 +27,7 @@ _PUBLIC_KEYS = {
     "member_id",
     "zone_id",
     "selected_mode",
+    "fleet_restaurant_id",
     "priority",
     "delivery_terms",
     "order_id",

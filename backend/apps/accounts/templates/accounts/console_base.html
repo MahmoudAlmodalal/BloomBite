@@ -66,6 +66,7 @@
         {% if grant.can_manage or grant.operations %}
           <a href="/api/v1/staff/console">{% if en %}Restaurants{% else %}المطاعم{% endif %}</a>
           <a href="/api/v1/staff/console/orders">{% if en %}Orders{% else %}الطلبات{% endif %}</a>
+          <a href="/api/v1/staff/console/drivers">{% if en %}Drivers{% else %}السائقون{% endif %}</a>
         {% endif %}
         {% if grant.can_manage %}
           <a href="/api/v1/staff/console/admin">{% if en %}Staff{% else %}الموظفون{% endif %}</a>
