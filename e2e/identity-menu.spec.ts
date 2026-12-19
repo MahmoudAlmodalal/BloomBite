@@ -48,7 +48,7 @@ test("manager privately previews both languages and publishes one exact price ch
     await expect(preview).toContainText("51.25 ILS");
     expect(await publicMenu(guest)).toEqual(before);
     await guest.goto("/en/restaurants/" + slug);
-    const dish = guest.locator(`[data-dish-id="${original.id}"]`);
+    const dish = guest.getByRole("main").locator(`[data-dish-id="${original.id}"]`);
     await expect(dish).toContainText("49.00 ILS");
     await expect(dish).not.toContainText("New Chicken Ramen");
     if (process.env.BB_LIVE_FLUTTER === "1") {

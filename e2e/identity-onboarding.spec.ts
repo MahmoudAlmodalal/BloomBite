@@ -75,7 +75,7 @@ async function publicListing(guest: Page, id: string, name?: string) {
     await expect(guest.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   } else {
     expect(matching).toEqual([]);
-    await expect(guest.getByText("This restaurant is unavailable.")).toBeVisible();
+    await expect(guest.getByRole("alert").filter({ hasText: "This restaurant is unavailable." })).toBeVisible();
   }
 }
 

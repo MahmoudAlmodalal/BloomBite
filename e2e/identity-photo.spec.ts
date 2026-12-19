@@ -14,7 +14,7 @@ test("a private dish photo is visible to guests only after publication", async (
   const guest = await browser.newPage();
   try {
     await guest.goto("/en/restaurants/samboro-ramen");
-    const item = guest.locator("[data-dish-id]").filter({ hasText: "Chicken Gyoza" });
+    const item = guest.getByRole("article").filter({ hasText: "Chicken Gyoza" });
     await expect(item.locator("[data-placeholder]")).toBeVisible();
     await button(page, "Publish menu").click();
     await expect(page.getByText("Menu published.")).toBeVisible();

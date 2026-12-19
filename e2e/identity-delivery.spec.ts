@@ -114,7 +114,8 @@ test("bootstrap, second factor, invitation, workspace isolation and remote revoc
   await device.getByLabel("Invitation code").fill(token);
   await button(device, "Join workspace").click();
   await device.getByRole("button", { name: /Restaurant · Samboro/ }).click();
-  await expect(device.getByText("Members · 1")).toBeVisible();
+  // Three seeded menu staff plus this newly accepted invitation.
+  await expect(device.getByText("Members · 4")).toBeVisible();
   expect((await post(device, "auth/invite/accept", { token })).status()).toBe(400);
   expect((await post(device, "workspace/select", { grant_id: other.id })).status()).toBe(403);
   const crossScope = await device.request.get("/api/v1/workspace?restaurant_id=" + other.restaurant_id);
