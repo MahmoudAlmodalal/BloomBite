@@ -63,6 +63,21 @@ def test_invalid_directions_are_never_confirmed(client, field, bad_value):
     assert response.json() == {"error": f"invalid_{field}"}
 
 
+@pytest.mark.parametrize(
+    "contents",
+    [
+        '[["31.508","34.411"],["bad","34.5"]]',
+        '[["bad","34.5"],["31.508","34.411"]]',
+    ],
+)
+def test_invalid_access_index_never_partially_confirms(client, tmp_path, settings, contents):
+    settings.DELIVERY_ACCESS_FILE = tmp_path / "access.json"
+    settings.DELIVERY_ACCESS_FILE.write_text(contents)
+    response = client.post(CONFIRM, ENTRY, content_type="application/json")
+    assert response.status_code == 503
+    assert response.json() == {"error": "validation_unavailable"}
+
+
 def test_unreachable_pin_is_different_from_access_index_outage(client, tmp_path, settings, caplog):
     index = tmp_path / "access.json"
     settings.DELIVERY_ACCESS_FILE = index

@@ -38,19 +38,22 @@ def check_access(destination):
             points = json.load(source)
         if not isinstance(points, list) or not points:
             raise ValueError
+        accessible = False
         for point in points:
             if not isinstance(point, list) or len(point) != 2:
                 raise ValueError
             north, east = _radians(*point)
+            # Even after a match, reject a partially malformed index.
+            if accessible:
+                continue
             # Compare the haversine of the central angle, including across the antimeridian.
             distance = math.sin((lat - north) / 2) ** 2 + (
                 math.cos(lat) * math.cos(north) * math.sin((lon - east) / 2) ** 2
             )
-            if distance <= math.sin(100 / (2 * 6_371_000)) ** 2:
-                return None
+            accessible = distance <= math.sin(100 / (2 * 6_371_000)) ** 2
     except (OSError, ValueError, TypeError, RecursionError):
         return error("validation_unavailable", 503)
-    return error("unroutable_point")
+    return None if accessible else error("unroutable_point")
 
 
 def _destination(data):
