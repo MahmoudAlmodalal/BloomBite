@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, RequestError } from "@/components/identity/api";
 import { useDestination, type Destination, type Entry, type Point } from "./destination";
 import { PinGrid, validPoint } from "./pin-grid";
+import { LocationAssistance } from "./location-assistance";
 
 const empty: Entry = { address: "", instructions: "", latitude: "", longitude: "" };
 
@@ -82,7 +83,13 @@ export function DestinationForm({ en, initial = empty, onConfirm }: {
         <button type="submit">{error ? (en ? "Retry" : "حاول مجددًا") : (en ? "Confirm destination" : "تأكيد الوجهة")}</button>
         <button type="button" onClick={() => { setError(""); setReview(false); }}>{en ? "Edit destination" : "تعديل الوجهة"}</button>
       </> : <>
-        <p>{en ? "Enter your address and pin coordinates. This destination is temporary." : "أدخل عنوانك وإحداثيات الموقع. هذه الوجهة مؤقتة."}</p>
+        <p>{en ? "Find a place or enter your address and pin coordinates, then review the destination." :
+          "ابحث عن مكان أو أدخل عنوانك وإحداثيات الموقع، ثم راجع الوجهة."}</p>
+        <LocationAssistance en={en} onPoint={point => {
+          setAnchor(undefined);
+          setError("");
+          setDraft(current => ({ ...current, ...point, address: point.address ?? current.address }));
+        }} />
         <label>{en ? "Street address" : "عنوان الشارع"}
           <input required dir="auto" maxLength={250} value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} />
         </label>
