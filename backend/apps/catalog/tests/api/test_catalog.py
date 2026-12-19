@@ -14,7 +14,7 @@ from .helpers import DETAIL, DOCS, LIST, SPEC, check_schema, read
 def test_openapi_and_documented_examples():
     validate(SPEC)
     examples = re.findall(r"```json\n(.*?)\n```", (DOCS / "API.md").read_text(), re.DOTALL)
-    names = ["RestaurantList", "RestaurantDetail", "ErrorEnvelope"]
+    names = ["RestaurantList", "RestaurantDetail", "ErrorEnvelope", "DiscoveryResponse"]
     for example, name in zip(examples, names, strict=True):
         check_schema(json.loads(example), {"$ref": f"#/components/schemas/{name}"})
 

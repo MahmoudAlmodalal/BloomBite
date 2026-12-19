@@ -27,6 +27,7 @@ import 'features/commerce/demo_cart.dart';
 import 'features/home/home_header.dart';
 import 'features/commerce/product_screen.dart';
 import 'features/discovery/categories_screen.dart';
+import 'features/discovery/discovery_repository.dart';
 import 'features/discovery/no_results_screen.dart';
 import 'features/discovery/offline_screen.dart';
 import 'features/discovery/pizza_screen.dart';
@@ -69,11 +70,13 @@ class BloomBiteApp extends StatefulWidget {
     this.previewBoard,
     this.repository,
     this.session,
+    this.discoveryRepository,
   });
   final bool english, dark, preview;
   final String? previewBoard;
   final CatalogRepository? repository;
   final CustomerSession? session;
+  final DiscoveryRepository? discoveryRepository;
 
   @override
   State<BloomBiteApp> createState() => _BloomBiteAppState();
@@ -454,6 +457,11 @@ class _BloomBiteAppState extends State<BloomBiteApp>
                 onProduct: product,
                 onRestaurant: restaurant,
                 onQuickAdd: (dish) => addPopular(pageContext, dish),
+                repository: widget.repository == null || preview
+                    ? null
+                    : widget.discoveryRepository ??
+                          const HttpDiscoveryRepository(),
+                session: session,
               );
           burger = (context) =>
               search(context, initialQuery: bbCopy(context, 'برجر', 'burger'));

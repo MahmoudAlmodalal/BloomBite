@@ -1,9 +1,11 @@
 from django.urls import path
 
 from ..views.catalog import RestaurantDetail, RestaurantList
+from ..views.discovery import DiscoverySearch
 from ..views.products import CalculateProduct, MenuAvailability, ProductDetail
 
 urlpatterns = [
+    path("discovery/search", DiscoverySearch.as_view(), name="searchDiscovery"),
     path("restaurants", RestaurantList.as_view(), name="listRestaurants"),
     path(
         "restaurants/<uuid:restaurant_id>/availability",

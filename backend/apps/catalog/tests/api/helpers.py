@@ -1,4 +1,6 @@
+import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 from django.conf import settings
@@ -8,6 +10,7 @@ DOCS = Path(settings.BASE_DIR).parent / "docs" / "backend"
 SPEC = yaml.safe_load((DOCS / "openapi.yaml").read_text())
 LIST = "/api/v1/restaurants"
 DETAIL = f"{LIST}/samboro-ramen"
+DISCOVERY = "/api/v1/discovery/search"
 
 
 def check_schema(payload, schema):
@@ -16,12 +19,14 @@ def check_schema(payload, schema):
     ).validate(payload)
 
 
-def read(client, url=DETAIL, status=200, **headers):
-    response = client.get(url, **headers)
+def read(client, url=DETAIL, status=200, params=None, **headers):
+    response = client.get(url, params or {}, **headers)
     assert response.status_code == status, response.content
     assert response["Content-Type"] == "application/json"
     assert response["Cache-Control"] == "no-store"
-    path = "/restaurants" if url == LIST else "/restaurants/{slug}"
+    path = urlsplit(url).path.removeprefix("/api/v1")
+    if path not in SPEC["paths"] and re.fullmatch(r"/restaurants/[^/]+", path):
+        path = "/restaurants/{slug}"
     definition = SPEC["paths"][path]["get"]["responses"][str(status)]
     if "$ref" in definition:
         definition = SPEC["components"]["responses"][definition["$ref"].split("/")[-1]]

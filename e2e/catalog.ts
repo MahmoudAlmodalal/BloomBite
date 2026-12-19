@@ -46,9 +46,12 @@ export const test = base.extend<{ catalog: Catalog }>({
       if (!req.url?.startsWith("/api/v1/") || req.method !== "GET" && req.method !== "POST") {
         return res.writeHead(404).end();
       }
-      const path = req.url.slice("/api/v1".length);
+      const url = new URL(req.url, "http://127.0.0.1");
+      const bare = url.pathname.slice("/api/v1".length);
+      const path = bare + url.search;
       calls.set(path, (calls.get(path) ?? 0) + 1);
-      const response = responses.get(path);
+      if (bare !== path) calls.set(bare, (calls.get(bare) ?? 0) + 1);
+      const response = responses.get(path) ?? responses.get(bare);
       if (!response) return res.writeHead(503).end();
       const body = await response.body;
       if (Buffer.isBuffer(body)) {
