@@ -27,12 +27,17 @@ import 'features/commerce/demo_cart.dart';
 import 'features/home/home_header.dart';
 import 'features/commerce/product_screen.dart';
 import 'features/discovery/categories_screen.dart';
+import 'features/discovery/categories_repository.dart';
 import 'features/discovery/discovery_repository.dart';
 import 'features/discovery/no_results_screen.dart';
 import 'features/discovery/offline_screen.dart';
 import 'features/discovery/pizza_screen.dart';
 import 'features/discovery/search_screen.dart';
+import 'features/favorites/favorites_controller.dart';
+import 'features/favorites/live_favorites_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/home/curated_picks.dart';
+import 'features/home/featured_repository.dart';
 import 'features/onboarding/onboarding.dart';
 import 'features/onboarding/demo_auth_screen.dart';
 import 'features/onboarding/home_loading.dart';
@@ -90,6 +95,9 @@ class _BloomBiteAppState extends State<BloomBiteApp>
   late final LiveCart? _live = widget.repository == null
       ? null
       : LiveCart(widget.repository!, session: widget.session);
+  late final FavoritesController? _favorites = widget.session == null
+      ? null
+      : FavoritesController(session: widget.session!);
 
   Widget _liveCart(BuildContext context) => LiveCartScreen(
     cart: _live!,
@@ -210,6 +218,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
     WidgetsBinding.instance.removeObserver(this);
     widget.session?.removeListener(_onSession);
     _live?.dispose();
+    _favorites?.dispose();
     widget.session?.dispose();
     _cart.dispose();
     super.dispose();
@@ -385,8 +394,24 @@ class _BloomBiteAppState extends State<BloomBiteApp>
                 ? null
                 : (value) => setState(() => _english = value),
           );
+          late final WidgetBuilder categories;
+          Widget liveFavorites(BuildContext navContext) => LiveFavoritesScreen(
+            controller: _favorites!,
+            onSignIn: () => Navigator.of(navContext).push(
+              MaterialPageRoute<void>(
+                builder: (signInContext) => CustomerScreen(
+                  session: session!,
+                  onAuthenticated: () => Navigator.of(signInContext).pop(),
+                ),
+              ),
+            ),
+            onExplore: () => showBloomPage(navContext, categories),
+          );
           account = session != null
-              ? (_) => CustomerScreen(session: session)
+              ? (_) => CustomerScreen(
+                  session: session,
+                  favoritesPage: _favorites == null ? null : liveFavorites,
+                )
               : (_) => AccountScreen(
                   preview: preview,
                   cart: _cart,
@@ -439,8 +464,12 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             ),
           );
           late final WidgetBuilder burger, pasta;
-          Widget categories(BuildContext _) => CategoriesScreen(
+          categories = (BuildContext _) => CategoriesScreen(
             preview: preview,
+            repository: widget.repository == null || preview
+                ? null
+                : const HttpCategoriesRepository(),
+            session: session,
             onPizza: pizza,
             onBurger: burger,
             onPasta: pasta,
@@ -449,20 +478,41 @@ class _BloomBiteAppState extends State<BloomBiteApp>
           Widget empty(BuildContext _) =>
               NoResultsScreen(preview: preview, onCategories: categories);
 
-          Widget search(BuildContext pageContext, {String initialQuery = ''}) =>
-              SearchScreen(
-                preview: preview,
-                onCategories: categories,
-                initialQuery: initialQuery,
-                onProduct: product,
-                onRestaurant: restaurant,
-                onQuickAdd: (dish) => addPopular(pageContext, dish),
-                repository: widget.repository == null || preview
-                    ? null
-                    : widget.discoveryRepository ??
-                          const HttpDiscoveryRepository(),
-                session: session,
-              );
+          Widget search(
+            BuildContext pageContext, {
+            String initialQuery = '',
+          }) => SearchScreen(
+            preview: preview,
+            onCategories: categories,
+            initialQuery: initialQuery,
+            onProduct: product,
+            onRestaurant: restaurant,
+            onQuickAdd: (dish) => addPopular(pageContext, dish),
+            repository: widget.repository == null || preview
+                ? null
+                : widget.discoveryRepository ?? const HttpDiscoveryRepository(),
+            session: session,
+            favorites: preview ? null : _favorites,
+            catalogRepository: preview ? null : widget.repository,
+            liveCart: preview ? null : _live,
+            onOpenFavorites: _favorites == null || preview
+                ? null
+                : (ctx) => Navigator.of(ctx)
+                      .push(MaterialPageRoute<void>(builder: liveFavorites)),
+            onRequireSignIn: session == null || preview
+                ? null
+                : (ctx) async {
+                    await Navigator.of(ctx).push(
+                      MaterialPageRoute<void>(
+                        builder: (signInContext) => CustomerScreen(
+                          session: session,
+                          onAuthenticated: () =>
+                              Navigator.of(signInContext).pop(),
+                        ),
+                      ),
+                    );
+                  },
+          );
           burger = (context) =>
               search(context, initialQuery: bbCopy(context, 'برجر', 'burger'));
           pasta = (context) =>
@@ -597,6 +647,24 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             builder: (context, _) => HomeScreen(
               preview: preview,
               liveDelivery: session != null,
+              featured: widget.repository == null || preview || session == null
+                  ? null
+                  : ValueListenableBuilder(
+                      valueListenable: session.destination,
+                      builder: (context, point, _) => CuratedPicks(
+                        repository: const HttpFeaturedRepository(),
+                        latitude: point?.latitude,
+                        longitude: point?.longitude,
+                        onOpenRestaurant: (restaurant) => Navigator.pushNamed(
+                          context,
+                          '/restaurants/${restaurant.slug}',
+                        ),
+                        onOpenProduct: (dish) => Navigator.pushNamed(
+                          context,
+                          '/products/${dish.restaurantId}/${dish.id}',
+                        ),
+                      ),
+                    ),
               onNotifications: () => showBloomPage(context, notifications),
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),

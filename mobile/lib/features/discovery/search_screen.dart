@@ -5,9 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../catalog/catalog_menu.dart';
+import '../catalog/catalog_repository.dart';
 import '../commerce/demo_cart.dart';
+import '../commerce/live_cart.dart';
+import '../favorites/favorite_button.dart';
+import '../favorites/favorites_controller.dart';
 import '../identity/customer_session.dart';
+import 'discovery_quick_add.dart';
 import 'discovery_repository.dart';
+import 'search_history.dart';
 
 const _restaurantAr = 'سامبورو رامن';
 const _restaurantEn = 'Samboro Ramen';
@@ -43,6 +49,14 @@ class SearchScreen extends StatefulWidget {
     this.initialQuery = '',
     this.repository,
     this.session,
+    this.historyStore,
+    this.sessionStore,
+    this.favorites,
+    this.catalogRepository,
+    this.liveCart,
+    this.cartEnabled = true,
+    this.onRequireSignIn,
+    this.onOpenFavorites,
   });
 
   final bool preview;
@@ -51,6 +65,14 @@ class SearchScreen extends StatefulWidget {
   final ValueChanged<DemoDish> onQuickAdd;
   final DiscoveryRepository? repository;
   final CustomerSession? session;
+  final SearchHistoryStore? historyStore;
+  final SearchSessionStore? sessionStore;
+  final FavoritesController? favorites;
+  final CatalogRepository? catalogRepository;
+  final LiveCart? liveCart;
+  final bool cartEnabled;
+  final Future<void> Function(BuildContext context)? onRequireSignIn;
+  final ValueChanged<BuildContext>? onOpenFavorites;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -58,25 +80,79 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   late final _query = TextEditingController(text: widget.initialQuery);
+  final _minPriceController = TextEditingController();
+  final _maxPriceController = TextEditingController();
+  final _scrollController = ScrollController();
   final _focus = FocusNode();
-  final _recent = <String>[];
+  final _coordinator = SearchRequestCoordinator();
+  late final SearchHistoryStore _historyStore =
+      widget.historyStore ?? SearchHistoryStore();
+  late final SearchSessionStore _sessionStore =
+      widget.sessionStore ?? SearchSessionStore();
+  List<String> _recent = [];
   Timer? _debounce;
-  int _generation = 0;
   bool _ensuring = false;
+  bool _destinationError = false;
   bool _liveLoading = false;
+  bool _liveLoadingMore = false;
   bool _liveFailed = false;
+  bool _liveLoadMoreFailed = false;
+  bool _liveHasMore = false;
+  int _liveTotal = 0;
+  DiscoverySort _sort = DiscoverySort.relevance;
+  bool _broadenCoverage = false;
+  String? _minPrice;
+  String? _maxPrice;
+  bool _priceError = false;
   List<DiscoveryTarget>? _liveResults;
 
   bool get _isLive => widget.repository != null;
+  bool get _hasActiveFilters =>
+      _minPrice != null ||
+      _maxPrice != null ||
+      _sort != DiscoverySort.relevance ||
+      _broadenCoverage;
+  bool get _requiresDestination =>
+      widget.session?.hasCustomerAccess == true &&
+      !_broadenCoverage &&
+      widget.session?.destination.value == null;
 
   @override
   void initState() {
     super.initState();
     if (_isLive) {
+      unawaited(_loadHistory());
       _query.addListener(_onQueryChanged);
       widget.session?.destination.addListener(_onDestinationChanged);
-      if (_searchTerm(_query.text).isNotEmpty) _liveLoading = true;
-      unawaited(_prepareLive());
+      if (widget.favorites?.authenticated == true &&
+          widget.favorites!.items.isEmpty &&
+          !widget.favorites!.loading) {
+        unawaited(widget.favorites!.load());
+      }
+      final initial = _searchTerm(_query.text);
+      if (initial.isNotEmpty) {
+        final restored = _sessionStore.read(_snapshotKey(initial));
+        if (restored != null) {
+          _liveResults = restored.items;
+          _liveHasMore = restored.key.pagination.hasMore;
+          _liveTotal =
+              _parseTotal(restored.key.pagination.cursor) ??
+              restored.items.length;
+          _liveLoading = false;
+          _liveFailed = false;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _scrollController.hasClients) {
+              final max = _scrollController.position.maxScrollExtent;
+              _scrollController.jumpTo(restored.scrollOffset.clamp(0.0, max));
+            }
+          });
+        } else {
+          _liveLoading = true;
+          unawaited(_prepareLive());
+        }
+      } else {
+        unawaited(_prepareLive());
+      }
     }
   }
 
@@ -88,19 +164,76 @@ class _SearchScreenState extends State<SearchScreen> {
       widget.session?.destination.removeListener(_onDestinationChanged);
     }
     _query.dispose();
+    _minPriceController.dispose();
+    _maxPriceController.dispose();
+    _scrollController.dispose();
     _focus.dispose();
     super.dispose();
   }
 
+  Future<void> _loadHistory() async {
+    final loaded = await _historyStore.load();
+    if (!mounted) return;
+    setState(() => _recent = List<String>.of(loaded));
+  }
+
+  Future<void> _clearHistory() async {
+    if (_isLive) await _historyStore.clear();
+    if (!mounted) return;
+    setState(() => _recent = []);
+  }
+
+  int? _parseTotal(String? cursor) {
+    if (cursor == null || !cursor.startsWith('total:')) return null;
+    return int.tryParse(cursor.substring(6));
+  }
+
+  SearchSnapshotKey _snapshotKey(String rawQuery) {
+    final destination = widget.session?.destination.value;
+    final point = _broadenCoverage
+        ? 'all'
+        : destination != null
+        ? '${destination.latitude},${destination.longitude}'
+        : '';
+    return SearchSnapshotKey(
+      query: rawQuery,
+      point: point,
+      filters: {
+        'sort': _sort.name,
+        'minPrice': ?_minPrice,
+        'maxPrice': ?_maxPrice,
+        if (_broadenCoverage) 'broaden': 'true',
+      },
+      pagination: SearchPagination(
+        page: _liveResults?.length ?? 0,
+        cursor: 'total:$_liveTotal',
+        hasMore: _liveHasMore,
+      ),
+    );
+  }
+
   Future<void> _prepareLive() async {
     _ensuring = true;
+    var failedDestination = false;
     try {
       await widget.session?.ensureDestination();
     } catch (_) {
-      // Search remains usable without a selected destination.
+      failedDestination = _requiresDestination;
     }
     if (!mounted) return;
     _ensuring = false;
+    if (failedDestination) {
+      setState(() {
+        _destinationError = true;
+        _liveLoading = false;
+        _liveFailed = _searchTerm(_query.text).isNotEmpty;
+        _liveResults = null;
+        _liveHasMore = false;
+        _liveTotal = 0;
+      });
+      return;
+    }
+    setState(() => _destinationError = false);
     final term = _searchTerm(_query.text);
     if (term.isNotEmpty) {
       await _searchLive(term);
@@ -108,7 +241,10 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _onDestinationChanged() {
-    if (_ensuring) return;
+    if (_ensuring || _broadenCoverage) return;
+    if (widget.session?.destination.value != null && _destinationError) {
+      setState(() => _destinationError = false);
+    }
     final term = _query.text.trim();
     if (term.isNotEmpty) unawaited(_searchLive(term));
   }
@@ -118,17 +254,25 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     final term = _searchTerm(_query.text);
     if (term.isEmpty) {
-      _generation++;
+      _coordinator.cancel();
       setState(() {
         _liveLoading = false;
+        _liveLoadingMore = false;
         _liveFailed = false;
+        _liveLoadMoreFailed = false;
+        _liveHasMore = false;
+        _liveTotal = 0;
         _liveResults = null;
       });
       return;
     }
     setState(() {
       _liveLoading = true;
+      _liveLoadingMore = false;
       _liveFailed = false;
+      _liveLoadMoreFailed = false;
+      _liveHasMore = false;
+      _liveTotal = 0;
       _liveResults = null;
     });
     _debounce = Timer(
@@ -137,56 +281,209 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Future<void> _searchLive(String raw) async {
+  List<DiscoveryTarget> _mergeUnique(
+    List<DiscoveryTarget> existing,
+    List<DiscoveryTarget> incoming,
+  ) {
+    final seen = {
+      for (final target in existing)
+        '${target is DiscoveryRestaurant ? "restaurant" : "product"}:${target.id}',
+    };
+    final merged = List<DiscoveryTarget>.of(existing);
+    for (final target in incoming) {
+      final key =
+          '${target is DiscoveryRestaurant ? "restaurant" : "product"}:${target.id}';
+      if (seen.add(key)) merged.add(target);
+    }
+    return merged;
+  }
+
+  Future<void> _retryLive() async {
+    if (_requiresDestination && _destinationError) {
+      setState(() {
+        _liveLoading = true;
+        _liveFailed = false;
+      });
+      await _prepareLive();
+      return;
+    }
+    await _searchLive(_query.text, isRetry: true);
+  }
+
+  Future<void> _searchLive(
+    String raw, {
+    bool append = false,
+    bool isRetry = false,
+  }) async {
     final repository = widget.repository;
     if (repository == null || _ensuring) return;
     _debounce?.cancel();
-    final term = _searchTerm(raw);
-    final generation = ++_generation;
-    if (term.isEmpty) {
+    if (_requiresDestination && _destinationError) {
       if (mounted) {
         setState(() {
           _liveLoading = false;
+          _liveLoadingMore = false;
+          _liveFailed = true;
+          _liveResults = null;
+          _liveHasMore = false;
+          _liveTotal = 0;
+        });
+      }
+      return;
+    }
+    final term = _searchTerm(raw);
+    final req = isRetry && _coordinator.activeQuery == term
+        ? _coordinator.retry()
+        : _coordinator.begin(term);
+    if (req == null || req.query.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _liveLoading = false;
+          _liveLoadingMore = false;
           _liveFailed = false;
+          _liveLoadMoreFailed = false;
+          _liveHasMore = false;
+          _liveTotal = 0;
           _liveResults = null;
         });
       }
       return;
     }
     if (!mounted) return;
+    final offset = append ? (_liveResults?.length ?? 0) : 0;
     setState(() {
-      _liveLoading = true;
-      _liveFailed = false;
-      _liveResults = null;
+      if (append) {
+        _liveLoadingMore = true;
+        _liveLoadMoreFailed = false;
+      } else {
+        _liveLoading = true;
+        _liveLoadingMore = false;
+        _liveFailed = false;
+        _liveLoadMoreFailed = false;
+        _liveHasMore = false;
+        _liveTotal = 0;
+        _liveResults = null;
+      }
     });
     try {
-      final destination = widget.session?.destination.value;
-      final items = await repository.search(
-        query: term,
-        latitude: destination?.latitude,
-        longitude: destination?.longitude,
-      );
+      final destination = _broadenCoverage
+          ? null
+          : widget.session?.destination.value;
+      final DiscoveryPage page;
+      if (repository is PagedDiscoveryRepository) {
+        page = await repository.searchPage(
+          query: req.query,
+          latitude: destination?.latitude,
+          longitude: destination?.longitude,
+          minPrice: _minPrice,
+          maxPrice: _maxPrice,
+          sort: _sort,
+          limit: 20,
+          offset: offset,
+        );
+      } else {
+        final items = await repository.search(
+          query: req.query,
+          latitude: destination?.latitude,
+          longitude: destination?.longitude,
+        );
+        page = DiscoveryPage(
+          items: items,
+          total: items.length,
+          offset: 0,
+          limit: 20,
+          hasMore: false,
+        );
+      }
       if (!mounted ||
-          generation != _generation ||
-          _searchTerm(_query.text) != term) {
+          !_coordinator.isCurrent(req.token, _searchTerm(_query.text))) {
         return;
       }
       setState(() {
         _liveLoading = false;
+        _liveLoadingMore = false;
         _liveFailed = false;
-        _liveResults = items;
+        _liveLoadMoreFailed = false;
+        _liveResults = append
+            ? _mergeUnique(_liveResults ?? const [], page.items)
+            : page.items;
+        _liveTotal = page.total;
+        _liveHasMore = page.hasMore;
       });
     } catch (_) {
       if (!mounted ||
-          generation != _generation ||
-          _searchTerm(_query.text) != term) {
+          !_coordinator.isCurrent(req.token, _searchTerm(_query.text))) {
         return;
       }
       setState(() {
-        _liveLoading = false;
-        _liveFailed = true;
-        _liveResults = null;
+        if (append) {
+          _liveLoadingMore = false;
+          _liveLoadMoreFailed = true;
+        } else {
+          _liveLoading = false;
+          _liveFailed = true;
+          _liveResults = null;
+          _liveHasMore = false;
+          _liveTotal = 0;
+        }
       });
+    }
+  }
+
+  void _applyFilters({
+    DiscoverySort? sort,
+    bool? broadenCoverage,
+    bool updatePrice = false,
+    String? minPrice,
+    String? maxPrice,
+  }) {
+    setState(() {
+      if (sort != null) _sort = sort;
+      if (broadenCoverage != null) {
+        _broadenCoverage = broadenCoverage;
+        if (broadenCoverage) _destinationError = false;
+      }
+      if (updatePrice) {
+        _minPrice = minPrice;
+        _maxPrice = maxPrice;
+        _priceError = false;
+      }
+    });
+    final term = _searchTerm(_query.text);
+    if (term.isNotEmpty) {
+      if (broadenCoverage == false && _requiresDestination) {
+        unawaited(_prepareLive());
+      } else {
+        unawaited(_searchLive(term));
+      }
+    }
+  }
+
+  void _submitPriceFilters() {
+    final minText = _minPriceController.text.trim();
+    final maxText = _maxPriceController.text.trim();
+    final min = minText.isEmpty ? null : minText;
+    final max = maxText.isEmpty ? null : maxText;
+    if (!isValidDiscoveryPriceRange(min, max)) {
+      setState(() => _priceError = true);
+      return;
+    }
+    _applyFilters(updatePrice: true, minPrice: min, maxPrice: max);
+  }
+
+  void _clearFilters() {
+    _minPriceController.clear();
+    _maxPriceController.clear();
+    setState(() {
+      _minPrice = null;
+      _maxPrice = null;
+      _sort = DiscoverySort.relevance;
+      _broadenCoverage = false;
+      _priceError = false;
+    });
+    final term = _searchTerm(_query.text);
+    if (term.isNotEmpty) {
+      unawaited(_searchLive(term));
     }
   }
 
@@ -194,14 +491,27 @@ class _SearchScreenState extends State<SearchScreen> {
     final term = _isLive ? _searchTerm(value) : value.trim();
     if (_isLive ? term.isEmpty : _normalise(term).isEmpty) return;
     _debounce?.cancel();
-    String key(String item) => _isLive ? item.toLowerCase() : _normalise(item);
-    setState(() {
-      _recent.removeWhere((item) => key(item) == key(term));
-      _recent.insert(0, term);
-      if (_recent.length > 5) _recent.removeLast();
-    });
     _focus.unfocus();
-    if (_isLive) unawaited(_searchLive(term));
+    if (!_isLive) {
+      setState(() {
+        _recent.removeWhere((item) => _normalise(item) == _normalise(term));
+        _recent.insert(0, term);
+        if (_recent.length > 5) _recent.removeLast();
+      });
+      return;
+    }
+    unawaited(_recordHistory(term));
+    if (_requiresDestination && _destinationError) {
+      unawaited(_retryLive());
+    } else {
+      unawaited(_searchLive(term));
+    }
+  }
+
+  Future<void> _recordHistory(String term) async {
+    final updated = await _historyStore.record(term);
+    if (!mounted) return;
+    setState(() => _recent = List<String>.of(updated));
   }
 
   void _setQuery(String term) {
@@ -217,14 +527,58 @@ class _SearchScreenState extends State<SearchScreen> {
     showBloomPage(context, page);
   }
 
-  void _openTarget(DiscoveryTarget target) {
+  Future<void> _openRoute(String route) async {
     _focus.unfocus();
+    final term = _searchTerm(_query.text);
+    final results = _liveResults;
+    SearchSnapshotKey? savedKey;
+    if (term.isNotEmpty && results != null) {
+      savedKey = _snapshotKey(term);
+      final offset = _scrollController.hasClients
+          ? _scrollController.offset
+          : 0.0;
+      _sessionStore.save(
+        SearchSnapshot(key: savedKey, items: results, scrollOffset: offset),
+      );
+    }
+    await Navigator.pushNamed(context, route);
+    if (!mounted || savedKey == null) return;
+    final restored = _sessionStore.read(savedKey);
+    if (restored == null) return;
+    setState(() {
+      _liveResults = restored.items;
+      _liveHasMore = restored.key.pagination.hasMore;
+      _liveTotal =
+          _parseTotal(restored.key.pagination.cursor) ?? restored.items.length;
+      _liveLoading = false;
+      _liveFailed = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scrollController.hasClients) {
+        final max = _scrollController.position.maxScrollExtent;
+        _scrollController.jumpTo(restored.scrollOffset.clamp(0.0, max));
+      }
+    });
+  }
+
+  void _openTarget(DiscoveryTarget target) {
     final route = switch (target) {
       DiscoveryRestaurant(:final slug) => '/restaurants/$slug',
       DiscoveryProduct(:final restaurantId, :final id) =>
         '/products/$restaurantId/$id',
     };
-    Navigator.pushNamed(context, route);
+    unawaited(_openRoute(route));
+  }
+
+  Future<void> _handleRequireSignIn() async {
+    _focus.unfocus();
+    final handler = widget.onRequireSignIn;
+    if (handler == null) return;
+    await handler(context);
+    if (!mounted) return;
+    if (widget.favorites?.authenticated == true) {
+      unawaited(widget.favorites!.load());
+    }
   }
 
   @override
@@ -354,7 +708,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () => setState(_recent.clear),
+                                    key: const ValueKey('clear-search-history'),
+                                    onPressed: () => unawaited(_clearHistory()),
                                     child: Text(
                                       bbCopy(context, 'مسح الكل', 'Clear all'),
                                     ),
@@ -470,16 +825,192 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  Widget _buildLiveControls(BuildContext context) {
+    final p = BloomColors.of(context);
+    final hasDestination = widget.session?.destination.value != null;
+    final supportsPaged = widget.repository is PagedDiscoveryRepository;
+    if (!supportsPaged && !hasDestination) return const SizedBox.shrink();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.elevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 10,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (supportsPaged) ...[
+                  ChoiceChip(
+                    key: const ValueKey('sort-relevance'),
+                    label: Text(bbCopy(context, 'الأكثر صلة', 'Relevance')),
+                    selected: _sort == DiscoverySort.relevance,
+                    onSelected: (_) =>
+                        _applyFilters(sort: DiscoverySort.relevance),
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('sort-price-asc'),
+                    label: Text(
+                      bbCopy(context, 'السعر: الأقل للأعلى', 'Price: Low–High'),
+                    ),
+                    selected: _sort == DiscoverySort.priceAsc,
+                    onSelected: (_) =>
+                        _applyFilters(sort: DiscoverySort.priceAsc),
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('sort-price-desc'),
+                    label: Text(
+                      bbCopy(context, 'السعر: الأعلى للأقل', 'Price: High–Low'),
+                    ),
+                    selected: _sort == DiscoverySort.priceDesc,
+                    onSelected: (_) =>
+                        _applyFilters(sort: DiscoverySort.priceDesc),
+                  ),
+                ],
+                FilterChip(
+                  key: const ValueKey('coverage-toggle'),
+                  label: Text(
+                    _broadenCoverage
+                        ? bbCopy(
+                            context,
+                            'عرض كل المناطق المنشورة',
+                            'All published areas',
+                          )
+                        : hasDestination
+                        ? bbCopy(
+                            context,
+                            'ضمن منطقة التوصيل المختارة',
+                            'Selected delivery area',
+                          )
+                        : bbCopy(context, 'توسيع التغطية', 'Broaden coverage'),
+                  ),
+                  selected: _broadenCoverage,
+                  onSelected: (value) => _applyFilters(broadenCoverage: value),
+                ),
+                if (widget.favorites != null && widget.onOpenFavorites != null)
+                  ActionChip(
+                    key: const ValueKey('open-favorites'),
+                    avatar: const Icon(Icons.favorite_outline, size: 18),
+                    label: Text(bbCopy(context, 'المفضلة', 'Favorites')),
+                    onPressed: () => widget.onOpenFavorites!(context),
+                  ),
+              ],
+            ),
+            if (supportsPaged) ...[
+              Row(
+                spacing: 8,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('filter-min-price'),
+                      controller: _minPriceController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: bbCopy(context, 'أقل سعر', 'Min price'),
+                        hintText: '0.00',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onChanged: (_) {
+                        if (_priceError) setState(() => _priceError = false);
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('filter-max-price'),
+                      controller: _maxPriceController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: bbCopy(context, 'أعلى سعر', 'Max price'),
+                        hintText: '100.00',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onChanged: (_) {
+                        if (_priceError) setState(() => _priceError = false);
+                      },
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('apply-price-filters'),
+                    onPressed: _submitPriceFilters,
+                    child: Text(bbCopy(context, 'تطبيق', 'Apply')),
+                  ),
+                  if (_hasActiveFilters)
+                    TextButton(
+                      key: const ValueKey('clear-discovery-filters'),
+                      onPressed: _clearFilters,
+                      child: Text(bbCopy(context, 'مسح', 'Clear')),
+                    ),
+                ],
+              ),
+              if (_priceError)
+                Text(
+                  bbCopy(
+                    context,
+                    'أدخل أسعارًا صالحة بحيث لا يزيد الحد الأدنى عن الحد الأعلى.',
+                    'Enter valid prices with minimum not greater than maximum.',
+                  ),
+                  style: bbText(13, p.brandText, weight: 700, line: 18),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildLive(BuildContext context, String raw, String browse) {
     final p = BloomColors.of(context);
+    final en = Directionality.of(context) == TextDirection.ltr;
     final query = _searchTerm(raw);
     final searching = query.isNotEmpty;
     final results = _liveResults ?? const <DiscoveryTarget>[];
+    final supportsPaged = widget.repository is PagedDiscoveryRepository;
+    final state = describeSearchState(
+      query: query,
+      loading: _liveLoading,
+      failed: _liveFailed,
+      itemCount: results.length,
+      english: en,
+    );
+    final countText = supportsPaged
+        ? bbCopy(
+            context,
+            'نتائج من الكتالوج المنشور: ${results.length} من $_liveTotal',
+            'Published catalog results: ${results.length} of $_liveTotal',
+          )
+        : bbCopy(
+            context,
+            'نتائج من الكتالوج المنشور: ${results.length}',
+            'Published catalog results: ${results.length}',
+          );
     return ListView(
       key: ValueKey('live-$searching'),
+      controller: _scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
       children: [
+        _buildLiveControls(context),
+        const SizedBox(height: 16),
         if (!searching && _recent.isNotEmpty) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -490,7 +1021,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
               TextButton(
-                onPressed: () => setState(_recent.clear),
+                key: const ValueKey('clear-search-history'),
+                onPressed: () => unawaited(_clearHistory()),
                 child: Text(bbCopy(context, 'مسح الكل', 'Clear all')),
               ),
             ],
@@ -515,37 +1047,13 @@ class _SearchScreenState extends State<SearchScreen> {
         if (!searching) ...[
           _Heading(bbCopy(context, 'جرّب من القائمة', 'Explore the menu')),
           const SizedBox(height: 6),
-          Text(
-            bbCopy(
-              context,
-              'ابحث في المطاعم والأطباق المنشورة بالعربي أو الإنجليزي.',
-              'Search published restaurants and dishes in Arabic or English.',
-            ),
-            style: bbText(14, p.secondary, line: 20),
-          ),
+          Text(state.message, style: bbText(14, p.secondary, line: 20)),
         ] else ...[
-          Semantics(
-            liveRegion: true,
-            child: _Heading(
-              _liveLoading
-                  ? bbCopy(context, 'جارٍ البحث…', 'Searching…')
-                  : _liveFailed
-                  ? bbCopy(context, 'البحث غير متاح', 'Search unavailable')
-                  : results.isEmpty
-                  ? bbCopy(context, 'ما لقينا نتائج', 'No matches')
-                  : bbCopy(context, 'نتائج البحث', 'Search results'),
-            ),
-          ),
+          Semantics(liveRegion: true, child: _Heading(state.title)),
           if (!_liveLoading && !_liveFailed) ...[
             const SizedBox(height: 6),
             Text(
-              query.isEmpty
-                  ? ''
-                  : bbCopy(
-                      context,
-                      'نتائج من الكتالوج المنشور: ${results.length}',
-                      'Published catalog results: ${results.length}',
-                    ),
+              query.isEmpty ? '' : countText,
               style: bbText(14, p.secondary, line: 20),
             ),
             const SizedBox(height: 18),
@@ -562,14 +1070,23 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             )
           else if (_liveFailed)
-            _LiveError(onRetry: () => unawaited(_searchLive(_query.text)))
+            _LiveError(
+              message: _destinationError
+                  ? bbCopy(
+                      context,
+                      'تعذّر التحقق من عنوان التوصيل. لن يتم توسيع البحث تلقائيًا. أعد المحاولة أو وسّع التغطية يدويًا.',
+                      'Could not verify your delivery address. Search was not broadened. Retry or broaden coverage manually.',
+                    )
+                  : null,
+              onRetry: () => unawaited(_retryLive()),
+            )
           else if (results.isEmpty)
             _LiveNoMatches(
               query: query,
               browse: browse,
               onBrowse: () => _open(widget.onCategories),
             )
-          else
+          else ...[
             LayoutBuilder(
               builder: (context, constraints) {
                 final columns = constraints.maxWidth >= 690 ? 2 : 1;
@@ -585,12 +1102,52 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: _LiveResultCard(
                           target: target,
                           onAction: () => _openTarget(target),
+                          favorites: widget.favorites,
+                          onRequireSignIn: _handleRequireSignIn,
+                          catalogRepository: widget.catalogRepository,
+                          liveCart: widget.liveCart,
+                          cartEnabled: widget.cartEnabled,
+                          onConfigure: (route) => unawaited(_openRoute(route)),
                         ),
                       ),
                   ],
                 );
               },
             ),
+            if (_liveHasMore) ...[
+              const SizedBox(height: 16),
+              if (_liveLoadMoreFailed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    bbCopy(
+                      context,
+                      'تعذّر تحميل المزيد من النتائج.',
+                      'Could not load more results.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: bbText(13, p.brandText, weight: 700, line: 18),
+                  ),
+                ),
+              Center(
+                child: OutlinedButton(
+                  key: const ValueKey('load-more-results'),
+                  onPressed: _liveLoadingMore
+                      ? null
+                      : () => unawaited(_searchLive(_query.text, append: true)),
+                  child: Text(
+                    _liveLoadingMore
+                        ? bbCopy(context, 'جارٍ تحميل المزيد…', 'Loading more…')
+                        : bbCopy(
+                            context,
+                            'عرض المزيد (${results.length} من $_liveTotal)',
+                            'Load more (${results.length} of $_liveTotal)',
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ],
       ],
     );
@@ -714,9 +1271,24 @@ class _ResultCard extends StatelessWidget {
 }
 
 class _LiveResultCard extends StatelessWidget {
-  const _LiveResultCard({required this.target, required this.onAction});
+  const _LiveResultCard({
+    required this.target,
+    required this.onAction,
+    this.favorites,
+    this.onRequireSignIn,
+    this.catalogRepository,
+    this.liveCart,
+    this.cartEnabled = true,
+    this.onConfigure,
+  });
   final DiscoveryTarget target;
   final VoidCallback onAction;
+  final FavoritesController? favorites;
+  final VoidCallback? onRequireSignIn;
+  final CatalogRepository? catalogRepository;
+  final LiveCart? liveCart;
+  final bool cartEnabled;
+  final ValueChanged<String>? onConfigure;
 
   @override
   Widget build(BuildContext context) {
@@ -758,13 +1330,22 @@ class _LiveResultCard extends StatelessWidget {
     final key = ValueKey(
       'discovery-${target is DiscoveryRestaurant ? "restaurant" : "product"}-${target.id}',
     );
-    return BloomAction(
+    final showFavorite = favorites != null && onRequireSignIn != null;
+    final showQuickAdd =
+        product != null &&
+        catalogRepository != null &&
+        liveCart != null &&
+        cartEnabled &&
+        isDiscoveryProductEligible(target);
+    final targetType = target is DiscoveryRestaurant ? 'restaurant' : 'product';
+
+    final cardBody = BloomAction(
       key: key,
       label: label,
       onTap: onAction,
       radius: 20,
       color: p.elevated,
-      border: p.border,
+      border: showFavorite || showQuickAdd ? null : p.border,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -841,6 +1422,49 @@ class _LiveResultCard extends StatelessWidget {
         ),
       ),
     );
+
+    if (!showFavorite && !showQuickAdd) return cardBody;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.elevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cardBody,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (showFavorite)
+                  FavoriteButton(
+                    key: ValueKey('favorite-$targetType-${target.id}'),
+                    controller: favorites!,
+                    targetType: targetType,
+                    targetId: target.id,
+                    label: name,
+                    onRequireSignIn: onRequireSignIn!,
+                  ),
+                if (showQuickAdd)
+                  DiscoveryQuickAddButton(
+                    key: ValueKey('quick-add-${target.id}'),
+                    target: target,
+                    repository: catalogRepository!,
+                    cart: liveCart,
+                    cartEnabled: cartEnabled,
+                    onConfigure: onConfigure,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -899,8 +1523,9 @@ class _LiveNoMatches extends StatelessWidget {
 }
 
 class _LiveError extends StatelessWidget {
-  const _LiveError({required this.onRetry});
+  const _LiveError({required this.onRetry, this.message});
   final VoidCallback onRetry;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -917,15 +1542,17 @@ class _LiveError extends StatelessWidget {
           spacing: 12,
           children: [
             Text(
-              bbCopy(
-                context,
-                'البحث غير متاح حاليًا. تحقق من الاتصال وحاول مجددًا.',
-                'Search is unavailable right now. Check your connection and try again.',
-              ),
+              message ??
+                  bbCopy(
+                    context,
+                    'البحث غير متاح حاليًا. تحقق من الاتصال وحاول مجددًا.',
+                    'Search is unavailable right now. Check your connection and try again.',
+                  ),
               textAlign: TextAlign.center,
               style: bbText(16, p.text, weight: 700, line: 23),
             ),
             BloomAction(
+              key: const ValueKey('search-retry'),
               onTap: onRetry,
               radius: 14,
               color: p.wash,

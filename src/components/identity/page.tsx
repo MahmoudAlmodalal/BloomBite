@@ -11,6 +11,33 @@ import { useAction } from "./action";
 import styles from "./identity.module.css";
 
 const destinations = ["/account", "/account/edit", "/account/settings", "/account/settings/language", "/checkout", "/checkout/payment-failed"];
+const allowedSearchParams = new Set(["q", "from", "min_price", "max_price", "sort", "coverage"]);
+const safeHashPattern = /^#[a-zA-Z0-9:_-]{1,120}$/;
+
+function resolveReturnDestination(raw: string | null): string {
+  if (!raw) return "/account";
+  if (destinations.includes(raw) || raw === "/checkout?demo=1" || raw === "/cart" || raw === "/account/favorites") {
+    return raw;
+  }
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || /[\u0000-\u001f\u007f]/.test(raw)) {
+    return "/account";
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw, "https://bloombite.local");
+  } catch {
+    return "/account";
+  }
+  if (parsed.origin !== "https://bloombite.local") return "/account";
+  const normalizedPath = parsed.pathname.replace(/^\/(?:en\/dark|ar\/dark|en)(?=\/search$)/, "");
+  if (normalizedPath !== "/search") return "/account";
+  const params = new URLSearchParams();
+  for (const [key, value] of parsed.searchParams) {
+    if (allowedSearchParams.has(key)) params.set(key, value);
+  }
+  const hash = safeHashPattern.test(parsed.hash) ? parsed.hash : "";
+  return `/search${params.size ? `?${params}` : ""}${hash}`;
+}
 
 function Identity({ children }: { children?: ReactNode }) {
   const path = usePathname();
@@ -20,8 +47,7 @@ function Identity({ children }: { children?: ReactNode }) {
   const en = root.startsWith("/en");
   const search = useSearchParams();
   const destinationRoute = route === "/checkout" && search.get("demo") === "1" ? "/checkout?demo=1" : route;
-  const target = search.get("returnTo") || "";
-  const destination = destinations.includes(target) || target === "/checkout?demo=1" || target === "/cart" ? target : "/account";
+  const destination = resolveReturnDestination(search.get("returnTo"));
   const privatePage = destinations.includes(route);
   const [user, setUser] = useState<Session>();
   const [offline, setOffline] = useState(false);
@@ -74,6 +100,7 @@ function Identity({ children }: { children?: ReactNode }) {
           <Workspaces user={user} />
           {user.grants.some(g => g.id === user.grant_id && g.role === "customer") && <>
             <Link href={root + "/account/addresses"}>{en ? "Delivery address" : "عنوان التوصيل"}</Link>
+            <Link href={root + "/account/favorites"}>{en ? "Favorites" : "المفضلة"}</Link>
             <Profile user={user} />
           </>}
         </>}

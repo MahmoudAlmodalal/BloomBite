@@ -19,9 +19,17 @@ enum _Step {
 }
 
 class CustomerScreen extends StatefulWidget {
-  const CustomerScreen({super.key, required this.session, this.destination});
+  const CustomerScreen({
+    super.key,
+    required this.session,
+    this.destination,
+    this.favoritesPage,
+    this.onAuthenticated,
+  });
   final CustomerSession session;
   final WidgetBuilder? destination;
+  final WidgetBuilder? favoritesPage;
+  final VoidCallback? onAuthenticated;
 
   @override
   State<CustomerScreen> createState() => _CustomerScreenState();
@@ -156,6 +164,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
     switch (step) {
       case _Step.login:
         await session.login(address, secret);
+        if (mounted &&
+            session.hasCustomerAccess &&
+            widget.onAuthenticated != null) {
+          widget.onAuthenticated!();
+          return;
+        }
         go(_Step.profile);
       case _Step.register:
         await session.challenge('register', {...fields, 'password': secret});
@@ -390,6 +404,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
                     onPressed: busy ? null : () => run(submit),
                     child: Text(title),
                   ),
+                  if (profile && widget.favoritesPage != null)
+                    link(label('Favorites', 'المفضلة'), () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: widget.favoritesPage!),
+                      );
+                    }),
                   if (step == _Step.login || profile)
                     link(label('Delivery address', 'عنوان التوصيل'), () {
                       Navigator.of(context).push(

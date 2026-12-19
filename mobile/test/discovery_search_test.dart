@@ -1,13 +1,23 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:bloombite/features/catalog/catalog_repository.dart';
 import 'package:bloombite/features/catalog/catalog_screens.dart';
+import 'package:bloombite/features/commerce/live_cart.dart';
 import 'package:bloombite/features/delivery/destination.dart';
 import 'package:bloombite/features/discovery/discovery_repository.dart';
+import 'package:bloombite/features/discovery/search_history.dart';
 import 'package:bloombite/features/discovery/search_screen.dart';
+import 'package:bloombite/features/favorites/favorites_controller.dart';
+import 'package:bloombite/features/favorites/live_favorites_screen.dart';
+import 'package:bloombite/features/identity/customer_screen.dart';
 import 'package:bloombite/features/identity/customer_session.dart';
 import 'package:bloombite/main.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _restaurantAId = '11111111-1111-4111-8111-111111111111';
@@ -106,7 +116,13 @@ class _Catalog implements CatalogRepository {
     String itemId,
     int quantity,
     List<Map<String, String>> selections,
-  ) async => throw UnimplementedError();
+  ) async {
+    final cents = 4900 * quantity;
+    return Price(
+      amount: '${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}',
+      currency: 'ILS',
+    );
+  }
 
   @override
   Future<List<Restaurant>> listRestaurants() async => [
@@ -372,4 +388,475 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'integrated search clears local history and ignores delayed prior response',
+    (tester) async {
+      final storage = _MemoryHistoryStorage();
+      final history = SearchHistoryStore(storage: storage);
+      await history.record('Ramen');
+      await history.record('Pizza');
+
+      final pizzaCompleter = Completer<List<DiscoveryTarget>>();
+      final burgerCompleter = Completer<List<DiscoveryTarget>>();
+      final discovery = _Discovery((call) {
+        if (call == 1) return pizzaCompleter.future;
+        return burgerCompleter.future;
+      });
+
+      await tester.binding.setSurfaceSize(const Size(390, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: SearchScreen(
+            preview: false,
+            repository: discovery,
+            historyStore: history,
+            onCategories: (_) => const SizedBox.shrink(),
+            onProduct: (_) => const SizedBox.shrink(),
+            onRestaurant: (_) => const SizedBox.shrink(),
+            onQuickAdd: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ramen'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('clear-search-history')));
+      await tester.pumpAndSettle();
+      expect(await history.load(), isEmpty);
+      expect(find.text('Ramen'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('search-query')),
+        'Pizza',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('search-query')),
+        'Burger',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+
+      const freshBurger = DiscoveryRestaurant(
+        id: _restaurantAId,
+        slug: 'fresh-burger',
+        name: LocalizedText(ar: 'برجر طازج', en: 'Fresh Burger'),
+        description: _description,
+        imageUrl: null,
+        open: true,
+        paused: false,
+      );
+      const stalePizza = DiscoveryRestaurant(
+        id: _restaurantBId,
+        slug: 'stale-pizza',
+        name: LocalizedText(ar: 'بيتزا قديمة', en: 'Stale Pizza'),
+        description: _description,
+        imageUrl: null,
+        open: true,
+        paused: false,
+      );
+      burgerCompleter.complete([freshBurger]);
+      await tester.pumpAndSettle();
+      expect(find.text('Fresh Burger'), findsOneWidget);
+
+      pizzaCompleter.complete([stalePizza]);
+      await tester.pumpAndSettle();
+      expect(find.text('Fresh Burger'), findsOneWidget);
+      expect(find.text('Stale Pizza'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'failed signed-in destination resolution never silently broadens search and retries destination first',
+    (tester) async {
+      var failAddresses = true;
+      final session = CustomerSession(
+        web: true,
+        origin: 'http://127.0.0.1:8000',
+        changes: const Stream<void>.empty(),
+        client: MockClient((request) async {
+          if (request.url.path == '/api/v1/auth/csrf') {
+            return _jsonResponse({'csrfToken': 'tok'});
+          }
+          if (request.url.path == '/api/v1/auth/session') {
+            return _jsonResponse(_customerSessionPayload());
+          }
+          if (request.url.path == '/api/v1/account/addresses') {
+            if (failAddresses) {
+              return _jsonResponse({'error': 'server_error'}, 500);
+            }
+            return _jsonResponse({
+              'addresses': [
+                {
+                  'id': 1,
+                  'revision': 1,
+                  'name': 'Home',
+                  'address': 'Gaza Center',
+                  'instructions': '',
+                  'latitude': '31.500000',
+                  'longitude': '34.500000',
+                  'is_default': true,
+                },
+              ],
+            });
+          }
+          return _jsonResponse({}, 404);
+        }),
+      );
+      await session.restore();
+      expect(session.hasCustomerAccess, isTrue);
+      expect(session.destination.value, isNull);
+
+      final discovery = _Discovery((_) async => [_restaurantTargetA]);
+      await tester.binding.setSurfaceSize(const Size(390, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: SearchScreen(
+            preview: false,
+            initialQuery: 'ramen',
+            repository: discovery,
+            session: session,
+            onCategories: (_) => const SizedBox.shrink(),
+            onProduct: (_) => const SizedBox.shrink(),
+            onRestaurant: (_) => const SizedBox.shrink(),
+            onQuickAdd: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Never silently broadened.
+      expect(discovery.calls, isEmpty);
+      expect(find.text('Search unavailable'), findsOneWidget);
+      expect(find.textContaining('Search was not broadened'), findsOneWidget);
+
+      failAddresses = false;
+      await tester.tap(find.byKey(const ValueKey('search-retry')));
+      await tester.pumpAndSettle();
+
+      expect(discovery.calls, hasLength(1));
+      expect(discovery.calls.single.latitude, '31.500000');
+      expect(discovery.calls.single.longitude, '34.500000');
+      expect(find.text('Samboro Ramen'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'integrated SearchScreen mounts FavoriteButton and DiscoveryQuickAddButton and respects eligibility',
+    (tester) async {
+      final rows = <Map<String, dynamic>>[];
+      final session = CustomerSession(
+        web: true,
+        origin: 'http://127.0.0.1:8000',
+        changes: const Stream<void>.empty(),
+        client: MockClient((request) async {
+          if (request.url.path == '/api/v1/auth/csrf') {
+            return _jsonResponse({'csrfToken': 'tok'});
+          }
+          if (request.url.path == '/api/v1/auth/session') {
+            return _jsonResponse(_customerSessionPayload());
+          }
+          if (request.url.path == '/api/v1/account/favorites') {
+            if (request.method == 'POST') {
+              final body = jsonDecode(request.body) as Map<String, dynamic>;
+              if (body['action'] == 'save') {
+                rows.add({
+                  'target_type': 'product',
+                  'target_id': _dishId,
+                  'available': true,
+                  'target': {
+                    'type': 'product',
+                    'id': _dishId,
+                    'restaurant': {
+                      'id': _restaurantAId,
+                      'slug': 'samboro-ramen',
+                      'name': {'ar': 'سامبورو رامن', 'en': 'Samboro Ramen'},
+                    },
+                    'name': {'ar': 'رامن الدجاج', 'en': 'Chicken Ramen'},
+                    'description': {'ar': 'وصف', 'en': 'Description'},
+                    'price': {'amount': '49.00', 'currency': 'ILS'},
+                    'image_url': null,
+                    'availability': {
+                      'open': true,
+                      'paused': false,
+                      'in_stock': true,
+                    },
+                  },
+                  'created_at': '2026-12-19T12:00:00Z',
+                });
+              }
+            }
+            return _jsonResponse({'favorites': rows});
+          }
+          if (request.url.path == '/api/v1/account/cart') {
+            if (request.method == 'GET') {
+              return _jsonResponse({'revision': 0, 'lines': []});
+            }
+            return _jsonResponse({
+              'revision': 1,
+              'lines': [
+                {
+                  'restaurant_id': _restaurantAId,
+                  'restaurant_slug': 'samboro-ramen',
+                  'item_id': _dishId,
+                  'quantity': 1,
+                  'selections': [],
+                  'choice_names': [],
+                  'name': {'ar': 'رامن الدجاج', 'en': 'Chicken Ramen'},
+                  'currency': 'ILS',
+                  'amount': '49.00',
+                },
+              ],
+            });
+          }
+          return _jsonResponse({}, 404);
+        }),
+      );
+      await session.restore();
+      session.destination.value = _destination('31.500000', '34.500000');
+
+      const eligibleProduct = DiscoveryProduct(
+        id: _dishId,
+        restaurantId: _restaurantAId,
+        restaurantSlug: 'samboro-ramen',
+        restaurantName: _restaurantAName,
+        name: _chickenName,
+        description: _description,
+        imageUrl: null,
+        price: Price(amount: '49.00', currency: 'ILS'),
+        open: true,
+        paused: false,
+        inStock: true,
+      );
+      final catalog = _Catalog();
+      final cart = LiveCart(catalog, session: session);
+      await cart.loadServer();
+      final favorites = FavoritesController(session: session);
+      final discovery = _Discovery(
+        (_) async => [eligibleProduct, _restaurantTargetB],
+      );
+
+      await tester.binding.setSurfaceSize(const Size(390, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: SearchScreen(
+            preview: false,
+            initialQuery: 'ramen',
+            repository: discovery,
+            session: session,
+            favorites: favorites,
+            catalogRepository: catalog,
+            liveCart: cart,
+            onRequireSignIn: (_) async {},
+            onOpenFavorites: (ctx) => Navigator.of(ctx).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LiveFavoritesScreen(controller: favorites),
+              ),
+            ),
+            onCategories: (_) => const SizedBox.shrink(),
+            onProduct: (_) => const SizedBox.shrink(),
+            onRestaurant: (_) => const SizedBox.shrink(),
+            onQuickAdd: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // FavoriteButton mounted on both results.
+      expect(
+        find.byKey(const ValueKey('favorite-product-$_dishId')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('favorite-restaurant-$_restaurantBId')),
+        findsOneWidget,
+      );
+      // DiscoveryQuickAddButton mounted only for eligible product.
+      expect(find.byKey(const ValueKey('quick-add-$_dishId')), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('favorite-product-$_dishId')),
+          matching: find.text('Save'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(favorites.isSaved('product', _dishId), isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('quick-add-$_dishId')));
+      await tester.pumpAndSettle();
+      expect(cart.count, 1);
+      expect(find.text('Added · Qty 1 · 49.00 ILS'), findsOneWidget);
+
+      // Open LiveFavoritesScreen from SearchScreen controls.
+      await tester.tap(find.byKey(const ValueKey('open-favorites')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveFavoritesScreen), findsOneWidget);
+      expect(find.text('Chicken Ramen'), findsOneWidget);
+    },
+  );
+
+  testWidgets('CustomerScreen provides favorites access', (tester) async {
+    final session = CustomerSession(
+      web: true,
+      origin: 'http://127.0.0.1:8000',
+      changes: const Stream<void>.empty(),
+      client: MockClient((request) async {
+        if (request.url.path == '/api/v1/auth/session') {
+          return _jsonResponse(_customerSessionPayload());
+        }
+        if (request.url.path == '/api/v1/account/favorites') {
+          return _jsonResponse({'favorites': []});
+        }
+        return _jsonResponse({}, 404);
+      }),
+    );
+    await session.restore();
+    final favorites = FavoritesController(session: session);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: CustomerScreen(
+          session: session,
+          favoritesPage: (_) => LiveFavoritesScreen(controller: favorites),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LiveFavoritesScreen), findsOneWidget);
+  });
+
+  testWidgets(
+    'SearchScreen restores scroll on back navigation without refetching',
+    (tester) async {
+      final many = [
+        for (var i = 1; i <= 15; i++)
+          DiscoveryRestaurant(
+            id: '11111111-1111-4111-8111-${i.toString().padLeft(12, '0')}',
+            slug: 'spot-$i',
+            name: LocalizedText(ar: 'مطعم $i', en: 'Spot $i'),
+            description: _description,
+            imageUrl: null,
+            open: true,
+            paused: false,
+          ),
+      ];
+      final discovery = _Discovery((_) async => many);
+      final sessionStore = SearchSessionStore();
+      await tester.binding.setSurfaceSize(const Size(390, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          onGenerateRoute: (settings) {
+            if (settings.name?.startsWith('/restaurants/') == true) {
+              return MaterialPageRoute<void>(
+                builder: (ctx) => Scaffold(
+                  body: TextButton(
+                    key: const ValueKey('detail-back'),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('Back'),
+                  ),
+                ),
+              );
+            }
+            return null;
+          },
+          home: SearchScreen(
+            preview: false,
+            initialQuery: 'spot',
+            repository: discovery,
+            sessionStore: sessionStore,
+            onCategories: (_) => const SizedBox.shrink(),
+            onProduct: (_) => const SizedBox.shrink(),
+            onRestaurant: (_) => const SizedBox.shrink(),
+            onQuickAdd: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final list = find.byType(ListView);
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: list, matching: find.byType(Scrollable)),
+      );
+      scrollable.position.jumpTo(350);
+      await tester.pumpAndSettle();
+      final savedScroll = scrollable.position.pixels;
+      expect(savedScroll, greaterThan(0));
+      final callsBefore = discovery.calls.length;
+
+      await tester.tap(find.text('Spot 4'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('detail-back')));
+      await tester.pumpAndSettle();
+
+      expect(discovery.calls.length, callsBefore);
+      final restoredScroll = tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)),
+          )
+          .position
+          .pixels;
+      expect(restoredScroll, savedScroll);
+    },
+  );
 }
+
+class _MemoryHistoryStorage implements SearchHistoryStorage {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
+}
+
+http.Response _jsonResponse(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+Map<String, dynamic> _customerSessionPayload() => {
+  'id': 1,
+  'email': 'nadia@example.test',
+  'name': 'Nadia',
+  'phone': '',
+  'has_photo': false,
+  'language': 'en',
+  'theme': 'light',
+  'grant_id': 10,
+  'grants': [
+    {'id': 10, 'role': 'customer'},
+  ],
+};
