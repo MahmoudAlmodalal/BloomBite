@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Coverage } from "@/components/delivery/coverage";
 import type { Menu, MenuAvailability } from "@/lib/catalog";
 import styles from "./catalog-menu.module.css";
 
@@ -21,9 +22,11 @@ export function CatalogImage({ src, alt, className }: ImageProps) {
     );
   }
 
-  // Fetch catalog photos directly in the browser, never through the server optimizer.
+  // Serve dish uploads from the configured catalog even on a local HTTP installation.
+  const upload = /^https:\/\/[^/]+\/api\/v1\/photos\/([a-f0-9-]{36})$/i.exec(src);
+  const image = upload ? "/catalog-photos/" + upload[1] : src;
   return (
-    <Image unoptimized width={640} height={480} src={src} alt={alt} className={className}
+    <Image unoptimized width={640} height={480} src={image} alt={alt} className={className}
       referrerPolicy="no-referrer" onError={() => setFailed(src)} />
   );
 }
@@ -80,6 +83,7 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availab
             <p>{en ? "Availability unknown" : "حالة التوفر غير معروفة"}</p>}
         </div>
       </header>
+      <Coverage restaurantId={menu.id} en={en} root={homeHref === "/" ? "" : homeHref} />
       {menu.sections.length === 0 ? (
         <p role="status">{en ? "No menu sections yet" : "لا توجد أقسام في القائمة بعد"}</p>
       ) : (

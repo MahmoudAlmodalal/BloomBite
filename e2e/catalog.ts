@@ -51,6 +51,9 @@ export const test = base.extend<{ catalog: Catalog }>({
       const response = responses.get(path);
       if (!response) return res.writeHead(503).end();
       const body = await response.body;
+      if (Buffer.isBuffer(body)) {
+        return res.writeHead(response.status, { "Content-Type": "image/png" }).end(body);
+      }
       const html = typeof body === "string";
       res.writeHead(response.status, {
         "Content-Type": html ? "text/html" : "application/json",
