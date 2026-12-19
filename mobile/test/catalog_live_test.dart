@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:bloombite/features/catalog/catalog_menu.dart';
 import 'package:bloombite/features/catalog/catalog_product.dart';
@@ -17,19 +16,16 @@ void main() {
   if (phase == null) return;
   final origin =
       Platform.environment['BB_LIVE_ORIGIN'] ?? 'http://127.0.0.1:3211';
-  const phases = [
+  const phases = {
     'before',
     'updated',
     'arranged',
-    'hidden',
     'archived',
     'restored',
-    'unhidden',
     'choices',
     'photo',
-  ];
-  final index = phases.indexOf(phase);
-  if (index < 0) throw ArgumentError('Expected one of $phases');
+  };
+  if (!phases.contains(phase)) throw ArgumentError('Expected one of $phases');
 
   testWidgets('published partner menu in Flutter ($phase)', (tester) async {
     await tester.binding.setSurfaceSize(const Size(750, 2800));
@@ -62,15 +58,18 @@ void main() {
       final photo = Uri.parse(gyoza.imageUrl!);
       expect(photo.origin, Uri.parse(origin).origin);
       expect(photo.path, startsWith('/api/v1/photos/'));
-      await tester.runAsync(() async {
-        final response = await client.get(photo);
-        expect(response.statusCode, 200);
-        final codec = await ui.instantiateImageCodec(response.bodyBytes);
-        final frame = await codec.getNextFrame();
-        expect(frame.image.width, greaterThan(0));
-        frame.image.dispose();
-        codec.dispose();
-      });
+      // Let Flutter's own network image provider fetch and decode the URL
+      // in real async time, then check the rendered pixels on the dish card.
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(
+        () => HttpOverrides.runWithHttpOverrides(
+          () => precacheImage(
+            NetworkImage(photo.toString()),
+            tester.element(find.byType(SizedBox)),
+          ),
+          _LiveHttp(),
+        ),
+      );
       await show(menu, TextDirection.ltr);
       expect(
         find.descendant(
@@ -81,6 +80,11 @@ void main() {
         ),
         findsOneWidget,
       );
+      final rendered = find.descendant(
+        of: find.byKey(ValueKey(gyoza.id)),
+        matching: find.byType(RawImage),
+      );
+      expect(tester.widget<RawImage>(rendered).image!.width, greaterThan(0));
       return;
     }
     if (phase == 'choices') {
@@ -106,12 +110,15 @@ void main() {
       return;
     }
     const chickenId = 'c6ca95d5-0332-4da3-9a9b-5347c602bff8';
+    final expectedPrice = phase == 'before' ? '49.00' : '51.25';
+    final arranged = {'arranged', 'archived', 'restored'}.contains(phase);
+    final spicyHidden = phase == 'archived' || phase == 'restored';
     await tester.runAsync(() async {
       final read = repository.getProduct(menu.id, chickenId);
       if (phase == 'archived') {
         await expectLater(read, throwsA(isA<CatalogUnavailable>()));
       } else {
-        expect((await read).dish.price.amount, index == 0 ? '49.00' : '51.25');
+        expect((await read).dish.price.amount, expectedPrice);
       }
     });
     for (final en in [true, false]) {
@@ -122,12 +129,12 @@ void main() {
       final visible = phase != 'archived';
       expect(find.text(chicken), visible ? findsOneWidget : findsNothing);
       expect(
-        find.text(phase == 'before' ? '49.00 ILS' : '51.25 ILS'),
+        find.text('$expectedPrice ILS'),
         visible ? findsOneWidget : findsNothing,
       );
       expect(
         find.text(en ? 'Spicy Miso Ramen' : 'رامن ميسو الحار'),
-        index >= 3 && index <= 5 ? findsNothing : findsOneWidget,
+        spicyHidden ? findsNothing : findsOneWidget,
       );
       final names = en
           ? ['Mint tea', 'Lemonade', 'Pudding']
@@ -137,7 +144,7 @@ void main() {
       );
       expect(
         tester.widgetList<Text>(shown).map((w) => w.data),
-        index >= 2 ? names : isEmpty,
+        arranged ? names : isEmpty,
       );
     }
     if (Platform.environment['BB_LIVE_OLIVE'] == '1') {

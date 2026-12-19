@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import 'catalog_repository.dart';
+import 'catalog_request.dart';
 
 extension CatalogTranslation on LocalizedText {
   String inContext(BuildContext context) => bbCopy(context, ar, en);
@@ -139,6 +140,25 @@ class _CatalogMenuState extends State<CatalogMenu> {
               CatalogStatus(
                 open: availability.open,
                 paused: availability.paused,
+              )
+            else if (CatalogRequest.retryOf<Menu>(context) case final retry?)
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    bbCopy(
+                      context,
+                      'حالة التوفر غير معروفة',
+                      'Availability unknown',
+                    ),
+                    style: bbText(15, colors.secondary),
+                  ),
+                  TextButton(
+                    onPressed: retry,
+                    child: Text(bbCopy(context, 'إعادة المحاولة', 'Try again')),
+                  ),
+                ],
               ),
             const SizedBox(height: 6),
             Text(

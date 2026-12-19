@@ -17,6 +17,9 @@ class CatalogRequest<T> extends StatefulWidget {
   final Widget Function(BuildContext, T) builder;
   final VoidCallback? onBack;
 
+  static VoidCallback? retryOf<R>(BuildContext context) =>
+      context.findAncestorStateOfType<_CatalogRequestState<R>>()?._retry;
+
   @override
   State<CatalogRequest<T>> createState() => _CatalogRequestState<T>();
 }

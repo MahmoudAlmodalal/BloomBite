@@ -53,9 +53,14 @@ Future<void> _open(
   bool soldOut = false,
   bool paused = false,
   bool open = true,
+  bool offlineOnce = false,
 }) async {
   final repository = HttpCatalogRepository(
     client: MockClient((request) async {
+      if (offlineOnce && request.url.path.endsWith('/availability')) {
+        offlineOnce = false;
+        throw http.ClientException('Offline');
+      }
       final body = switch (request.url.path) {
         '/api/v1/restaurants' => {
           'items': [_menu],
@@ -102,6 +107,22 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('availability failure keeps dishes browsable and offers retry', (
+    tester,
+  ) async {
+    await _open(tester, offlineOnce: true, soldOut: true, open: false);
+    expect(find.text('Chicken Ramen'), findsOneWidget);
+    expect(find.text('Availability unknown'), findsOneWidget);
+    expect(find.text('Sold out'), findsNothing);
+    expect(find.text('Restaurant closed'), findsNothing);
+    await _tap(tester, find.text('العربية'));
+    expect(find.text('حالة التوفر غير معروفة'), findsOneWidget);
+    await _tap(tester, find.text('إعادة المحاولة'));
+    expect(find.text('حالة التوفر غير معروفة'), findsNothing);
+    expect(find.text('نفد المخزون'), findsOneWidget);
+    expect(find.text('المطعم مغلق'), findsOneWidget);
+  });
+
   for (final (soldOut, paused, open) in [
     (true, false, true),
     (true, true, false),
