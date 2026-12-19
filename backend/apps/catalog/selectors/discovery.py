@@ -2,12 +2,15 @@ import re
 import unicodedata
 from decimal import Decimal
 
-from django.db.models import F, Prefetch
-
-from apps.delivery.models import DeliveryOption
+from django.db.models import Prefetch
 
 from ..models import MenuItem, MenuSection, SoldOut
 from ..services.availability import is_open
+from .listings import (
+    serialize_product_target,
+    serialize_restaurant_target,
+    serviceable_restaurant_ids,
+)
 from .restaurants import visible_restaurants
 
 _ALEF_FORMS = str.maketrans(
@@ -29,6 +32,9 @@ _ALEF_FORMS = str.maketrans(
 )
 _MARKS = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
 _COORDINATE = re.compile(r"-?[0-9]{1,3}(?:\.[0-9]{1,6})?")
+_PRICE = re.compile(r"(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?")
+_MAX_PRICE = Decimal("9999999999.99")
+SORT_OPTIONS = ("relevance", "price_asc", "price_desc")
 
 
 def normalize(value):
@@ -46,6 +52,15 @@ def coordinate(value, limit):
     number = Decimal(value)
     if abs(number) > limit:
         raise ValueError("invalid_location")
+    return number
+
+
+def parse_price(value):
+    if not isinstance(value, str) or not _PRICE.fullmatch(value):
+        raise ValueError("invalid_price")
+    number = Decimal(value).quantize(Decimal("0.01"))
+    if number > _MAX_PRICE:
+        raise ValueError("invalid_price")
     return number
 
 
@@ -69,22 +84,6 @@ def _score(query, tokens, names):
         if best is None or score < best:
             best = score
     return best
-
-
-def serviceable_restaurant_ids(latitude, longitude, restaurant_ids):
-    return set(
-        DeliveryOption.objects.available()
-        .filter(
-            zone__restaurant_id__in=restaurant_ids,
-            mode=F("zone__selected_mode"),
-            zone__south__lte=latitude,
-            zone__north__gte=latitude,
-            zone__west__lte=longitude,
-            zone__east__gte=longitude,
-        )
-        .values_list("zone__restaurant_id", flat=True)
-        .distinct()
-    )
 
 
 def _items(restaurants):
@@ -116,11 +115,77 @@ def _sold_out(restaurant_ids):
     )
 
 
-def search_targets(query, *, latitude=None, longitude=None, limit=20):
+def _sort_key(
+    sort,
+    *,
+    score,
+    is_product,
+    price_amount,
+    restaurant_order,
+    section_order,
+    item_order,
+    rpk,
+    spk,
+    ipk,
+):
+    if sort == "price_asc":
+        if is_product:
+            return (
+                0,
+                price_amount,
+                score,
+                restaurant_order,
+                section_order,
+                item_order,
+                rpk,
+                spk,
+                ipk,
+            )
+        return (1, Decimal(0), score, restaurant_order, 0, 0, rpk, "", "")
+    if sort == "price_desc":
+        if is_product:
+            return (
+                0,
+                -price_amount,
+                score,
+                restaurant_order,
+                section_order,
+                item_order,
+                rpk,
+                spk,
+                ipk,
+            )
+        return (1, Decimal(0), score, restaurant_order, 0, 0, rpk, "", "")
+    return (
+        score,
+        1 if is_product else 0,
+        restaurant_order,
+        section_order,
+        item_order,
+        rpk,
+        spk,
+        ipk,
+    )
+
+
+def search_targets_page(
+    query,
+    *,
+    latitude=None,
+    longitude=None,
+    min_price=None,
+    max_price=None,
+    sort="relevance",
+    limit=20,
+    offset=0,
+):
+    if sort not in SORT_OPTIONS:
+        raise ValueError("invalid_sort")
     query = normalize(query)
     if not query:
-        return []
+        return {"items": [], "total": 0, "offset": offset, "limit": limit, "has_more": False}
     tokens = query.split()
+    price_filtered = min_price is not None or max_price is not None
     restaurant_ids = list(
         visible_restaurants().order_by("sort_order", "id").values_list("pk", flat=True)
     )
@@ -128,7 +193,7 @@ def search_targets(query, *, latitude=None, longitude=None, limit=20):
         eligible = serviceable_restaurant_ids(latitude, longitude, restaurant_ids)
         restaurant_ids = [pk for pk in restaurant_ids if pk in eligible]
     if not restaurant_ids:
-        return []
+        return {"items": [], "total": 0, "offset": offset, "limit": limit, "has_more": False}
     sold_out = _sold_out(restaurant_ids)
     restaurants = list(_visible_restaurants(restaurant_ids))
 
@@ -136,67 +201,65 @@ def search_targets(query, *, latitude=None, longitude=None, limit=20):
     for restaurant in restaurants:
         paused = hasattr(restaurant, "orderingpause")
         opened = is_open(restaurant)
-        score = _score(query, tokens, [restaurant.name_ar, restaurant.name_en])
-        if score is not None:
-            ranked.append(
-                (
-                    (score, 0, restaurant.sort_order, 0, 0, str(restaurant.pk), "", ""),
-                    {
-                        "type": "restaurant",
-                        "id": str(restaurant.pk),
-                        "slug": restaurant.slug,
-                        "name": {"ar": restaurant.name_ar, "en": restaurant.name_en},
-                        "description": {
-                            "ar": restaurant.description_ar,
-                            "en": restaurant.description_en,
-                        },
-                        "image_url": restaurant.cover_url,
-                        "availability": {"open": opened, "paused": paused},
-                    },
+        if not price_filtered:
+            score = _score(query, tokens, [restaurant.name_ar, restaurant.name_en])
+            if score is not None:
+                ranked.append(
+                    (
+                        _sort_key(
+                            sort,
+                            score=score,
+                            is_product=False,
+                            price_amount=Decimal(0),
+                            restaurant_order=restaurant.sort_order,
+                            section_order=0,
+                            item_order=0,
+                            rpk=str(restaurant.pk),
+                            spk="",
+                            ipk="",
+                        ),
+                        serialize_restaurant_target(restaurant, opened=opened, paused=paused),
+                    )
                 )
-            )
         for section in restaurant.sections.all():
             for item in section.items.all():
+                if min_price is not None and item.price_amount < min_price:
+                    continue
+                if max_price is not None and item.price_amount > max_price:
+                    continue
                 score = _score(query, tokens, [item.name_ar, item.name_en])
                 if score is None:
                     continue
                 ranked.append(
                     (
-                        (
-                            score,
-                            1,
-                            restaurant.sort_order,
-                            section.sort_order,
-                            item.sort_order,
-                            str(restaurant.pk),
-                            str(section.pk),
-                            str(item.pk),
+                        _sort_key(
+                            sort,
+                            score=score,
+                            is_product=True,
+                            price_amount=item.price_amount,
+                            restaurant_order=restaurant.sort_order,
+                            section_order=section.sort_order,
+                            item_order=item.sort_order,
+                            rpk=str(restaurant.pk),
+                            spk=str(section.pk),
+                            ipk=str(item.pk),
                         ),
-                        {
-                            "type": "product",
-                            "id": str(item.pk),
-                            "restaurant": {
-                                "id": str(restaurant.pk),
-                                "slug": restaurant.slug,
-                                "name": {"ar": restaurant.name_ar, "en": restaurant.name_en},
-                            },
-                            "name": {"ar": item.name_ar, "en": item.name_en},
-                            "description": {
-                                "ar": item.description_ar,
-                                "en": item.description_en,
-                            },
-                            "price": {
-                                "amount": format(item.price_amount, ".2f"),
-                                "currency": item.currency,
-                            },
-                            "image_url": item.image_url,
-                            "availability": {
-                                "open": opened,
-                                "paused": paused,
-                                "in_stock": item.pk not in sold_out,
-                            },
-                        },
+                        serialize_product_target(
+                            restaurant,
+                            item,
+                            opened=opened,
+                            paused=paused,
+                            in_stock=item.pk not in sold_out,
+                        ),
                     )
                 )
     ranked.sort(key=lambda entry: entry[0])
-    return [entry[1] for entry in ranked[:limit]]
+    total = len(ranked)
+    page = [entry[1] for entry in ranked[offset : offset + limit]]
+    return {
+        "items": page,
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "has_more": offset + len(page) < total,
+    }

@@ -38,14 +38,41 @@ paths:
           schema:
             type: string
             pattern: '^-?[0-9]{1,3}(\.[0-9]{1,6})?(?![\s\S])'
+        - name: min_price
+          in: query
+          description: Inclusive minimum product price (0.00 to 9999999999.99). When set, only products are returned.
+          schema:
+            type: string
+            pattern: '^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?(?![\s\S])'
+        - name: max_price
+          in: query
+          description: Inclusive maximum product price (0.00 to 9999999999.99). When set, only products are returned.
+          schema:
+            type: string
+            pattern: '^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?(?![\s\S])'
+        - name: sort
+          in: query
+          description: Result sort order applied before pagination with deterministic tie-breaking. Rating sort is withheld until verified reviews exist.
+          schema:
+            type: string
+            enum: [relevance, price_asc, price_desc]
+            default: relevance
         - name: limit
           in: query
-          description: Maximum number of ranked targets to return.
+          description: Maximum number of ranked targets to return per page.
           schema:
             type: integer
             minimum: 1
             maximum: 50
             default: 20
+        - name: offset
+          in: query
+          description: Zero-based offset into the filtered, sorted result set.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+            default: 0
       responses:
         '200':
           description: Ranked restaurant and product targets, possibly empty
@@ -57,7 +84,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/DiscoveryResponse'
         '400':
-          description: Invalid query, location pair or limit
+          description: Invalid query, location pair, price bounds, sort, limit or offset
           content:
             application/json:
               schema:
@@ -69,14 +96,20 @@ paths:
                         type: object
                         properties:
                           code:
-                            enum: [invalid_query, invalid_location, invalid_limit]
+                            enum: [invalid_query, invalid_location, invalid_price, invalid_sort, invalid_limit, invalid_offset]
               examples:
                 invalidQuery:
                   value: {error: {code: invalid_query, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
                 invalidLocation:
                   value: {error: {code: invalid_location, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+                invalidPrice:
+                  value: {error: {code: invalid_price, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+                invalidSort:
+                  value: {error: {code: invalid_sort, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
                 invalidLimit:
                   value: {error: {code: invalid_limit, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
+                invalidOffset:
+                  value: {error: {code: invalid_offset, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -432,19 +465,33 @@ components:
           $ref: '#/components/schemas/MediaURL'
         availability:
           $ref: '#/components/schemas/DiscoveryProductAvailability'
+        requires_choices:
+          type: boolean
     DiscoveryResult:
       oneOf:
         - $ref: '#/components/schemas/DiscoveryRestaurantTarget'
         - $ref: '#/components/schemas/DiscoveryProductTarget'
     DiscoveryResponse:
       type: object
-      required: [items]
+      required: [items, total, offset, limit, has_more]
       properties:
         items:
           type: array
           maxItems: 50
           items:
             $ref: '#/components/schemas/DiscoveryResult'
+        total:
+          type: integer
+          minimum: 0
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+        has_more:
+          type: boolean
     RestaurantList:
       type: object
       required: [items]
@@ -591,7 +638,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_slug, invalid_query, invalid_location, invalid_limit, restaurant_not_found, product_not_found, invalid_selection, unsupported_media_type, internal_error, catalog_unavailable]
+              enum: [invalid_slug, invalid_query, invalid_location, invalid_limit, invalid_offset, invalid_price, invalid_sort, restaurant_not_found, product_not_found, invalid_selection, unsupported_media_type, internal_error, catalog_unavailable]
             request_id:
               description: Correlates the response with a server log entry.
               $ref: '#/components/schemas/ID'

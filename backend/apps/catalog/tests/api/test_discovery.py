@@ -9,6 +9,7 @@ from ...models import MenuSection, OrderingPause, Restaurant, ServiceHours
 from .helpers import DISCOVERY, read
 
 pytestmark = pytest.mark.django_db
+EMPTY_PAGE = {"items": [], "total": 0, "offset": 0, "limit": 20, "has_more": False}
 
 
 def place(slug, name_ar, name_en, *, sort_order=10, visible=True, suspended=False):
@@ -153,6 +154,7 @@ def test_distinct_targets_rank_deterministically_and_bound_results(client):
         "price": {"amount": "12.50", "currency": "ILS"},
         "image_url": None,
         "availability": {"open": True, "paused": False, "in_stock": True},
+        "requires_choices": False,
     }
 
     bounded = read(client, DISCOVERY, params={"q": "pizza", "limit": 2})
@@ -184,20 +186,20 @@ def test_hidden_restaurants_sections_and_dishes_never_appear(client, seeded):
 
     seeded.is_visible = False
     seeded.save()
-    assert read(client, DISCOVERY, params={"q": "ramen"}) == {"items": []}
-    assert read(client, DISCOVERY, params={"q": "hidden"}) == {"items": []}
+    assert read(client, DISCOVERY, params={"q": "ramen"}) == EMPTY_PAGE
+    assert read(client, DISCOVERY, params={"q": "hidden"}) == EMPTY_PAGE
     hidden_restaurant.is_visible = True
     hidden_restaurant.save()
     hidden_restaurant.suspended = True
     hidden_restaurant.save()
-    assert read(client, DISCOVERY, params={"q": "hidden"}) == {"items": []}
+    assert read(client, DISCOVERY, params={"q": "hidden"}) == EMPTY_PAGE
 
 
 def test_no_matches_returns_empty_items(client, seeded):
-    assert read(client, DISCOVERY, params={"q": "zzzz"}) == {"items": []}
-    assert read(client, DISCOVERY, params={"q": "وجبة غير موجودة"}) == {"items": []}
-    assert read(client, DISCOVERY, params={"q": "!!!"}) == {"items": []}
-    assert read(client, DISCOVERY, params={"q": "ــــ"}) == {"items": []}
+    assert read(client, DISCOVERY, params={"q": "zzzz"}) == EMPTY_PAGE
+    assert read(client, DISCOVERY, params={"q": "وجبة غير موجودة"}) == EMPTY_PAGE
+    assert read(client, DISCOVERY, params={"q": "!!!"}) == EMPTY_PAGE
+    assert read(client, DISCOVERY, params={"q": "ــــ"}) == EMPTY_PAGE
 
 
 def test_closed_paused_and_sold_out_are_labeled(client, seeded, monkeypatch):
@@ -229,6 +231,44 @@ def test_closed_paused_and_sold_out_are_labeled(client, seeded, monkeypatch):
     assert product["availability"]["in_stock"] is False
 
 
+def test_requires_choices_reflects_required_groups(client):
+    restaurant = place("choice-kitchen", "مطبخ الخيارات", "Choice Kitchen")
+    group = section(restaurant)
+    simple = dish(group, "طبق بسيط", "Simple Bowl")
+    optional_only = dish(group, "طبق اختياري", "Optional Bowl")
+    optional_only.groups = [
+        {
+            "id": "g-opt",
+            "name": {"ar": "إضافات", "en": "Extras"},
+            "min": 0,
+            "max": 2,
+            "choices": [],
+        }
+    ]
+    optional_only.save(update_fields=["groups"])
+    required = dish(group, "طبق بخيارات", "Required Bowl")
+    required.groups = [
+        {
+            "id": "g-req",
+            "name": {"ar": "الحجم", "en": "Size"},
+            "min": 1,
+            "max": 1,
+            "choices": [],
+        }
+    ]
+    required.save(update_fields=["groups"])
+
+    payload = read(client, DISCOVERY, params={"q": "bowl"})
+    by_id = {item["id"]: item for item in payload["items"] if item["type"] == "product"}
+    assert by_id[str(simple.pk)]["requires_choices"] is False
+    assert by_id[str(optional_only.pk)]["requires_choices"] is False
+    assert by_id[str(required.pk)]["requires_choices"] is True
+    # Restaurant targets must not include requires_choices.
+    rest_payload = read(client, DISCOVERY, params={"q": "choice kitchen"})
+    rest = next(item for item in rest_payload["items"] if item["type"] == "restaurant")
+    assert "requires_choices" not in rest
+
+
 def test_location_limits_results_to_deliverable_restaurants(client):
     near = place("near-kitchen", "مطبخ قريب", "Near Kitchen", sort_order=10)
     far = place("far-kitchen", "مطبخ بعيد", "Far Kitchen", sort_order=20)
@@ -247,7 +287,7 @@ def test_location_limits_results_to_deliverable_restaurants(client):
     )
     assert [item["id"] for item in dishes["items"]] == [str(near.sections.first().items.first().pk)]
     empty = read(client, DISCOVERY, params={"q": "burger", "latitude": "33", "longitude": "33"})
-    assert empty == {"items": []}
+    assert empty == EMPTY_PAGE
     # Without a selected location both published restaurants remain searchable.
     assert len(read(client, DISCOVERY, params={"q": "kitchen"})["items"]) == 2
     # Disabled zones or an unselected mode no longer make a restaurant serviceable.
@@ -255,7 +295,7 @@ def test_location_limits_results_to_deliverable_restaurants(client):
     unselected = read(
         client, DISCOVERY, params={"q": "kitchen", "latitude": "31.5", "longitude": "34.5"}
     )
-    assert unselected == {"items": []}
+    assert unselected == EMPTY_PAGE
 
 
 @pytest.mark.parametrize(

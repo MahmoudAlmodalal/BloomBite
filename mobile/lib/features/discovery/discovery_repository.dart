@@ -46,12 +46,36 @@ final class DiscoveryProduct extends DiscoveryTarget {
     required this.open,
     required this.paused,
     required this.inStock,
+    this.requiresChoices = false,
   });
 
   final String restaurantId, restaurantSlug;
   final LocalizedText restaurantName;
   final Price price;
-  final bool open, paused, inStock;
+  final bool open, paused, inStock, requiresChoices;
+}
+
+enum DiscoverySort {
+  relevance('relevance'),
+  priceAsc('price_asc'),
+  priceDesc('price_desc');
+
+  const DiscoverySort(this.wire);
+  final String wire;
+}
+
+final class DiscoveryPage {
+  const DiscoveryPage({
+    required this.items,
+    required this.total,
+    required this.offset,
+    required this.limit,
+    required this.hasMore,
+  });
+
+  final List<DiscoveryTarget> items;
+  final int total, offset, limit;
+  final bool hasMore;
 }
 
 abstract interface class DiscoveryRepository {
@@ -63,11 +87,45 @@ abstract interface class DiscoveryRepository {
   });
 }
 
+abstract interface class PagedDiscoveryRepository
+    implements DiscoveryRepository {
+  Future<DiscoveryPage> searchPage({
+    required String query,
+    String? latitude,
+    String? longitude,
+    String? minPrice,
+    String? maxPrice,
+    DiscoverySort sort = DiscoverySort.relevance,
+    int limit = 20,
+    int offset = 0,
+  });
+}
+
 class DiscoveryUnavailable implements Exception {
   const DiscoveryUnavailable();
 }
 
-class HttpDiscoveryRepository implements DiscoveryRepository {
+final _priceInput = RegExp(r'^(0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$');
+
+bool isValidDiscoveryPrice(String value) => _priceInput.hasMatch(value);
+
+int _priceCents(String value) {
+  final parts = value.split('.');
+  final whole = int.parse(parts[0]);
+  final fraction = parts.length == 2 ? parts[1].padRight(2, '0') : '00';
+  return whole * 100 + int.parse(fraction);
+}
+
+bool isValidDiscoveryPriceRange(String? minPrice, String? maxPrice) {
+  if (minPrice != null && !isValidDiscoveryPrice(minPrice)) return false;
+  if (maxPrice != null && !isValidDiscoveryPrice(maxPrice)) return false;
+  if (minPrice != null && maxPrice != null) {
+    return _priceCents(minPrice) <= _priceCents(maxPrice);
+  }
+  return true;
+}
+
+class HttpDiscoveryRepository implements PagedDiscoveryRepository {
   const HttpDiscoveryRepository({
     this.origin = const String.fromEnvironment(
       'CATALOG_API_BASE_URL',
@@ -88,8 +146,33 @@ class HttpDiscoveryRepository implements DiscoveryRepository {
     String? longitude,
     int limit = 20,
   }) async {
+    final page = await searchPage(
+      query: query,
+      latitude: latitude,
+      longitude: longitude,
+      limit: limit,
+    );
+    return page.items;
+  }
+
+  @override
+  Future<DiscoveryPage> searchPage({
+    required String query,
+    String? latitude,
+    String? longitude,
+    String? minPrice,
+    String? maxPrice,
+    DiscoverySort sort = DiscoverySort.relevance,
+    int limit = 20,
+    int offset = 0,
+  }) async {
     final term = query.trim().replaceAll(RegExp(r'\s+'), ' ');
-    if (term.isEmpty || term.length > 80 || limit < 1 || limit > 50) {
+    if (term.isEmpty ||
+        term.length > 80 ||
+        limit < 1 ||
+        limit > 50 ||
+        offset < 0 ||
+        offset > 10000) {
       throw const FormatException('Invalid discovery query');
     }
     if ((latitude == null) != (longitude == null)) {
@@ -99,6 +182,13 @@ class HttpDiscoveryRepository implements DiscoveryRepository {
         (coordinate(latitude, 90) == null ||
             coordinate(longitude!, 180) == null)) {
       throw const FormatException('Invalid discovery location');
+    }
+    final min = minPrice?.trim();
+    final max = maxPrice?.trim();
+    final cleanMin = (min == null || min.isEmpty) ? null : min;
+    final cleanMax = (max == null || max.isEmpty) ? null : max;
+    if (!isValidDiscoveryPriceRange(cleanMin, cleanMax)) {
+      throw const FormatException('Invalid discovery price range');
     }
     final lat = latitude?.trim();
     final lon = longitude?.trim();
@@ -117,7 +207,11 @@ class HttpDiscoveryRepository implements DiscoveryRepository {
         'q': term,
         'latitude': ?lat,
         'longitude': ?lon,
+        'min_price': ?cleanMin,
+        'max_price': ?cleanMax,
+        if (sort != DiscoverySort.relevance) 'sort': sort.wire,
         'limit': '$limit',
+        if (offset > 0) 'offset': '$offset',
       },
     );
     final request = http.Request('GET', uri)..followRedirects = false;
@@ -149,7 +243,30 @@ class HttpDiscoveryRepository implements DiscoveryRepository {
       }
       throw const FormatException('Discovery request failed');
     }
-    return _targets(body);
+    final items = _targets(body);
+    if (body.containsKey('total') ||
+        body.containsKey('offset') ||
+        body.containsKey('limit') ||
+        body.containsKey('has_more')) {
+      final total = _int(body['total'], 0, 1000000);
+      final respOffset = _int(body['offset'], 0, 10000);
+      final respLimit = _int(body['limit'], 1, 50);
+      final hasMore = _bool(body['has_more']);
+      return DiscoveryPage(
+        items: items,
+        total: total,
+        offset: respOffset,
+        limit: respLimit,
+        hasMore: hasMore,
+      );
+    }
+    return DiscoveryPage(
+      items: items,
+      total: items.length,
+      offset: offset,
+      limit: limit,
+      hasMore: false,
+    );
   }
 }
 
@@ -169,6 +286,11 @@ String _string(Object? value, [RegExp? pattern]) {
 
 bool _bool(Object? value) =>
     value is bool ? value : throw const FormatException('Expected boolean');
+
+int _int(Object? value, int min, int max) =>
+    value is int && value >= min && value <= max
+    ? value
+    : throw const FormatException('Invalid integer');
 
 final _uuid = RegExp(r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$');
 final _slug = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
@@ -261,5 +383,8 @@ DiscoveryProduct _product(_Json json) {
     open: _bool(availability['open']),
     paused: _bool(availability['paused']),
     inStock: _bool(availability['in_stock']),
+    requiresChoices: json.containsKey('requires_choices')
+        ? _bool(json['requires_choices'])
+        : false,
   );
 }

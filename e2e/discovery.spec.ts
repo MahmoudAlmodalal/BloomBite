@@ -219,7 +219,7 @@ test("Arabic search forwards the selected destination and renders Arabic labels"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/ar/dark/search?q=رامن");
   await expect(page.getByRole("heading", { name: "نتائج البحث" })).toBeVisible();
-  await expect(page.getByText("عدد النتائج: 4")).toBeVisible();
+  await expect(page.getByText("4 من 4 نتيجة")).toBeVisible();
   expect(identityHeader).toBe("7");
   expect(catalog.calls(searchPath("رامن", point))).toBe(1);
   expect(catalog.calls(searchPath("رامن"))).toBe(0);
