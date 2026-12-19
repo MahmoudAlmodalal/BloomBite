@@ -126,7 +126,7 @@ void main() {
           await tap(english ? dish.en : dish.ar);
           expect(find.byType(ProductScreen), findsNothing);
           expect(find.byType(CartScreen), findsNothing);
-          expect(find.textContaining('49.00 ILS'), findsOneWidget);
+          expect(find.text('49.00 ILS'), findsOneWidget);
           expect(find.text(english ? 'Quantity' : 'الكمية'), findsOneWidget);
           await back();
           expect(repository.reads, [first.slug]);

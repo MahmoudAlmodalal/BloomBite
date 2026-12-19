@@ -115,9 +115,13 @@ class HttpCatalogRepository implements CatalogRepository {
       throw const FormatException('Wrong product');
     }
     final availability = _object(json['availability']);
+    final groups = _list(json['groups'], ChoiceGroup._fromJson);
+    if (groups.length > 20) throw const FormatException('Too many groups');
+    _unique(groups.expand((group) => group.choices.map((choice) => choice.id)));
     return Product(
       dish: dish,
       revision: _string(json['revision']),
+      groups: groups,
       open: _bool(availability['open']),
       paused: _bool(availability['paused']),
       inStock: _bool(availability['in_stock']),
@@ -276,8 +280,49 @@ class Product {
     required this.open,
     required this.paused,
     required this.inStock,
+    this.groups = const [],
   });
   final Dish dish;
   final String revision;
   final bool open, paused, inStock;
+  final List<ChoiceGroup> groups;
+}
+
+class ChoiceGroup {
+  const ChoiceGroup(this.id, this.name, this.min, this.max, this.choices);
+  final String id;
+  final LocalizedText name;
+  final int min, max;
+  final List<ProductChoice> choices;
+
+  factory ChoiceGroup._fromJson(_Json json) {
+    final choices = _list(json['choices'], ProductChoice._fromJson);
+    final min = json['min'];
+    final max = json['max'];
+    if (min is! int || max is! int ||
+        min < 0 || min > max || max < 1 ||
+        max > choices.length || choices.length > 40 ||
+        min > choices.where((c) => c.available).length) {
+      throw const FormatException('Invalid choice bounds');
+    }
+    return ChoiceGroup(_id(json), LocalizedText._fromJson(json['name']), min, max, choices);
+  }
+}
+
+class ProductChoice {
+  const ProductChoice(this.id, this.name, this.delta, this.available);
+  final String id;
+  final LocalizedText name;
+  final int delta;
+  final bool available;
+
+  factory ProductChoice._fromJson(_Json json) {
+    final amount = _string(json['delta'], RegExp(r'^(0|[1-9][0-9]{0,5})\.[0-9]{2}$'));
+    return ProductChoice(
+      _id(json),
+      LocalizedText._fromJson(json['name']),
+      int.parse(amount.replaceFirst('.', '')),
+      _bool(json['available']),
+    );
+  }
 }

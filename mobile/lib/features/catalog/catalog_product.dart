@@ -14,6 +14,7 @@ class CatalogProduct extends StatefulWidget {
 
 class _CatalogProductState extends State<CatalogProduct> {
   int _quantity = 1;
+  final _selected = <String, Set<ProductChoice>>{};
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +22,8 @@ class _CatalogProductState extends State<CatalogProduct> {
     final product = widget.product;
     final dish = product.dish;
     final price = dish.price;
+    final unit = _selected.values.expand((group) => group)
+        .fold(price.cents, (total, choice) => total + choice.delta);
     final photo = ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: AspectRatio(
@@ -40,6 +43,10 @@ class _CatalogProductState extends State<CatalogProduct> {
           dish.description.inContext(context),
           style: bbText(16, colors.secondary, line: 24),
         ),
+        Text(
+          bbCopy(context, 'سعر الطبق', 'Base price') + ' · ${price.amount} ${price.currency}',
+          style: bbText(16, colors.text, weight: 700),
+        ),
         if (!product.inStock)
           Text(
             bbCopy(context, 'نفدت الكمية', 'Sold out'),
@@ -51,6 +58,13 @@ class _CatalogProductState extends State<CatalogProduct> {
                 ? bbCopy(context, 'الطلبات متوقفة مؤقتًا', 'Ordering paused')
                 : bbCopy(context, 'المطعم مغلق', 'Restaurant closed'),
             style: bbText(16, colors.brandText, weight: 700),
+          ),
+        for (final group in product.groups)
+          _Choices(
+            group: group,
+            price: price,
+            selected: _selected[group.id] ?? const {},
+            onChanged: (choices) => setState(() => _selected[group.id] = choices),
           ),
         Divider(color: colors.border),
         Wrap(
@@ -86,7 +100,7 @@ class _CatalogProductState extends State<CatalogProduct> {
             Semantics(
               liveRegion: true,
               child: Text(
-                price.formatCents(price.cents * _quantity),
+                price.formatCents(unit * _quantity),
                 textDirection: TextDirection.ltr,
                 style: bbText(22, colors.brandText, weight: 800),
               ),
@@ -96,6 +110,11 @@ class _CatalogProductState extends State<CatalogProduct> {
         FilledButton(
           onPressed: null,
           child: Text(bbCopy(context, 'أضف إلى السلة', 'Add to cart')),
+        ),
+        Text(
+          bbCopy(context, 'الطلب غير متاح بعد.', 'Ordering is not available yet.'),
+          style: bbText(14, colors.secondary),
+          textAlign: TextAlign.center,
         ),
       ],
     );
@@ -139,6 +158,111 @@ class _CatalogProductState extends State<CatalogProduct> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Choices extends StatelessWidget {
+  const _Choices({
+    required this.group,
+    required this.price,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final ChoiceGroup group;
+  final Price price;
+  final Set<ProductChoice> selected;
+  final ValueChanged<Set<ProductChoice>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BloomColors.of(context);
+    final single = group.min == 1 && group.max == 1;
+    final remaining = group.min - selected.length;
+    final limit = !single && selected.length == group.max;
+    final bounds = group.min == group.max ? '${group.min}' : '${group.min}–${group.max}';
+    final hint = remaining > 0
+        ? bbCopy(context, 'اختر $remaining إضافي', 'Choose $remaining more')
+        : limit
+        ? bbCopy(context, 'بلغت الحد الأقصى للاختيارات', 'Selection limit reached')
+        : bbCopy(context, 'اختر $bounds', 'Choose $bounds');
+
+    Widget option(ProductChoice choice) {
+      final checked = selected.contains(choice);
+      final enabled = choice.available && (!limit || checked);
+      return BloomAction(
+        radius: 14,
+        color: checked ? colors.wash : colors.card,
+        border: checked ? colors.brandText : colors.border,
+        selected: checked,
+        onTap: !enabled ? null : () {
+          if (single) {
+            onChanged({choice});
+          } else if (checked) {
+            onChanged({...selected}..remove(choice));
+          } else {
+            onChanged({...selected, choice});
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 10,
+                children: [
+                  Icon(
+                    single
+                        ? (checked ? Icons.radio_button_checked : Icons.radio_button_unchecked)
+                        : (checked ? Icons.check_box : Icons.check_box_outline_blank),
+                    color: checked ? colors.brandText : colors.muted,
+                    size: 20,
+                  ),
+                  Flexible(
+                    child: Text(
+                      choice.name.inContext(context),
+                      style: bbText(15, enabled ? colors.text : colors.muted, weight: 700),
+                    ),
+                  ),
+                ],
+              ),
+              if (!choice.available)
+                Text(
+                  bbCopy(context, 'غير متاح', 'Unavailable'),
+                  style: bbText(14, colors.secondary),
+                )
+              else if (choice.delta > 0)
+                Text(
+                  '+${price.formatCents(choice.delta)}',
+                  textDirection: TextDirection.ltr,
+                  style: bbText(14, colors.secondary),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Divider(color: colors.border),
+        Text(
+          group.name.inContext(context),
+          style: bbText(18, colors.text, weight: 800),
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text(hint, style: bbText(14, colors.secondary)),
+        ),
+        for (final choice in group.choices) option(choice),
+      ],
     );
   }
 }
