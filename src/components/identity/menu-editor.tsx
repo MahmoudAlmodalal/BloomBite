@@ -54,6 +54,13 @@ function Arrange<T extends { name: Dish["name"] }>({ items, index, language, onC
   </div>;
 }
 
+function Visibility({ entry, language, change }: {
+  entry: DraftDish | DraftSection; language: Language; change: () => void;
+}) {
+  const label = language === "en" ? (entry.visible ? "Hide" : "Show") : (entry.visible ? "إخفاء" : "إظهار");
+  return <button type="button" onClick={change} aria-label={`${label} ${entry.name[language]}`}>{label}</button>;
+}
+
 function DishFields({ dish, en, update }: {
   dish: DraftDish; en: boolean; update: (next: DraftDish) => void;
 }) {
@@ -138,6 +145,13 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
         {draft.sections.map((section, index) => <section key={section.id ?? index} className={styles.section}>
           <header>
             <h3>{section.name[user.language] || (en ? "New section" : "قسم جديد")}</h3>
+            {section.archived ? <strong>{en ? "Archived" : "مؤرشف"}</strong> :
+              <Visibility entry={section} language={user.language} change={() => edit(section, { visible: !section.visible })} />}
+            <button type="button" onClick={() => edit(section, { archived: !section.archived })}
+              aria-label={(en ? (section.archived ? "Restore" : "Archive") :
+                (section.archived ? "استعادة" : "أرشفة")) + " " + section.name[user.language]}>
+              {en ? (section.archived ? "Restore" : "Archive") : (section.archived ? "استعادة" : "أرشفة")}
+            </button>
             <Arrange items={draft.sections} index={index} language={user.language}
               onChange={next => { setActive(undefined); change(next); }} />
           </header>
@@ -151,6 +165,7 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
           </div>
           {section.items.map((dish, position) => {
             const expanded = active?.[0] === index && active[1] === position;
+            const update = (next: DraftDish) => edit(section, { items: section.items.map(item => item === dish ? next : item) });
             return <div key={dish.id ?? position}>
               <div className={styles.row}>
                 <button type="button" className={styles.dish} aria-expanded={expanded}
@@ -158,11 +173,11 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
                   <span>{dish.name[user.language] || (en ? "Unnamed dish" : "طبق بلا اسم")}</span>
                   <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
                 </button>
+                <Visibility entry={dish} language={user.language} change={() => update({ ...dish, visible: !dish.visible })} />
                 <Arrange items={section.items} index={position} language={user.language}
                   onChange={items => { setActive(undefined); edit(section, { items }); }} />
               </div>
-              {expanded && <DishFields dish={dish} en={en} update={next =>
-                edit(section, { items: section.items.map(item => item === dish ? next : item) })} />}
+              {expanded && <DishFields dish={dish} en={en} update={update} />}
               {expanded && <>
                 {dish.id && dish.image_url && <Image unoptimized width={144} height={108}
                   style={{ objectFit: "cover", borderRadius: 12 }}

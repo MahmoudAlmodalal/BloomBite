@@ -113,3 +113,35 @@ test("owner arranges two new sections and dishes before publishing in both langu
     await guest.close();
   }
 });
+
+test("archived sections preserve hidden dishes and deny saved links", async ({ page, browser }) => {
+  const guest = await browser.newPage();
+  try {
+    await editMenu(page, "manager");
+    const before = await publicMenu(guest);
+    const ramen = before.sections[0];
+    const [chicken, spicy] = ramen.items;
+    const product = (id: string) => guest.request.get(`${restaurants}${before.id}/products/${id}`);
+    await button(page, "Hide Spicy Miso Ramen").click();
+    await button(page, "Archive Ramen").click();
+    await save(page);
+    expect(await publicMenu(guest)).toEqual(before);
+    await publish(page);
+    expect((await publicMenu(guest)).sections).toEqual(before.sections.slice(1));
+    expect((await product(chicken.id)).status()).toBe(404);
+    await guest.goto(`/en/restaurants/${slug}?dish=${chicken.id}`);
+    await expect(guest.locator(`[data-dish-id="${chicken.id}"]`)).toHaveCount(0);
+    await button(page, "Restore Ramen").click();
+    await save(page);
+    await publish(page);
+    expect((await publicMenu(guest)).sections[0]).toEqual({ ...ramen, items: [chicken] });
+    expect((await product(spicy.id)).status()).toBe(404);
+    expect((await product(chicken.id)).status()).toBe(200);
+    await button(page, "Show Spicy Miso Ramen").click();
+    await save(page);
+    await publish(page);
+    expect(await publicMenu(guest)).toEqual(before);
+  } finally {
+    await guest.close();
+  }
+});
