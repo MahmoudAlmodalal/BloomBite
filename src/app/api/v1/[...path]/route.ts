@@ -1,11 +1,19 @@
 import { type NextRequest } from "next/server";
 
+const orderId = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
+const orderRoutes = [
+  new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder))?$`),
+  new RegExp(`^/api/v1/workspace/orders/${orderId}/(?:accept|decline|stage)$`),
+  new RegExp(`^/api/v1/staff/console/orders/${orderId}/timeline$`),
+];
+
 // Same-origin browser boundary. Keep Django's cookie, CSRF and grant checks
 // intact without exposing native login or forwarding arbitrary proxy headers.
 async function forward(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (!/^\/api\/v1\/(auth|account|workspace|staff|delivery)(\/[a-z-]+)*$/.test(pathname)
-    || pathname === "/api/v1/auth/native-login") {
+  const namedRoute = /^\/api\/v1\/(auth|account|workspace|staff|delivery)(\/[a-z-]+)*$/.test(pathname);
+  const allowed = namedRoute || orderRoutes.some(route => route.test(pathname));
+  if (!allowed || pathname === "/api/v1/auth/native-login") {
     return new Response(null, { status: 404 });
   }
 

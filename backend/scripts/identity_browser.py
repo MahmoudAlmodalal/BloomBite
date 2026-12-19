@@ -186,11 +186,28 @@ def main():
         )
         reviewer.grants.create(role="platform", can_manage=True)
         reviewer.grants.create(role="customer")
+        operations = User.objects.create_user(
+            "order-ops@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+        )
+        operations.grants.create(role="platform", operations=True)
+        operations.grants.create(role="customer")
         owner = User.objects.create_user(
             "other-owner@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
         )
         owner.grants.create(role="restaurant", restaurant=other, member_role="owner")
         delivery_fixtures(other)
+        kitchen = User.objects.create_user(
+            "quote-kitchen@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="en",
+        )
+        kitchen.grants.create(role="customer")
+        kitchen.grants.create(
+            role="restaurant",
+            restaurant=Restaurant.objects.get(slug="quote-cafe"),
+            member_role="kitchen",
+        )
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)
