@@ -1,0 +1,23 @@
+.entry {
+  border: 1px solid var(--bb-border-default);
+  padding: 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.entry[data-selected=true] {
+  border-color: var(--bb-border-focus);
+  box-shadow: inset 0 0 0 1px var(--bb-border-focus);
+}
+.entry > header, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.entry h2 { margin-inline-end: auto; }
+.entry span { font-size: .875rem; font-weight: 700; color: var(--bb-icon-brand); }
+.actions button { min-height: 44px; }
+.actions { margin-top: 6px; }
+.entry .actions .remove { color: var(--bb-status-error-text); }

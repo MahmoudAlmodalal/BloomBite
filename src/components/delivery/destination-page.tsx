@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { appRoot } from "@/components/identity/api";
 import styles from "@/components/identity/identity.module.css";
-import { DestinationPicker } from "./destination-picker";
+import { AddressBook } from "./address-book";
 
 export function DestinationPage({ locale, theme }: { locale: "en" | "ar"; theme: "light" | "dark" }) {
   const en = locale === "en";
@@ -13,7 +13,7 @@ export function DestinationPage({ locale, theme }: { locale: "en" | "ar"; theme:
         <Link href={root + "/account"}>{en ? "Account" : "حسابي"}</Link>
       </header>
       <h1>{en ? "Delivery address" : "عنوان التوصيل"}</h1>
-      <DestinationPicker en={en} />
+      <AddressBook en={en} />
       <Link href={root || "/"}>{en ? "Browse restaurants" : "تصفح المطاعم"}</Link>
     </div>
   </main>;
