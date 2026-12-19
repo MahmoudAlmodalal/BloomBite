@@ -196,4 +196,70 @@ void main() {
       },
     );
   }
+
+  for (final action in ['accept', 'decline', 'expire']) {
+    testWidgets('driver can handle a trip offer: $action', (tester) async {
+      var status = 'offered';
+      final writes = <Object>[];
+      await start(tester, (request) async {
+        if (request.url.path.endsWith('native-login')) {
+          return reply({...account, 'token': 'driver-token'});
+        }
+        if (request.method == 'POST') {
+          expect(request.url.path, '/api/v1/delivery/offers');
+          expect(request.headers['Authorization'], 'Bearer driver-token');
+          writes.add(jsonDecode(request.body));
+          status = action == 'accept' ? 'assigned' : 'declined';
+          return reply({'status': status});
+        }
+        return reply({
+          'grant_id': 2,
+          'mode': 'platform',
+          'enabled': true,
+          'available': true,
+          'eligible': true,
+          'trips': [
+            if (status != 'declined')
+              {
+                'offer_id': 'offer-1',
+                'reference': 'BB-123',
+                'restaurant': 'Cafe',
+                'order_status': 'ready',
+                'status': status,
+                'expires_at': status == 'assigned'
+                    ? null
+                    : DateTime.now()
+                          .toUtc()
+                          .add(const Duration(seconds: 5))
+                          .toIso8601String(),
+              },
+          ],
+        });
+      });
+      await signIn(tester);
+      expect(find.text('Cafe · BB-123'), findsOneWidget);
+      expect(find.text('Ready for pickup'), findsOneWidget);
+      expect(find.text('Accept'), findsOneWidget);
+      expect(find.text('Decline'), findsOneWidget);
+      if (action == 'expire') {
+        await tester.pump(const Duration(seconds: 6));
+        expect(find.text('Offer expired'), findsOneWidget);
+        expect(writes, isEmpty);
+      } else {
+        await tester.tap(find.text(action == 'accept' ? 'Accept' : 'Decline'));
+        await tester.pumpAndSettle();
+        expect(writes, [
+          {'grant_id': 2, 'offer_id': 'offer-1', 'action': action},
+        ]);
+        if (action == 'accept') {
+          expect(find.text('Assigned to you'), findsOneWidget);
+        } else {
+          expect(find.text('Cafe · BB-123'), findsNothing);
+        }
+      }
+      expect(find.text('Accept'), findsNothing);
+      expect(find.text('Decline'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

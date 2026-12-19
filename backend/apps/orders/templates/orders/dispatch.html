@@ -5,10 +5,11 @@
   <h1>{% if en %}Platform dispatch{% else %}إدارة توصيل المنصة{% endif %}</h1>
   <a href="/api/v1/staff/console/dispatch">{% if en %}Refresh queue{% else %}تحديث القائمة{% endif %}</a>
 </div>
+{% if failed %}<p role="alert">{% if en %}Could not update dispatch. Check the driver and trip and try again.{% else %}تعذر التحديث. تحقق من السائق والرحلة وحاول مجددًا.{% endif %}</p>{% endif %}
 <section class="panel">
-  <h2>{% if en %}Unassigned trips{% else %}رحلات بانتظار تعيين سائق{% endif %} ({{ trips|length }})</h2>
+  <h2>{% if en %}Trips before pickup{% else %}الرحلات قبل الاستلام{% endif %} ({{ trips|length }})</h2>
   {% for trip in trips %}
-    {% with order=trip.order %}
+    {% with order=trip %}
     <article class="row split">
       <div class="row">
         <strong dir="ltr">{{ order.reference }}</strong>
@@ -27,6 +28,45 @@
           </span>
         {% endif %}
       </div>
+      {% for offer in trip.offers %}
+        <form method="post" class="row">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+          <input type="hidden" name="trip_id" value="{{ trip.id }}">
+          <input type="hidden" name="offer_id" value="{{ offer.id }}">
+          <bdi>{{ offer.label }}</bdi>
+          {% if trip.assignment %}
+            <strong>{% if en %}Assigned{% else %}تم التعيين{% endif %}</strong>
+            <button name="action" value="release">{% if en %}Release{% else %}إلغاء التعيين{% endif %}</button>
+          {% else %}
+            <span>{% if en %}Offered until{% else %}العرض حتى{% endif %} {{ offer.expires_at|date:"H:i:s T" }}</span>
+            <button name="action" value="withdraw">{% if en %}Withdraw{% else %}سحب العرض{% endif %}</button>
+          {% endif %}
+        </form>
+      {% endfor %}
+      {% if drivers %}
+        <form method="post" class="row">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+          <input type="hidden" name="trip_id" value="{{ trip.id }}">
+          {% if trip.assignment %}<input type="hidden" name="offer_id" value="{{ trip.assignment }}">{% endif %}
+          <label>{% if en %}Driver{% else %}السائق{% endif %}
+            <select required name="driver_id">
+              <option value="">—</option>
+              {% for driver in drivers %}
+                <option value="{{ driver.id }}"{% for offer in trip.offers %}{% if driver.id == offer.driver_id %} disabled{% endif %}{% endfor %}>{{ driver.label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% if trip.assignment %}
+            <button name="action" value="reassign">{% if en %}Release and offer{% else %}إلغاء التعيين وإرسال عرض{% endif %}</button>
+          {% else %}
+            <button name="action" value="offer">{% if en %}Offer trip{% else %}عرض الرحلة{% endif %}</button>
+          {% endif %}
+        </form>
+      {% else %}
+        <span class="muted">{% if en %}No available drivers{% else %}لا يوجد سائقون متاحون{% endif %}</span>
+      {% endif %}
     </article>
     {% endwith %}
   {% empty %}

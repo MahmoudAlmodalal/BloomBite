@@ -10,6 +10,7 @@ from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 from apps.accounts.models import Grant, LoginSession
 from apps.catalog.models import Restaurant
+from apps.orders.offers import driver_trips
 
 from .models import Driver, fleet_enabled
 
@@ -149,6 +150,7 @@ def availability(request):
     return JsonResponse(
         {
             "grant_id": driver.grant_id,
+            "trips": driver_trips(driver, request.identity.language),
             "mode": driver.mode,
             "restaurant_id": driver.restaurant_id,
             "restaurant_name": (

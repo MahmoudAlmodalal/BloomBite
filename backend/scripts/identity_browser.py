@@ -144,6 +144,7 @@ def main():
     django.setup()
     from apps.accounts.models import User
     from apps.catalog.models import Restaurant
+    from apps.delivery.models import Driver
     from config.urls import urlpatterns
 
     urlpatterns.append(path("mailbox", mailbox))
@@ -232,6 +233,19 @@ def main():
             restaurant=cafe,
             member_role="manager",
         )
+        for name, restaurant in (("Cafe rider", cafe), ("Platform rider", None)):
+            rider = User.objects.create_user(
+                name.split()[0].lower() + "-rider@example.test",
+                os.environ["BB02_PASSWORD"],
+                name=name,
+                is_verified=True,
+            )
+            Driver.objects.create(
+                grant=rider.grants.create(role="driver"),
+                restaurant=restaurant,
+                approved=True,
+                available=True,
+            )
         dispatcher = User.objects.create_user(
             "dispatch@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
         )

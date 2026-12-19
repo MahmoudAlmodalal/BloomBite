@@ -41,6 +41,12 @@ test("kitchen updates appear only in the dispatch queue selected at checkout", a
     await expect(platformTrip).toContainText("Accepted");
     await expect(ops.getByRole("main")).not.toContainText(merchantOrder);
 
+    await expect(trip.getByRole("option", { name: /Platform rider/ })).toHaveCount(0);
+    await trip.getByLabel("Driver").selectOption({ index: 1 });
+    await trip.getByRole("button", { name: "Offer trip" }).click();
+    await expect(trip).toContainText("Cafe rider");
+    await expect(trip).toContainText("Offered until");
+
     for (const reference of [merchantOrder, platformOrder]) {
       const card = kitchenOrderCard(kitchen, reference);
       await card.getByRole("button", { name: "Start preparing" }).click();
@@ -52,6 +58,17 @@ test("kitchen updates appear only in the dispatch queue selected at checkout", a
       expect(trip).toContainText("Ready for pickup", { timeout: 20_000 }),
       expect(platformTrip).toContainText("Ready for pickup", { timeout: 20_000 }),
     ]);
+
+    await expect(platformTrip.getByRole("option", { name: /Cafe rider/ })).toHaveCount(0);
+    await platformTrip.getByLabel("Driver").selectOption({ index: 1 });
+    await platformTrip.getByRole("button", { name: "Offer trip" }).click();
+    await expect(platformTrip).toContainText("Platform rider");
+    await expect(platformTrip).toContainText("Offered until");
+
+    for (const card of [trip, platformTrip]) {
+      await card.getByRole("button", { name: "Withdraw" }).click();
+      await expect(card).not.toContainText("Offered until");
+    }
   } finally {
     await Promise.all([kitchen.close(), manager.close(), ops.close(), fixture(page, "quote-reset")]);
   }

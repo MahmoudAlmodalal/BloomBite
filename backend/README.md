@@ -29,6 +29,31 @@ Turning a queue off blocks reads and preserves trips for later rollout.
 Both queues refresh every 15 seconds and list ready orders first. A trip remains
 visible during a cancellation request until operations cancels the order.
 
+### Offering and reassigning trips
+
+Run migrations before enabling dispatch. In either queue, select an available
+driver and choose **Offer trip**. Offers last two minutes. You can offer the
+same trip to multiple drivers. Acceptance locks the order, checks the roster,
+availability, fleet switch and deadline again, assigns the trip and withdraws
+competing offers. A declined or expired offer leaves the trip open for dispatch.
+The queue and driver app check expiry on refresh. The existing `expire_orders`
+command also records expired offers when nobody is online.
+
+Before pickup, **Withdraw** ends a pending offer and **Release** returns an
+assignment to dispatch. **Release and offer** releases the current assignment
+and sends a new offer in one transaction. The replacement must accept.
+Operations cancellation ends any pending offers and active assignment.
+
+Both dispatch URLs accept POST with `grant_id`, `trip_id` and `action`. Use
+`driver_id` from the queue for `offer`, the current `offer_id` for `withdraw`
+or `release`, and both IDs for `reassign`. The staff console uses a CSRF-protected
+form and the restaurant workspace sends JSON.
+
+The driver availability response includes `trips` with current offers and
+assignments for this driver. POST JSON to `/api/v1/delivery/offers` with
+`grant_id`, `offer_id` and `action` (`accept` or `decline`). Refresh the driver
+view after a conflict. No customer address or contact details are included.
+
 ## API
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).

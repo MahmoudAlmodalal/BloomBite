@@ -163,6 +163,19 @@ class CustomerSession extends ChangeNotifier {
     return _json(path, data: data);
   }
 
+  Future<void> respondToOffer(String offerId, {required bool accept}) async {
+    final grant = _driverGrant;
+    if (grant == null) throw const AccountError('unauthorized');
+    await _json(
+      'delivery/offers',
+      data: {
+        'grant_id': grant,
+        'offer_id': offerId,
+        'action': accept ? 'accept' : 'decline',
+      },
+    );
+  }
+
   Future<AccountData> driverAvailability({bool? available}) async {
     final grant = _driverGrant;
     if (grant == null) throw const AccountError('unauthorized');

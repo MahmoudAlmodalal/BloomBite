@@ -35,6 +35,11 @@ and persists across devices and sign-ins. Turn it off to end availability.
 A paused fleet cannot receive offers. The app verifies access before showing
 the controls on resume and refreshes every 30 seconds while open.
 
+Each offer shows the restaurant, order reference, readiness and local expiry
+time. Choose **Accept** or **Decline** before expiry. An accepted trip shows
+**Assigned to you** until it leaves the pre-pickup queue or is released.
+Use **Refresh** to check the latest assignment after a connection error.
+
 ## Live accounts
 
 Run a native build with `flutter run --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example` and point the catalog at the same service. Use an origin without a path. Debug builds additionally accept HTTP on localhost, 127.0.0.1 and the Android emulator host 10.0.2.2. Native credentials live in secure storage and are checked with Django on restart and resume. Android backup is disabled. Test this integration on each supported device before release.

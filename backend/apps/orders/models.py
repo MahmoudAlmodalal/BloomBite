@@ -95,6 +95,7 @@ class Order(models.Model):
 class Trip(models.Model):
     class Status(models.TextChoices):
         UNASSIGNED = "unassigned", "Unassigned"
+        ASSIGNED = "assigned", "Assigned"
         CANCELLED = "cancelled", "Cancelled"
 
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
@@ -124,3 +125,40 @@ class OrderEvent(models.Model):
 
     def __str__(self):
         return f"OrderEvent({self.order_id}, {self.event_type}->{self.to_status})"
+
+
+class TripOffer(models.Model):
+    class Status(models.TextChoices):
+        OFFERED = "offered"
+        DECLINED = "declined"
+        EXPIRED = "expired"
+        WITHDRAWN = "withdrawn"
+        ASSIGNED = "assigned"
+        RELEASED = "released"
+        CANCELLED = "cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    trip = models.ForeignKey(Trip, on_delete=models.PROTECT, related_name="offers")
+    driver = models.ForeignKey("delivery.Driver", on_delete=models.PROTECT)
+    grant_revision = models.PositiveBigIntegerField()
+    offered_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    status = models.CharField(max_length=16, choices=Status, default=Status.OFFERED)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True)
+    ended_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=["trip"], condition=models.Q(status="assigned"), name="one_assignee_per_trip"
+            ),
+            models.UniqueConstraint(
+                fields=["trip", "driver"],
+                condition=models.Q(status="offered"),
+                name="one_pending_offer_per_driver_trip",
+            ),
+        )
+
+    def __str__(self):
+        return f"TripOffer({self.trip_id}, {self.driver_id}, {self.status})"

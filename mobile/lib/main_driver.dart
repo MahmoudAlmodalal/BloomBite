@@ -32,7 +32,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     session.addListener(_identityChanged);
-    _load(authenticate: session.restore);
+    _load(beforeRefresh: session.restore);
     poll = Timer.periodic(const Duration(seconds: 30), (_) {
       if (foreground && !busy && session.user != null) _load();
     });
@@ -70,7 +70,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   }
 
   Future<void> _load({
-    Future<void> Function()? authenticate,
+    Future<void> Function()? beforeRefresh,
     bool? available,
   }) async {
     setState(() {
@@ -78,7 +78,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       error = null;
     });
     try {
-      if (authenticate != null) await authenticate();
+      if (beforeRefresh != null) await beforeRefresh();
       if (!mounted || session.user == null) return;
       final data = await session.driverAvailability(available: available);
       if (data['available'] is! bool ||
@@ -108,7 +108,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   void _login() {
     final secret = password.text;
     password.clear();
-    _load(authenticate: () => session.login(email.text.trim(), secret));
+    _load(beforeRefresh: () => session.login(email.text.trim(), secret));
   }
 
   String get language =>
@@ -125,6 +125,10 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     'unauthorized' => label(
       'Session ended. Sign in again.',
       'انتهت الجلسة. سجّل الدخول مجددًا.',
+    ),
+    'offer_unavailable' || 'offer_not_found' => label(
+      'Offer no longer available. Refresh to see current trips.',
+      'لم يعد العرض متاحًا. حدّث لعرض الرحلات الحالية.',
     ),
     'invalid_credentials' => label(
       'Check your email and password.',
@@ -172,6 +176,20 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
                 ),
           style: bbText(18, colors.secondary),
         ),
+        for (final trip in (data['trips'] as List? ?? []).cast<AccountData>())
+          _TripCard(
+            key: ValueKey(trip['offer_id']),
+            trip: trip,
+            label: label,
+            respond: busy
+                ? null
+                : (accept) => _load(
+                    beforeRefresh: () => session.respondToOffer(
+                      trip['offer_id'] as String,
+                      accept: accept,
+                    ),
+                  ),
+          ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(label('Available for offers', 'متاح لتلقي العروض')),
@@ -194,7 +212,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
         child: Text(label('Refresh', 'تحديث')),
       ),
       TextButton(
-        onPressed: busy ? null : () => _load(authenticate: session.logout),
+        onPressed: busy ? null : () => _load(beforeRefresh: session.logout),
         child: Text(label('Sign out', 'تسجيل الخروج')),
       ),
     ];
@@ -256,6 +274,100 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TripCard extends StatefulWidget {
+  const _TripCard({
+    super.key,
+    required this.trip,
+    required this.label,
+    required this.respond,
+  });
+
+  final AccountData trip;
+  final String Function(String, String) label;
+  final ValueChanged<bool>? respond;
+
+  @override
+  State<_TripCard> createState() => _TripCardState();
+}
+
+class _TripCardState extends State<_TripCard> {
+  Timer? expiry;
+  bool expired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final deadline = DateTime.tryParse(widget.trip['expires_at'] ?? '');
+    if (deadline == null || !deadline.isAfter(DateTime.now())) {
+      expired = true;
+    } else {
+      expiry = Timer(deadline.difference(DateTime.now()), () {
+        setState(() => expired = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    expiry?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = widget.trip;
+    final label = widget.label;
+    final respond = widget.respond;
+    final assigned = trip['status'] == 'assigned';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Text(
+              "${trip['restaurant']} · ${trip['reference']}",
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              trip['order_status'] == 'ready'
+                  ? label('Ready for pickup', 'جاهز للاستلام')
+                  : label('Not ready yet', 'غير جاهز بعد'),
+            ),
+            if (assigned)
+              Text(label('Assigned to you', 'تم تعيين الرحلة لك'))
+            else if (expired)
+              Text(label('Offer expired', 'انتهت صلاحية العرض'))
+            else ...[
+              Text(
+                label('Offer expires at ', 'ينتهي العرض الساعة ') +
+                    DateTime.parse(trip['expires_at'])
+                        .toLocal()
+                        .toString()
+                        .substring(11, 19),
+              ),
+              Wrap(
+                spacing: 12,
+                children: [
+                  FilledButton(
+                    onPressed: respond == null ? null : () => respond(true),
+                    child: Text(label('Accept', 'قبول')),
+                  ),
+                  OutlinedButton(
+                    onPressed: respond == null ? null : () => respond(false),
+                    child: Text(label('Decline', 'رفض')),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );
