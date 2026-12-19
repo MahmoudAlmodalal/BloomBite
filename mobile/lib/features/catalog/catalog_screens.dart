@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import 'catalog_menu.dart';
+import 'catalog_product.dart';
 import 'catalog_repository.dart';
 import 'catalog_request.dart';
 
@@ -131,6 +132,62 @@ class CatalogScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void back() => Navigator.popUntil(context, (route) => route.isFirst);
+    return _CatalogFrame(
+      onLanguage: onLanguage,
+      onBack: back,
+      backLabel: bbCopy(context, 'المطاعم', 'Restaurants'),
+      child: CatalogRequest<Menu>(
+        key: ValueKey(slug),
+        load: () => repository.getMenu(slug),
+        onBack: back,
+        builder: (context, menu) => CatalogMenu(menu: menu),
+      ),
+    );
+  }
+}
+
+class CatalogProductScreen extends StatelessWidget {
+  const CatalogProductScreen({
+    super.key,
+    required this.repository,
+    required this.restaurantId,
+    required this.itemId,
+    required this.onLanguage,
+  });
+  final CatalogRepository repository;
+  final String restaurantId, itemId;
+  final VoidCallback onLanguage;
+
+  @override
+  Widget build(BuildContext context) {
+    void back() => Navigator.pop(context);
+    return _CatalogFrame(
+      onLanguage: onLanguage,
+      onBack: back,
+      backLabel: bbCopy(context, 'رجوع', 'Back'),
+      child: CatalogRequest<Product>(
+        key: ValueKey((restaurantId, itemId)),
+        load: () => repository.getProduct(restaurantId, itemId),
+        onBack: back,
+        builder: (context, product) => CatalogProduct(product: product),
+      ),
+    );
+  }
+}
+
+class _CatalogFrame extends StatelessWidget {
+  const _CatalogFrame({
+    required this.onLanguage,
+    required this.onBack,
+    required this.backLabel,
+    required this.child,
+  });
+  final VoidCallback onLanguage, onBack;
+  final String backLabel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -140,22 +197,15 @@ class CatalogScreen extends StatelessWidget {
               child: Row(
                 children: [
                   TextButton(
-                    onPressed: back,
-                    child: Text(bbCopy(context, 'المطاعم', 'Restaurants')),
+                    onPressed: onBack,
+                    child: Text(backLabel),
                   ),
                   const Spacer(),
                   _LanguageButton(onTap: onLanguage),
                 ],
               ),
             ),
-            Expanded(
-              child: CatalogRequest<Menu>(
-                key: ValueKey(slug),
-                load: () => repository.getMenu(slug),
-                onBack: back,
-                builder: (context, menu) => CatalogMenu(menu: menu),
-              ),
-            ),
+            Expanded(child: child),
           ],
         ),
       ),

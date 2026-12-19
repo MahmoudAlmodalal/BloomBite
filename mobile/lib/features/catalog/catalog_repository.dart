@@ -5,12 +5,14 @@ import 'package:http/http.dart' as http;
 abstract interface class CatalogRepository {
   Future<List<Restaurant>> listRestaurants();
   Future<Menu> getMenu(String slug);
+  Future<Product> getProduct(String restaurantId, String itemId);
 }
 
-/// Only a documented invalid or unpublished restaurant is unavailable.
+/// Only a documented invalid or unpublished listing is unavailable.
 /// Transport, service and decoding failures can be retried.
 class CatalogUnavailable implements Exception {
-  const CatalogUnavailable();
+  const CatalogUnavailable({this.product = false});
+  final bool product;
 }
 
 class HttpCatalogRepository implements CatalogRepository {
@@ -27,7 +29,7 @@ class HttpCatalogRepository implements CatalogRepository {
   final http.Client? client;
   final Duration timeout;
 
-  Future<_Json> _read([String? slug]) async {
+  Future<_Json> _read([List<String> path = const []]) async {
     final base = Uri.parse(origin);
     if (!['http', 'https'].contains(base.scheme) ||
         base.host.isEmpty ||
@@ -37,7 +39,7 @@ class HttpCatalogRepository implements CatalogRepository {
         !['', '/'].contains(base.path)) {
       throw const FormatException('Expected a catalog origin');
     }
-    final uri = base.replace(pathSegments: ['api', 'v1', 'restaurants', ?slug]);
+    final uri = base.replace(pathSegments: ['api', 'v1', 'restaurants', ...path]);
     final request = http.Request('GET', uri)..followRedirects = false;
     final transport = client ?? http.Client();
     final http.Response response;
@@ -59,9 +61,13 @@ class HttpCatalogRepository implements CatalogRepository {
     }
     final body = _object(jsonDecode(utf8.decode(response.bodyBytes)));
     if (response.statusCode == 200) return body;
-    if (slug != null) {
+    if (path.isNotEmpty) {
       final error = _object(body['error']);
       _string(error["request_id"], _uuid);
+      if (path.length == 3 && response.statusCode == 404 &&
+          error['code'] == 'product_not_found') {
+        throw const CatalogUnavailable(product: true);
+      }
       if ((response.statusCode == 404 &&
               error['code'] == 'restaurant_not_found') ||
           (response.statusCode == 400 && error['code'] == 'invalid_slug')) {
@@ -80,7 +86,7 @@ class HttpCatalogRepository implements CatalogRepository {
 
   @override
   Future<Menu> getMenu(String slug) async {
-    final json = await _read(slug);
+    final json = await _read([slug]);
     final restaurant = Restaurant._fromJson(json);
     if (restaurant.slug != slug) {
       throw const FormatException('Wrong restaurant');
@@ -96,12 +102,36 @@ class HttpCatalogRepository implements CatalogRepository {
       sections: sections,
     );
   }
+
+  @override
+  Future<Product> getProduct(String restaurantId, String itemId) async {
+    if (!_uuid.hasMatch(restaurantId) || !_uuid.hasMatch(itemId)) {
+      throw const CatalogUnavailable(product: true);
+    }
+    final json = await _read([restaurantId, 'products', itemId]);
+    final dish = Dish._fromJson(json);
+    if (_string(json['restaurant_id'], _uuid).toLowerCase() != restaurantId.toLowerCase() ||
+        dish.id != itemId.toLowerCase()) {
+      throw const FormatException('Wrong product');
+    }
+    final availability = _object(json['availability']);
+    return Product(
+      dish: dish,
+      revision: _string(json['revision']),
+      open: _bool(availability['open']),
+      paused: _bool(availability['paused']),
+      inStock: _bool(availability['in_stock']),
+    );
+  }
 }
 
 typedef _Json = Map<String, dynamic>;
 
 _Json _object(Object? value) =>
     value is _Json ? value : throw const FormatException('Expected object');
+
+bool _bool(Object? value) =>
+    value is bool ? value : throw const FormatException('Expected boolean');
 
 void _unique(Iterable<String> values) {
   final seen = <String>{};
@@ -228,8 +258,26 @@ class Dish {
 class Price {
   const Price({required this.amount, required this.currency});
   final String amount, currency;
+  int get cents => int.parse(amount.replaceFirst('.', ''));
+
+  String formatCents(int value) =>
+      "${value ~/ 100}.${(value % 100).toString().padLeft(2, '0')} $currency";
+
   factory Price._fromJson(_Json json) => Price(
     amount: _string(json['amount'], RegExp(r'^(0|[1-9][0-9]{0,9})\.[0-9]{2}$')),
     currency: _string(json['currency'], RegExp(r'^[A-Z]{3}$')),
   );
+}
+
+class Product {
+  const Product({
+    required this.dish,
+    required this.revision,
+    required this.open,
+    required this.paused,
+    required this.inStock,
+  });
+  final Dish dish;
+  final String revision;
+  final bool open, paused, inStock;
 }

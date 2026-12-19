@@ -47,8 +47,9 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
         if (!snapshot.hasError) {
           return widget.builder(context, snapshot.requireData);
         }
-        final missing =
-            snapshot.error is CatalogUnavailable && widget.onBack != null;
+        final error = snapshot.error;
+        final missing = error is CatalogUnavailable && widget.onBack != null;
+        final product = missing && error.product;
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -56,7 +57,9 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  missing
+                  product
+                      ? bbCopy(context, 'هذا الطبق غير متاح.', 'This dish is unavailable.')
+                      : missing
                       ? bbCopy(
                           context,
                           'هذا المطعم غير متاح.',
@@ -80,7 +83,9 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
                       vertical: 14,
                     ),
                     child: Text(
-                      missing
+                      product
+                          ? bbCopy(context, 'رجوع', 'Back')
+                          : missing
                           ? bbCopy(
                               context,
                               'العودة إلى المطاعم',

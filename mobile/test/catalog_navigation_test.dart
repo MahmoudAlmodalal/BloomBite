@@ -38,6 +38,22 @@ class _Repository implements CatalogRepository {
   Future<List<Restaurant>> listRestaurants() async => published;
 
   @override
+  Future<Product> getProduct(String restaurantId, String itemId) async =>
+      Product(
+        dish: Dish(
+          id: itemId,
+          name: dish,
+          description: description,
+          price: Price(amount: amount, currency: 'ILS'),
+          imageUrl: null,
+        ),
+        revision: '1',
+        open: true,
+        paused: false,
+        inStock: true,
+      );
+
+  @override
   Future<Menu> getMenu(String slug) async {
     reads.add(slug);
     final entry = published.singleWhere((r) => r.slug == slug);
@@ -111,6 +127,8 @@ void main() {
           expect(find.byType(ProductScreen), findsNothing);
           expect(find.byType(CartScreen), findsNothing);
           expect(find.textContaining('49.00 ILS'), findsOneWidget);
+          expect(find.text(english ? 'Quantity' : 'الكمية'), findsOneWidget);
+          await back();
           expect(repository.reads, [first.slug]);
           repository.published = [second, first];
           repository.amount = '51.25';

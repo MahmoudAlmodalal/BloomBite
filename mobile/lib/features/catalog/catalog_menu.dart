@@ -146,7 +146,14 @@ class _CatalogMenuState extends State<CatalogMenu> {
                     style: bbText(15, colors.secondary),
                   ),
                 for (final dish in section.items)
-                  _DishCard(key: ValueKey(dish.id), dish: dish),
+                  _DishCard(
+                    key: ValueKey(dish.id),
+                    dish: dish,
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      '/products/${menu.id}/${dish.id}',
+                    ),
+                  ),
               ],
           ],
         ),
@@ -156,21 +163,22 @@ class _CatalogMenuState extends State<CatalogMenu> {
 }
 
 class _DishCard extends StatelessWidget {
-  const _DishCard({required super.key, required this.dish});
+  const _DishCard({required super.key, required this.dish, required this.onTap});
   final Dish dish;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = BloomColors.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: BloomAction(
+        onTap: onTap,
+        border: colors.border,
         color: colors.card,
-      ),
-      child: Row(
+        child: Padding(
+         padding: const EdgeInsets.all(12),
+         child: Row(
         spacing: 12,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -205,6 +213,8 @@ class _DishCard extends StatelessWidget {
             ),
           ),
         ],
+         ),
+        ),
       ),
     );
   }

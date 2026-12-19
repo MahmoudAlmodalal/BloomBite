@@ -148,12 +148,19 @@ class _BloomBiteAppState extends State<BloomBiteApp>
   Route<void>? _catalogRoute(RouteSettings settings) {
     final repository = widget.repository;
     final path = Uri.tryParse(settings.name ?? '')?.pathSegments;
-    if (repository == null ||
-        path == null ||
-        path.length != 2 ||
-        path.first != 'restaurants') {
-      return null;
+    if (repository == null || path == null) return null;
+    if (path.length == 3 && path.first == 'products') {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => CatalogProductScreen(
+          repository: repository,
+          restaurantId: path[1],
+          itemId: path[2],
+          onLanguage: _toggleLanguage,
+        ),
+      );
     }
+    if (path.length != 2 || path.first != 'restaurants') return null;
     final route = MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => CatalogScreen(
