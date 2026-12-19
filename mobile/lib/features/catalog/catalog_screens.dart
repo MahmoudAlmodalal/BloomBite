@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
+import '../identity/customer_session.dart';
 import 'catalog_menu.dart';
 import 'catalog_product.dart';
 import 'catalog_repository.dart';
@@ -121,12 +122,14 @@ class _RestaurantCard extends StatelessWidget {
 class CatalogScreen extends StatelessWidget {
   const CatalogScreen({
     super.key,
+    this.session,
     required this.repository,
     required this.slug,
     required this.onLanguage,
   });
   final CatalogRepository repository;
   final String slug;
+  final CustomerSession? session;
   final VoidCallback onLanguage;
 
   @override
@@ -140,7 +143,7 @@ class CatalogScreen extends StatelessWidget {
         key: ValueKey(slug),
         load: () => repository.getMenu(slug),
         onBack: back,
-        builder: (context, menu) => CatalogMenu(menu: menu),
+        builder: (context, menu) => CatalogMenu(menu: menu, session: session),
       ),
     );
   }

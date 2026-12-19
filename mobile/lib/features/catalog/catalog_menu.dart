@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
+import '../delivery/coverage.dart';
+import '../identity/customer_session.dart';
 import 'catalog_repository.dart';
 import 'catalog_request.dart';
 
@@ -70,8 +72,9 @@ class CatalogImage extends StatelessWidget {
 }
 
 class CatalogMenu extends StatefulWidget {
-  const CatalogMenu({super.key, required this.menu});
+  const CatalogMenu({super.key, required this.menu, this.session});
   final Menu menu;
+  final CustomerSession? session;
 
   @override
   State<CatalogMenu> createState() => _CatalogMenuState();
@@ -165,6 +168,8 @@ class _CatalogMenuState extends State<CatalogMenu> {
               menu.description.inContext(context),
               style: bbText(15, colors.secondary),
             ),
+            if (widget.session case final session?)
+              Coverage(session: session, restaurantId: menu.id),
             const SizedBox(height: 20),
             if (menu.sections.isEmpty)
               Text(

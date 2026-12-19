@@ -166,6 +166,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
       settings: settings,
       builder: (_) => CatalogScreen(
         repository: repository,
+        session: widget.session,
         slug: path.last,
         onLanguage: _toggleLanguage,
       ),
