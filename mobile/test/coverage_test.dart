@@ -112,6 +112,32 @@ void main() {
     expect(find.text('Review destination'), findsOneWidget);
   });
 
+  testWidgets('a withdrawn access point requires pin correction', (
+    tester,
+  ) async {
+    var withdrawn = false;
+    final session = CustomerSession(
+      client: MockClient(
+        (request) async => withdrawn
+            ? reply({'error': 'unroutable_point'}, 400)
+            : reply(terms),
+      ),
+    );
+    session.destination.value = DeliveryDestination.fromJson(point);
+    await openMenu(tester, session);
+    withdrawn = true;
+    await tap(tester, 'Recheck delivery');
+    expect(
+      find.text('Move the pin near an accessible road and confirm it again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('ILS'), findsNothing);
+    expect(find.text('Outside the delivery area.'), findsNothing);
+    await tap(tester, 'Change address');
+    await tap(tester, 'Edit');
+    expect(find.text('Review destination'), findsOneWidget);
+  });
+
   testWidgets(
     'switching saved points drops stale terms and ignores a late reply',
     (tester) async {
@@ -167,7 +193,7 @@ void main() {
       await tap(tester, 'Change address');
       await tap(tester, 'Use address');
       expect(find.text('Platform delivery'), findsOneWidget);
-      lateReply.complete(reply({'eligible': false}));
+      lateReply.complete(reply({'error': 'address_not_found'}, 404));
       await tester.pumpAndSettle();
       expect(find.text('Delivery fee 3.00 ILS'), findsOneWidget);
       expect(find.text('Outside the delivery area.'), findsNothing);
@@ -212,5 +238,96 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('ILS'), findsNothing);
+  });
+
+  testWidgets(
+    'a removed selection disappears before the replacement default loads',
+    (tester) async {
+      final replacement = Completer<http.Response>();
+      const old = {
+        ...point,
+        'id': 5,
+        'revision': 1,
+        'name': 'Old address',
+        'is_default': true,
+      };
+      var deleted = false;
+      final session = CustomerSession(
+        client: MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('native-login')) {
+            return reply({...account, 'token': 'sample'});
+          }
+          if (path.endsWith('session')) return reply(account);
+          if (path.endsWith('account/addresses')) {
+            if (deleted) return replacement.future;
+            return reply({
+              'addresses': [old],
+            });
+          }
+          final ref = jsonDecode(request.body) as AccountData;
+          if (deleted && ref['address_id'] == 5) {
+            return reply({'error': 'address_not_found'}, 404);
+          }
+          return reply(terms);
+        }),
+      );
+      await session.login('ada@example.org', 'password');
+      await openMenu(tester, session);
+      expect(find.text('Old address'), findsOneWidget);
+      deleted = true;
+      await tap(tester, 'Recheck delivery');
+      expect(find.text('Old address'), findsNothing);
+      expect(find.textContaining('ILS'), findsNothing);
+      replacement.complete(
+        reply({
+          'addresses': [
+            {...old, 'id': 7, 'name': 'Replacement'},
+          ],
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Replacement'), findsOneWidget);
+      expect(find.text('Delivery fee 6.25 ILS'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a stale address list cannot reselect a removed default', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final session = CustomerSession(
+      client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('native-login')) {
+          return reply({...account, 'token': 'sample'});
+        }
+        if (path.endsWith('session')) return reply(account);
+        if (path.endsWith('account/addresses')) {
+          return reply({
+            'addresses': [
+              {
+                ...point,
+                'id': 5,
+                'revision': 1,
+                'name': 'Removed',
+                'is_default': true,
+              },
+            ],
+          });
+        }
+        attempts++;
+        if (attempts > 1) return reply(terms);
+        return reply({'error': 'address_not_found'}, 404);
+      }),
+    );
+    await session.login('ada@example.org', 'password');
+    await openMenu(tester, session);
+    expect(find.text('Removed'), findsNothing);
+    expect(
+      find.text('Choose a destination to check delivery.'),
+      findsOneWidget,
+    );
+    expect(attempts, 1);
   });
 }

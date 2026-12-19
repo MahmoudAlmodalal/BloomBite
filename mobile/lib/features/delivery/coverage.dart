@@ -65,18 +65,7 @@ class _CoverageState extends State<Coverage> {
       await session.ensureDestination();
       return null;
     }
-    final saved = destination.id != null;
-    final data = await session.delivery(
-      saved ? 'account/coverage' : 'delivery/coverage',
-      {
-        'restaurant_id': widget.restaurantId,
-        if (saved) ...{
-          'address_id': destination.id,
-          'revision': destination.revision,
-        } else
-          'destination': destination.toJson(),
-      },
-    );
+    final data = await session.coverage(widget.restaurantId, destination);
     if (data['eligible'] == false) return data;
     final money = RegExp(r'^(0|[1-9][0-9]{0,9})\.[0-9]{2}$');
     if (data['eligible'] != true ||
@@ -97,6 +86,15 @@ class _CoverageState extends State<Coverage> {
     }
     if (snapshot.hasError) {
       final error = snapshot.error;
+      if (error is AccountError && error.code == 'unroutable_point') {
+        return Text(
+          bbCopy(
+            context,
+            'حرّك الدبوس إلى مكان قريب من طريق يمكن الوصول إليه وأكّد الموقع مجددًا.',
+            'Move the pin near an accessible road and confirm it again.',
+          ),
+        );
+      }
       if (error is AccountError &&
           const {
             'address_changed',

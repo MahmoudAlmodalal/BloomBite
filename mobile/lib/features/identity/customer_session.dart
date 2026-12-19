@@ -175,10 +175,38 @@ class CustomerSession extends ChangeNotifier {
     return confirmed;
   }
 
-  Future<AccountData> delivery(String path, AccountData data) =>
-      _json(path, data: data);
+  Future<AccountData> coverage(
+    String restaurantId,
+    DeliveryDestination point,
+  ) async {
+    if (point.id == null) {
+      return _json(
+        'delivery/coverage',
+        data: {'restaurant_id': restaurantId, 'destination': point.toJson()},
+      );
+    }
+    try {
+      return await _json(
+        'account/coverage',
+        data: {
+          'restaurant_id': restaurantId,
+          'address_id': point.id,
+          'revision': point.revision,
+        },
+      );
+    } on AccountError catch (error) {
+      if (error.code == 'address_not_found' &&
+          identical(destination.value, point)) {
+        _removedAddressIds.add(point.id!);
+        destination.value = null;
+      }
+      rethrow;
+    }
+  }
 
   int _bookRequest = 0;
+  // A late address list must not restart coverage for an already deleted ID.
+  final _removedAddressIds = <int>{};
 
   Future<void> ensureDestination() async {
     if (hasCustomerAccess && destination.value == null) await addresses();
@@ -196,6 +224,7 @@ class CustomerSession extends ChangeNotifier {
     final rows = (response['addresses'] as List)
         .cast<AccountData>()
         .map(DeliveryDestination.fromJson)
+        .where((row) => !_removedAddressIds.contains(row.id))
         .toList();
     if (rows.any((row) => row.id == null)) throw const AccountError('invalid');
     final current = destination.value;
@@ -224,6 +253,7 @@ class CustomerSession extends ChangeNotifier {
       throw const AccountError('stale');
     }
     if (_user?.id != account.id || hasCustomerAccess != account.customer) {
+      _removedAddressIds.clear();
       destination.value = null;
     }
     _user = account;
@@ -306,6 +336,7 @@ class CustomerSession extends ChangeNotifier {
     _generation++;
     _user = null;
     _token = null;
+    _removedAddressIds.clear();
     destination.value = null;
     final deletion = web ? null : _storage.delete(key: _key);
     notifyListeners();
