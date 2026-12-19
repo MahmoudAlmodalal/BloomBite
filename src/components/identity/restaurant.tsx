@@ -46,7 +46,7 @@ type Listing = {
 
 type WorkspaceProps = { user: Session; grant: Grant };
 
-function useWorkspaceData<T>(path: string, { user, grant }: WorkspaceProps) {
+export function useWorkspaceData<T>(path: string, { user, grant }: WorkspaceProps) {
   const [data, setData] = useState<T>();
   const [offline, setOffline] = useState(false);
   const en = user.language === "en";
