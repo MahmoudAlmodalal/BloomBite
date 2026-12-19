@@ -17,6 +17,7 @@ type FavoriteButtonProps = {
   busy?: boolean;
   failure?: FavoriteFailure;
   returnTo?: string;
+  onBeforeSignIn?: () => void;
   onToggle: (targetType: FavoriteTargetType, targetId: string) => Promise<"ok" | "unauthenticated" | "failed">;
   onClearFailure?: (targetType: FavoriteTargetType, targetId: string) => void;
   onRequireSignIn?: (returnTo: string) => void;
@@ -33,6 +34,7 @@ export function FavoriteButton({
   busy = false,
   failure,
   returnTo,
+  onBeforeSignIn,
   onToggle,
   onClearFailure,
   onRequireSignIn,
@@ -78,7 +80,7 @@ export function FavoriteButton({
       {promptSignIn && !authenticated && (
         <div className={styles.inlineNotice} role="status">
           <span>{en ? "Sign in to save favorites." : "سجّل الدخول لحفظ المفضلة."}</span>
-          <Link className={styles.noticeLink} href={signInHref}>
+          <Link className={styles.noticeLink} href={signInHref} onClick={onBeforeSignIn}>
             {en ? "Sign in" : "تسجيل الدخول"}
           </Link>
         </div>

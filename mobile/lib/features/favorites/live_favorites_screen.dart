@@ -149,9 +149,13 @@ class _LiveFavoritesScreenState extends State<LiveFavoritesScreen> {
               ],
             ),
             if (entry.available && target != null) ...[
-              Text(
-                en ? target.name.en : target.name.ar,
-                style: Theme.of(context).textTheme.titleMedium,
+              TextButton(
+                onPressed: () => Navigator.pushNamed(context, switch (target) {
+                  DiscoveryRestaurant(:final slug) => '/restaurants/$slug',
+                  DiscoveryProduct(:final restaurantId, :final id) =>
+                    '/products/$restaurantId/$id',
+                }),
+                child: Text(en ? target.name.en : target.name.ar),
               ),
               if (target is DiscoveryProduct)
                 Text(en ? target.restaurantName.en : target.restaurantName.ar),

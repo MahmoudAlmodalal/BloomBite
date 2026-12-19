@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../catalog/catalog_repository.dart';
@@ -215,6 +217,7 @@ class FavoritesController extends ChangeNotifier {
 
   List<FavoriteEntry> _items = const [];
   final Set<String> _busyKeys = {};
+  Completer<void>? _writesDone;
   final Map<String, FavoriteFailure> _failures = {};
   bool _loading = false;
   bool _error = false;
@@ -243,6 +246,8 @@ class FavoritesController extends ChangeNotifier {
 
   void _clear() {
     _generation += 1;
+    _writesDone?.complete();
+    _writesDone = null;
     _items = const [];
     _busyKeys.clear();
     _failures.clear();
@@ -260,6 +265,11 @@ class FavoritesController extends ChangeNotifier {
   }
 
   Future<void> load({String? latitude, String? longitude}) async {
+    final started = _generation;
+    while (_writesDone != null) {
+      await _writesDone!.future;
+      if (started != _generation) return;
+    }
     if (!session.hasCustomerAccess) {
       _clear();
       return;
@@ -286,6 +296,7 @@ class FavoritesController extends ChangeNotifier {
       path = '$path?$query';
     }
     final generation = ++_generation;
+    _busyKeys.clear();
     _loading = true;
     _error = false;
     notifyListeners();
@@ -336,24 +347,10 @@ class FavoritesController extends ChangeNotifier {
     if (_busyKeys.contains(key)) return FavoriteWriteResult.ok;
 
     final generation = _generation;
-    final snapshot = List<FavoriteEntry>.from(_items);
     _busyKeys.add(key);
+    _writesDone ??= Completer<void>();
     _failures.remove(key);
 
-    if (action == 'remove') {
-      _items = _items.where((entry) => entry.key != key).toList();
-    } else if (!_items.any((entry) => entry.key == key)) {
-      _items = [
-        FavoriteEntry(
-          targetType: targetType,
-          targetId: id,
-          available: false,
-          target: null,
-          createdAt: DateTime.now().toUtc().toIso8601String(),
-        ),
-        ..._items,
-      ];
-    }
     notifyListeners();
 
     try {
@@ -362,7 +359,11 @@ class FavoritesController extends ChangeNotifier {
         data: {'action': action, 'target_type': targetType, 'target_id': id},
       );
       if (generation != _generation) return FavoriteWriteResult.unauthenticated;
-      _items = decodeFavorites(response);
+      final updated = decodeFavorites(response);
+      _items = [
+        ...updated.where((entry) => entry.key == key),
+        ..._items.where((entry) => entry.key != key),
+      ];
       return FavoriteWriteResult.ok;
     } on AccountError catch (err) {
       if (generation != _generation) return FavoriteWriteResult.unauthenticated;
@@ -370,7 +371,6 @@ class FavoritesController extends ChangeNotifier {
         _clear();
         return FavoriteWriteResult.unauthenticated;
       }
-      _items = snapshot;
       _failures[key] = FavoriteFailure(
         action: action,
         targetType: targetType,
@@ -380,7 +380,6 @@ class FavoritesController extends ChangeNotifier {
       return FavoriteWriteResult.failed;
     } catch (_) {
       if (generation != _generation) return FavoriteWriteResult.unauthenticated;
-      _items = snapshot;
       _failures[key] = FavoriteFailure(
         action: action,
         targetType: targetType,
@@ -391,6 +390,10 @@ class FavoritesController extends ChangeNotifier {
     } finally {
       if (generation == _generation) {
         _busyKeys.remove(key);
+        if (_busyKeys.isEmpty) {
+          _writesDone?.complete();
+          _writesDone = null;
+        }
         notifyListeners();
       }
     }
@@ -398,6 +401,9 @@ class FavoritesController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
+    _writesDone?.complete();
+    _writesDone = null;
     session.removeListener(_onSessionChanged);
     super.dispose();
   }

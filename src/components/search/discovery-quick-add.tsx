@@ -11,7 +11,6 @@ import {
   loadServerCart,
   readGuestCart,
   saveServerCart,
-  type ServerCart,
 } from "@/lib/live-cart";
 import {
   fetchDiscoveryProduct,
@@ -26,9 +25,6 @@ export type DiscoveryQuickAddProps = {
   locale: "ar" | "en";
   root: string;
   cartEnabled: boolean;
-  sessionMode?: "loading" | "guest" | "customer";
-  serverCart?: ServerCart | null;
-  onServerCartChange?: (cart: ServerCart) => void;
   onConfigureNavigate?: (href: string) => void;
 };
 
@@ -37,9 +33,6 @@ export function DiscoveryQuickAdd({
   locale,
   root,
   cartEnabled,
-  sessionMode,
-  serverCart,
-  onServerCartChange,
   onConfigureNavigate,
 }: DiscoveryQuickAddProps) {
   const router = useRouter();
@@ -50,36 +43,17 @@ export function DiscoveryQuickAdd({
   if (!cartEnabled || !isDiscoveryProductEligible(item)) return null;
 
   async function handleQuickAdd() {
-    if (busy || sessionMode === "loading") return;
+    if (busy) return;
     setBusy(true);
     setResult(null);
     try {
-      let mode: "guest" | "customer";
-      let activeCart: ServerCart | null = serverCart ?? null;
-      if (sessionMode === "customer") {
-        mode = "customer";
-        if (!activeCart) {
-          activeCart = await loadServerCart();
-          onServerCartChange?.(activeCart);
-        }
-      } else if (sessionMode === "guest") {
-        mode = "guest";
-      } else {
-        const customer = await detectCustomerSession();
-        if (customer) {
-          mode = "customer";
-          activeCart = await loadServerCart();
-          onServerCartChange?.(activeCart);
-        } else {
-          mode = "guest";
-        }
-      }
-
+      const customer = await detectCustomerSession();
+      const activeCart = customer ? await loadServerCart() : null;
       const outcome = await performQuickAdd({
         item,
         root,
         cartEnabled,
-        mode,
+        mode: customer ? "customer" : "guest",
         serverCart: activeCart,
         fetchProduct: fetchDiscoveryProduct,
         readGuestCart,
@@ -92,9 +66,7 @@ export function DiscoveryQuickAdd({
         else router.push(outcome.href);
         return;
       }
-      if (outcome.status === "added" && outcome.cart) {
-        onServerCartChange?.(outcome.cart);
-      }
+
       setResult(outcome);
     } catch {
       setResult({ status: "error" });
@@ -108,7 +80,7 @@ export function DiscoveryQuickAdd({
       <button
         type="button"
         className={styles.button}
-        disabled={busy || sessionMode === "loading"}
+        disabled={busy}
         onClick={() => void handleQuickAdd()}
         aria-label={en
           ? `Quick add ${item.name.en}`

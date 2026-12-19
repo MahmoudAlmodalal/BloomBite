@@ -74,7 +74,7 @@ test.describe("Search history persistence and recovery (BB-11.5)", () => {
 
   test("restores query, filters, fresh paginated results, and scroll position when returning from a result", async ({ page }) => {
     await guestSession(page);
-    const allItems = buildManyRestaurants(25);
+    const allItems = buildManyRestaurants(65);
     const requests: URL[] = [];
     await page.route("**/api/discovery**", route => {
       const url = new URL(route.request().url());
@@ -95,6 +95,8 @@ test.describe("Search history persistence and recovery (BB-11.5)", () => {
 
     await page.getByRole("button", { name: /Load more/ }).click();
     await expect(page.getByText("Samboro Ramen 25", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /Load more/ }).click();
+    await expect(page.getByText("Samboro Ramen 60", { exact: true })).toBeVisible();
 
     const scrollContainer = page.locator("main");
     await scrollContainer.evaluate(el => {
@@ -103,12 +105,16 @@ test.describe("Search history persistence and recovery (BB-11.5)", () => {
     const beforeScroll = await scrollContainer.evaluate(el => el.scrollTop);
     expect(beforeScroll).toBeGreaterThan(0);
 
-    await page.getByRole("link", { name: /Samboro Ramen 25/ }).click();
-    await expect(page).toHaveURL(/\/en\/restaurants\/samboro-ramen-25/);
+    await page.getByRole("link", { name: /Samboro Ramen 60/ }).click();
+    await expect(page).toHaveURL(/\/en\/restaurants\/samboro-ramen-60/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/en\/search\?q=Ramen&sort=price_asc/);
-    await expect(page.getByText("Samboro Ramen 25", { exact: true })).toBeVisible();
+    await expect(page.getByText("Samboro Ramen 60", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: /Samboro Ramen 60/ }).click();
+    await expect(page).toHaveURL(/\/en\/restaurants\/samboro-ramen-60/);
+    await page.goBack();
+    await expect(page.getByText("Samboro Ramen 60", { exact: true })).toBeVisible();
     await expect.poll(() => scrollContainer.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     // Returning from a result fetched fresh results covering the restored pagination depth.
     expect(requests.length).toBeGreaterThanOrEqual(3);
@@ -181,7 +187,9 @@ test.describe("Search history persistence and recovery (BB-11.5)", () => {
       });
     });
 
+    const pending = page.waitForRequest(request => request.url().includes("/api/discovery?q=Pizza"));
     await page.goto("/en/search?q=Pizza");
+    await pending;
     const input = page.getByRole("searchbox", { name: "Search by dish or restaurant" });
     await input.fill("Burger");
     await page.getByRole("button", { name: "Search" }).click();

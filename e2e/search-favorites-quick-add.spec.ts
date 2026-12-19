@@ -279,7 +279,39 @@ test.describe("Search favorites and quick-add integration (BB-11.6 & BB-11.7)", 
     );
   });
 
-  test("handles conflicting restaurant and availability changing before quick-add without false success", async ({ page }) => {
+  test("saved targets open exact destinations and refresh waits for pending removal", async ({ page }) => {
+    let removed = false;
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/v1/auth/session", route => route.fulfill({ json: customerSession("en", "light") }));
+    await page.route("**/api/v1/auth/csrf", route => route.fulfill({ json: { csrfToken: "csrf-1" } }));
+    await page.route("**/api/v1/account/favorites**", async route => {
+      if (route.request().method() === "POST") {
+        await gate;
+        removed = true;
+      }
+      const favorites = discoveryPayload.items.slice(removed ? 1 : 0, 2).map(target => ({
+        target_type: target.type, target_id: target.id, available: true, target,
+        created_at: "2026-12-19T12:00:00Z",
+      }));
+      await route.fulfill({ json: { favorites } });
+    });
+    await page.goto("/en/account/favorites");
+    const restaurant = page.getByRole("link", { name: "Samboro Ramen" });
+    await expect(restaurant).toHaveAttribute("href", "/en/restaurants/samboro-ramen");
+    const dish = page.getByRole("link", { name: "Chicken Ramen" });
+    await expect(dish).toHaveAttribute("href", `/en/restaurants/samboro-ramen?dish=${simpleDishId}`);
+    const pending = page.waitForRequest(req => req.method() === "POST" && req.url().endsWith("/account/favorites"));
+    await page.getByRole("button", { name: "Remove" }).first().click();
+    await pending;
+    await page.getByRole("button", { name: "Refresh" }).click();
+    release();
+    await expect(restaurant).toHaveCount(0);
+    await expect(dish).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove" })).toBeEnabled();
+  });
+
+  test("checks account cart conflicts and availability even during a favorites outage", async ({ page }) => {
     let simpleInStock = true;
     await page.route("**/api/v1/auth/session", route =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(customerSession("en", "light")) }),
@@ -288,7 +320,7 @@ test.describe("Search favorites and quick-add integration (BB-11.6 & BB-11.7)", 
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ addresses: [] }) }),
     );
     await page.route("**/api/v1/account/favorites**", route =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ favorites: [] }) }),
+      route.fulfill({ status: 503, json: { error: "unavailable" } }),
     );
     await page.route("**/api/v1/account/cart", route =>
       route.fulfill({

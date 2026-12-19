@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,66 @@ Future<CustomerSession> _signedInSession(
 }
 
 void main() {
+  test(
+    'refresh waits for an in-flight save without signing the user out',
+    () async {
+      final pending = Completer<http.Response>();
+      final saved = {
+        'favorites': [
+          {
+            'target_type': 'restaurant',
+            'target_id': _restaurantId,
+            'available': true,
+            'target': _restaurantTarget(),
+            'created_at': '2026-12-19T12:00:00Z',
+          },
+        ],
+      };
+      final session = await _signedInSession((request) async {
+        if (request.method == 'POST') return pending.future;
+        return _jsonResponse(pending.isCompleted ? saved : {'favorites': []});
+      });
+      final controller = FavoritesController(session: session);
+      final save = controller.save('restaurant', _restaurantId);
+      final refresh = controller.load();
+      pending.complete(_jsonResponse(saved));
+      expect(await save, FavoriteWriteResult.ok);
+      await refresh;
+      expect(controller.isSaved('restaurant', _restaurantId), isTrue);
+      expect(controller.isBusy('restaurant', _restaurantId), isFalse);
+      controller.dispose();
+      session.dispose();
+    },
+  );
+  test(
+    'a failed save cannot undo a different save completed earlier',
+    () async {
+      final late = Completer<http.Response>();
+      final session = await _signedInSession((request) async {
+        if (request.body.contains(_restaurantId)) return late.future;
+        return _jsonResponse({
+          'favorites': [
+            {
+              'target_type': 'product',
+              'target_id': _productId,
+              'available': true,
+              'target': _productTarget(),
+              'created_at': '2026-12-19T12:00:00Z',
+            },
+          ],
+        });
+      });
+      final controller = FavoritesController(session: session);
+      final first = controller.save('restaurant', _restaurantId);
+      await controller.save('product', _productId);
+      late.complete(_jsonResponse({'error': 'failed'}, 500));
+      expect(await first, FavoriteWriteResult.failed);
+      expect(controller.isSaved('product', _productId), isTrue);
+      expect(controller.isSaved('restaurant', _restaurantId), isFalse);
+      controller.dispose();
+      session.dispose();
+    },
+  );
   test('decodeFavorites rejects hidden entries that leak target details', () {
     expect(
       () => decodeFavorites({

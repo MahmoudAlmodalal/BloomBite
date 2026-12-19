@@ -7,7 +7,6 @@ import { CatalogImage } from "@/components/catalog/catalog-menu";
 import { useDestination } from "@/components/delivery/destination";
 import { FavoriteButton } from "@/components/favorites/favorite-button";
 import { useFavorites, type FavoriteFailure } from "@/components/favorites/use-favorites";
-import { serverCartResetEvent } from "@/components/identity/api";
 import {
   DISCOVERY_DEFAULT_LIMIT,
   DISCOVERY_MAX_LIMIT,
@@ -19,7 +18,6 @@ import {
   type DiscoverySort,
 } from "@/lib/discovery";
 import { favoriteKey, type FavoriteTargetType } from "@/lib/favorites";
-import { loadServerCart, type ServerCart } from "@/lib/live-cart";
 import {
   isDiscoveryProductEligible,
   productConfigHref,
@@ -124,9 +122,6 @@ type CardProps = {
   locale: "ar" | "en";
   root: string;
   cartEnabled: boolean;
-  sessionMode: "loading" | "guest" | "customer";
-  serverCart: ServerCart | null;
-  onServerCartChange: (cart: ServerCart) => void;
   saved: boolean;
   authenticated: boolean;
   favoriteBusy: boolean;
@@ -142,9 +137,6 @@ function Card({
   locale,
   root,
   cartEnabled,
-  sessionMode,
-  serverCart,
-  onServerCartChange,
   saved,
   authenticated,
   favoriteBusy,
@@ -211,6 +203,7 @@ function Card({
           busy={favoriteBusy}
           failure={favoriteFailure}
           returnTo={returnTo}
+          onBeforeSignIn={onBeforeNavigate}
           onToggle={onToggleFavorite}
           onClearFailure={onClearFavoriteFailure}
         />
@@ -220,9 +213,6 @@ function Card({
             locale={locale}
             root={root}
             cartEnabled={cartEnabled}
-            sessionMode={sessionMode}
-            serverCart={serverCart}
-            onServerCartChange={onServerCartChange}
             onConfigureNavigate={target => {
               onBeforeNavigate();
               window.location.assign(target);
@@ -308,11 +298,6 @@ function SearchContent({
   );
 
   const favorites = useFavorites(point);
-  const sessionMode: "loading" | "guest" | "customer" = favorites.loading
-    ? "loading"
-    : favorites.authenticated
-      ? "customer"
-      : "guest";
 
   const router = useRouter();
   const backHref = origin ? `${root}/categories${origin === "categories-empty" ? "?from=no-results" : ""}` : root || "/";
@@ -328,8 +313,6 @@ function SearchContent({
   const [state, setState] = useState<State>();
   const rawHistory = useSyncExternalStore(subscribeHistory, historySnapshot, () => "");
   const history = useMemo(() => (rawHistory ? loadSearchHistory() : []), [rawHistory]);
-  const [serverCartState, setServerCart] = useState<ServerCart | null>(null);
-  const serverCart = cartEnabled && favorites.authenticated ? serverCartState : null;
   const [priceForm, setPriceForm] = useState<{
     key: string;
     min: string;
@@ -365,27 +348,13 @@ function SearchContent({
     notifyHistoryChange();
   }, [query]);
 
-  // Keep authenticated server cart in sync for quick-add and reset on logout.
+  // Next can reactivate a retained search page without recreating its refs.
   useEffect(() => {
-    if (!cartEnabled || !favorites.authenticated) return;
-    let active = true;
-    loadServerCart()
-      .then(cart => {
-        if (active) setServerCart(cart);
-      })
-      .catch(() => {
-        // Quick-add will retry loading when triggered.
-      });
-    return () => {
-      active = false;
-    };
-  }, [cartEnabled, favorites.authenticated]);
-
-  useEffect(() => {
-    const onReset = () => setServerCart(null);
-    window.addEventListener(serverCartResetEvent, onReset);
-    return () => window.removeEventListener(serverCartResetEvent, onReset);
-  }, []);
+    if (!query || destinationLoading) return;
+    const snapshot = readSearchSnapshot({ query, point: pointKey, filters: snapshotFilters });
+    pendingScrollRef.current = snapshot?.scrollTop ?? null;
+    restoredForKeyRef.current = { key: requestKey, offset: snapshot?.offset ?? 0 };
+  }, [query, destinationLoading, pointKey, snapshotFilters, requestKey]);
 
   // Execute fresh discovery search with request cancellation and race protection.
   useEffect(() => {
@@ -396,26 +365,15 @@ function SearchContent({
 
     const isInitialPage = effectiveOffset === 0;
     const fetchOffset = effectiveOffset;
-    let fetchLimit = DISCOVERY_DEFAULT_LIMIT;
+    let restoreCount = DISCOVERY_DEFAULT_LIMIT;
 
-    if (isInitialPage) {
-      if (restoredForKeyRef.current?.key !== requestKey) {
-        const snapshot = readSearchSnapshot({ query, point: pointKey, filters: snapshotFilters });
-        if (snapshot) {
-          restoredForKeyRef.current = { key: requestKey, offset: snapshot.offset };
-          pendingScrollRef.current = snapshot.scrollTop;
-        } else {
-          restoredForKeyRef.current = { key: requestKey, offset: 0 };
-        }
-      }
-      if (restoredForKeyRef.current.offset > 0) {
-        fetchLimit = Math.min(restoredForKeyRef.current.offset + DISCOVERY_DEFAULT_LIMIT, DISCOVERY_MAX_LIMIT);
-      }
+    if (isInitialPage && restoredForKeyRef.current?.key === requestKey) {
+      restoreCount += restoredForKeyRef.current.offset;
     }
 
     const params = new URLSearchParams({
       q: query,
-      limit: String(fetchLimit),
+      limit: String(Math.min(restoreCount, DISCOVERY_MAX_LIMIT)),
       offset: String(fetchOffset),
     });
     if (latitude && longitude) {
@@ -426,13 +384,23 @@ function SearchContent({
     if (filters.maxPrice) params.set("max_price", filters.maxPrice);
     if (filters.sort !== "relevance") params.set("sort", filters.sort);
 
-    fetch(`/api/discovery?${params}`, { cache: "no-store", signal: req.signal })
-      .then(async response => {
+    async function loadPages() {
+      const items: DiscoveryItem[] = [];
+      for (;;) {
+        const response = await fetch(`/api/discovery?${params}`, { cache: "no-store", signal: req.signal });
         if (!response.ok) throw new Error("Discovery request failed");
         const page = decodeDiscoveryPage(await response.json());
-        if (!page) throw new Error("Invalid discovery response");
-        return page;
-      })
+        if (!page || page.offset !== fetchOffset + items.length) throw new Error("Invalid discovery response");
+        items.push(...page.items);
+        if (!page.has_more || items.length >= restoreCount || !page.items.length) {
+          return { ...page, items };
+        }
+        params.set("offset", String(fetchOffset + items.length));
+        params.set("limit", String(Math.min(restoreCount - items.length, DISCOVERY_MAX_LIMIT)));
+      }
+    }
+
+    loadPages()
       .then(page => {
         if (!tracker.isCurrent(req.token, req.query)) return;
         setState(prev => {
@@ -526,10 +494,10 @@ function SearchContent({
       query,
       point: pointKey,
       filters: snapshotFilters,
-      offset: effectiveOffset,
+      offset: Math.max(0, results.length - DISCOVERY_DEFAULT_LIMIT),
       scrollTop: scroll.current?.scrollTop ?? 0,
     });
-  }, [query, pointKey, snapshotFilters, effectiveOffset]);
+  }, [query, pointKey, snapshotFilters, results.length]);
 
   function pushFilters(next: Partial<Filters>, nextQuery = query) {
     pendingScrollRef.current = null;
@@ -708,12 +676,9 @@ function SearchContent({
                         locale={locale}
                         root={root}
                         cartEnabled={cartEnabled}
-                        sessionMode={sessionMode}
-                        serverCart={serverCart}
-                        onServerCartChange={setServerCart}
                         saved={favorites.savedKeys.has(favKey)}
                         authenticated={favorites.authenticated}
-                        favoriteBusy={Boolean(favorites.busyKeys[favKey])}
+                        favoriteBusy={favorites.loading || Boolean(favorites.busyKeys[favKey])}
                         favoriteFailure={favorites.failedWrites[favKey]}
                         returnTo={returnTo}
                         onToggleFavorite={favorites.toggle}

@@ -32,11 +32,11 @@ export function useFavorites(point?: Point) {
   const [busyKeys, setBusyKeys] = useState<Record<string, boolean>>({});
   const [failedWrites, setFailedWrites] = useState<Record<string, FavoriteFailure>>({});
   const generationRef = useRef(0);
-  const itemsRef = useRef<FavoriteEntry[]>([]);
-  itemsRef.current = items;
+  const pending = useRef(new Set<Promise<unknown>>());
 
   const clearState = useCallback(() => {
     generationRef.current += 1;
+    pending.current.clear();
     setUserId(null);
     setItems([]);
     setBusyKeys({});
@@ -46,7 +46,13 @@ export function useFavorites(point?: Point) {
   }, []);
 
   const load = useCallback(async () => {
+    const started = generationRef.current;
+    while (pending.current.size) {
+      await Promise.allSettled(pending.current);
+      if (started !== generationRef.current) return;
+    }
     const generation = ++generationRef.current;
+    setBusyKeys({});
     setLoading(true);
     setError(null);
     try {
@@ -130,7 +136,6 @@ export function useFavorites(point?: Point) {
       if (busyKeys[key]) return "ok";
 
       const generation = generationRef.current;
-      const snapshot = itemsRef.current;
       setBusyKeys((prev) => ({ ...prev, [key]: true }));
       setFailedWrites((prev) => {
         if (!(key in prev)) return prev;
@@ -139,34 +144,21 @@ export function useFavorites(point?: Point) {
         return copy;
       });
 
-      // Optimistically reflect the requested state, keeping snapshot for rollback.
-      if (action === "remove") {
-        setItems((prev) =>
-          prev.filter((entry) => favoriteKey(entry.target_type, entry.target_id) !== key),
-        );
-      } else if (!snapshot.some((entry) => favoriteKey(entry.target_type, entry.target_id) === key)) {
-        setItems((prev) => [
-          {
-            target_type: targetType,
-            target_id: id,
-            available: false,
-            target: null,
-            created_at: new Date().toISOString(),
-          },
-          ...prev,
-        ]);
-      }
-
+      const write = api<unknown>(
+        "account/favorites",
+        { action, target_type: targetType, target_id: id },
+        userId,
+      );
+      pending.current.add(write);
       try {
-        const body = await api<unknown>(
-          "account/favorites",
-          { action, target_type: targetType, target_id: id },
-          userId,
-        );
+        const body = await write;
         if (generation !== generationRef.current) return "unauthenticated";
         const decoded = decodeFavorites(body);
         if (!decoded) throw new Error("invalid_response");
-        setItems(decoded);
+        setItems(prev => [
+          ...decoded.filter(entry => favoriteKey(entry.target_type, entry.target_id) === key),
+          ...prev.filter(entry => favoriteKey(entry.target_type, entry.target_id) !== key),
+        ]);
         return "ok";
       } catch (failure) {
         if (generation !== generationRef.current) return "unauthenticated";
@@ -174,8 +166,6 @@ export function useFavorites(point?: Point) {
           clearState();
           return "unauthenticated";
         }
-        // Restore prior saved state and record recovery action.
-        setItems(snapshot);
         setFailedWrites((prev) => ({
           ...prev,
           [key]: {
@@ -187,6 +177,7 @@ export function useFavorites(point?: Point) {
         }));
         return "failed";
       } finally {
+        pending.current.delete(write);
         if (generation === generationRef.current) {
           setBusyKeys((prev) => {
             const copy = { ...prev };

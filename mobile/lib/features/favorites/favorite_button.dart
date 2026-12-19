@@ -27,7 +27,8 @@ class FavoriteButton extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final saved = controller.isSaved(targetType, targetId);
-        final busy = controller.isBusy(targetType, targetId);
+        final busy =
+            controller.loading || controller.isBusy(targetType, targetId);
         final failure = controller.failureFor(targetType, targetId);
 
         return Column(

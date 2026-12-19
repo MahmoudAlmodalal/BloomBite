@@ -113,7 +113,13 @@ export function FavoritesPage({ locale, theme = "light" }: Props) {
                       </span>
                       {entry.available && entry.target ? (
                         <>
-                          <h2 dir="auto">{entry.target.name[locale]}</h2>
+                          <h2 dir="auto">
+                            <Link href={entry.target.type === "product"
+                              ? `${root}/restaurants/${entry.target.restaurant.slug}?dish=${entry.target.id}`
+                              : `${root}/restaurants/${entry.target.slug}`}>
+                              {entry.target.name[locale]}
+                            </Link>
+                          </h2>
                           {entry.target.type === "product" && (
                             <p dir="auto">{entry.target.restaurant.name[locale]}</p>
                           )}
