@@ -1,3 +1,4 @@
+from .addresses import SavedAddress
 from .core import Grant, LoginSession, User
 from .lifecycle import Invitation, OperatorEvent
 from .staff import BootstrapAttempt, PlatformFactor
@@ -11,5 +12,6 @@ __all__ = [
     "LoginSession",
     "OperatorEvent",
     "PlatformFactor",
+    "SavedAddress",
     "User",
 ]
