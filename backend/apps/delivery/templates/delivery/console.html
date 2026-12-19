@@ -1,0 +1,54 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+  <a href="/api/v1/staff/console?restaurant_id={{ restaurant.pk }}">{{ restaurant.slug }}</a>
+  <h1>{% if en %}Delivery zones and fees{% else %}مناطق التوصيل والرسوم{% endif %}</h1>
+  <p class="muted">{% if en %}Zone edges are included. Higher priorities win where zones overlap. Owners choose a delivery mode for each enabled zone.{% else %}تُحتسب حدود المنطقة ضمنها. تُطبق الأولوية الأعلى عند التداخل. يختار المالك طريقة التوصيل لكل منطقة مفعّلة.{% endif %}</p>
+  {% if status == 200 %}
+    <p role="status" class="success">{% if en %}Zone saved.{% else %}حُفظت المنطقة.{% endif %}</p>
+  {% elif duplicate %}
+    <p role="alert" class="error">{% if en %}Choose a different priority for each zone.{% else %}اختر أولوية مختلفة لكل منطقة.{% endif %}</p>
+  {% elif status == 409 %}
+    <p role="alert" class="error">{% if en %}Review the latest changes before retrying.{% else %}راجع آخر التغييرات قبل إعادة المحاولة.{% endif %}</p>
+  {% elif status %}
+    <p role="alert" class="error">{% if en %}Check the zone and complete the terms for each approved mode.{% else %}تحقق من المنطقة وأكمل الشروط لكل طريقة معتمدة.{% endif %}</p>
+  {% endif %}
+  {% for form, options in editors %}
+    <form class="panel" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="grant_id" value="{{ grant.id }}">
+      <input type="hidden" name="restaurant_id" value="{{ restaurant.pk }}">
+      {% if form.instance.pk %}
+        <input type="hidden" name="zone_id" value="{{ form.instance.pk }}">
+        <input type="hidden" name="revision" value="{{ form.instance.revision }}">
+      {% endif %}
+      <h2>{% if form.instance.pk %}{{ form.instance.name }}{% elif en %}Add a zone{% else %}إضافة منطقة{% endif %}</h2>
+      <div class="grid">
+        <label>{% if en %}Name{% else %}الاسم{% endif %} {{ form.name }}</label>
+        <label>{% if en %}Priority{% else %}الأولوية{% endif %} {{ form.priority }}</label>
+        <label class="row">{{ form.enabled }} {% if en %}Enable zone{% else %}تفعيل المنطقة{% endif %}</label>
+      </div>
+      <div class="grid">
+        <label>{% if en %}South latitude{% else %}خط العرض الجنوبي{% endif %} {{ form.south }}</label>
+        <label>{% if en %}North latitude{% else %}خط العرض الشمالي{% endif %} {{ form.north }}</label>
+        <label>{% if en %}West longitude{% else %}خط الطول الغربي{% endif %} {{ form.west }}</label>
+        <label>{% if en %}East longitude{% else %}خط الطول الشرقي{% endif %} {{ form.east }}</label>
+      </div>
+      {% for option in options %}
+        <label class="row">
+          <input type="checkbox" name="{{ option.prefix }}-enabled"{% if option.instance.enabled %} checked{% endif %}>
+          {% if option.prefix == "platform" %}
+            {% if en %}Allow platform delivery{% else %}السماح بالتوصيل عبر المنصة{% endif %}
+          {% else %}
+            {% if en %}Allow merchant delivery{% else %}السماح بالتوصيل عبر المطعم{% endif %}
+          {% endif %}
+        </label>
+        <div class="grid">
+          <label>{% if en %}Delivery fee{% else %}رسوم التوصيل{% endif %} {{ option.fee }}</label>
+          <label>{% if en %}Minimum subtotal{% else %}الحد الأدنى للطلب{% endif %} {{ option.minimum_subtotal }}</label>
+          <label>{% if en %}Currency{% else %}العملة{% endif %} {{ option.currency }}</label>
+        </div>
+      {% endfor %}
+      <div><button>{% if en %}Save zone{% else %}حفظ المنطقة{% endif %}</button></div>
+    </form>
+  {% endfor %}
+{% endblock %}

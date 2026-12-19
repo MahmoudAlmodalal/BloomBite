@@ -25,6 +25,7 @@
     <section class="panel">
       <h2>{% if en %}Setup and services{% else %}الإعداد والخدمات{% endif %}</h2>
       <ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+      <a href="/api/v1/staff/console/delivery?restaurant_id={{ profile.id }}">{% if en %}Delivery zones and fees{% else %}مناطق التوصيل والرسوم{% endif %}</a>
     </section>
     <section class="panel">
       <h2>{% if en %}Ownership{% else %}الملكية{% endif %}</h2>

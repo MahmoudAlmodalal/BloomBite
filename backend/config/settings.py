@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.catalog",
     "apps.accounts",
+    "apps.delivery",
 ]
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 AUTH_USER_MODEL = "accounts.User"

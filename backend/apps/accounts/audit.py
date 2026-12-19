@@ -24,6 +24,10 @@ _PUBLIC_KEYS = {
     "target_user_id",
     "grant_id",
     "member_id",
+    "zone_id",
+    "selected_mode",
+    "priority",
+    "delivery_terms",
 }
 
 
