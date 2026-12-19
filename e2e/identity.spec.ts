@@ -9,15 +9,15 @@ async function signIn(page: Page, email: string, password: string) {
 test("guest can return to checkout, sign out and switch customers safely", async ({ page }) => {
   const { BB02_EMAIL, BB02_EMAIL2, BB02_PASSWORD } = process.env;
   test.skip(!BB02_EMAIL, "Needs the isolated Django setup in playwright.identity.config.ts");
-  await page.goto("/en/cart");
+  await page.goto("/en/cart?demo=1");
   await page.getByRole("button", { name: /Increase quantity/ }).first().click();
   const summary = page.getByRole("region", { name: "Order summary" });
   const amounts = await summary.locator("bdi").allTextContents();
   expect(amounts.length).toBeGreaterThan(0);
-  await page.goto("/en/checkout");
+  await page.goto("/en/checkout?demo=1");
   await expect(page).toHaveURL(/\/en\/sign-in\?returnTo=/);
   await signIn(page, BB02_EMAIL!, BB02_PASSWORD!);
-  await expect(page).toHaveURL(/\/en\/checkout$/);
+  await expect(page).toHaveURL(/\/en\/checkout\?demo=1$/);
   await expect(summary.locator("bdi")).toHaveText(amounts);
   await page.goto("/en/account");
   await expect(page.getByText(BB02_EMAIL!, { exact: true })).toBeVisible();
@@ -25,11 +25,11 @@ test("guest can return to checkout, sign out and switch customers safely", async
   await sharedTab.goto("/en/account");
   await expect(sharedTab.getByText(BB02_EMAIL!, { exact: true })).toBeVisible();
   const cart = await page.context().newPage();
-  await cart.goto("/en/cart");
+  await cart.goto("/en/cart?demo=1");
   await cart.getByRole("button", { name: /Increase quantity/ }).first().click();
   await expect(cart.getByRole("button", { name: /Decrease quantity/ })).toBeVisible();
   const confirmation = await page.context().newPage();
-  await confirmation.goto("/en/checkout");
+  await confirmation.goto("/en/checkout?demo=1");
   await confirmation.getByRole("button", { name: "Finish demo checkout" }).click();
   await expect(confirmation.getByText("Demo summary")).toBeVisible();
   await page.bringToFront();

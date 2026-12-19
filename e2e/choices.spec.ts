@@ -50,5 +50,5 @@ test("required choices, optional extras and quantity give exact totals within th
   await egg.uncheck();
   await expect(total).toHaveText("98.00 ILS");
   await expect(corn).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add to cart" })).toBeEnabled();
 });

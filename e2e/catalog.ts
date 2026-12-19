@@ -43,7 +43,7 @@ export const test = base.extend<{ catalog: Catalog }>({
     const responses = new Map<string, { body: unknown; status: number }>();
     const calls = new Map<string, number>();
     const server = createServer(async (req, res) => {
-      if (!req.url?.startsWith("/api/v1/") || req.method !== "GET") {
+      if (!req.url?.startsWith("/api/v1/") || req.method !== "GET" && req.method !== "POST") {
         return res.writeHead(404).end();
       }
       const path = req.url.slice("/api/v1".length);

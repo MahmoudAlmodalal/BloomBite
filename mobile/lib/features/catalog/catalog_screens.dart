@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../identity/customer_session.dart';
+import '../commerce/live_cart.dart';
 import 'catalog_menu.dart';
 import 'catalog_product.dart';
 import 'catalog_repository.dart';
@@ -151,6 +152,7 @@ class CatalogScreen extends StatelessWidget {
 
 class CatalogProductScreen extends StatelessWidget {
   const CatalogProductScreen({
+    required this.cart,
     super.key,
     required this.repository,
     required this.restaurantId,
@@ -159,6 +161,7 @@ class CatalogProductScreen extends StatelessWidget {
   });
   final CatalogRepository repository;
   final String restaurantId, itemId;
+  final LiveCart cart;
   final VoidCallback onLanguage;
 
   @override
@@ -172,7 +175,11 @@ class CatalogProductScreen extends StatelessWidget {
         key: ValueKey((restaurantId, itemId)),
         load: () => repository.getProduct(restaurantId, itemId),
         onBack: back,
-        builder: (context, product) => CatalogProduct(product: product),
+        builder: (context, product) => CatalogProduct(
+          product: product,
+          restaurantId: restaurantId,
+          cart: cart,
+        ),
       ),
     );
   }

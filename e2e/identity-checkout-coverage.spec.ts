@@ -36,12 +36,12 @@ test("a checkout can switch coverage without changing the cart or saved default"
     });
     await post(page, "account/addresses", { action: "create", name, destination });
   }
-  await page.goto("/en/cart");
+  await page.goto("/en/cart?demo=1");
   await page.getByRole("button", { name: /Increase quantity/ }).first().click();
   const lines = page.getByRole("article");
   const before = await lines.allTextContents();
   expect(before.length).toBeGreaterThan(0);
-  await page.goto("/en/checkout");
+  await page.goto("/en/checkout?demo=1");
   const restaurant = page.getByLabel("Check delivery from");
   await expect(restaurant).toHaveValue("");
   await restaurant.selectOption({ label: "Samboro Ramen" });
@@ -99,7 +99,7 @@ test("a checkout can switch coverage without changing the cart or saved default"
   await coverage.getByRole("button", { name: "Refresh coverage" }).click();
   await expect(coverage).toContainText("Move the pin closer to an accessible road");
   await expect(coverage).not.toContainText("Outside delivery area");
-  await page.goto("/en/cart");
+  await page.goto("/en/cart?demo=1");
   await expect(lines).toHaveCount(before.length);
   await expect.poll(() => lines.allTextContents()).toEqual(before);
 });

@@ -141,7 +141,7 @@ test("a published restaurant and dish edits appear on refresh", async ({ page, c
   await expect(item).toHaveCount(0);
 });
 
-test("live dishes cannot order or change the preview cart", async ({ page, catalog }) => {
+test("live dishes do not change the preview cart", async ({ page, catalog }) => {
   const data = menu();
   const [dish] = data.sections[0].items;
   catalog.reply("/restaurants/samboro", data);
@@ -151,16 +151,16 @@ test("live dishes cannot order or change the preview cart", async ({ page, catal
   });
   await page.goto("/en/product");
   await page.getByRole("button", { name: /Add to cart/ }).click();
-  await expect(page).toHaveURL("/en/cart");
+  await expect(page).toHaveURL("/en/cart?demo=1");
   const pizzas = page.getByRole("article").filter({ hasText: "Margherita Pizza" }).locator("output");
   await expect(pizzas).toHaveText("2");
   await page.goto("/en/restaurants/samboro");
   await page.getByRole("heading", { name: "Chicken Ramen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chicken Ramen");
   await expect(page.getByRole("main")).not.toContainText(/Margherita|delivery|reviews|promotion/i);
-  await expect(page.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add to cart" })).toBeEnabled();
   await page.getByRole("button", { name: "Increase quantity" }).click();
   await expect(page.getByRole("main")).toContainText("98.00 ILS");
-  await page.goto("/en/cart");
+  await page.goto("/en/cart?demo=1");
   await expect(pizzas).toHaveText("2");
 });

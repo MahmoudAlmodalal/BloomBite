@@ -1,12 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
+import '../commerce/live_cart.dart';
 import 'catalog_menu.dart';
 import 'catalog_repository.dart';
 
 class CatalogProduct extends StatefulWidget {
-  const CatalogProduct({super.key, required this.product});
+  const CatalogProduct({
+    super.key,
+    required this.product,
+    this.restaurantId,
+    this.cart,
+  });
   final Product product;
+  final String? restaurantId;
+  final LiveCart? cart;
 
   @override
   State<CatalogProduct> createState() => _CatalogProductState();
@@ -15,6 +23,29 @@ class CatalogProduct extends StatefulWidget {
 class _CatalogProductState extends State<CatalogProduct> {
   int _quantity = 1;
   final _selected = <String, Set<ProductChoice>>{};
+  bool _saving = false;
+  bool _failed = false;
+
+  Future<void> _add() async {
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
+    try {
+      await widget.cart!.add(
+        widget.restaurantId!,
+        widget.product,
+        _selected,
+        _quantity,
+      );
+      if (mounted && ModalRoute.of(context)!.isCurrent)
+        Navigator.pushNamed(context, '/cart');
+    } on Exception {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,18 +135,29 @@ class _CatalogProductState extends State<CatalogProduct> {
           ],
         ),
         FilledButton(
-          onPressed: null,
+          onPressed:
+              !_saving &&
+                  widget.cart != null &&
+                  product.inStock &&
+                  product.open &&
+                  !product.paused &&
+                  product.groups.every(
+                    (g) => (_selected[g.id]?.length ?? 0) >= g.min,
+                  )
+              ? _add
+              : null,
           child: Text(bbCopy(context, 'أضف إلى السلة', 'Add to cart')),
         ),
-        Text(
-          bbCopy(
-            context,
-            'الطلب غير متاح بعد.',
-            'Ordering is not available yet.',
+        if (_failed)
+          Text(
+            bbCopy(
+              context,
+              'تعذر التحقق من الاختيارات. حاول مجددًا.',
+              'Could not validate your selection. Try again.',
+            ),
+            style: bbText(14, colors.secondary),
+            textAlign: TextAlign.center,
           ),
-          style: bbText(14, colors.secondary),
-          textAlign: TextAlign.center,
-        ),
       ],
     );
     return Align(
@@ -124,17 +166,20 @@ class _CatalogProductState extends State<CatalogProduct> {
         constraints: const BoxConstraints(maxWidth: 1000),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: LayoutBuilder(
-            builder: (_, constraints) => constraints.maxWidth >= 700
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 32,
-                    children: [
-                      Expanded(child: photo),
-                      Expanded(child: details),
-                    ],
-                  )
-                : Column(spacing: 20, children: [photo, details]),
+          child: AbsorbPointer(
+            absorbing: _saving,
+            child: LayoutBuilder(
+              builder: (_, constraints) => constraints.maxWidth >= 700
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 32,
+                      children: [
+                        Expanded(child: photo),
+                        Expanded(child: details),
+                      ],
+                    )
+                  : Column(spacing: 20, children: [photo, details]),
+            ),
           ),
         ),
       ),

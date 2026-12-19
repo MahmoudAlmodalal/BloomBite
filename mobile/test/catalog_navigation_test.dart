@@ -30,6 +30,13 @@ const second = Restaurant(
 );
 
 class _Repository implements CatalogRepository {
+  @override
+  Future<Price> calculate(
+    String restaurantId,
+    String itemId,
+    int quantity,
+    List<Map<String, String>> selections,
+  ) async => throw UnimplementedError();
   List<Restaurant> published = [first];
   final reads = <String>[];
   String amount = '49.00';

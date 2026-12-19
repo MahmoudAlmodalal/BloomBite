@@ -74,6 +74,7 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availab
         <Link href={homeHref} prefetch={false}>
           <span aria-hidden="true">{en ? "←" : "→"}</span> {en ? "Restaurants" : "المطاعم"}
         </Link>
+        <Link href={(homeHref === "/" ? "" : homeHref) + "/cart"}>{en ? "Cart" : "السلة"}</Link>
         <Link href={otherHref} lang={en ? "ar" : "en"} prefetch={false}>{en ? "العربية" : "English"}</Link>
       </nav>
       <header className={styles.header}>

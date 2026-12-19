@@ -6,6 +6,12 @@ abstract interface class CatalogRepository {
   Future<List<Restaurant>> listRestaurants();
   Future<Menu> getMenu(String slug);
   Future<Product> getProduct(String restaurantId, String itemId);
+  Future<Price> calculate(
+    String restaurantId,
+    String itemId,
+    int quantity,
+    List<Map<String, String>> selections,
+  );
 }
 
 /// Only a documented invalid or unpublished listing is unavailable.
@@ -29,7 +35,22 @@ class HttpCatalogRepository implements CatalogRepository {
   final http.Client? client;
   final Duration timeout;
 
-  Future<_Json> _read([List<String> path = const []]) async {
+  @override
+  Future<Price> calculate(
+    String restaurantId,
+    String itemId,
+    int quantity,
+    List<Map<String, String>> selections,
+  ) async {
+    return Price.fromJson(
+      await _read(
+        [restaurantId, 'products', itemId, 'calculate'],
+        {'quantity': quantity, 'selections': selections},
+      ),
+    );
+  }
+
+  Future<_Json> _read([List<String> path = const [], _Json? data]) async {
     final base = Uri.parse(origin);
     if (!['http', 'https'].contains(base.scheme) ||
         base.host.isEmpty ||
@@ -42,7 +63,12 @@ class HttpCatalogRepository implements CatalogRepository {
     final uri = base.replace(
       pathSegments: ['api', 'v1', 'restaurants', ...path],
     );
-    final request = http.Request('GET', uri)..followRedirects = false;
+    final request = http.Request(data == null ? 'GET' : 'POST', uri)
+      ..followRedirects = false;
+    if (data != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(data);
+    }
     final transport = client ?? http.Client();
     final http.Response response;
     try {
@@ -293,7 +319,7 @@ class Dish {
     id: _id(json),
     name: LocalizedText._fromJson(json['name']),
     description: LocalizedText._fromJson(json['description']),
-    price: Price._fromJson(_object(json['price'])),
+    price: Price.fromJson(_object(json['price'])),
     imageUrl: _dishPhoto(json, origin),
   );
 }
@@ -317,7 +343,7 @@ class Price {
   String formatCents(int value) =>
       "${value ~/ 100}.${(value % 100).toString().padLeft(2, '0')} $currency";
 
-  factory Price._fromJson(_Json json) => Price(
+  factory Price.fromJson(_Json json) => Price(
     amount: _string(json['amount'], RegExp(r'^(0|[1-9][0-9]{0,9})\.[0-9]{2}$')),
     currency: _string(json['currency'], RegExp(r'^[A-Z]{3}$')),
   );

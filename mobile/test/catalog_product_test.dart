@@ -54,12 +54,35 @@ Future<void> _open(
   bool paused = false,
   bool open = true,
   bool offlineOnce = false,
+  bool rejectFirst = false,
 }) async {
   final repository = HttpCatalogRepository(
     client: MockClient((request) async {
       if (offlineOnce && request.url.path.endsWith('/availability')) {
         offlineOnce = false;
         throw http.ClientException('Offline');
+      }
+      if (request.url.path.endsWith('/calculate')) {
+        final payload = jsonDecode(request.body);
+        expect(request.method, 'POST');
+        expect(payload['selections'], hasLength(2));
+        if (rejectFirst) {
+          rejectFirst = false;
+          return http.Response('', 400);
+        }
+        final large = request.body.contains(
+          'aac3c0d4-5a41-4a36-851b-78cff131ca8c',
+        );
+        final amount = large
+            ? '58.50'
+            : payload['quantity'] == 2
+            ? '107.00'
+            : '53.50';
+        return http.Response(
+          jsonEncode({'amount': amount, 'currency': 'ILS'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }
       final body = switch (request.url.path) {
         '/api/v1/restaurants' => {
@@ -167,7 +190,7 @@ void main() {
       expect(find.text('102.50 ILS'), findsOneWidget);
       expect(
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
+        isNotNull,
       );
       await _tap(tester, find.text('العربية'));
       expect(find.text('رامن الدجاج'), findsOneWidget);
@@ -182,57 +205,92 @@ void main() {
     },
   );
 
+  const groups = [
+    {
+      'id': '13852670-b512-4954-a33e-901d628fdc71',
+      'name': {'en': 'Size', 'ar': 'الحجم'},
+      'min': 1,
+      'max': 1,
+      'choices': [
+        {
+          'id': '74d8c420-ea7c-46ac-8927-d360343fa2e8',
+          'name': {'en': 'Regular', 'ar': 'عادي'},
+          'delta': '0.00',
+          'available': true,
+        },
+        {
+          'id': 'aac3c0d4-5a41-4a36-851b-78cff131ca8c',
+          'name': {'en': 'Large', 'ar': 'كبير'},
+          'delta': '5.00',
+          'available': true,
+        },
+      ],
+    },
+    {
+      'id': '36d0adbb-d975-47e4-afa9-a329d178c59f',
+      'name': {'en': 'Extras', 'ar': 'الإضافات'},
+      'min': 0,
+      'max': 1,
+      'choices': [
+        {
+          'id': 'b57b383f-68ab-4a89-87f2-0507ad10160c',
+          'name': {'en': 'Egg', 'ar': 'بيض'},
+          'delta': '2.25',
+          'available': true,
+        },
+        {
+          'id': 'a2779508-6329-4388-8740-c8438708a36b',
+          'name': {'en': 'Corn', 'ar': 'ذرة'},
+          'delta': '0.75',
+          'available': true,
+        },
+        {
+          'id': '3692d250-72d0-488b-9325-919a366be39f',
+          'name': {'en': 'Onion', 'ar': 'بصل'},
+          'delta': '1.00',
+          'available': false,
+        },
+      ],
+    },
+  ];
+  testWidgets(
+    'guest can retry validation, return and combine only matching selections',
+    (tester) async {
+      await _open(
+        tester,
+        product: {..._product, 'groups': groups},
+        rejectFirst: true,
+      );
+      await _tap(tester, find.text('Chicken Ramen'));
+      await _tap(tester, find.text('Regular'));
+      await _tap(tester, find.text('Egg'));
+      await _tap(tester, find.text('Add to cart'));
+      expect(
+        find.text('Could not validate your selection. Try again.'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Add to cart'));
+      expect(find.text('Regular · Egg'), findsOneWidget);
+      expect(find.text('Sign in to checkout'), findsOneWidget);
+      for (final size in ['Regular', 'Large']) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await _tap(tester, find.text('Chicken Ramen'));
+        await _tap(tester, find.text('Egg'));
+        await _tap(tester, find.text(size));
+        await _tap(tester, find.text('Add to cart'));
+      }
+      expect(find.text('Regular · Egg'), findsOneWidget);
+      expect(find.text('Large · Egg'), findsOneWidget);
+      expect(find.text('107.00 ILS'), findsOneWidget);
+      expect(find.text('165.50 ILS'), findsOneWidget);
+    },
+  );
   testWidgets('required size and bounded extras recalculate exact totals', (
     tester,
   ) async {
-    const groups = [
-      {
-        'id': '13852670-b512-4954-a33e-901d628fdc71',
-        'name': {'en': 'Size', 'ar': 'الحجم'},
-        'min': 1,
-        'max': 1,
-        'choices': [
-          {
-            'id': '74d8c420-ea7c-46ac-8927-d360343fa2e8',
-            'name': {'en': 'Regular', 'ar': 'عادي'},
-            'delta': '0.00',
-            'available': true,
-          },
-          {
-            'id': 'aac3c0d4-5a41-4a36-851b-78cff131ca8c',
-            'name': {'en': 'Large', 'ar': 'كبير'},
-            'delta': '5.00',
-            'available': true,
-          },
-        ],
-      },
-      {
-        'id': '36d0adbb-d975-47e4-afa9-a329d178c59f',
-        'name': {'en': 'Extras', 'ar': 'الإضافات'},
-        'min': 0,
-        'max': 1,
-        'choices': [
-          {
-            'id': 'b57b383f-68ab-4a89-87f2-0507ad10160c',
-            'name': {'en': 'Egg', 'ar': 'بيض'},
-            'delta': '2.25',
-            'available': true,
-          },
-          {
-            'id': 'a2779508-6329-4388-8740-c8438708a36b',
-            'name': {'en': 'Corn', 'ar': 'ذرة'},
-            'delta': '0.75',
-            'available': true,
-          },
-          {
-            'id': '3692d250-72d0-488b-9325-919a366be39f',
-            'name': {'en': 'Onion', 'ar': 'بصل'},
-            'delta': '1.00',
-            'available': false,
-          },
-        ],
-      },
-    ];
     await _open(
       tester,
       product: {

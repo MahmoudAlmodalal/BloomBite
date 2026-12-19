@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Product } from "@/lib/catalog";
+import { addGuestLine, configuredLine, useGuestCart } from "@/lib/live-cart";
 import { Availability, CatalogImage } from "./catalog-menu";
 import styles from "./catalog-menu.module.css";
 
 type Props = {
   product: Product;
   lang: "ar" | "en";
+  root: string;
+  slug: string;
   back: string;
   alternate: string;
   restaurant: string;
@@ -58,9 +62,13 @@ function Choices({ group, lang, currency, selected, onChange }: ChoiceProps) {
   );
 }
 
-export function CatalogProduct({ product, lang, back, alternate, restaurant }: Props) {
+export function CatalogProduct({ product, lang, root, slug, back, alternate, restaurant }: Props) {
+  const router = useRouter();
+  const cart = useGuestCart();
   const [quantity, setQuantity] = useState(1);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const en = lang === "en";
   const { amount, currency } = product.price;
   let unitPrice = minorUnits(amount);
@@ -71,6 +79,27 @@ export function CatalogProduct({ product, lang, back, alternate, restaurant }: P
   }
   const cents = unitPrice * quantity;
   const total = Math.floor(cents / 100) + "." + String(cents % 100).padStart(2, "0");
+  const { open, paused, in_stock } = product.availability;
+  const ready = open && !paused && in_stock && product.groups.every(g => (selected[g.id]?.length ?? 0) >= g.min);
+
+  async function add() {
+    setSaving(true);
+    setError(null);
+    try {
+      const line = configuredLine(product, slug, selected, quantity, total);
+      await addGuestLine(cart, line);
+      router.push(root + "/cart");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "";
+      setError(
+        message === "incompatible"
+          ? (en ? "Your cart has items from another restaurant. Try again after clearing or switching." : "تحتوي سلتك على أصناف من مطعم آخر. حاول مرة أخرى بعد التفريغ أو التبديل.")
+          : (en ? "Could not validate your selection. Try again." : "تعذر التحقق من اختياراتك. حاول مرة أخرى."),
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <main className={styles.menu} data-dish-id={product.id}>
@@ -107,8 +136,10 @@ export function CatalogProduct({ product, lang, back, alternate, restaurant }: P
             <strong>{en ? "Total" : "المجموع"}</strong>
             <output dir="ltr" aria-label={en ? "Total" : "المجموع"}>{total} {currency}</output>
           </div>
-          <button className={styles.buy} type="button" disabled>{en ? "Add to cart" : "أضف إلى السلة"}</button>
-          <p>{en ? "Ordering is not available yet." : "الطلب غير متاح بعد."}</p>
+          <button className={styles.buy} type="button" disabled={!ready || saving} onClick={add}>
+            {en ? "Add to cart" : "أضف إلى السلة"}
+          </button>
+          {error && <p role="alert">{error}</p>}
         </div>
       </div>
     </main>

@@ -18,8 +18,10 @@ function Identity({ children }: { children?: ReactNode }) {
   const root = prefix ? "/" + prefix : "";
   const route = path.slice(root.length);
   const en = root.startsWith("/en");
-  const target = useSearchParams().get("returnTo") || "";
-  const destination = destinations.includes(target) ? target : "/account";
+  const search = useSearchParams();
+  const destinationRoute = route === "/checkout" && search.get("demo") === "1" ? "/checkout?demo=1" : route;
+  const target = search.get("returnTo") || "";
+  const destination = destinations.includes(target) || target === "/checkout?demo=1" || target === "/cart" ? target : "/account";
   const privatePage = destinations.includes(route);
   const [user, setUser] = useState<Session>();
   const [offline, setOffline] = useState(false);
@@ -36,13 +38,13 @@ function Identity({ children }: { children?: ReactNode }) {
         const preferred = appRoot(session.language, session.theme);
         const customer = session.grants.some(g => g.id === session.grant_id && g.role === "customer");
         if (children && !customer) window.location.replace(preferred + "/account");
-        else if (preferred !== root) window.location.replace(preferred + route);
+        else if (preferred !== root) window.location.replace(preferred + destinationRoute);
         else setUser(session);
       } catch (error) {
         if (!current) return;
         if (error instanceof RequestError && [401, 403].includes(error.status)) {
           clearDevice(route.startsWith("/checkout"));
-          window.location.replace(root + "/sign-in?returnTo=" + encodeURIComponent(route));
+          window.location.replace(root + "/sign-in?returnTo=" + encodeURIComponent(destinationRoute));
         } else setOffline(true);
       }
     }
@@ -50,7 +52,7 @@ function Identity({ children }: { children?: ReactNode }) {
     return () => {
       current = false;
     };
-  }, [root, route, privatePage, children]);
+  }, [root, route, destinationRoute, privatePage, children]);
 
   if (user && children) return children;
   const home = root || "/";

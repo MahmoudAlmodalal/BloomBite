@@ -56,7 +56,7 @@ async function RestaurantMenu({ params, searchParams, lang, homeHref, dark, alte
     }
     const alternate = alternateRoot + path + `?dish=${product.data.id}` + (selected ? `&section=${selected.id}` : "");
     return <CatalogProduct key={product.data.id + product.data.revision} product={product.data}
-      lang={lang} back={back} alternate={alternate} restaurant={menu.name[lang]} />;
+      lang={lang} root={homeHref === "/" ? "" : homeHref} slug={menu.slug} back={back} alternate={alternate} restaurant={menu.name[lang]} />;
   }
   const status = await getAvailability(result.data.id);
   if (status.status === "missing") {

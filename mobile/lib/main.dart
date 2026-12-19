@@ -17,6 +17,8 @@ import 'features/account/favorites_screen.dart';
 import 'features/commerce/restaurant_screen.dart';
 import 'features/commerce/restaurant_info.dart';
 import 'features/commerce/cart_screen.dart';
+import 'features/commerce/live_cart.dart';
+import 'features/commerce/live_cart_screen.dart';
 import 'features/commerce/checkout_screen.dart';
 import 'features/commerce/checkout_result_screen.dart';
 import 'features/commerce/coupons_screen.dart';
@@ -81,6 +83,12 @@ class _BloomBiteAppState extends State<BloomBiteApp>
   bool _launchedPreviewBoard = false;
   late bool _english = widget.english;
   late DemoCart _cart = widget.session == null ? DemoCart() : DemoCart.empty();
+  late final LiveCart? _live = widget.repository == null
+      ? null
+      : LiveCart(widget.repository!);
+
+  Widget _liveCart(BuildContext _) =>
+      LiveCartScreen(cart: _live!, session: widget.session);
   int _navigationRevision = 0;
   bool _signedIn = false;
   bool _shielded = false;
@@ -150,10 +158,13 @@ class _BloomBiteAppState extends State<BloomBiteApp>
     final repository = widget.repository;
     final path = Uri.tryParse(settings.name ?? '')?.pathSegments;
     if (repository == null || path == null) return null;
+    if (settings.name == '/cart')
+      return MaterialPageRoute<void>(settings: settings, builder: _liveCart);
     if (path.length == 3 && path.first == 'products') {
       return MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => CatalogProductScreen(
+          cart: _live!,
           repository: repository,
           restaurantId: path[1],
           itemId: path[2],
@@ -183,6 +194,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
     widget.session?.removeListener(_onSession);
     widget.session?.dispose();
     _cart.dispose();
+    _live?.dispose();
     super.dispose();
   }
 
@@ -239,15 +251,19 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             repository: widget.repository,
             session: session,
           );
-          Widget cart(BuildContext _) => CartScreen(
-            cart: _cart,
-            preview: preview,
-            onCoupons: coupons,
-            onCheckout: session == null
-                ? checkout
-                : (_) =>
-                      CustomerScreen(session: session, destination: checkout),
-          );
+          Widget cart(BuildContext context) => _live != null
+              ? _liveCart(context)
+              : CartScreen(
+                  cart: _cart,
+                  preview: preview,
+                  onCoupons: coupons,
+                  onCheckout: session == null
+                      ? checkout
+                      : (_) => CustomerScreen(
+                          session: session,
+                          destination: checkout,
+                        ),
+                );
           Widget arabicLightLoading(BuildContext _) => WelcomeHomeLoading(
             preview: preview,
             offlinePage: (_) => OfflineScreen(preview: preview),
@@ -555,7 +571,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             });
           }
           return ListenableBuilder(
-            listenable: _cart,
+            listenable: _live ?? _cart,
             builder: (context, _) => HomeScreen(
               preview: preview,
               liveDelivery: session != null,
@@ -575,7 +591,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
                     ),
               onAddress: () => showBloomPage(context, addresses),
               onCategories: () => showBloomPage(context, categories),
-              count: _cart.count,
+              count: _live?.count ?? _cart.count,
               enabledTabs: {BloomTab.cart, BloomTab.orders, BloomTab.account},
               onTab: (tab) => showBloomPage(context, switch (tab) {
                 BloomTab.account => account,

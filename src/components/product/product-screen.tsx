@@ -35,7 +35,7 @@ export function ProductScreen({ locale = "ar", englishCartHref, arabicCartHref, 
     if (!cartHref) return;
     const id = `pizza:${size}:${dough}:${[...extras].sort().join(",")}`;
     addDemoPizza({ id, description: pizzaDescription(id, locale) ?? "", unitPrice, quantity: count }, demoCartScope(locale, theme));
-    router.push(cartHref);
+    router.push(cartHref + "?demo=1");
   }
 
   return (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CartScreen } from "@/components/checkout/cart-screen";
+import { CartScreen } from "@/components/checkout/live-cart";
 
 export const metadata: Metadata = { title: "BloomBite | Cart" };
-export default function DarkCart() { return <CartScreen locale="en" theme="dark" checkoutHref="/en/dark/checkout" />; }
+export default function DarkCart() { return <CartScreen locale="en" theme="dark" />; }

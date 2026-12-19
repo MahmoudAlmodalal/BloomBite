@@ -132,3 +132,10 @@
   .header { grid-template-columns: 44% 1fr; gap: 36px; }
   .dishes article { padding: 16px; }
 }
+.buy:enabled, a.buy {
+  display: block;
+  text-align: center;
+  cursor: pointer;
+  background: var(--bb-background-inverse);
+  color: var(--bb-background-default);
+}

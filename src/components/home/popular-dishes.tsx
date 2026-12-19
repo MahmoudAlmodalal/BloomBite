@@ -53,7 +53,7 @@ export function PopularDishes({ locale = "ar", theme = "light", seeAllHref, cart
       </ul>
       <div className={styles.quickFeedback} data-added={Boolean(lastAdded)}>
         <p role="status">{addedText}</p>
-        {lastAdded && <Link href={cartHref}>{en ? "View cart" : "عرض السلة"}<HomeGlyph name="back" /></Link>}
+        {lastAdded && <Link href={cartHref + "?demo=1"}>{en ? "View cart" : "عرض السلة"}<HomeGlyph name="back" /></Link>}
       </div>
     </section>
   );
