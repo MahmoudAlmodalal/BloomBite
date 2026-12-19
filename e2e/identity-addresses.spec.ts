@@ -28,8 +28,8 @@ test("a customer can save, select, update and remove confirmed addresses", async
     await signIn(other, process.env.BB02_EMAIL2!);
     await other.getByRole("link", { name: "Delivery address" }).click();
     await expect(other.getByText("No saved addresses yet.")).toBeVisible();
-    await expect(other.locator("main")).not.toContainText("12 Market Road");
-    await expect(other.locator("main")).not.toContainText("Blue door");
+    await expect(other.getByText("12 Market Road")).toHaveCount(0);
+    await expect(other.getByText("Blue door")).toHaveCount(0);
   } finally {
     await other.close();
   }
