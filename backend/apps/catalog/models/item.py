@@ -13,6 +13,7 @@ class MenuItem(DescribedEntry):
     section = models.ForeignKey(MenuSection, on_delete=models.RESTRICT, related_name="items")
     price_amount = AmountField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     currency = models.CharField(max_length=3, validators=[validate_currency])
+    groups = models.JSONField(default=list, blank=True)
     image_url = models.URLField(
         max_length=2048, blank=True, null=True, validators=[validate_media_url]
     )

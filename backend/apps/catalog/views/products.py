@@ -2,12 +2,14 @@ import json
 from hashlib import sha256
 
 from django.db import transaction
+from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 
 from ..models import MenuItem, Restaurant
 from ..selectors.restaurants import visible_restaurants
 from ..serializers.catalog import ItemSerializer
 from ..services.availability import availability
+from ..services.choices import calculate
 from .catalog import CatalogView
 
 
@@ -42,7 +44,7 @@ class ProductDetail(CatalogView):
         product = {
             **ItemSerializer(item).data,
             "restaurant_id": str(restaurant_id),
-            "groups": [],
+            "groups": item.groups,
             "availability": {
                 "open": status["open"],
                 "paused": status["paused"],
@@ -51,3 +53,18 @@ class ProductDetail(CatalogView):
         }
         product["revision"] = sha256(json.dumps(product, sort_keys=True).encode()).hexdigest()
         return Response(product)
+
+
+class CalculateProduct(CatalogView):
+    parser_classes = (JSONParser,)
+
+    def post(self, request, restaurant_id, item_id):
+        try:
+            item = published_item(restaurant_id, item_id)
+        except MenuItem.DoesNotExist:
+            return self.error(404, "product_not_found")
+        try:
+            amount = calculate(item, request.data)
+        except ValueError:
+            return self.error(400, "invalid_selection")
+        return Response({"amount": format(amount, ".2f"), "currency": item.currency})
