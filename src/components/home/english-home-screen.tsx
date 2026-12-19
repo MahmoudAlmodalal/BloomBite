@@ -1,13 +1,51 @@
+import { Suspense } from "react";
 import { CategoryStrip } from "@/components/home/category-strip";
+import { CuratedPicks } from "@/components/home/curated-picks";
 import { HomeDeals } from "@/components/home/home-deals";
 import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
 import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
 import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
+import { parsePreview } from "@/lib/featured";
 import styles from "@/app/home-screen.module.css";
 
-export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark" }) {
+type PreviewSearchParams = Promise<{ preview?: string | string[] }>;
+
+async function EnglishPreview({
+  theme,
+  root,
+  searchParams,
+}: {
+  theme: "light" | "dark";
+  root: string;
+  searchParams?: PreviewSearchParams;
+}) {
+  const params = (await searchParams) ?? {};
+  if (!parsePreview(params.preview)) return null;
+  const dark = theme === "dark";
+  return (
+    <>
+      <h2>Demo preview</h2>
+      <div className={styles.preview}>
+        <HomeDeals locale="en" root={root} />
+        <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
+        <DecideForMe locale="en" root={root} />
+        <HomeKitchens locale="en" root={root} />
+      </div>
+    </>
+  );
+}
+
+export function EnglishHomeScreen({
+  theme = "light",
+  preview = false,
+  previewSearchParams,
+}: {
+  theme?: "light" | "dark";
+  preview?: boolean;
+  previewSearchParams?: PreviewSearchParams;
+}) {
   const dark = theme === "dark";
   const root = dark ? "/en/dark" : "/en";
   return <div className={styles.screen} lang="en" dir="ltr" data-theme={theme}>
@@ -18,14 +56,23 @@ export function EnglishHomeScreen({ theme = "light" }: { theme?: "light" | "dark
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
         <HomeRestaurants locale="en" root={root} />
-        <h2>Demo preview</h2>
-        <div className={styles.preview}>
-          <HomeDeals locale="en" root={root} />
-          <CategoryStrip locale="en" root={root} />
-          <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
-          <DecideForMe locale="en" root={root} />
-          <HomeKitchens locale="en" root={root} />
-        </div>
+        <CuratedPicks locale="en" root={root} />
+        <CategoryStrip locale="en" root={root} />
+        {preview ? (
+          <>
+            <h2>Demo preview</h2>
+            <div className={styles.preview}>
+              <HomeDeals locale="en" root={root} />
+              <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
+              <DecideForMe locale="en" root={root} />
+              <HomeKitchens locale="en" root={root} />
+            </div>
+          </>
+        ) : previewSearchParams ? (
+          <Suspense fallback={null}>
+            <EnglishPreview theme={theme} root={root} searchParams={previewSearchParams} />
+          </Suspense>
+        ) : null}
       </div>
     </main>
     <div className={styles.bottom}>{dark ? <CartAwareHomeNav locale="en" theme="dark" ordersHref="/en/dark/orders" accountHref="/en/dark/account" homeHref="/en/dark" cartHref="/en/dark/cart" /> : <CartAwareHomeNav locale="en" homeHref="/en" cartHref="/en/cart" />}</div>

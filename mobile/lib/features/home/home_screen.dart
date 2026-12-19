@@ -20,6 +20,7 @@ class HomeScreen extends StatelessWidget {
     this.onPasta,
     this.onRestaurant,
     this.catalog,
+    this.featured,
     this.onCartAdd,
     this.onCoupons,
     this.onAddress,
@@ -33,6 +34,7 @@ class HomeScreen extends StatelessWidget {
   final bool liveDelivery;
   final int count;
   final Widget? catalog;
+  final Widget? featured;
   final VoidCallback? onSearch,
       onCategories,
       onResults,
@@ -51,7 +53,7 @@ class HomeScreen extends StatelessWidget {
     final p = BloomColors.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final desktop = BloomPage.desktop(width);
-    final featured = HomeFeaturedPizza(
+    final featuredBanner = HomeFeaturedPizza(
       onPizza: onResults,
       onCoupons: onCoupons,
     );
@@ -113,16 +115,28 @@ class HomeScreen extends StatelessWidget {
                             preview ? 120 : 102,
                           ),
                           children: [
-                            if (catalog != null) ...[
-                              catalog!,
-                              const SizedBox(height: 24),
-                              Text(
-                                bbCopy(context, 'معاينة تجريبية', 'Demo preview'),
-                                style: bbText(18, p.secondary, weight: 700),
-                              ),
-                              gap,
-                            ],
-                            if (desktop) ...[
+                            if (!preview) ...[
+                              if (catalog != null) ...[catalog!, gap],
+                              if (featured != null) ...[featured!, gap],
+                              if (onCategories != null)
+                                if (featured != null || catalog != null)
+                                  _BrowseCategoriesButton(onTap: onCategories!)
+                                else
+                                  HomeCategories(onSeeAll: onCategories),
+                            ] else if (desktop) ...[
+                              if (catalog != null) ...[
+                                catalog!,
+                                const SizedBox(height: 24),
+                                Text(
+                                  bbCopy(
+                                    context,
+                                    'معاينة تجريبية',
+                                    'Demo preview',
+                                  ),
+                                  style: bbText(18, p.secondary, weight: 700),
+                                ),
+                                gap,
+                              ],
                               Row(
                                 key: const ValueKey('desktop-home-discovery'),
                                 spacing: 24,
@@ -134,7 +148,7 @@ class HomeScreen extends StatelessWidget {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        featured,
+                                        featuredBanner,
                                         gap,
                                         BrowseDemoMenu(onTap: onCategories),
                                       ],
@@ -149,7 +163,20 @@ class HomeScreen extends StatelessWidget {
                               kitchens,
                               if (catalog == null) ...[gap, restaurants],
                             ] else ...[
-                              featured,
+                              if (catalog != null) ...[
+                                catalog!,
+                                const SizedBox(height: 24),
+                                Text(
+                                  bbCopy(
+                                    context,
+                                    'معاينة تجريبية',
+                                    'Demo preview',
+                                  ),
+                                  style: bbText(18, p.secondary, weight: 700),
+                                ),
+                                gap,
+                              ],
+                              featuredBanner,
                               gap,
                               categories,
                               gap,
@@ -184,6 +211,48 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrowseCategoriesButton extends StatelessWidget {
+  const _BrowseCategoriesButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BloomColors.of(context);
+    final label = bbCopy(context, 'تصفّح التصنيفات', 'Browse categories');
+    return BloomAction(
+      key: const ValueKey('browse-categories'),
+      onTap: onTap,
+      label: label,
+      radius: 20,
+      color: p.background,
+      border: p.border,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: bbText(15, p.text, weight: 800, line: 20),
+                ),
+              ),
+              BloomGlyph(
+                'discovery-decideChevron',
+                size: 18,
+                color: p.brandText,
+                flip: Directionality.of(context) == TextDirection.ltr,
+              ),
+            ],
           ),
         ),
       ),

@@ -1,13 +1,34 @@
+import { Suspense } from "react";
 import { CategoryStrip } from "@/components/home/category-strip";
+import { CuratedPicks } from "@/components/home/curated-picks";
 import { HomeDeals } from "@/components/home/home-deals";
 import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
 import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
 import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
+import { parsePreview } from "@/lib/featured";
 import styles from "./home-screen.module.css";
 
-export default function Home() {
+type SearchParams = Promise<{ preview?: string | string[] }>;
+
+async function HomePreview({ searchParams }: { searchParams?: SearchParams }) {
+  const params = (await searchParams) ?? {};
+  if (!parsePreview(params.preview)) return null;
+  return (
+    <>
+      <h2>معاينة تجريبية</h2>
+      <div className={styles.preview}>
+        <HomeDeals />
+        <PopularDishes cartHref="/cart" seeAllHref="/categories" />
+        <DecideForMe />
+        <HomeKitchens />
+      </div>
+    </>
+  );
+}
+
+export default function Home({ searchParams }: { searchParams?: SearchParams }) {
   return (
     <div className={styles.screen} lang="ar" dir="rtl" data-theme="light">
       <div className={styles.blob} aria-hidden="true" />
@@ -17,14 +38,11 @@ export default function Home() {
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
           <HomeRestaurants />
-          <h2>معاينة تجريبية</h2>
-          <div className={styles.preview}>
-            <HomeDeals />
-            <CategoryStrip />
-            <PopularDishes cartHref="/cart" seeAllHref="/categories" />
-            <DecideForMe />
-            <HomeKitchens />
-          </div>
+          <CuratedPicks />
+          <CategoryStrip />
+          <Suspense fallback={null}>
+            <HomePreview searchParams={searchParams} />
+          </Suspense>
         </div>
       </main>
       <div className={styles.bottom}><CartAwareHomeNav /></div>

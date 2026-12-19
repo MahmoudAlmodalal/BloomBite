@@ -2,4 +2,9 @@ import type { Metadata } from "next";
 import { EnglishHomeScreen } from "@/components/home/english-home-screen";
 
 export const metadata: Metadata = { title: "BloomBite | Home" };
-export default function DarkHome() { return <EnglishHomeScreen theme="dark" />; }
+
+type SearchParams = Promise<{ preview?: string | string[] }>;
+
+export default function DarkHome({ searchParams }: { searchParams?: SearchParams }) {
+  return <EnglishHomeScreen theme="dark" previewSearchParams={searchParams} />;
+}
