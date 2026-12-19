@@ -14,6 +14,7 @@ from apps.accounts.core import endpoint, error
 from apps.accounts.destinations import check_access
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
+from apps.orders.payments import available_payment_methods
 
 from .services import RepriceError, lock_cart, reprice, require_active_customer
 
@@ -198,7 +199,13 @@ def review_quote(request):
     if not require_active_customer(request):
         return error("unauthorized", 401)
     data = request.data
-    if set(data) != {"quote_id"} or not isinstance(data["quote_id"], str) or not data["quote_id"]:
+    route = data.get("apple_pay_route")
+    if (
+        set(data) - {"quote_id", "apple_pay_route"}
+        or not isinstance(data.get("quote_id"), str)
+        or not data["quote_id"]
+        or route not in (None, "ios", "web")
+    ):
         return error("invalid_quote", 400)
     payload = _read_token(data["quote_id"], request.identity.pk)
     if payload is None:
@@ -312,9 +319,17 @@ def review_quote(request):
             },
             status=409,
         )
-    reviewed_terms = {**prev_terms, "reviewed": True}
+    methods = available_payment_methods(
+        option.currency, native=request.login_session.native, apple_pay_route=route
+    )
+    reviewed_terms = {
+        **prev_terms,
+        "reviewed": True,
+        "payment_methods": methods,
+        "apple_pay_route": route if "apple_pay" in methods else None,
+    }
     reviewed_token = data["quote_id"]
-    if not prev_terms.get("reviewed"):
+    if reviewed_terms != prev_terms:
         reviewed_token = signing.dumps(
             [request.identity.pk, reviewed_terms, prev_option_id, prev_zone_rev], salt=SALT
         )

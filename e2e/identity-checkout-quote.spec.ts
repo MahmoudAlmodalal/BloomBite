@@ -37,9 +37,41 @@ test.describe("live checkout quote and review", () => {
     await reviewBtn.click();
 
     await expect(summary).toContainText("Quote reviewed");
+    await expect(summary.getByRole("radio")).toHaveCount(1);
     await expect(summary.getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();
     await expect(button(page, "Place order")).toBeEnabled();
     expect(placements).toEqual([]);
+  });
+
+  test("offers Apple Pay only with both browser support and a configured route", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "ApplePaySession", { value: { canMakePayments: () => true } });
+    });
+    await setCart(page, 2);
+    await page.goto("/en/checkout");
+    await button(page, "Review quote").click();
+    await expect(page.getByRole("radio")).toHaveCount(1);
+    await expect(page.getByRole("radio", { name: "Apple Pay" })).toHaveCount(0);
+
+    await fixture(page, "payments-mixed");
+    await button(page, "Refresh quote").click();
+    await button(page, "Review quote").click();
+    await expect(page.getByRole("radio")).toHaveCount(3);
+    await page.getByRole("radio", { name: "Apple Pay" }).check();
+
+    await fixture(page, "payments-off");
+    await button(page, "Place order").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Payment method unavailable");
+    await button(page, "Review quote").click();
+    await expect(page.getByText(/No payment methods available/)).toBeVisible();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(button(page, "Place order")).toBeDisabled();
+
+    await fixture(page, "quote-reset");
+    await button(page, "Refresh quote").click();
+    await button(page, "Review quote").click();
+    await expect(page.getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();
+    await expect(button(page, "Place order")).toBeEnabled();
   });
 
   test("shows minimum-order shortfall and disables review when below minimum", async ({ page }) => {

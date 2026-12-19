@@ -64,7 +64,13 @@ Run a native build with `flutter run --dart-define=ACCOUNT_API_BASE_URL=https://
 
 Serve the Flutter web build behind an HTTPS proxy forwarding the same origin’s `/api/v1/` to Django, including cookies and CSRF headers. Catalog CORS alone only enables public browsing. Account requests always use same-origin cookies on the web.
 
-Open Account to sign in, register or reset a password. Checkout resumes after sign-in. Account settings include language, theme, profile, verified email changes, sign-out and closure. Checkout remains a simulation. Use `flutter test test/identity_test.dart` for widget and HTTP transport checks.
+Open Account to sign in, register or reset a password. Checkout resumes after sign-in. Account settings include language, theme, profile, verified email changes, sign-out and closure. Use `flutter test test/identity_test.dart` for widget and HTTP transport checks.
+
+Signed-in checkout uses the [payment methods from Django](../backend/README.md#checkout-payment-methods).
+The native iOS app checks PassKit before requesting Apple Pay. Other Flutter
+targets omit that route. When there are no methods, refresh and review the quote
+again. Run `flutter test test/checkout_quote_test.dart test/order_placement_test.dart`
+to check payment options, placement and retries.
 
 The web app starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. Saved settings take precedence on sign-in. A URL with a `screen` parameter runs the isolated preview without opening a live account.
 
@@ -80,7 +86,7 @@ Open `http://localhost:7357/?lang=en&theme=dark#/restaurants/samboro-ramen` to c
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
 - Featured pizza, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
-Restaurant lists, menus and dish details read the live catalog. Open a dish to select options and adjust the quantity. Reopen the menu to refresh stock and operating hours. Checkout, payments and tracking remain previews. Only the isolated `screen` fixtures use demo sign-in. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
+Restaurant lists, menus and dish details read the live catalog. Open a dish to select options and adjust the quantity. Reopen the menu to refresh stock and operating hours. Only the isolated `screen` fixtures use demo sign-in. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 

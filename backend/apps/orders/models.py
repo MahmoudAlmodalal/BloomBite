@@ -6,6 +6,7 @@ from django.db import models
 PAYMENT_METHODS = (
     ("cash_on_delivery", "Cash on delivery"),
     ("electronic", "Electronic"),
+    ("apple_pay", "Apple Pay"),
 )
 
 ORDER_STATUSES = (
@@ -94,6 +95,10 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order({self.reference}, {self.order_status})"
+
+    @property
+    def is_prepaid(self):
+        return self.payment_method in ("electronic", "apple_pay") and self.payment_status == "paid"
 
 
 class Trip(models.Model):

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
@@ -7,6 +9,34 @@ import '../delivery/destination.dart';
 import '../identity/customer_session.dart';
 import '../orders/live_orders.dart';
 import '../orders/live_receipt_screen.dart';
+
+enum _PaymentMethod {
+  cash('cash_on_delivery', 'الدفع نقدًا عند الاستلام', 'Cash on delivery'),
+  electronic(
+    'electronic',
+    'الدفع الإلكتروني (بانتظار الدفع)',
+    'Electronic (awaiting payment)',
+  ),
+  applePay('apple_pay', 'Apple Pay', 'Apple Pay');
+
+  const _PaymentMethod(this.id, this.ar, this.en);
+
+  final String id;
+  final String ar;
+  final String en;
+}
+
+Future<bool> _supportsApplePay() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+  try {
+    const channel = MethodChannel('bloombite/payments');
+    return await channel.invokeMethod<bool>('canMakePayments') == true;
+  } on MissingPluginException {
+    return false;
+  } on PlatformException {
+    return false;
+  }
+}
 
 class CheckoutQuoteScreen extends StatefulWidget {
   const CheckoutQuoteScreen({
@@ -35,7 +65,8 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   String? _errorCode;
   AccountData? _errorDetails;
   List<String> _noticeReasons = const [];
-  String _paymentMethod = 'cash_on_delivery';
+  List<_PaymentMethod> _paymentMethods = const [];
+  _PaymentMethod? _paymentMethod;
   final TextEditingController _notesController = TextEditingController();
   late LiveOrdersRepository _ordersRepository;
   int _requestSeq = 0;
@@ -284,12 +315,24 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       _errorDetails = null;
     });
     try {
+      final applePaySupported = await _supportsApplePay();
+      if (!mounted || seq != _requestSeq) return;
       final data = await widget.session.customerRequest(
         'account/quote/review',
-        data: {'quote_id': quoteId},
+        data: {
+          'quote_id': quoteId,
+          if (applePaySupported) 'apple_pay_route': 'ios',
+        },
       );
       if (!mounted || seq != _requestSeq) return;
+      final offered = data['payment_methods'];
+      final applePay = applePaySupported && data['apple_pay_route'] == 'ios';
       setState(() {
+        _paymentMethods = _PaymentMethod.values.where((method) {
+          if (method == _PaymentMethod.applePay && !applePay) return false;
+          return offered is List && offered.contains(method.id);
+        }).toList();
+        _paymentMethod = _paymentMethods.firstOrNull;
         _quote = data;
         _scheduleExpiryTimer(data);
         _noticeReasons = const [];
@@ -356,11 +399,13 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   bool get _hasShortfall => _shortfallAmount != null;
 
   Future<void> _placeOrder() async {
+    final method = _paymentMethod;
     final quote = _quote;
     final quoteId = quote?['quote_id'] as String?;
     if (quote == null ||
         quoteId == null ||
         quoteId.isEmpty ||
+        method == null ||
         !_canPlaceOrder) {
       return;
     }
@@ -381,7 +426,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
     try {
       final order = await _ordersRepository.placeOrder(
         quoteId: quoteId,
-        paymentMethod: _paymentMethod,
+        paymentMethod: method.id,
         submissionKey: submissionKey,
         notes: notes,
       );
@@ -416,7 +461,12 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
         _noticeReasons = reasons.isNotEmpty
             ? reasons
             : (error.code == 'quote_expired' ? const ['expired'] : const []);
-        if (error.code == 'quote_stale' && _quote != null) {
+        if (const {
+              'quote_stale',
+              'cash_unavailable',
+              'payment_unavailable',
+            }.contains(error.code) &&
+            _quote != null) {
           _quote = {..._quote!, 'reviewed': false};
         } else if (error.code == 'quote_expired') {
           _expiryTimer?.cancel();
@@ -437,6 +487,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
 
   bool get _canPlaceOrder =>
       _isReviewed &&
+      _paymentMethods.contains(_paymentMethod) &&
       !_isExpired &&
       !_hasShortfall &&
       !_loading &&
@@ -617,49 +668,38 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
                         style: bbText(16, colors.brandText, weight: 800),
                       ),
                       Text(
-                        bbCopy(
-                          context,
-                          'اختر طريقة الدفع وأضف أي ملاحظات قبل تأكيد الطلب.',
-                          'Choose your payment method and add any notes before placing your order.',
-                        ),
+                        _paymentMethods.isEmpty
+                            ? bbCopy(
+                                context,
+                                'لا توجد طرق دفع متاحة. حدّث عرض السعر للمحاولة مجددًا.',
+                                'No payment methods available. Refresh your quote to try again.',
+                              )
+                            : bbCopy(
+                                context,
+                                'اختر طريقة الدفع وأضف أي ملاحظات قبل تأكيد الطلب.',
+                                'Choose your payment method and add any notes before placing your order.',
+                              ),
                         style: bbText(13, colors.secondary),
                       ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: Text(
-                              bbCopy(
-                                context,
-                                'الدفع نقدًا عند الاستلام',
-                                'Cash on delivery',
+                      if (_paymentMethods.isNotEmpty)
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final method in _paymentMethods)
+                              ChoiceChip(
+                                label: Text(
+                                  bbCopy(context, method.ar, method.en),
+                                ),
+                                selected: _paymentMethod == method,
+                                onSelected: _placing
+                                    ? null
+                                    : (_) => setState(
+                                        () => _paymentMethod = method,
+                                      ),
                               ),
-                            ),
-                            selected: _paymentMethod == 'cash_on_delivery',
-                            onSelected: _placing
-                                ? null
-                                : (_) => setState(
-                                    () => _paymentMethod = 'cash_on_delivery',
-                                  ),
-                          ),
-                          ChoiceChip(
-                            label: Text(
-                              bbCopy(
-                                context,
-                                'الدفع الإلكتروني (بانتظار الدفع)',
-                                'Electronic (awaiting payment)',
-                              ),
-                            ),
-                            selected: _paymentMethod == 'electronic',
-                            onSelected: _placing
-                                ? null
-                                : (_) => setState(
-                                    () => _paymentMethod = 'electronic',
-                                  ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       TextField(
                         key: const ValueKey('order-notes-field'),
                         controller: _notesController,
@@ -938,6 +978,11 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   String _errorTitle(BuildContext context, String code) => switch (code) {
     'empty_cart' => bbCopy(context, 'السلة فارغة', 'Your cart is empty'),
     'invalid_quote' => bbCopy(context, 'عرض سعر غير صالح', 'Invalid quote'),
+    'payment_unavailable' => bbCopy(
+      context,
+      'طريقة الدفع غير متاحة. راجع عرض السعر مجددًا.',
+      'Payment method unavailable. Review your quote again.',
+    ),
     'cash_unavailable' => bbCopy(
       context,
       'الدفع عند الاستلام غير متاح.',
@@ -1029,7 +1074,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       'الطلب أقل من الحد الأدنى المطلوب للتوصيل.',
       'Your order is below the delivery minimum.',
     ),
-    'cash_unavailable' => bbCopy(
+    'cash_unavailable' || 'payment_unavailable' => bbCopy(
       context,
       'لم يتم إرسال الطلب. سلتك لم تتغيّر.',
       'Your order was not placed. Your cart is unchanged.',

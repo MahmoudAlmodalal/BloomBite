@@ -201,7 +201,7 @@ def driver_trips(driver, language):
             due = offer.trip.cash_due
             if due is not None:
                 row.update(cash_due=format(due, ".2f"), currency=order.currency)
-            elif order.payment_method == "electronic" and order.payment_status == "paid":
+            elif order.is_prepaid:
                 row["prepaid"] = True
         results.append(row)
     return results

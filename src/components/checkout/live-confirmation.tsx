@@ -76,7 +76,7 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
   const title = loading
     ? en ? "Loading receipt…" : "جارٍ تحميل الإيصال…"
     : order
-      ? order.payment_method === "electronic"
+      ? order.payment_status === "pending_payment"
         ? en ? "Order saved — awaiting payment" : "تم حفظ الطلب — بانتظار الدفع"
         : en ? "Order placed" : "تم إرسال الطلب"
       : en ? "Order receipt not found" : "تعذّر العثور على إيصال الطلب";

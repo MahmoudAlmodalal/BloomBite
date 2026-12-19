@@ -64,7 +64,7 @@ def complete_delivery(request):
     ):
         return core.error("delivery_unavailable", 409)
     due = trip.cash_due
-    if due is None and (order.payment_method, order.payment_status) != ("electronic", "paid"):
+    if due is None and not order.is_prepaid:
         return core.error("delivery_unavailable", 409)
     if cash != due:
         return core.error("cash_mismatch", 409)

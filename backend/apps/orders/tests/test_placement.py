@@ -150,11 +150,113 @@ def test_cod_placement_happy_path_creates_order_event_and_clears_cart(devices, c
     assert web.get(CART).json() == {"revision": 2, "lines": []}
 
 
-def test_electronic_placement_is_gated_awaiting_payment(devices, checkout):
+@pytest.fixture
+def simulator(settings):
+    settings.DJANGO_ENV = "test"
+    settings.PAYMENT_PROVIDER = "simulator"
+    settings.PAYMENT_CURRENCY = "ILS"
+    settings.PAYMENT_CREDENTIALS = "test-only"
+    settings.PAYMENT_SANDBOX_APPROVED = True
+    settings.APPLE_PAY_ROUTES = ["web", "ios"]
+
+
+def assert_unavailable(client, quote, method):
+    from apps.orders.models import DeliveryProof, Order, OrderEvent
+
+    cart = client.get(CART).json()
+    denied = post(
+        client, ORDERS, quote_id=quote["quote_id"], payment_method=method, submission_key="blocked"
+    )
+    assert denied.status_code == 409
+    assert denied.json()["error"] == (
+        "cash_unavailable" if method == "cash_on_delivery" else "payment_unavailable"
+    )
+    assert client.get(CART).json() == cart
+    assert not Order.objects.exists()
+    assert not OrderEvent.objects.exists()
+    assert not DeliveryProof.objects.exists()
+
+
+def test_direct_submission_cannot_bypass_cash_only_or_empty_review(devices, checkout, settings):
+    web, phone = devices
+    quote = checkout[0]
+    assert quote["payment_methods"] == ["cash_on_delivery"]
+    assert_unavailable(web, quote, "electronic")
+    assert_unavailable(phone, quote, "apple_pay")
+    settings.CASH_ON_DELIVERY_ENABLED = False
+    empty = post(web, REVIEW, quote_id=quote["quote_id"], apple_pay_route="web").json()
+    assert empty["payment_methods"] == []
+    assert_unavailable(web, empty, "cash_on_delivery")
+    settings.CASH_ON_DELIVERY_ENABLED = True
+    assert_unavailable(web, empty, "cash_on_delivery")
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("DJANGO_ENV", "production"),
+        ("PAYMENT_PROVIDER", "unregistered"),
+        ("PAYMENT_CURRENCY", "USD"),
+        ("PAYMENT_CREDENTIALS", " "),
+        ("PAYMENT_SANDBOX_APPROVED", False),
+    ],
+)
+def test_recheck_provider_config_at_placement(devices, checkout, simulator, settings, key, value):
+    web, _ = devices
+    quote = post(web, REVIEW, quote_id=checkout[0]["quote_id"], apple_pay_route="web").json()
+    assert quote["payment_methods"] == ["cash_on_delivery", "electronic", "apple_pay"]
+    assert settings.PAYMENT_CREDENTIALS not in str(quote)
+    setattr(settings, key, value)
+    assert_unavailable(web, quote, "electronic")
+    assert_unavailable(web, quote, "apple_pay")
+    updated = post(web, REVIEW, quote_id=quote["quote_id"], apple_pay_route="web").json()
+    assert updated["payment_methods"] == ["cash_on_delivery"]
+
+
+@pytest.mark.parametrize("route", ["web", "ios"])
+def test_apple_pay_requires_matching_configured_route(
+    devices, checkout, simulator, settings, route
+):
+    web, phone = devices
+    client, other = (web, phone) if route == "web" else (phone, web)
+    token = checkout[0]["quote_id"]
+    settings.CASH_ON_DELIVERY_ENABLED = False
+    for review in (
+        post(client, REVIEW, quote_id=token),
+        post(other, REVIEW, quote_id=token, apple_pay_route=route),
+    ):
+        assert review.json()["payment_methods"] == ["electronic"]
+        assert_unavailable(client, review.json(), "apple_pay")
+
+    quote = post(client, REVIEW, quote_id=token, apple_pay_route=route).json()
+    assert quote["payment_methods"] == ["electronic", "apple_pay"]
+    assert_unavailable(other, quote, "apple_pay")
+    settings.APPLE_PAY_ROUTES = []
+    assert_unavailable(client, quote, "apple_pay")
+    assert post(client, REVIEW, quote_id=token, apple_pay_route=route).json()[
+        "payment_methods"
+    ] == ["electronic"]
+
+    settings.APPLE_PAY_ROUTES = [route]
+    payload = {
+        "quote_id": quote["quote_id"],
+        "payment_method": "apple_pay",
+        "submission_key": "wallet",
+    }
+    placed = post(client, ORDERS, **payload)
+    assert placed.status_code == 201
+    assert placed.json()["payment_method"] == "apple_pay"
+    assert placed.json()["payment_status"] == "pending_payment"
+    settings.APPLE_PAY_ROUTES = []
+    assert post(client, ORDERS, **payload).json()["replayed"] is True
+
+
+def test_electronic_placement_is_gated_awaiting_payment(devices, checkout, simulator):
     from apps.orders.models import Trip
 
     web, _ = devices
-    quote, _item, _option, _home = checkout
+    quote = post(web, REVIEW, quote_id=checkout[0]["quote_id"]).json()
+    assert quote["payment_methods"] == ["cash_on_delivery", "electronic"]
 
     response = post(
         web,

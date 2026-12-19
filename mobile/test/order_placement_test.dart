@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:bloombite/features/commerce/checkout_quote_screen.dart';
 import 'package:bloombite/features/identity/customer_session.dart';
 import 'package:bloombite/features/orders/live_receipt_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -83,6 +84,9 @@ Future<void> openReviewedCheckout(
   WidgetTester tester,
   Future<http.Response> Function(http.Request) onOrder, {
   Locale locale = const Locale('en'),
+  List<String> methods = const ['cash_on_delivery'],
+  String? applePayRoute,
+  void Function(AccountData)? onReview,
 }) async {
   final session = CustomerSession(
     client: MockClient((request) async {
@@ -93,7 +97,12 @@ Future<void> openReviewedCheckout(
         return reply({'addresses': [home]});
       }
       if (request.url.path.endsWith('/account/quote/review')) {
-        return reply(quote(quoteId: 'reviewed-q1', reviewed: true));
+        onReview?.call(jsonDecode(request.body) as AccountData);
+        return reply({
+          ...quote(quoteId: 'reviewed-q1', reviewed: true),
+          'payment_methods': methods,
+          'apple_pay_route': applePayRoute,
+        });
       }
       if (request.url.path.endsWith('/account/quote')) {
         return reply(quote(quoteId: 'reviewed-q1', reviewed: false));
@@ -141,6 +150,9 @@ void main() {
       return reply(orderJson(notes: body['notes'] as String? ?? ''), 201);
     });
 
+    expect(find.text('Cash on delivery'), findsOneWidget);
+    expect(find.textContaining('Electronic'), findsNothing);
+    expect(find.text('Apple Pay'), findsNothing);
     final notesField = find.byKey(const ValueKey('order-notes-field'));
     await tester.ensureVisible(notesField);
     await tester.enterText(notesField, 'Ring bell twice');
@@ -168,6 +180,103 @@ void main() {
     expect(find.text('Awaiting restaurant acceptance'), findsOneWidget);
     expect(find.text('Delivery pending'), findsOneWidget);
   });
+
+  testWidgets('mixed checkout hides unsupported Apple Pay and submits electronic', (tester) async {
+    AccountData? review;
+    AccountData? order;
+    await openReviewedCheckout(
+      tester,
+      (request) async {
+        order = jsonDecode(request.body) as AccountData;
+        return reply({'error': 'payment_unavailable'}, 409);
+      },
+      methods: const ['cash_on_delivery', 'electronic', 'apple_pay'],
+      applePayRoute: 'ios',
+      onReview: (body) => review = body,
+    );
+    expect(review!.containsKey('apple_pay_route'), isFalse);
+    expect(find.text('Apple Pay'), findsNothing);
+    expect(find.text('Cash on delivery'), findsOneWidget);
+    final electronic = find.text('Electronic (awaiting payment)');
+    await tester.ensureVisible(electronic);
+    await tester.tap(electronic);
+    await tester.pumpAndSettle();
+    final place = find.widgetWithText(OutlinedButton, 'Place order');
+    await tester.ensureVisible(place);
+    await tester.tap(place);
+    await tester.pumpAndSettle();
+    expect(order!['payment_method'], 'electronic');
+    expect(find.textContaining('Payment method unavailable'), findsOneWidget);
+    expect(find.text('Review quote'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(place).onPressed, isNull);
+  });
+
+  testWidgets('empty methods disable placement and leave refresh available', (tester) async {
+    await openReviewedCheckout(
+      tester,
+      (_) async => fail('No order should be submitted'),
+      methods: const [],
+    );
+    expect(find.text('Cash on delivery'), findsNothing);
+    expect(find.textContaining('Electronic'), findsNothing);
+    expect(find.text('Apple Pay'), findsNothing);
+    expect(find.textContaining('No payment methods available'), findsOneWidget);
+    final place = find.widgetWithText(OutlinedButton, 'Place order');
+    final refresh = find.widgetWithText(OutlinedButton, 'Refresh quote');
+    expect(tester.widget<OutlinedButton>(place).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(refresh).onPressed, isNotNull);
+  });
+
+  for (final (route, supported) in [
+    ('ios', true),
+    ('web', true),
+    ('ios', false),
+  ]) {
+    testWidgets(
+      'iOS checks Apple Pay route ($route) and device support ($supported)',
+      (tester) async {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('bloombite/payments'),
+          (call) async => call.method == 'canMakePayments' && supported,
+        );
+        AccountData? review;
+        AccountData? order;
+        await openReviewedCheckout(
+          tester,
+          (request) async {
+            order = jsonDecode(request.body) as AccountData;
+            return reply(orderJson(
+              paymentMethod: 'apple_pay',
+              orderStatus: 'awaiting_payment',
+              paymentStatus: 'pending_payment',
+            ), 201);
+          },
+          methods: const ['electronic', 'apple_pay'],
+          applePayRoute: route,
+          onReview: (body) => review = body,
+        );
+        expect(review!['apple_pay_route'], supported ? 'ios' : null);
+        expect(find.text('Cash on delivery'), findsNothing);
+        final electronic = find.widgetWithText(ChoiceChip, 'Electronic (awaiting payment)');
+        expect(tester.widget<ChoiceChip>(electronic).selected, isTrue);
+        final applePay = find.text('Apple Pay');
+        if (!supported || route != 'ios') {
+          expect(applePay, findsNothing);
+          return;
+        }
+        await tester.ensureVisible(applePay);
+        await tester.tap(applePay);
+        await tester.pumpAndSettle();
+        final place = find.widgetWithText(OutlinedButton, 'Place order');
+        await tester.ensureVisible(place);
+        await tester.tap(place);
+        await tester.pumpAndSettle();
+        expect(order!['payment_method'], 'apple_pay');
+        expect(find.text('Payment pending'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
 
   testWidgets('timeout failure keeps exact same submission_key on retry', (tester) async {
     final keys = <String>[];

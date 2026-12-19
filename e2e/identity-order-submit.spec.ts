@@ -251,8 +251,13 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
 
   test("keeps electronic payment orders awaiting payment and out of the kitchen queue", async ({ page, browser }) => {
     await prepareOrder(page);
+    await fixture(page, "payments-mixed");
+    await button(page, "Refresh quote").click();
+    await button(page, "Review quote").click();
 
     const summary = page.getByRole("region", { name: "Quote summary" });
+    await expect(summary.getByRole("radio")).toHaveCount(2);
+    await expect(summary.getByRole("radio", { name: "Apple Pay" })).toHaveCount(0);
     await summary.getByRole("radio", { name: /Electronic payment/ }).check();
 
     const orderResPromise = page.waitForResponse(

@@ -94,9 +94,10 @@ def test_lost_cash_response_and_access_revocation(dispatch, assigned, picked_up,
     assert_completed(trip, *assigned, Decimal("35.00"))
 
 
-def test_prepaid_never_collects(dispatch, assigned, ready, receipt):
+@pytest.mark.parametrize("method", ["electronic", "apple_pay"])
+def test_prepaid_never_collects(dispatch, assigned, ready, receipt, method):
     trip, _, _ = dispatch
-    trip.order.payment_method = "electronic"
+    trip.order.payment_method = method
     trip.order.payment_status = "paid"
     trip.order.save(update_fields=["payment_method", "payment_status"])
     assert collect(*assigned, ready[2]).status_code == 200

@@ -71,6 +71,7 @@ AccountData quote({
   'changed': changed,
   'reasons': reasons,
   'reviewed': reviewed,
+  if (reviewed) 'payment_methods': ['cash_on_delivery'],
 };
 
 Future<void> openCheckout(

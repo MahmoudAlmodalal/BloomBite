@@ -10,6 +10,31 @@ The acceptance window defaults to 600 seconds. Set
 to expire unanswered orders even when nobody opens the queue. Repeating
 the command is safe.
 
+## Checkout payment methods
+
+Apply the orders migration with `uv run --locked python manage.py migrate` and
+deploy Django before updating the clients. A successful
+`POST /api/v1/account/quote/review` returns `payment_methods` in the signed
+review. Clients disable **Place order** if this list is empty or missing.
+Cash uses `cash_on_delivery` and follows `CASH_ON_DELIVERY_ENABLED`.
+
+Clients that pass the local Apple Pay capability check may include
+`apple_pay_route` with the quote ID. The server accepts `web` for browser
+sessions and `ios` for native sessions. It returns the route only when
+`apple_pay` is offered. A capability check does not authorize a payment.
+
+Order placement rechecks the reviewed method against the current currency,
+session and configuration. HTTP 409 with `cash_unavailable` or
+`payment_unavailable` leaves the cart intact. Review again for updated methods.
+An identical retry of a committed order still returns the original receipt.
+
+There is no live provider. Only isolated tests with `DJANGO_ENV=test` can use
+`PAYMENT_PROVIDER=simulator`. They must set `PAYMENT_CURRENCY` to the quote
+currency, supply dummy `PAYMENT_CREDENTIALS` and set
+`PAYMENT_SANDBOX_APPROVED=true` to offer `electronic`. Apple Pay additionally
+requires the matching route in the comma-separated `APPLE_PAY_ROUTES` list
+(empty by default). Simulated orders remain pending and never charge a customer.
+
 ## Dispatch queues
 
 Acceptance records one unassigned trip in the order transaction. The migration

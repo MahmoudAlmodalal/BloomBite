@@ -48,8 +48,9 @@ BB_LIVE_FLUTTER=1 npx playwright test -c playwright.identity.config.ts identity-
 ```
 
 Signed-in checkout submits reviewed quotes to Django and stores real orders.
-Cash orders enter the restaurant queue when [cash is enabled](backend/README.md).
-Electronic orders remain pending payment. No payment provider is connected.
+The reviewed quote lists [available payment methods](backend/README.md#checkout-payment-methods).
+Cash orders enter the restaurant queue when cash is enabled. Electronic methods
+are available only in isolated tests until a provider is integrated.
 
 ## Demo behavior
 

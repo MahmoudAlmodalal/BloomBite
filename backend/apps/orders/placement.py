@@ -22,13 +22,14 @@ from apps.catalog.models import Restaurant
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 
-from .models import Order, OrderEvent
+from .models import PAYMENT_METHODS, Order, OrderEvent
+from .payments import available_payment_methods
 from .serializers import serialize_order
 
 _ALLOWED_KEYS = {"quote_id", "payment_method", "submission_key", "notes"}
 _REQUIRED_KEYS = {"quote_id", "payment_method", "submission_key"}
 _SUBMISSION_KEY_RE = re.compile(r"^[a-zA-Z0-9_.:-]{1,128}$")
-_PAYMENT_METHODS = ("cash_on_delivery", "electronic")
+_PAYMENT_METHODS = tuple(key for key, _ in PAYMENT_METHODS)
 
 
 def _canonical_fingerprint(quote_id, payment_method, notes):
@@ -129,10 +130,6 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
                 )
             return error("idempotency_conflict", 409)
 
-        # Keep retries of committed orders available if cash is later disabled.
-        if payment_method == "cash_on_delivery" and not settings.CASH_ON_DELIVERY_ENABLED:
-            return error("cash_unavailable", 409)
-
         payload = _read_token(quote_id, request.identity.pk)
         if payload is None:
             return error("invalid_quote", 400)
@@ -225,6 +222,24 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
                 },
                 status=409,
             )
+
+        # Receipt replays above survive configuration changes. New orders must
+        # use a method both offered at review and still available on this route.
+        methods = available_payment_methods(
+            option.currency,
+            native=request.login_session.native,
+            apple_pay_route=prev_terms.get("apple_pay_route"),
+        )
+        if (
+            payment_method not in prev_terms.get("payment_methods", [])
+            or payment_method not in methods
+        ):
+            code = (
+                "cash_unavailable"
+                if payment_method == "cash_on_delivery"
+                else "payment_unavailable"
+            )
+            return error(code, 409)
 
         restaurant = Restaurant.objects.get(pk=restaurant_id)
         saved_addr = (

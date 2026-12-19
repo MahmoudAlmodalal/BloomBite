@@ -5,6 +5,7 @@ import secrets
 import signal
 
 import django
+from django.conf import settings
 from django.core import mail
 from django.core.management import call_command
 from django.db import connection
@@ -37,6 +38,17 @@ def change_fixture(request, action):
         "Bearer " + os.environ["BB02_MAIL_KEY"]
     ):
         return HttpResponseNotFound()
+
+    if action in {"payments-mixed", "payments-off", "quote-reset"}:
+        settings.CASH_ON_DELIVERY_ENABLED = action != "payments-off"
+        settings.PAYMENT_PROVIDER = "simulator" if action == "payments-mixed" else ""
+        settings.PAYMENT_CURRENCY = "ILS"
+        settings.PAYMENT_CREDENTIALS = "test-only"
+        settings.PAYMENT_SANDBOX_APPROVED = True
+        settings.APPLE_PAY_ROUTES = ["web"]
+        if action != "quote-reset":
+            return HttpResponse(status=204)
+
     if action == "expire":
         Invitation.objects.filter(email="driver@example.test").update(expires_at=timezone.now())
     elif action == "remove":

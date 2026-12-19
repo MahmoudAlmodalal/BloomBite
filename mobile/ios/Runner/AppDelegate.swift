@@ -1,5 +1,6 @@
 import CoreLocation
 import Flutter
+import PassKit
 import UIKit
 
 @main
@@ -20,6 +21,12 @@ import UIKit
     }
     let channel = FlutterMethodChannel(name: "bloombite/location", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler(location.handle)
+
+    let payments = FlutterMethodChannel(name: "bloombite/payments", binaryMessenger: registrar.messenger())
+    payments.setMethodCallHandler { call, result in
+      guard call.method == "canMakePayments" else { return result(FlutterMethodNotImplemented) }
+      result(PKPaymentAuthorizationController.canMakePayments())
+    }
   }
 }
 

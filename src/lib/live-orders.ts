@@ -3,7 +3,7 @@
 import { api, serverCartResetEvent } from "@/components/identity/api";
 import type { CartLine } from "./live-cart";
 
-export type PaymentMethod = "cash_on_delivery" | "electronic";
+export type PaymentMethod = "cash_on_delivery" | "electronic" | "apple_pay";
 
 export type OrderStatus =
   | "awaiting_payment"

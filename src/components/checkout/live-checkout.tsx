@@ -55,6 +55,7 @@ type Quote = {
   shortfall: string;
   currency: string;
   reviewed: boolean;
+  payment_methods: PaymentMethod[];
 };
 
 type Props = {
@@ -144,7 +145,24 @@ function asReasons(data?: Record<string, unknown>): string[] {
     : [];
 }
 
-function asQuote(value: unknown): Quote | null {
+const paymentLabels: Record<PaymentMethod, { en: string; ar: string }> = {
+  cash_on_delivery: { en: "Cash on delivery — pay when delivered", ar: "الدفع نقدًا عند الاستلام" },
+  electronic: { en: "Electronic payment (awaiting payment)", ar: "الدفع الإلكتروني (بانتظار الدفع)" },
+  apple_pay: { en: "Apple Pay", ar: "Apple Pay" },
+};
+
+function supportsApplePay() {
+  try {
+    const { ApplePaySession } = window as Window & {
+      ApplePaySession?: { canMakePayments(): boolean };
+    };
+    return window.isSecureContext && ApplePaySession?.canMakePayments() === true;
+  } catch {
+    return false;
+  }
+}
+
+function asQuote(value: unknown, applePaySupported = false): Quote | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Record<string, unknown>;
   if (
@@ -159,7 +177,12 @@ function asQuote(value: unknown): Quote | null {
   ) {
     return null;
   }
-  return { ...(candidate as Quote), reviewed: candidate.reviewed === true };
+  const offered = candidate.payment_methods;
+  const methods = (Object.keys(paymentLabels) as PaymentMethod[]).filter(method =>
+    Array.isArray(offered) && offered.includes(method) &&
+    (method !== "apple_pay" || (applePaySupported && candidate.apple_pay_route === "web")),
+  );
+  return { ...(candidate as Quote), reviewed: candidate.reviewed === true, payment_methods: methods };
 }
 
 function formatExpiry(value: string, locale: "ar" | "en") {
@@ -199,7 +222,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
   const [quoting, setQuoting] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_delivery");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | undefined>();
   const [notes, setNotes] = useState("");
   const [quoteError, setQuoteError] = useState<{ title: string; reasons: string[] } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -237,7 +260,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
         if (previousQuoteId) body.previous_quote_id = previousQuoteId;
         const result = await api<Quote>("account/quote", body);
         if (seq !== requestSeq.current) return;
-        const next: Quote = { ...result, reviewed: false };
+        const next: Quote = { ...result, reviewed: false, payment_methods: [] };
         lastQuoteId.current = next.quote_id;
         setNow(Date.now());
         setQuote(next);
@@ -432,9 +455,13 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
     setReviewing(true);
     setQuoteError(null);
     try {
-      const reviewed = asQuote(await api<unknown>("account/quote/review", { quote_id: quote.quote_id }));
+      const applePaySupported = supportsApplePay();
+      const reviewed = asQuote(await api<unknown>("account/quote/review", {
+        quote_id: quote.quote_id,
+        ...(applePaySupported && { apple_pay_route: "web" }),
+      }), applePaySupported);
       if (seq !== requestSeq.current) return;
-      if (!reviewed) {
+      if (!reviewed?.reviewed) {
         setQuoteError({
           title: en ? "Unable to review quote. Please try again." : "تعذر مراجعة عرض السعر. يُرجى المحاولة مجددًا.",
           reasons: [],
@@ -443,7 +470,8 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
       }
       setNow(Date.now());
       lastQuoteId.current = reviewed.quote_id;
-      setQuote({ ...reviewed, reviewed: true });
+      setPaymentMethod(reviewed.payment_methods[0]);
+      setQuote(reviewed);
     } catch (failure) {
       if (seq !== requestSeq.current) return;
       if (failure instanceof RequestError) {
@@ -497,7 +525,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
   }
 
   async function handlePlaceOrder() {
-    if (!quote || !quote.reviewed || expired || placing || quoting || reviewing) return;
+    if (!quote || !paymentMethod || !canPlaceOrder) return;
     const trimmedNotes = notes.slice(0, 500);
     const submissionKey = submissionKeyForQuote(quote.quote_id);
     setPlacing(true);
@@ -543,9 +571,12 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
           });
           return;
         }
-        if (failure.message === "cash_unavailable") {
+        if (failure.message === "cash_unavailable" || failure.message === "payment_unavailable") {
+          setQuote({ ...quote, reviewed: false });
           setQuoteError({
-            title: en ? "Cash on delivery is unavailable" : "الدفع عند الاستلام غير متاح",
+            title: failure.message === "cash_unavailable"
+              ? en ? "Cash on delivery is unavailable" : "الدفع عند الاستلام غير متاح"
+              : en ? "Payment method unavailable. Review your quote again." : "طريقة الدفع غير متاحة. راجع عرض السعر مجددًا.",
             reasons: [],
           });
           return;
@@ -593,7 +624,10 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
   const hasShortfall = quote != null && moneyPattern.test(quote.shortfall) && !/^0+\.00$/.test(quote.shortfall);
   const expired = quote != null && !Number.isNaN(Date.parse(quote.expires_at)) && Date.parse(quote.expires_at) <= now;
   const canReview = Boolean(quote && !quoting && !reviewing && !placing && !hasShortfall && !expired && !quote.reviewed);
-  const canPlaceOrder = Boolean(quote && quote.reviewed && !expired && !hasShortfall && !quoting && !reviewing && !placing);
+  const canPlaceOrder = Boolean(
+    quote?.reviewed && paymentMethod && quote.payment_methods.includes(paymentMethod) &&
+    !expired && !hasShortfall && !quoting && !reviewing && !placing,
+  );
 
   return (
     <main className={menu.menu} data-theme={theme} lang={locale} dir={en ? "ltr" : "rtl"}>
@@ -773,44 +807,30 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
                       <div>
                         <strong>{en ? "Quote reviewed" : "تمت مراجعة السعر"}</strong>
                         <span>
-                          {en
-                            ? "Confirm your payment method and place your order."
-                            : "اختر طريقة الدفع ثم أرسل طلبك."}
+                          {quote.payment_methods.length === 0
+                            ? en ? "No payment methods available. Refresh your quote to try again." : "لا توجد طرق دفع متاحة. حدّث عرض السعر للمحاولة مجددًا."
+                            : en ? "Confirm your payment method and place your order." : "اختر طريقة الدفع ثم أرسل طلبك."}
                         </span>
                       </div>
                     </div>
 
-                    <fieldset disabled={placing} className={styles.address}>
-                      <legend>{en ? "Payment method" : "طريقة الدفع"}</legend>
-                      <label className={styles.choice}>
-                        <input
-                          type="radio"
-                          name="payment_method"
-                          value="cash_on_delivery"
-                          checked={paymentMethod === "cash_on_delivery"}
-                          onChange={() => setPaymentMethod("cash_on_delivery")}
-                        />
-                        <span>
-                          {en
-                            ? "Cash on delivery — pay when delivered"
-                            : "الدفع نقدًا عند الاستلام"}
-                        </span>
-                      </label>
-                      <label className={styles.choice}>
-                        <input
-                          type="radio"
-                          name="payment_method"
-                          value="electronic"
-                          checked={paymentMethod === "electronic"}
-                          onChange={() => setPaymentMethod("electronic")}
-                        />
-                        <span>
-                          {en
-                            ? "Electronic payment (awaiting payment)"
-                            : "الدفع الإلكتروني (بانتظار الدفع)"}
-                        </span>
-                      </label>
-                    </fieldset>
+                    {quote.payment_methods.length > 0 && (
+                      <fieldset disabled={placing} className={styles.address}>
+                        <legend>{en ? "Payment method" : "طريقة الدفع"}</legend>
+                        {quote.payment_methods.map(method => (
+                          <label key={method} className={styles.choice}>
+                            <input
+                              type="radio"
+                              name="payment_method"
+                              value={method}
+                              checked={paymentMethod === method}
+                              onChange={() => setPaymentMethod(method)}
+                            />
+                            <span>{paymentLabels[method][locale]}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    )}
 
                     <label className={styles.choice}>
                       <span>{en ? "Order / kitchen notes (optional)" : "ملاحظات للمطعم أو الطلب (اختياري)"}</span>
