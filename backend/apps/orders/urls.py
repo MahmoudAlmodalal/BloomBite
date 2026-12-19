@@ -6,6 +6,7 @@ from .cancellation import cancel_order, request_cancellation
 from .customer_views import handle_list_orders, order_detail
 from .kitchen_views import accept_order, advance_stage, decline_order, list_kitchen_orders
 from .placement import handle_place_order
+from .reorder import reorder_order
 
 
 @endpoint(("GET", "POST"), access="customer")
@@ -20,6 +21,7 @@ urlpatterns = [
     path("account/orders/<uuid:order_id>", order_detail),
     path("account/orders/<uuid:order_id>/cancel", cancel_order),
     path("account/orders/<uuid:order_id>/cancel-request", request_cancellation),
+    path("account/orders/<uuid:order_id>/reorder", reorder_order),
     path("workspace/orders", list_kitchen_orders),
     path("workspace/orders/<uuid:order_id>/accept", accept_order),
     path("workspace/orders/<uuid:order_id>/decline", decline_order),

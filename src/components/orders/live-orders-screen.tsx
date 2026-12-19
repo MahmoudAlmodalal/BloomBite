@@ -16,6 +16,7 @@ import {
 import { DarkOrdersScreen } from "./dark-orders-screen";
 import { OrdersScreen } from "./orders-screen";
 import styles from "./live-orders.module.css";
+import { OrderReorderButton } from "./order-reorder-button";
 
 type Props = {
   locale?: "ar" | "en";
@@ -206,52 +207,54 @@ function LiveOrdersContent({ locale = "ar", theme = "light" }: Props) {
                   .filter(Boolean)
                   .join(" · ");
                 return (
-                  <Link
-                    key={order.id}
-                    href={`${ordersHref}/${encodeURIComponent(order.id)}`}
-                    className={`${styles.card} ${styles.cardLink}`}
-                  >
-                    <div className={styles.cardHeader}>
-                      <div>
-                        <div className={styles.reference} dir="ltr">
-                          {order.reference}
+                  <article key={order.id} className={styles.card}>
+                    <Link
+                      href={`${ordersHref}/${encodeURIComponent(order.id)}`}
+                      className={styles.cardLink}
+                    >
+                      <div className={styles.cardHeader}>
+                        <div>
+                          <div className={styles.reference} dir="ltr">
+                            {order.reference}
+                          </div>
+                          <div className={styles.restaurant}>
+                            {order.restaurant_name[locale] ||
+                              order.restaurant_name.en ||
+                              order.restaurant_slug}
+                          </div>
+                          <div className={styles.meta}>
+                            {formatTimestamp(order.created_at, locale)}
+                          </div>
                         </div>
-                        <div className={styles.restaurant}>
-                          {order.restaurant_name[locale] ||
-                            order.restaurant_name.en ||
-                            order.restaurant_slug}
-                        </div>
-                        <div className={styles.meta}>
-                          {formatTimestamp(order.created_at, locale)}
+                        <div className={styles.total} dir="ltr">
+                          {order.total} {order.currency}
                         </div>
                       </div>
-                      <div className={styles.total} dir="ltr">
-                        {order.total} {order.currency}
+
+                      {summary && (
+                        <p className={styles.meta}>
+                          {count} {en ? (count === 1 ? "item" : "items") : "صنف"} · {summary}
+                        </p>
+                      )}
+
+                      <div className={styles.badges}>
+                        <span className={styles.badge}>
+                          {orderStatusLabel(order.order_status, locale)}
+                        </span>
+                        <span className={styles.badge}>
+                          {deliveryStatusLabel(order.delivery_status, locale)}
+                        </span>
+                        <span
+                          className={`${styles.badge} ${
+                            order.payment_status === "cash_due" ? styles.badgeHighlight : ""
+                          }`}
+                        >
+                          {paymentStatusLabel(order.payment_status, locale)}
+                        </span>
                       </div>
-                    </div>
-
-                    {summary && (
-                      <p className={styles.meta}>
-                        {count} {en ? (count === 1 ? "item" : "items") : "صنف"} · {summary}
-                      </p>
-                    )}
-
-                    <div className={styles.badges}>
-                      <span className={styles.badge}>
-                        {orderStatusLabel(order.order_status, locale)}
-                      </span>
-                      <span className={styles.badge}>
-                        {deliveryStatusLabel(order.delivery_status, locale)}
-                      </span>
-                      <span
-                        className={`${styles.badge} ${
-                          order.payment_status === "cash_due" ? styles.badgeHighlight : ""
-                        }`}
-                      >
-                        {paymentStatusLabel(order.payment_status, locale)}
-                      </span>
-                    </div>
-                  </Link>
+                    </Link>
+                    <OrderReorderButton orderId={order.id} locale={locale} theme={theme} compact />
+                  </article>
                 );
               })}
             </div>

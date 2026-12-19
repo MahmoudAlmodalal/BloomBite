@@ -12,6 +12,7 @@ import {
 } from "@/lib/live-orders";
 import styles from "./live-orders.module.css";
 import { OrderCancelControls } from "./order-cancel-controls";
+import { OrderReorderButton } from "./order-reorder-button";
 
 type SlotRenderer = ReactNode | ((order: LiveOrder, refresh: () => void) => ReactNode);
 
@@ -228,7 +229,11 @@ export function LiveOrderDetail({
                   onConflict={handleRefresh}
                 />
               )}
-              {renderSlot(reorderSlot, order, handleRefresh)}
+              {reorderSlot !== undefined ? (
+                renderSlot(reorderSlot, order, handleRefresh)
+              ) : (
+                <OrderReorderButton orderId={order.id} locale={locale} theme={theme} />
+              )}
 
               <section className={styles.card} aria-labelledby="detail-items-title">
                 <h2 id="detail-items-title" className={styles.sectionTitle}>

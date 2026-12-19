@@ -4,6 +4,7 @@ import '../../design/bloom_design.dart';
 import '../identity/customer_session.dart';
 import 'live_orders.dart';
 import 'order_cancel_controls.dart';
+import 'order_reorder_button.dart';
 
 class LiveOrderDetailScreen extends StatefulWidget {
   const LiveOrderDetailScreen({
@@ -11,11 +12,13 @@ class LiveOrderDetailScreen extends StatefulWidget {
     required this.session,
     required this.orderId,
     this.actionBuilder,
+    this.onOpenCart,
   });
 
   final CustomerSession session;
   final String orderId;
   final Widget Function(LiveOrder order, VoidCallback refresh)? actionBuilder;
+  final VoidCallback? onOpenCart;
 
   @override
   State<LiveOrderDetailScreen> createState() => _LiveOrderDetailScreenState();
@@ -218,13 +221,19 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
           ),
           if (widget.actionBuilder != null)
             widget.actionBuilder!(order, _load)
-          else
+          else ...[
             OrderCancelControls(
               order: order,
               session: widget.session,
               onUpdated: (updated) => setState(() => _order = updated),
               onConflict: _load,
             ),
+            OrderReorderButton(
+              session: widget.session,
+              orderId: order.id,
+              onOpenCart: widget.onOpenCart,
+            ),
+          ],
           Card.outlined(
             child: Padding(
               padding: const EdgeInsets.all(16),
