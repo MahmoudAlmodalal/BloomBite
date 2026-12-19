@@ -24,7 +24,9 @@ test.describe("customer order history and detail", () => {
     await page.goto("/en/orders");
     const filters = page.getByRole("group", { name: "Order filters" });
     async function selectScope(name: "Current" | "Past" | "All") {
+      const response = page.waitForResponse(`**/api/v1/account/orders?scope=${name.toLowerCase()}`);
       await filters.getByRole("button", { name, exact: true }).click();
+      expect((await response).status()).toBe(200);
       await expect(button(page, "Refresh")).toBeEnabled();
     }
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toBeVisible();
