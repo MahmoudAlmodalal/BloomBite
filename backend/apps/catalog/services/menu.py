@@ -26,7 +26,7 @@ def _initial_sections(restaurant_id):
             "visible": section.is_visible,
             "archived": False,
             "items": [
-                {**ItemSerializer(item).data, "visible": item.is_visible, "groups": []}
+                {**ItemSerializer(item).data, "visible": item.is_visible, "groups": item.groups}
                 for item in section.items.all()
             ],
         }
@@ -71,8 +71,8 @@ def _price(price):
         raise MenuError("invalid_price") from exc
 
 
-def _entries(entries, originals, fields):
-    """Only null requests a new ID. Existing IDs must appear once under their own parent."""
+def _entries(entries, originals, fields, *, allow_removal=False):
+    """Only null requests a new ID. Existing IDs must stay under their original parent."""
     if not isinstance(entries, list):
         raise MenuError()
     remaining = {row["id"]: row for row in originals}
@@ -87,8 +87,38 @@ def _entries(entries, originals, fields):
             yield entry, remaining.pop(key)
         else:
             raise MenuError()
-    if remaining:
+    if remaining and not allow_removal:
         raise MenuError()
+
+
+def _validate_groups(groups, originals, *, publish):
+    group_fields = {"id", "name", "min", "max", "choices"}
+    choice_fields = {"id", "name", "available", "delta"}
+    if not isinstance(groups, list) or len(groups) > 20:
+        raise MenuError()
+    for group, old_group in _entries(groups, originals, group_fields, allow_removal=True):
+        _translations(group["name"], publish=publish)
+        choices = group["choices"]
+        minimum, maximum = group["min"], group["max"]
+        if (
+            not isinstance(choices, list)
+            or type(minimum) is not int
+            or type(maximum) is not int
+            or not 1 <= maximum <= len(choices) <= 40
+            or not 0 <= minimum <= maximum
+        ):
+            raise MenuError()
+        previous = old_group.get("choices", [])
+        for choice, _ in _entries(choices, previous, choice_fields, allow_removal=True):
+            _translations(choice["name"], publish=publish)
+            if (
+                type(choice["available"]) is not bool
+                or not isinstance(choice["delta"], str)
+                or not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})\.[0-9]{2}", choice["delta"])
+            ):
+                raise MenuError()
+        if minimum > sum(choice["available"] for choice in choices):
+            raise MenuError()
 
 
 def _validate(sections, originals, *, publish):
@@ -99,15 +129,12 @@ def _validate(sections, originals, *, publish):
             raise MenuError()
         _translations(section["name"], publish=publish)
         for item, old_item in _entries(section["items"], old_section.get("items", []), item_fields):
-            if (
-                type(item["visible"]) is not bool
-                or item["image_url"] != old_item.get("image_url")
-                or item["groups"] != []
-            ):
+            if type(item["visible"]) is not bool or item["image_url"] != old_item.get("image_url"):
                 raise MenuError()
             _translations(item["name"], publish=publish)
             _translations(item["description"], publish=publish)
             _price(item["price"])
+            _validate_groups(item["groups"], old_item.get("groups", []), publish=publish)
 
 
 def _publish(restaurant, sections):
@@ -133,6 +160,7 @@ def _publish(restaurant, sections):
                     "description_en": item["description"]["en"],
                     "price_amount": item["price"]["amount"],
                     "currency": item["price"]["currency"],
+                    "groups": item["groups"],
                     "image_url": item["image_url"],
                     "sort_order": position,
                     "is_visible": item["visible"],
