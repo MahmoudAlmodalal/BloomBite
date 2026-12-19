@@ -7,9 +7,9 @@ import { useAction } from "./action";
 import styles from "./menu.module.css";
 
 type Language = Session["language"];
-export type DraftDish = Dish & { visible: boolean };
+export type DraftDish = Omit<Dish, "id"> & { id: string | null; visible: boolean; groups: unknown[] };
 type DraftSection = {
-  id: string;
+  id: string | null;
   name: Dish["name"];
   visible: boolean;
   archived: boolean;
@@ -21,11 +21,11 @@ function MenuPreview({ sections, language, label }: {
   sections: DraftSection[]; language: Language; label: string;
 }) {
   return <section className={styles.preview} aria-label={label} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
-    {sections.filter(section => section.visible && !section.archived).map(section =>
-      <div key={section.id}>
+    {sections.filter(section => section.visible && !section.archived).map((section, index) =>
+      <div key={section.id ?? index}>
         <h2>{section.name[language] || "—"}</h2>
-        {section.items.filter(dish => dish.visible).map(dish =>
-          <article key={dish.id}>
+        {section.items.filter(dish => dish.visible).map((dish, position) =>
+          <article key={dish.id ?? position}>
             <header>
               <strong>{dish.name[language] || "—"}</strong>
               <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
@@ -34,6 +34,23 @@ function MenuPreview({ sections, language, label }: {
           </article>)}
       </div>)}
   </section>;
+}
+
+function Arrange<T extends { name: Dish["name"] }>({ items, index, language, onChange }: {
+  items: T[]; index: number; language: Language; onChange: (next: T[]) => void;
+}) {
+  const name = items[index].name[language] || String(index + 1);
+  function move(offset: number) {
+    const next = [...items];
+    next.splice(index + offset, 0, ...next.splice(index, 1));
+    onChange(next);
+  }
+  return <div className={styles.arrange}>
+    <button type="button" disabled={!index} onClick={() => move(-1)}
+      aria-label={language === "en" ? `Move ${name} up` : `نقل ${name} لأعلى`}>↑</button>
+    <button type="button" disabled={index === items.length - 1} onClick={() => move(1)}
+      aria-label={language === "en" ? `Move ${name} down` : `نقل ${name} لأسفل`}>↓</button>
+  </div>;
 }
 
 function DishFields({ dish, en, update }: {
@@ -69,7 +86,7 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
   const [draft, setDraft] = useState<MenuDraft>();
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<Language | "edit">("edit");
-  const [active, setActive] = useState<string>();
+  const [active, setActive] = useState<[number, number]>();
   const scope = { grant_id: grant.id };
 
   if (!draft) return <section>
@@ -83,6 +100,10 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
     reset();
     setDirty(true);
     setDraft(current => current && { ...current, sections });
+  }
+
+  function edit(section: DraftSection, updates: Partial<DraftSection>) {
+    change(draft!.sections.map(item => item === section ? { ...item, ...updates } : item));
   }
 
   function submit(current: MenuDraft, publish: boolean) {
@@ -112,19 +133,51 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
     </nav>
     {mode !== "edit" ?
       <MenuPreview label={en ? "Menu preview" : "معاينة القائمة"} sections={draft.sections} language={mode} /> :
-      draft.sections.map(section => <section key={section.id} className={styles.section}>
-        <h3>{section.name[user.language]}</h3>
-        {section.items.map(dish => <div key={dish.id}>
-          <button type="button" className={styles.dish} aria-expanded={active === dish.id}
-            onClick={() => setActive(active === dish.id ? undefined : dish.id)}>
-            <span>{dish.name[user.language] || (en ? "Unnamed dish" : "طبق بلا اسم")}</span>
-            <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
-          </button>
-          {active === dish.id && <DishFields dish={dish} en={en} update={next =>
-            change(draft.sections.map(s => s !== section ? s :
-              { ...s, items: s.items.map(item => item === dish ? next : item) }))} />}
-        </div>)}
-      </section>)}
+      <>
+        {draft.sections.map((section, index) => <section key={section.id ?? index} className={styles.section}>
+          <header>
+            <h3>{section.name[user.language] || (en ? "New section" : "قسم جديد")}</h3>
+            <Arrange items={draft.sections} index={index} language={user.language}
+              onChange={next => { setActive(undefined); change(next); }} />
+          </header>
+          <div className={styles.fields}>
+            {(["en", "ar"] as const).map(lang =>
+              <label key={lang}>{lang === "en" ? (en ? "Section name in English" : "اسم القسم بالإنجليزية") :
+                (en ? "Section name in Arabic" : "اسم القسم بالعربية")}
+                <input lang={lang} dir={lang === "en" ? "ltr" : "rtl"} value={section.name[lang]}
+                  onChange={e => edit(section, { name: { ...section.name, [lang]: e.target.value } })} />
+              </label>)}
+          </div>
+          {section.items.map((dish, position) => {
+            const expanded = active?.[0] === index && active[1] === position;
+            return <div key={dish.id ?? position}>
+              <div className={styles.row}>
+                <button type="button" className={styles.dish} aria-expanded={expanded}
+                  onClick={() => setActive(expanded ? undefined : [index, position])}>
+                  <span>{dish.name[user.language] || (en ? "Unnamed dish" : "طبق بلا اسم")}</span>
+                  <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
+                </button>
+                <Arrange items={section.items} index={position} language={user.language}
+                  onChange={items => { setActive(undefined); edit(section, { items }); }} />
+              </div>
+              {expanded && <DishFields dish={dish} en={en} update={next =>
+                edit(section, { items: section.items.map(item => item === dish ? next : item) })} />}
+            </div>;
+          })}
+          <button type="button" onClick={() => {
+            edit(section, { items: [...section.items, {
+              id: null, name: { en: "", ar: "" }, description: { en: "", ar: "" },
+              price: { amount: "", currency: section.items[0]?.price.currency ?? "ILS" },
+              visible: true, groups: [], image_url: null,
+            }] });
+            setActive([index, section.items.length]);
+          }}>{en ? "Add dish" : "إضافة طبق"}</button>
+        </section>)}
+        <button type="button" onClick={() => {
+          change([...draft.sections, { id: null, name: { en: "", ar: "" }, archived: false, visible: true, items: [] }]);
+          setActive(undefined);
+        }}>{en ? "Add section" : "إضافة قسم"}</button>
+      </>}
     <p>{en ? "Saved drafts stay private until you publish the whole menu." : "تبقى المسودة المحفوظة خاصة حتى تنشر القائمة كاملة."}</p>
     <nav>
       <button type="button" disabled={!dirty} onClick={() => submit(draft, false)}>{en ? "Save menu draft" : "حفظ مسودة القائمة"}</button>

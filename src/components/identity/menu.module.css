@@ -9,8 +9,17 @@
   color: white;
 }
 .section h3, .preview h2 { font-weight: 800; color: var(--bb-icon-brand); }
+.section {
+  padding-block: 16px;
+  border-block-start: 1px solid var(--bb-border-default);
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.arrange { display: flex; gap: 6px; margin-inline-start: auto; }
+.editor .arrange button { padding: 8px 12px; min-width: 44px; }
+.editor .arrange button:disabled { cursor: not-allowed; opacity: .4; }
 .editor button.dish {
-  width: 100%;
+  flex: 1 1 14rem;
+  min-width: 0;
   display: flex;
   gap: 12px;
   text-align: start;

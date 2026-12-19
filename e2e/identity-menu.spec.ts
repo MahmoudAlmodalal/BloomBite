@@ -33,7 +33,7 @@ test("manager privately previews both languages and publishes one exact price ch
     const original = before.sections[0].items[0];
     expect(original.price.amount).toBe("49.00");
     await editMenu(page, "manager");
-    await page.getByText("Chicken Ramen", { exact: true }).click();
+    await page.getByRole("button", { name: /^Chicken Ramen 49\.00 ILS/ }).click();
     await page.getByLabel("Dish name in English").fill("New Chicken Ramen");
     await page.getByLabel("Base price").fill("51.25");
     await expect(button(page, "Publish menu")).toBeDisabled();
@@ -61,6 +61,54 @@ test("manager privately previews both languages and publishes one exact price ch
     await expect(dish).toContainText("51.25 ILS");
     await guest.goto("/restaurants/" + slug);
     await expect(dish).toContainText("رامن الدجاج");
+  } finally {
+    await guest.close();
+  }
+});
+
+test("owner arranges two new sections and dishes before publishing in both languages", async ({ page, browser }) => {
+  const guest = await browser.newPage();
+  try {
+    await editMenu(page, "owner");
+    const before = await publicMenu(guest);
+    async function section(en: string, ar: string) {
+      await button(page, "Add section").click();
+      await page.getByLabel("Section name in English").last().fill(en);
+      await page.getByLabel("Section name in Arabic").last().fill(ar);
+    }
+    async function dish(en: string, ar: string, amount: string) {
+      await button(page, "Add dish").last().click();
+      await page.getByLabel("Dish name in English").fill(en);
+      await page.getByLabel("Dish name in Arabic").fill(ar);
+      await page.getByLabel("Dish description in English").fill("House special");
+      await page.getByLabel("Dish description in Arabic").fill("طبق خاص");
+      await page.getByLabel("Base price").fill(amount);
+    }
+    await section("Desserts", "حلويات");
+    await dish("Pudding", "مهلبية", "7.25");
+    await section("Drinks", "مشروبات");
+    await dish("Lemonade", "ليمون", "9.10");
+    await dish("Mint tea", "شاي", "4.00");
+    await button(page, "Move Mint tea up").click();
+    await button(page, "Move Drinks up").click();
+    await save(page);
+    await page.reload();
+    await button(page, "Edit menu").click();
+    await button(page, "Preview English").click();
+    const preview = page.getByRole("region", { name: "Menu preview" });
+    await expect(preview).toHaveText(/Drinks.*Mint tea.*Lemonade.*Desserts.*Pudding/);
+    await button(page, "Preview Arabic").click();
+    await expect(preview).toHaveText(/مشروبات.*شاي.*ليمون.*حلويات.*مهلبية/);
+    expect(await publicMenu(guest)).toEqual(before);
+    await publish(page);
+    const { sections } = await publicMenu(guest);
+    expect(sections.slice(0, 2)).toEqual(before.sections);
+    expect(sections[2].items[0]).toMatchObject({ name: { en: "Mint tea", ar: "شاي" }, price: { amount: "4.00", currency: "ILS" } });
+    for (const [prefix, names] of [["/en", ["Mint tea", "Lemonade", "Pudding"]], ["", ["شاي", "ليمون", "مهلبية"]]] as const) {
+      await guest.goto(prefix + "/restaurants/" + slug);
+      await expect(guest.locator("[data-dish-id] h3").last()).toHaveText(names[2]);
+      expect((await guest.locator("[data-dish-id] h3").allTextContents()).slice(-3)).toEqual(names);
+    }
   } finally {
     await guest.close();
   }
