@@ -51,6 +51,15 @@
 .dishes p { font-size: 14px; }
 .dishes bdi { display: inline-block; margin-top: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .product { display: grid; align-items: start; gap: 18px; font-variant-numeric: tabular-nums; }
+.retry {
+  color: var(--bb-icon-brand);
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: underline;
+}
+.retry:disabled { opacity: .6; cursor: progress; }
+
 .notice {
   display: table;
   padding: 5px 12px;

@@ -1,5 +1,17 @@
 import { expect, menu, test } from "./catalog";
 
+test("a failed availability check can be retried while browsing", async ({ page, catalog }) => {
+  const restaurant = menu();
+  catalog.reply("/restaurants/samboro", restaurant);
+  await page.goto("/en/restaurants/samboro");
+  await expect(page.getByRole("article")).toContainText("Chicken Ramen");
+  await expect(page.getByText("Availability unknown")).toBeVisible();
+  catalog.reply(`/restaurants/${restaurant.id}/availability`, { open: false, paused: false, sold_out: [] });
+  await page.getByRole("button", { name: "Check availability again" }).click({ timeout: 5000 });
+  await expect(page.getByText("Restaurant closed")).toBeVisible();
+  await expect(page.getByText("Availability unknown")).toHaveCount(0);
+});
+
 test("fresh menu reads keep dishes visible and distinguish stock, hours and a pause", async ({ page, catalog }) => {
   const restaurant = menu();
   const [dish] = restaurant.sections[0].items;

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Coverage } from "@/components/delivery/coverage";
 import type { Menu, MenuAvailability } from "@/lib/catalog";
 import styles from "./catalog-menu.module.css";
@@ -52,6 +52,8 @@ export function Availability({ en, open, paused, in_stock }: StatusProps) {
 
 export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availability }: MenuProps) {
   const en = lang === "en";
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
   const selectedId = useSearchParams().get("section");
   const selected = menu.sections.find(section => section.id === selectedId);
   const sections = selected ? [selected] : menu.sections;
@@ -80,7 +82,13 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availab
           <h1>{menu.name[lang]}</h1>
           <p>{menu.description[lang]}</p>
           {availability ? <Availability en={en} open={availability.open} paused={availability.paused} /> :
-            <p>{en ? "Availability unknown" : "حالة التوفر غير معروفة"}</p>}
+            <>
+              <p>{en ? "Availability unknown" : "حالة التوفر غير معروفة"}</p>
+              <button type="button" className={styles.retry} disabled={pending}
+                onClick={() => startTransition(() => router.refresh())}>
+                {en ? "Check availability again" : "تحقق من التوفر مجددًا"}
+              </button>
+            </>}
         </div>
       </header>
       <Coverage restaurantId={menu.id} en={en} root={homeHref === "/" ? "" : homeHref} />
