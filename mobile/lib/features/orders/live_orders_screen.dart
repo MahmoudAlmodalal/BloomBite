@@ -4,17 +4,20 @@ import '../../design/bloom_design.dart';
 import '../identity/customer_session.dart';
 import 'live_order_detail_screen.dart';
 import 'live_orders.dart';
+import 'order_reorder_button.dart';
 
 class LiveOrdersScreen extends StatefulWidget {
   const LiveOrdersScreen({
     super.key,
     required this.session,
     this.detailActionBuilder,
+    this.onOpenCart,
   });
 
   final CustomerSession session;
   final Widget Function(LiveOrder order, VoidCallback refresh)?
   detailActionBuilder;
+  final VoidCallback? onOpenCart;
 
   @override
   State<LiveOrdersScreen> createState() => _LiveOrdersScreenState();
@@ -238,12 +241,15 @@ class _LiveOrdersScreenState extends State<LiveOrdersScreen> {
           order: order,
           isRtl: isRtl,
           colors: colors,
+          session: widget.session,
+          onOpenCart: widget.onOpenCart,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => LiveOrderDetailScreen(
                 session: widget.session,
                 orderId: order.id,
                 actionBuilder: widget.detailActionBuilder,
+                onOpenCart: widget.onOpenCart,
               ),
             ),
           ),
@@ -258,12 +264,16 @@ class _OrderSummaryCard extends StatelessWidget {
     required this.order,
     required this.isRtl,
     required this.colors,
+    required this.session,
+    this.onOpenCart,
     required this.onTap,
   });
 
   final LiveOrder order;
   final bool isRtl;
   final BloomColors colors;
+  final CustomerSession session;
+  final VoidCallback? onOpenCart;
   final VoidCallback onTap;
 
   @override
@@ -350,6 +360,12 @@ class _OrderSummaryCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+              OrderReorderButton(
+                session: session,
+                orderId: order.id,
+                onOpenCart: onOpenCart,
+                compact: true,
               ),
             ],
           ),
