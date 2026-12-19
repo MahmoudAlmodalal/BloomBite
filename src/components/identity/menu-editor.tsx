@@ -5,10 +5,11 @@ import { useState } from "react";
 import type { Dish } from "@/lib/catalog";
 import { api, type Grant, type Session } from "./api";
 import { useAction } from "./action";
+import { MenuChoices, type DraftGroup } from "./menu-choices";
 import styles from "./menu.module.css";
 
 type Language = Session["language"];
-export type DraftDish = Omit<Dish, "id"> & { id: string | null; visible: boolean; groups: unknown[] };
+export type DraftDish = Omit<Dish, "id"> & { id: string | null; visible: boolean; groups: DraftGroup[] };
 type DraftSection = {
   id: string | null;
   name: Dish["name"];
@@ -32,6 +33,14 @@ function MenuPreview({ sections, language, label }: {
               <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
             </header>
             <p>{dish.description[language] || "—"}</p>
+            {dish.groups.map((group, index) => <div key={group.id ?? index}>
+              <strong>{group.name[language]} · {group.min}–{group.max}</strong>
+              {group.choices.map((choice, position) => <p key={choice.id ?? position}>
+                {choice.name[language]} {choice.available ?
+                  <bdi dir="ltr">+{choice.delta} {dish.price.currency}</bdi> :
+                  (language === "en" ? "Unavailable" : "غير متاح")}
+              </p>)}
+            </div>)}
           </article>)}
       </div>)}
   </section>;
@@ -178,6 +187,7 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
                   onChange={items => { setActive(undefined); edit(section, { items }); }} />
               </div>
               {expanded && <DishFields dish={dish} en={en} update={update} />}
+              {expanded && <MenuChoices groups={dish.groups} en={en} onChange={groups => update({ ...dish, groups })} />}
               {expanded && <>
                 {dish.id && dish.image_url && <Image unoptimized width={144} height={108}
                   style={{ objectFit: "cover", borderRadius: 12 }}

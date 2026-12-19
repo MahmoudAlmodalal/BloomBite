@@ -31,6 +31,9 @@
 .dish::after { content: "+"; font-size: 1.25rem; }
 .dish[aria-expanded=true]::after { content: "−"; }
 .fields { display: grid; gap: 12px; margin-block: 16px; }
+.group { border-inline-start: 3px solid var(--bb-icon-brand); padding-inline-start: 12px; }
+.group .fields { margin-block: 0; }
+.group .fields + .fields { border-block-start: 1px solid var(--bb-border-default); padding-block-start: 16px; }
 .preview { padding: 20px; border-radius: 16px; border: 1px solid var(--bb-border-default); }
 .preview article { padding-block: 14px; }
 .preview article + article { border-block-start: 1px solid var(--bb-border-default); }

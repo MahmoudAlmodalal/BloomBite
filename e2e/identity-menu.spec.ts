@@ -145,3 +145,38 @@ test("archived sections preserve hidden dishes and deny saved links", async ({ p
     await guest.close();
   }
 });
+
+test("manager publishes an extra and a guest sees its exact cost", async ({ page, browser }) => {
+  const guest = await browser.newPage();
+  try {
+    await editMenu(page, "manager");
+    const before = await publicMenu(guest);
+    const wings = before.sections[1].items[1];
+    const endpoint = `${restaurants}${before.id}/products/${wings.id}`;
+    await page.getByRole("button", { name: /^Crispy Chicken Wings/ }).click();
+    await page.getByLabel("Base price").fill("49.00");
+    await button(page, "Add choice group").click();
+    await page.getByLabel("Group name in English").fill("Extras");
+    await page.getByLabel("Group name in Arabic").fill("إضافات");
+    await page.getByLabel("Choice name in English").fill("Sauce");
+    await page.getByLabel("Choice name in Arabic").fill("صلصة");
+    await page.getByLabel("Price adjustment").fill("2.25");
+    await save(page);
+    expect((await (await guest.request.get(endpoint)).json()).groups).toEqual([]);
+    await button(page, "Preview Arabic").click();
+    const preview = page.getByRole("region", { name: "Menu preview" });
+    await expect(preview).toContainText("صلصة");
+    await publish(page);
+    await guest.goto(`/en/restaurants/${slug}`);
+    await guest.getByRole("link", { name: "Crispy Chicken Wings" }).click();
+    await expect(guest.getByText("+2.25 ILS", { exact: true })).toBeVisible();
+    const total = guest.getByRole("status", { name: "Total" });
+    await expect(total).toHaveText("49.00 ILS");
+    await guest.getByRole("checkbox", { name: /Sauce/ }).check();
+    await expect(total).toHaveText("51.25 ILS");
+    await button(guest, "Increase quantity").click();
+    await expect(total).toHaveText("102.50 ILS");
+  } finally {
+    await guest.close();
+  }
+});
