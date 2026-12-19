@@ -144,8 +144,68 @@ export function RestaurantWorkspace({ user, grant }: WorkspaceProps) {
       </nav>}
       {feedback}
     </form>}
+    {owner && <DeliveryAreas user={user} grant={grant} />}
     {owner && <Team user={user} grant={grant} />}
   </section>;
+}
+
+type Zone = {
+  id: number;
+  name: string;
+  revision: number;
+  selected_mode: string;
+  options: { mode: "platform" | "merchant"; fee: string; minimum_subtotal: string; currency: string }[];
+};
+
+function DeliveryAreas({ user, grant }: WorkspaceProps) {
+  const { data, setData, placeholder } = useWorkspaceData<{ zones: Zone[] }>("delivery", { user, grant });
+  const en = user.language === "en";
+  const { busy, run, feedback, setNotice, reset } = useAction(en, true);
+  if (!data) return placeholder;
+
+  function save(zone: Zone, mode: string) {
+    void run(async () => {
+      try {
+        setData(await api("workspace/delivery", {
+          grant_id: grant.id, zone_id: zone.id, revision: zone.revision, mode,
+        }, user.id));
+        setNotice(en ? "Delivery saved." : "تم حفظ إعدادات التوصيل.");
+      } catch (error) {
+        if (!(error instanceof RequestError) || error.status !== 409) throw error;
+        setData(await api(`workspace/delivery?grant_id=${grant.id}`, undefined, user.id));
+        throw error;
+      }
+    }, en ? "This delivery option is no longer available." : "خيار التوصيل هذا لم يعد متاحًا.");
+  }
+
+  return <fieldset className={styles.workspace} disabled={busy}>
+    <h2>{en ? "Delivery areas" : "مناطق التوصيل"}</h2>
+    {!data.zones.length && <p>{en ? "No approved delivery areas." : "لا توجد مناطق توصيل معتمدة."}</p>}
+    {data.zones.map(zone => <ZoneEditor key={zone.id + "-" + zone.revision}
+      zone={zone} en={en} save={save} reset={reset} />)}
+    {feedback}
+  </fieldset>;
+}
+
+function ZoneEditor({ zone, en, save, reset }: {
+  zone: Zone; en: boolean; save: (zone: Zone, mode: string) => void; reset: () => void;
+}) {
+  const [mode, setMode] = useState(zone.selected_mode);
+  const terms = zone.options.find(option => option.mode === mode);
+  return <form method="post" onSubmit={event => { event.preventDefault(); save(zone, mode); }}>
+    <label><bdi>{zone.name}</bdi>
+      <select value={mode} onChange={event => { reset(); setMode(event.target.value); }}>
+        <option value="">{en ? "No delivery" : "بدون توصيل"}</option>
+        {zone.options.map(option => <option key={option.mode} value={option.mode}>
+          {option.mode === "merchant" ? (en ? "Restaurant delivery" : "توصيل المطعم") :
+            (en ? "Platform delivery" : "توصيل المنصة")}
+        </option>)}
+      </select>
+    </label>
+    {terms && <p>{en ? "Fee" : "الرسوم"} <bdi>{terms.fee} {terms.currency}</bdi>
+      {" · "}{en ? "Minimum" : "الحد الأدنى"} <bdi>{terms.minimum_subtotal} {terms.currency}</bdi></p>}
+    <button type="submit">{en ? "Save delivery" : "حفظ التوصيل"}</button>
+  </form>;
 }
 
 type Member = { id: number; email: string; member_role: MemberRole; revision: number };
