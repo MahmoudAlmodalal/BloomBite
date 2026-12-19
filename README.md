@@ -39,9 +39,21 @@ npm run test:e2e
 npx playwright test -c playwright.identity.config.ts
 ```
 
+To exercise real Flutter checkout and lost-response recovery against the same
+disposable Django database as the partner browser, put Flutter on PATH,
+run `flutter pub get` in `mobile`, then run from the repository root.
+
+```sh
+BB_LIVE_FLUTTER=1 npx playwright test -c playwright.identity.config.ts identity-order
+```
+
+Signed-in checkout submits reviewed quotes to Django and stores real orders.
+Cash orders enter the restaurant queue when [cash is enabled](backend/README.md).
+Electronic orders remain pending payment. No payment provider is connected.
+
 ## Demo behavior
 
-Cart and checkout use local sample data. Payment choices and order confirmation do not charge, submit orders, or contact a payment provider. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Order tracking uses sample data.
+The demo checkout uses local sample data and simulates payment and confirmation. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Order tracking uses sample data.
 
 Home quick add updates the local cart in place and offers a View cart link. Classic Burger uses the same ₪25 demo price on Home and in Cart. The pizza results link only Margherita to a matching product page; the other two sample cards are previews. Apple Pay only opens the simulated failure screen after the user chooses that option and activates the separate simulation button. Change payment method returns to the options in checkout. An empty session cart cannot be checked out.
 
