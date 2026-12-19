@@ -39,7 +39,11 @@ def stock(request):
         if data["in_stock"]:
             SoldOut.objects.filter(item_id=item_id).delete()
         else:
-            SoldOut.objects.get_or_create(item_id=item_id)
+            try:
+                SoldOut.objects.get_or_create(item_id=item_id)
+            except IntegrityError:
+                # Another cook can insert a hold after this transaction's snapshot.
+                return error("retry", 409)
         record(
             request,
             "restock" if data["in_stock"] else "sold_out",

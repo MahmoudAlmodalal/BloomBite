@@ -1,3 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+import pytest
+from django.db import connections
 from django.test import Client
 
 from apps.accounts.tests.test_lifecycle import admin_login, post
@@ -77,3 +82,24 @@ def test_stale_kitchen_screen_cannot_restore_a_newly_hidden_section(client, seed
     assert client.get(restaurant + "/availability").json()["sold_out"] == []
     assert client.get(restaurant + "/products/" + item).status_code == 404
     assert item not in client.get(LIVE).text
+
+
+@pytest.mark.django_db(transaction=True)
+def test_simultaneous_sold_out_updates_succeed_or_request_retry(client, seeded):
+    manager = Client()
+    staff = [(client, partner(client, seeded, "kitchen")), (manager, partner(manager, seeded))]
+    item = chicken(client.get(LIVE).json())["id"]
+    barrier = Barrier(2)
+
+    def hold(session):
+        browser, grant = session
+        try:
+            barrier.wait(timeout=10)
+            return post(browser, STOCK, grant_id=grant, item_id=item, in_stock=False).status_code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = sorted(pool.map(hold, staff))
+    assert outcomes in ([200, 200], [200, 409])
+    assert client.get(f"/api/v1/restaurants/{seeded.pk}/availability").json()["sold_out"] == [item]
