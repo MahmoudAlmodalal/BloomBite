@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from ...models import MenuItem
-from .helpers import LIST, read
+from .helpers import LIST, check_schema, read
 
 
 def choice(en, ar, delta, *, available=True):
@@ -35,6 +35,7 @@ def test_published_options_change_product_revision_without_changing_menu(client,
     group = extras()
     MenuItem.objects.filter(pk=dish_id).update(groups=[group])
     updated = client.get(url).json()
+    check_schema(updated, {"$ref": "#/components/schemas/Product"})
     assert updated["groups"] == [group]
     assert original["revision"] != updated["revision"]
     assert read(client) == menu
@@ -49,9 +50,11 @@ def test_calculate_uses_only_the_current_published_prices(client, seeded):
 
     def total(quantity, selections):
         data = {"quantity": quantity, "selections": selections}
+        check_schema(data, {"$ref": "#/components/schemas/CalculationRequest"})
         response = client.post(url, data, content_type="application/json")
         assert response.status_code == 200
         assert response["Cache-Control"] == "no-store"
+        check_schema(response.json(), {"$ref": "#/components/schemas/CalculationTotal"})
         return response.json()
 
     assert total(1, [egg]) == {"amount": "51.25", "currency": "ILS"}

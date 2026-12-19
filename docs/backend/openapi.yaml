@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: BloomBite Catalog API
-  version: 1.0.0
-  description: Read-only bilingual restaurant and menu catalog.
+  version: 1.1.0
+  description: Public bilingual catalog, product availability and selection pricing.
 security: []
 servers:
   - url: /api/v1
@@ -59,7 +59,108 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/CatalogUnavailable'
+  /restaurants/{restaurant_id}/availability:
+    get:
+      operationId: getMenuAvailability
+      summary: Check current ordering restrictions without hiding published dishes
+      parameters:
+        - $ref: '#/components/parameters/RestaurantId'
+      responses:
+        '200':
+          description: Current schedule, pause and stock restrictions
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuAvailability'
+        '404':
+          $ref: '#/components/responses/RestaurantNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+  /restaurants/{restaurant_id}/products/{item_id}:
+    get:
+      operationId: getProduct
+      summary: Read one published dish with choices and availability
+      parameters:
+        - $ref: '#/components/parameters/RestaurantId'
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: Published product
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+  /restaurants/{restaurant_id}/products/{item_id}/calculate:
+    post:
+      operationId: calculateProduct
+      summary: Validate selections and calculate the current total
+      description: This preview does not reserve stock, issue a quote or place an order.
+      parameters:
+        - $ref: '#/components/parameters/RestaurantId'
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculationRequest'
+      responses:
+        '200':
+          description: Exact total for the selected options and quantity
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculationTotal'
+        '400':
+          description: Invalid quantity, selection or malformed JSON
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorEnvelope'
+                  - type: object
+                    required: [detail]
+                    properties:
+                      detail: {type: string}
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '415':
+          description: Expected application/json
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
 components:
+  parameters:
+    RestaurantId:
+      name: restaurant_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ID'
+    ItemId:
+      name: item_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ID'
   headers:
     NoStore:
       description: The catalog response may not be stored in a cache.
@@ -68,6 +169,15 @@ components:
         type: string
         const: no-store
   responses:
+    ProductNotFound:
+      description: No visible product for this restaurant and item pair
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
     InvalidSlug:
       description: Invalid restaurant slug
       headers:
@@ -227,6 +337,98 @@ components:
           $ref: '#/components/schemas/Price'
         image_url:
           $ref: '#/components/schemas/MediaURL'
+    MenuAvailability:
+      type: object
+      required: [open, paused, sold_out]
+      properties:
+        open: {type: boolean, description: Whether the local schedule allows service now}
+        paused: {type: boolean}
+        sold_out:
+          type: array
+          description: IDs of currently visible dishes marked sold out
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ID'
+    Product:
+      allOf:
+        - $ref: '#/components/schemas/MenuItem'
+        - type: object
+          required: [restaurant_id, revision, availability, groups]
+          properties:
+            restaurant_id:
+              $ref: '#/components/schemas/ID'
+            revision:
+              type: string
+              minLength: 1
+              description: Opaque identifier for the current product content and availability
+            availability:
+              type: object
+              required: [open, paused, in_stock]
+              properties:
+                open: {type: boolean}
+                paused: {type: boolean}
+                in_stock: {type: boolean}
+            groups:
+              type: array
+              maxItems: 20
+              items:
+                $ref: '#/components/schemas/ChoiceGroup'
+    ChoiceGroup:
+      type: object
+      required: [id, name, min, max, choices]
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        name:
+          $ref: '#/components/schemas/Text'
+        min: {type: integer, minimum: 0, maximum: 40}
+        max: {type: integer, minimum: 1, maximum: 40}
+        choices:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            type: object
+            required: [id, name, delta, available]
+            properties:
+              id:
+                $ref: '#/components/schemas/ID'
+              name:
+                $ref: '#/components/schemas/Text'
+              delta:
+                description: Added to the unit price in the same currency
+                type: string
+                pattern: '^(0|[1-9][0-9]{0,5})\.[0-9]{2}(?![\s\S])'
+              available: {type: boolean}
+    CalculationRequest:
+      type: object
+      required: [quantity, selections]
+      additionalProperties: false
+      properties:
+        quantity: {type: integer, minimum: 1, maximum: 99}
+        selections:
+          type: array
+          uniqueItems: true
+          maxItems: 800
+          items:
+            type: object
+            required: [group_id, choice_id]
+            additionalProperties: false
+            properties:
+              group_id:
+                $ref: '#/components/schemas/ID'
+              choice_id:
+                $ref: '#/components/schemas/ID'
+    CalculationTotal:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]*)\.[0-9]{2}(?![\s\S])'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}(?![\s\S])'
     ErrorEnvelope:
       type: object
       required: [error]
@@ -237,7 +439,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_slug, restaurant_not_found, internal_error, catalog_unavailable]
+              enum: [invalid_slug, restaurant_not_found, product_not_found, invalid_selection, internal_error, catalog_unavailable]
             request_id:
               description: Correlates the response with a server log entry.
               $ref: '#/components/schemas/ID'
