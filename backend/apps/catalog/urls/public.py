@@ -1,10 +1,12 @@
-from django.urls import path
+from django.urls import include, path
 
 from ..views.catalog import RestaurantDetail, RestaurantList
 from ..views.discovery import DiscoverySearch
 from ..views.products import CalculateProduct, MenuAvailability, ProductDetail
 
 urlpatterns = [
+    path("", include("apps.catalog.views.categories")),
+    path("", include("apps.catalog.views.placements")),
     path("discovery/search", DiscoverySearch.as_view(), name="searchDiscovery"),
     path("restaurants", RestaurantList.as_view(), name="listRestaurants"),
     path(
