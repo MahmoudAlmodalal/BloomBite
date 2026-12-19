@@ -133,16 +133,15 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ErrorEnvelope'
-                  - type: object
-                    required: [detail]
-                    properties:
-                      detail: {type: string}
+                $ref: '#/components/schemas/ErrorEnvelope'
         '404':
           $ref: '#/components/responses/ProductNotFound'
         '415':
           description: Expected application/json
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -439,7 +438,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_slug, restaurant_not_found, product_not_found, invalid_selection, internal_error, catalog_unavailable]
+              enum: [invalid_slug, restaurant_not_found, product_not_found, invalid_selection, unsupported_media_type, internal_error, catalog_unavailable]
             request_id:
               description: Correlates the response with a server log entry.
               $ref: '#/components/schemas/ID'

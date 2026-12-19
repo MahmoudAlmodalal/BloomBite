@@ -8,6 +8,14 @@ def visible_restaurants():
     return Restaurant.objects.filter(is_visible=True, suspended=False)
 
 
+def published_items():
+    return MenuItem.objects.filter(
+        is_visible=True,
+        section__is_visible=True,
+        section__restaurant__in=visible_restaurants(),
+    )
+
+
 @transaction.atomic
 def restaurant_menu(slug):
     # All three reads finish inside the same repeatable-read transaction.

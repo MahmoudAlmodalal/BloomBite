@@ -13,6 +13,21 @@ def choice(en, ar, delta, *, available=True):
     }
 
 
+def test_calculation_errors_identify_the_corresponding_request(client, seeded, caplog):
+    item_id = read(client)["sections"][0]["items"][0]["id"]
+    url = f"{LIST}/{seeded.pk}/products/{item_id}/calculate"
+    for mime, status, code in [
+        ("application/json", 400, "invalid_selection"),
+        ("text/plain", 415, "unsupported_media_type"),
+    ]:
+        response = client.post(url, data="{", content_type=mime)
+        assert response.status_code == status
+        payload = response.json()
+        check_schema(payload, {"$ref": "#/components/schemas/ErrorEnvelope"})
+        assert payload["error"]["code"] == code
+        assert payload["error"]["request_id"] in caplog.text
+
+
 def extras():
     return {
         "id": str(uuid4()),

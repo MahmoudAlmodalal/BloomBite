@@ -9,8 +9,8 @@ from django.http import HttpResponse, JsonResponse
 from django.urls import path
 from rest_framework.response import Response
 
-from apps.catalog.models import DishPhoto, MenuItem, Restaurant
-from apps.catalog.selectors.restaurants import visible_restaurants
+from apps.catalog.models import DishPhoto, Restaurant
+from apps.catalog.selectors.restaurants import published_items
 from apps.catalog.services import menu
 from apps.catalog.validators.catalog import validate_media_url
 from apps.catalog.views.catalog import CatalogView
@@ -36,14 +36,13 @@ class PublishedPhoto(CatalogView):
         photo = DishPhoto.objects.filter(pk=photo_id).first()
         if (
             not photo
-            or not MenuItem.objects.filter(
+            or not published_items()
+            .filter(
                 pk=photo.item_id,
                 section__restaurant_id=photo.restaurant_id,
-                section__restaurant__in=visible_restaurants(),
-                section__is_visible=True,
-                is_visible=True,
                 image_url=_url(photo_id),
-            ).exists()
+            )
+            .exists()
         ):
             return Response(status=404)
         return _image(photo)
