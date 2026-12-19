@@ -1,9 +1,12 @@
 """Stateless manual confirmation, independent of geocoding and serviceability."""
 
 import json
+import math
 import re
 from decimal import Decimal
+from pathlib import Path
 
+from django.conf import settings
 from django.core.signing import BadSignature, TimestampSigner
 from django.http import JsonResponse
 from django.urls import path
@@ -18,6 +21,36 @@ def coordinate(raw, limit):
     if abs(value) > limit:
         raise ValueError("invalid_coordinates")
     return format(value, ".6f")
+
+
+def _radians(latitude, longitude):
+    return (
+        math.radians(float(coordinate(latitude, 90))),
+        math.radians(float(coordinate(longitude, 180))),
+    )
+
+
+def check_access(destination):
+    """Require a pilot-approved, road-accessible drop-off within 100 metres."""
+    lat, lon = _radians(destination["latitude"], destination["longitude"])
+    try:
+        with Path(settings.DELIVERY_ACCESS_FILE).open(encoding="utf-8") as source:
+            points = json.load(source)
+        if not isinstance(points, list) or not points:
+            raise ValueError
+        for point in points:
+            if not isinstance(point, list) or len(point) != 2:
+                raise ValueError
+            north, east = _radians(*point)
+            # Compare the haversine of the central angle, including across the antimeridian.
+            distance = math.sin((lat - north) / 2) ** 2 + (
+                math.cos(lat) * math.cos(north) * math.sin((lon - east) / 2) ** 2
+            )
+            if distance <= math.sin(100 / (2 * 6_371_000)) ** 2:
+                return None
+    except (OSError, ValueError, TypeError, RecursionError):
+        return error("validation_unavailable", 503)
+    return error("unroutable_point")
 
 
 def _destination(data):
@@ -62,6 +95,9 @@ def confirm(request):
         destination = _destination(request.data)
     except ValueError as exc:
         return error(str(exc))
+    denied = check_access(destination)
+    if denied is not None:
+        return denied
     token = _signer(destination).sign("point")
     return JsonResponse({"destination": {**destination, "confirmation": token}})
 

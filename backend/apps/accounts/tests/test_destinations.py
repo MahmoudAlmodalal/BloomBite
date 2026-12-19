@@ -61,3 +61,21 @@ def test_invalid_directions_are_never_confirmed(client, field, bad_value):
     response = client.post(CONFIRM, {**ENTRY, field: bad_value}, content_type="application/json")
     assert response.status_code == 400
     assert response.json() == {"error": f"invalid_{field}"}
+
+
+def test_unreachable_pin_is_different_from_access_index_outage(client, tmp_path, settings, caplog):
+    index = tmp_path / "access.json"
+    settings.DELIVERY_ACCESS_FILE = index
+    index.write_text('[["31.508", "34.411"]]')
+    assert client.post(CONFIRM, ENTRY, content_type="application/json").status_code == 200
+    far = {**ENTRY, "longitude": "34.425"}
+    response = client.post(CONFIRM, far, content_type="application/json")
+    assert response.status_code == 400
+    assert response.json() == {"error": "unroutable_point"}
+    index.unlink()
+    response = client.post(CONFIRM, far, content_type="application/json")
+    assert response.status_code == 503
+    assert response.json() == {"error": "validation_unavailable"}
+    assert "34.425" not in caplog.text
+    index.write_text('[["31.508", "34.425"]]')
+    assert client.post(CONFIRM, far, content_type="application/json").status_code == 200

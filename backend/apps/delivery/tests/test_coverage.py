@@ -160,6 +160,17 @@ def signed_out_with_expired_cookie():
     return client
 
 
+def test_existing_confirmation_cannot_reuse_withdrawn_road_access(
+    client, option, tmp_path, settings
+):
+    data = {"restaurant_id": str(option.zone.restaurant_id), "destination": confirmed(client)}
+    assert post(client, COVERAGE, **data).json() == TERMS
+    settings.DELIVERY_ACCESS_FILE = tmp_path / "access.json"
+    assert post(client, COVERAGE, **data).status_code == 503
+    settings.DELIVERY_ACCESS_FILE.write_text('[["32.00", "34.00"]]')
+    assert post(client, COVERAGE, **data).json() == {"error": "unroutable_point"}
+
+
 def test_priority_is_local_to_each_restaurant_and_all_edges_count(client, option):
     first = option.zone.restaurant
     second = configure("bistro")

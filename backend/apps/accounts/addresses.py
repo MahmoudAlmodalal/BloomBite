@@ -11,6 +11,11 @@ from .destinations import validate_destination
 from .models import LoginSession, SavedAddress, User
 
 
+def address_error(code):
+    status = {"address_changed": 409, "address_not_found": 404, "unauthorized": 401}
+    return error(code, status.get(code, 400))
+
+
 def _book(request):
     # Bind every read and write to a currently active customer workspace.
     session = request.login_session
@@ -100,11 +105,7 @@ def addresses(request):
         if request.method == "POST":
             _change(book, request.identity, request.data)
     except ValueError as exc:
-        code = str(exc)
-        return error(
-            code,
-            {"address_changed": 409, "address_not_found": 404, "unauthorized": 401}.get(code, 400),
-        )
+        return address_error(str(exc))
     rows = book.values(
         "id", "name", "is_default", "revision", "address", "instructions", "latitude", "longitude"
     )

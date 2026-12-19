@@ -8,9 +8,9 @@ from django.http import JsonResponse
 from django.urls import path
 from django.utils.cache import add_never_cache_headers
 
-from apps.accounts.addresses import saved_destination
+from apps.accounts.addresses import address_error, saved_destination
 from apps.accounts.core import endpoint, error
-from apps.accounts.destinations import validate_destination
+from apps.accounts.destinations import check_access, validate_destination
 from apps.catalog.selectors.restaurants import visible_restaurants
 
 from .models import DeliveryOption
@@ -35,6 +35,9 @@ def _decision(request, destination):
         restaurant_id = UUID(str(request.data.get("restaurant_id")))
     except ValueError:
         return error("invalid_restaurant")
+    denied = check_access(destination)
+    if denied is not None:
+        return denied
     return JsonResponse(coverage(restaurant_id, destination))
 
 
@@ -74,11 +77,7 @@ def saved_coverage(request):
     try:
         destination = saved_destination(request, data["address_id"], data["revision"])
     except ValueError as exc:
-        code = str(exc)
-        return error(
-            code,
-            {"address_changed": 409, "address_not_found": 404, "unauthorized": 401}.get(code, 400),
-        )
+        return address_error(str(exc))
     return _decision(request, destination)
 
 

@@ -18,6 +18,12 @@ CATALOG_MEDIA_ORIGIN = env(
 )
 DELIVERY_GEOCODER = env("DELIVERY_GEOCODER", default="apps.accounts.geocoding.local_search")
 DELIVERY_PLACES_FILE = env("DELIVERY_PLACES_FILE", default="")
+DELIVERY_ACCESS_FILE = env(
+    "DELIVERY_ACCESS_FILE",
+    default=str(BASE_DIR / "scripts" / "sample_access.json")
+    if DJANGO_ENV in ("development", "test")
+    else "",
+)
 CATALOG_CORS_ALLOWED_ORIGINS = env.list("CATALOG_CORS_ALLOWED_ORIGINS", default=[])
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"

@@ -11,7 +11,9 @@ Apply the Django migrations before starting the clients. Use the same Django ser
 
 ## Finding a point
 
-Manual coordinates and the adjustable pin grid work without a location permission or provider. Device location is requested only on an explicit action. Confirmation validates the customer-reviewed coordinates and directions. Road access and routing are outside this pilot.
+Manual coordinates and the adjustable pin grid work without location permission. Device location is requested only on an explicit action. A web client can supply its own map through the `DeliveryMap` context. Flutter supports a custom map builder on `DestinationScreen`.
+
+Set `DELIVERY_ACCESS_FILE` to a UTF-8 JSON array of road-accessible drop-off points verified by the operator. Each pair contains latitude and longitude as decimal strings, for example `[["31.500000", "34.500000"]]`. A pin must lie within 100 metres of one of these points at confirmation and again when checking coverage. This tests proximity to known access points, without calculating a driving route. Keep this index separate from customer addresses. Missing or invalid data returns HTTP 503. Development and test settings default to [sample points](../../backend/scripts/sample_access.json), which are synthetic and unsuitable for production.
 
 For searchable places, set `DELIVERY_PLACES_FILE` to the absolute path of a UTF-8 JSON file of approved public places. Keep customer addresses out of this index. A test file can contain the following example.
 
