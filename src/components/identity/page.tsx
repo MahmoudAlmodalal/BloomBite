@@ -43,7 +43,7 @@ function Identity({ children }: { children?: ReactNode }) {
       } catch (error) {
         if (!current) return;
         if (error instanceof RequestError && [401, 403].includes(error.status)) {
-          clearDevice(route.startsWith("/checkout"));
+          clearDevice(route.startsWith("/checkout") || route === "/cart");
           window.location.replace(root + "/sign-in?returnTo=" + encodeURIComponent(destinationRoute));
         } else setOffline(true);
       }

@@ -31,7 +31,7 @@ export function appRoot(language: Session["language"], theme: Session["theme"]) 
 }
 
 export class RequestError extends Error {
-  constructor(readonly status: number, code: string) {
+  constructor(readonly status: number, code: string, readonly data?: Record<string, unknown>) {
     super(code);
   }
 }
@@ -58,7 +58,7 @@ async function request(path: string, data?: FormData | object, userId?: number) 
   });
   if (!response.ok) {
     const result = await response.json().catch(() => null);
-    throw new RequestError(response.status, result?.error ?? "failed");
+    throw new RequestError(response.status, result?.error ?? "failed", result ?? undefined);
   }
   return response;
 }
@@ -82,10 +82,12 @@ export function markAuthenticated() {
 export function clearDevice(keepGuestCart = false) {
   try {
     const guest = keepGuestCart && !sessionStorage.getItem(signedIn);
+    const keepLiveGuest = guest;
     sessionStorage.removeItem(signedIn);
     for (const key of Object.keys(sessionStorage)) {
       if (guest && key.startsWith("bloombite-demo-cart")) continue;
-      if (/^bloombite-demo-(cart|receipt)/.test(key)) sessionStorage.removeItem(key);
+      if (keepLiveGuest && key === "bloombite-guest-cart") continue;
+      if (/^bloombite-demo-(cart|receipt)/.test(key) || key === "bloombite-guest-cart") sessionStorage.removeItem(key);
     }
   } catch { /* Storage may be disabled. */ }
 }

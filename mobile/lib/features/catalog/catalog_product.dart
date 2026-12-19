@@ -11,10 +11,14 @@ class CatalogProduct extends StatefulWidget {
     required this.product,
     this.restaurantId,
     this.cart,
+    this.editingLine,
+    this.onSaved,
   });
   final Product product;
   final String? restaurantId;
   final LiveCart? cart;
+  final CartLine? editingLine;
+  final VoidCallback? onSaved;
 
   @override
   State<CatalogProduct> createState() => _CatalogProductState();
@@ -26,20 +30,128 @@ class _CatalogProductState extends State<CatalogProduct> {
   bool _saving = false;
   bool _failed = false;
 
+  @override
+  void initState() {
+    super.initState();
+    final line = widget.editingLine;
+    if (line != null) {
+      _quantity = line.quantity.clamp(1, 99);
+      final chosen = line.selections
+          .map((s) => '${s['group_id']}:${s['choice_id']}')
+          .toSet();
+      for (final group in widget.product.groups) {
+        final matches = group.choices
+            .where((c) => c.available && chosen.contains('${group.id}:${c.id}'))
+            .toSet();
+        if (matches.isNotEmpty) {
+          _selected[group.id] = matches;
+        }
+      }
+    }
+  }
+
+  Future<bool> _confirmReplace() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          bbCopy(dialogContext, 'استبدال السلة الحالية؟', 'Replace current cart?'),
+        ),
+        content: Text(
+          bbCopy(
+            dialogContext,
+            'تحتوي سلتك على أطباق من مطعم أو عملة مختلفة. ستؤدي إضافة هذا الطبق إلى استبدال السلة الحالية.',
+            'Your cart has items from another restaurant or currency. Adding this dish will replace your current cart.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(bbCopy(dialogContext, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(bbCopy(dialogContext, 'استبدال السلة', 'Replace cart')),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
+
   Future<void> _add() async {
+    final cart = widget.cart!;
+    final restaurantId = widget.restaurantId!;
+    final editing = widget.editingLine;
+    if (editing == null &&
+        cart.wouldReplaceRestaurant(
+          restaurantId,
+          widget.product.dish.price.currency,
+        )) {
+      final confirmed = await _confirmReplace();
+      if (!confirmed || !mounted) return;
+      setState(() {
+        _saving = true;
+        _failed = false;
+      });
+      try {
+        await cart.replaceWith(restaurantId, widget.product, _selected, _quantity);
+        if (mounted && ModalRoute.of(context)!.isCurrent) {
+          Navigator.pushNamed(context, '/cart');
+        }
+      } on Exception {
+        if (mounted) setState(() => _failed = true);
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+      return;
+    }
+
     setState(() {
       _saving = true;
       _failed = false;
     });
     try {
-      await widget.cart!.add(
-        widget.restaurantId!,
-        widget.product,
-        _selected,
-        _quantity,
-      );
-      if (mounted && ModalRoute.of(context)!.isCurrent)
-        Navigator.pushNamed(context, '/cart');
+      if (editing != null) {
+        await cart.replaceLine(
+          editing,
+          restaurantId,
+          widget.product,
+          _selected,
+          _quantity,
+        );
+        if (mounted) {
+          if (widget.onSaved != null) {
+            widget.onSaved!();
+          } else if (ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.pop(context);
+          }
+        }
+      } else {
+        await cart.add(restaurantId, widget.product, _selected, _quantity);
+        if (mounted && ModalRoute.of(context)!.isCurrent) {
+          Navigator.pushNamed(context, '/cart');
+        }
+      }
+    } on IncompatibleCartException {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final confirmed = await _confirmReplace();
+      if (!confirmed || !mounted) return;
+      setState(() {
+        _saving = true;
+        _failed = false;
+      });
+      try {
+        await cart.replaceWith(restaurantId, widget.product, _selected, _quantity);
+        if (mounted && ModalRoute.of(context)!.isCurrent) {
+          Navigator.pushNamed(context, '/cart');
+        }
+      } on Exception {
+        if (mounted) setState(() => _failed = true);
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
     } on Exception {
       if (mounted) setState(() => _failed = true);
     } finally {
@@ -146,7 +258,11 @@ class _CatalogProductState extends State<CatalogProduct> {
                   )
               ? _add
               : null,
-          child: Text(bbCopy(context, 'أضف إلى السلة', 'Add to cart')),
+          child: Text(
+            widget.editingLine != null
+                ? bbCopy(context, 'حفظ التعديلات', 'Save changes')
+                : bbCopy(context, 'أضف إلى السلة', 'Add to cart'),
+          ),
         ),
         if (_failed)
           Text(

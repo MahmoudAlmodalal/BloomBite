@@ -11,8 +11,9 @@ import 'session_channel.dart'
     as channel;
 
 class AccountError implements Exception {
-  const AccountError(this.code);
+  const AccountError(this.code, [this.details]);
   final String code;
+  final AccountData? details;
 }
 
 typedef AccountData = Map<String, dynamic>;
@@ -137,8 +138,10 @@ class CustomerSession extends ChangeNotifier {
         await _clear();
       }
       if (response.statusCode == 429) throw const AccountError('throttled');
-      final error = jsonDecode(response.body)['error'];
-      throw AccountError(error is String ? error : 'invalid');
+      final details =
+          jsonDecode(utf8.decode(response.bodyBytes)) as AccountData;
+      final error = details['error'];
+      throw AccountError(error is String ? error : 'invalid', details);
     }
     return response;
   }
@@ -150,6 +153,11 @@ class CustomerSession extends ChangeNotifier {
   }) async {
     final response = await _request(path, data: data, photo: photo);
     return jsonDecode(utf8.decode(response.bodyBytes)) as AccountData;
+  }
+
+  Future<AccountData> customerRequest(String path, {AccountData? data}) async {
+    if (!hasCustomerAccess) throw const AccountError('unauthorized');
+    return _json(path, data: data);
   }
 
   Future<List<AccountData>> searchAddress(String query) async {

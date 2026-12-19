@@ -1,10 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/catalog";
-import { addGuestLine, configuredLine, useGuestCart } from "@/lib/live-cart";
+import { RequestError, type Session } from "@/components/identity/api";
+import {
+  addGuestLine,
+  combineLines,
+  configuredLine,
+  createMutationId,
+  detectCustomerSession,
+  formatRestaurantSlug,
+  lineKey,
+  loadServerCart,
+  payloadKey,
+  replaceEditedLine,
+  replaceGuestCart,
+  saveServerCart,
+  toCartInputs,
+  updateGuestLine,
+  useGuestCart,
+  type CartInput,
+  type CartLine,
+  type PendingCartMutation,
+  type ServerCart,
+} from "@/lib/live-cart";
 import { Availability, CatalogImage } from "./catalog-menu";
 import styles from "./catalog-menu.module.css";
 
@@ -62,15 +83,79 @@ function Choices({ group, lang, currency, selected, onChange }: ChoiceProps) {
   );
 }
 
+function prefillFromLine(product: Product, line: CartLine): Record<string, string[]> {
+  const next: Record<string, string[]> = {};
+  for (const group of product.groups) {
+    const allowed = new Set(group.choices.filter(choice => choice.available).map(choice => choice.id));
+    const picks = line.selections
+      .filter(sel => sel.group_id === group.id && allowed.has(sel.choice_id))
+      .map(sel => sel.choice_id);
+    if (picks.length > 0) next[group.id] = picks;
+  }
+  return next;
+}
+
 export function CatalogProduct({ product, lang, root, slug, back, alternate, restaurant }: Props) {
   const router = useRouter();
-  const cart = useGuestCart();
+  const searchParams = useSearchParams();
+  const editKey = searchParams.get("edit");
+  const guestCart = useGuestCart();
+
+  const [sessionState, setSessionState] = useState<"loading" | "guest" | "customer">("loading");
+  const [session, setSession] = useState<Session | null>(null);
+  const [serverCart, setServerCart] = useState<ServerCart | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [staleConflict, setStaleConflict] = useState(false);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
+  const pendingMutationRef = useRef<PendingCartMutation | null>(null);
+  const prefilledForRef = useRef<string | null>(null);
+
   const en = lang === "en";
   const { amount, currency } = product.price;
+
+  useEffect(() => {
+    let active = true;
+    async function init() {
+      try {
+        const customer = await detectCustomerSession();
+        if (!active) return;
+        if (customer) {
+          const cart = await loadServerCart();
+          if (!active) return;
+          setSession(customer);
+          setServerCart(cart);
+          setSessionState("customer");
+        } else {
+          setSession(null);
+          setServerCart(null);
+          setSessionState("guest");
+        }
+      } catch {
+        if (!active) return;
+        setSessionState("guest");
+        setError(en ? "Could not load your account cart. Try reloading." : "تعذر تحميل سلة حسابك. حاول إعادة التحميل.");
+      }
+    }
+    void init();
+    return () => { active = false; };
+  }, [en]);
+
+  const activeCart = sessionState === "customer" ? (serverCart?.lines ?? []) : guestCart;
+  const editingLine = editKey && sessionState !== "loading"
+    ? activeCart.find(line => lineKey(line) === editKey && line.restaurant_id === product.restaurant_id && line.item_id === product.id) ?? null
+    : null;
+
+  useEffect(() => {
+    if (!editKey || !editingLine || prefilledForRef.current === editKey) return;
+    prefilledForRef.current = editKey;
+    setSelected(prefillFromLine(product, editingLine));
+    setQuantity(Math.min(99, Math.max(1, editingLine.quantity)));
+  }, [editKey, editingLine, product]);
+
   let unitPrice = minorUnits(amount);
   for (const group of product.groups) {
     for (const choice of group.choices) {
@@ -81,24 +166,125 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
   const total = Math.floor(cents / 100) + "." + String(cents % 100).padStart(2, "0");
   const { open, paused, in_stock } = product.availability;
   const ready = open && !paused && in_stock && product.groups.every(g => (selected[g.id]?.length ?? 0) >= g.min);
+  const differentRestaurant = activeCart.length > 0 && (
+    activeCart[0].restaurant_id !== product.restaurant_id || activeCart[0].currency !== currency
+  );
+  const currentItemCount = activeCart.reduce((sum, item) => sum + item.quantity, 0);
+  const currentRestaurantName = activeCart[0] ? formatRestaurantSlug(activeCart[0].restaurant_slug) : "";
 
-  async function add() {
+  function getOrCreateMutation(kind: string, lines: CartInput[]): PendingCartMutation {
+    if (!serverCart) throw new Error("missing_cart");
+    const key = payloadKey(kind, lines);
+    const existing = pendingMutationRef.current;
+    if (existing && existing.revision === serverCart.revision && existing.key === key) {
+      return existing;
+    }
+    const created: PendingCartMutation = {
+      revision: serverCart.revision,
+      mutation_id: createMutationId(),
+      lines,
+      key,
+    };
+    pendingMutationRef.current = created;
+    return created;
+  }
+
+  async function reloadServerCart() {
     setSaving(true);
     setError(null);
+    setStaleConflict(false);
+    pendingMutationRef.current = null;
     try {
-      const line = configuredLine(product, slug, selected, quantity, total);
-      await addGuestLine(cart, line);
-      router.push(root + "/cart");
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "";
-      setError(
-        message === "incompatible"
-          ? (en ? "Your cart has items from another restaurant. Try again after clearing or switching." : "تحتوي سلتك على أصناف من مطعم آخر. حاول مرة أخرى بعد التفريغ أو التبديل.")
-          : (en ? "Could not validate your selection. Try again." : "تعذر التحقق من اختياراتك. حاول مرة أخرى."),
-      );
+      const cart = await loadServerCart();
+      setServerCart(cart);
+    } catch {
+      setError(en ? "Could not reload your cart. Try again." : "تعذر تحديث سلتك. حاول مرة أخرى.");
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleMutationError(cause: unknown) {
+    if (cause instanceof RequestError && cause.status === 409 && cause.message === "stale_cart") {
+      setStaleConflict(true);
+      setError(en
+        ? "Your cart was updated on another device. Reload your cart before continuing."
+        : "تم تحديث سلتك على جهاز آخر. حدّث السلة قبل المتابعة.");
+      return;
+    }
+    if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+      setError(en ? "Please sign in again to update your cart." : "يرجى تسجيل الدخول مجددًا لتحديث سلتك.");
+      return;
+    }
+    const message = cause instanceof Error ? cause.message : "";
+    if (message === "limit") {
+      setError(en ? "A line cannot exceed 99 items." : "لا يمكن أن تتجاوز كمية الصنف 99.");
+      return;
+    }
+    if (message === "incompatible") {
+      setError(en
+        ? "Your cart has items from another restaurant. Confirm replacement or clear it first."
+        : "تحتوي سلتك على أصناف من مطعم آخر. أكد الاستبدال أو أفرغها أولًا.");
+      return;
+    }
+    setError(en ? "Could not validate your selection. Try again." : "تعذر التحقق من اختياراتك. حاول مرة أخرى.");
+  }
+
+  async function submitLine(mode: "add" | "edit" | "replace") {
+    setSaving(true);
+    setError(null);
+    setStaleConflict(false);
+    try {
+      const line = configuredLine(product, slug, selected, quantity, total);
+      if (sessionState === "customer" && session && serverCart) {
+        let nextLines: CartInput[];
+        if (mode === "replace") {
+          nextLines = toCartInputs([line]);
+        } else if (mode === "edit" && editingLine && editKey) {
+          const updated = replaceEditedLine(serverCart.lines, editKey, line);
+          if (!updated.ok) throw new Error(updated.reason);
+          nextLines = updated.lines;
+        } else {
+          const combined = combineLines(serverCart.lines, line);
+          if (!combined.ok) throw new Error(combined.reason);
+          nextLines = combined.lines;
+        }
+        const mutation = getOrCreateMutation(mode, nextLines);
+        const saved = await saveServerCart(mutation);
+        pendingMutationRef.current = null;
+        setServerCart(saved);
+        setConfirmReplace(false);
+        router.push(root + "/cart");
+        return;
+      }
+
+      if (mode === "replace") {
+        await replaceGuestCart(line);
+      } else if (mode === "edit" && editingLine && editKey) {
+        await updateGuestLine(guestCart, editKey, line);
+      } else {
+        await addGuestLine(guestCart, line);
+      }
+      setConfirmReplace(false);
+      router.push(root + "/cart");
+    } catch (cause) {
+      handleMutationError(cause);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onSubmit() {
+    if (editingLine) {
+      await submitLine("edit");
+      return;
+    }
+    if (differentRestaurant) {
+      setConfirmReplace(true);
+      setError(null);
+      return;
+    }
+    await submitLine("add");
   }
 
   return (
@@ -136,10 +322,82 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
             <strong>{en ? "Total" : "المجموع"}</strong>
             <output dir="ltr" aria-label={en ? "Total" : "المجموع"}>{total} {currency}</output>
           </div>
-          <button className={styles.buy} type="button" disabled={!ready || saving} onClick={add}>
-            {en ? "Add to cart" : "أضف إلى السلة"}
+          <button className={styles.buy} type="button" disabled={!ready || saving || sessionState === "loading"} onClick={onSubmit}>
+            {editingLine
+              ? (en ? "Update cart" : "تحديث السلة")
+              : (en ? "Add to cart" : "أضف إلى السلة")}
           </button>
-          {error && <p role="alert">{error}</p>}
+          {editingLine && (
+            <p><Link href={root + "/cart"}>{en ? "Cancel editing" : "إلغاء التعديل"}</Link></p>
+          )}
+          {confirmReplace && (
+            <section
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="replace-cart-title"
+              aria-describedby="replace-cart-desc"
+              style={{
+                marginTop: 12,
+                padding: 16,
+                borderRadius: 16,
+                border: "1px solid var(--bb-border-default)",
+                background: "var(--bb-surface-card)",
+              }}
+            >
+              <h2 id="replace-cart-title" style={{ margin: "0 0 8px", fontSize: 18 }}>
+                {en ? "Replace your cart?" : "هل تريد استبدال سلتك؟"}
+              </h2>
+              <p id="replace-cart-desc" style={{ margin: "0 0 12px" }}>
+                {en
+                  ? `Your cart currently has ${currentItemCount} item(s) from ${currentRestaurantName}. Adding ${product.name.en} from ${restaurant} will replace your current cart.`
+                  : `تحتوي سلتك حاليًا على ${currentItemCount} صنف من ${currentRestaurantName}. إضافة ${product.name.ar} من ${restaurant} ستستبدل سلتك الحالية.`}
+              </p>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setConfirmReplace(false)}
+                  style={{
+                    minHeight: 44,
+                    padding: "8px 18px",
+                    borderRadius: 24,
+                    border: "1px solid var(--bb-border-default)",
+                    background: "var(--bb-surface-card)",
+                    cursor: "pointer",
+                  }}
+                >
+                  {en ? "Cancel" : "إلغاء"}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void submitLine("replace")}
+                  style={{
+                    minHeight: 44,
+                    padding: "8px 18px",
+                    borderRadius: 24,
+                    border: "none",
+                    background: "var(--bb-background-inverse)",
+                    color: "var(--bb-background-default)",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {en ? "Replace cart" : "استبدال السلة"}
+                </button>
+              </div>
+            </section>
+          )}
+          {error && (
+            <div role="alert" style={{ marginTop: 12 }}>
+              <p>{error}</p>
+              {staleConflict && (
+                <button className={styles.retry} type="button" disabled={saving} onClick={() => void reloadServerCart()}>
+                  {en ? "Reload cart" : "تحديث السلة"}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </main>
