@@ -33,7 +33,8 @@ for (const { root, lang, dark } of variants) {
     const section = (id: string) => main.locator(`[data-section-id="${id}"]`);
     await expect(main).toHaveAttribute("dir", en ? "ltr" : "rtl");
     await expect(main).toHaveAttribute("data-theme", dark ? "dark" : "light");
-    await expect(main.getByRole("button")).toHaveText([en ? "All" : "الكل", first.name[lang], second.name[lang], empty.name[lang]]);
+    const filters = main.getByRole("group", { name: en ? "Menu sections" : "أقسام القائمة" });
+    await expect(filters.getByRole("button")).toHaveText([en ? "All" : "الكل", first.name[lang], second.name[lang], empty.name[lang]]);
     await expect(dishes).toHaveCount(2);
     await expect(dishes.first()).toHaveAttribute("data-dish-id", dish.id);
     await expect(dishes.first()).toContainText("51.25 ILS");
