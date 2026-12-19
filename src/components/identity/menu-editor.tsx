@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import type { Dish } from "@/lib/catalog";
 import { api, type Grant, type Session } from "./api";
@@ -162,6 +163,33 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
               </div>
               {expanded && <DishFields dish={dish} en={en} update={next =>
                 edit(section, { items: section.items.map(item => item === dish ? next : item) })} />}
+              {expanded && <>
+                {dish.id && dish.image_url && <Image unoptimized width={144} height={108}
+                  style={{ objectFit: "cover", borderRadius: 12 }}
+                  alt={en ? "Draft photo" : "صورة المسودة"}
+                  src={`/api/v1/workspace/menu/photo?grant_id=${grant.id}&item_id=${dish.id}`}
+                  key={dish.image_url} />}
+                <label>{en ? "Dish photo" : "صورة الطبق"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!dish.id || dirty}
+                    onChange={event => {
+                      const photo = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (!photo || !dish.id) return;
+                      const form = new FormData();
+                      form.set("grant_id", String(grant.id));
+                      form.set("revision", String(draft.revision));
+                      form.set("item_id", dish.id);
+                      form.set("photo", photo);
+                      void run(async () => {
+                        setDraft(await api<MenuDraft>("workspace/menu/photo", form, user.id));
+                        setNotice(en ? "Photo saved privately." : "حُفظت الصورة في المسودة.");
+                      });
+                    }} />
+                </label>
+                <small>{dirty || !dish.id
+                  ? (en ? "Save the draft before uploading a photo." : "احفظ المسودة قبل تحميل صورة.")
+                  : (en ? "JPEG, PNG or WebP up to 5 MB." : "JPEG أو PNG أو WebP حتى ٥ ميغابايت.")}</small>
+              </>}
             </div>;
           })}
           <button type="button" onClick={() => {
