@@ -123,6 +123,7 @@ def main():
             os.environ["BB02_EMAIL"],
             os.environ["BB02_EMAIL2"],
             "closure@example.test",
+            "checkout@example.test",
             "email-change@example.test",
             "operator@example.test",
             "employee@example.test",

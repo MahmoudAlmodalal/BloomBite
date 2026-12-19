@@ -1,4 +1,8 @@
 /* Delivery details and demo payment options share the Cart shell. */
+.choice { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.choice select { min-height: 44px; min-width: 0; width: 100%; padding: 8px 12px; border: 1px solid var(--bb-border-default); border-radius: 12px; background: var(--bb-background-default); color: inherit; }
+.address a, .address button { text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.address small { color: var(--bb-text-secondary); }
 .address, .time, .empty { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--bb-border-default); border-radius: 20px; background: var(--bb-wide-panel, var(--bb-background-default)); }
 .address h2, .time h2, .payment legend { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; line-height: 24px; }
 .detail, .demo { display: flex; align-items: center; gap: 10px; }
