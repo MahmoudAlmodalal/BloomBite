@@ -44,6 +44,7 @@ async function read<T>(path: string, decode: (body: unknown) => T | null): Promi
     const body: unknown = await response.json();
     if (path && record(body) && record(body.error) && uuid(body.error.request_id)) {
       if ((response.status === 404 && body.error.code === "restaurant_not_found") ||
+          (response.status === 404 && body.error.code === "product_not_found" && path.includes("/products/")) ||
           (response.status === 400 && body.error.code === "invalid_slug")) {
         return { status: "missing" };
       }
@@ -94,4 +95,26 @@ function menu(value: unknown): value is Menu {
 export async function getMenu(slug: string): Promise<Result<Menu>> {
   if (slug === "." || slug === ".." || !slug) return { status: "missing" };
   return read("/" + encodeURIComponent(slug), body => menu(body) && body.slug === slug ? body : null);
+}
+
+export type Product = Dish & {
+  restaurant_id: string;
+  revision: string;
+  groups: [];
+  availability: { open: boolean; paused: boolean; in_stock: boolean };
+};
+
+function product(value: unknown): value is Product {
+  return record(value) && uuid(value.restaurant_id)
+    && typeof value.revision === "string" && /\S/.test(value.revision)
+    && Array.isArray(value.groups) && value.groups.length === 0
+    && record(value.availability) && typeof value.availability.open === "boolean"
+    && typeof value.availability.paused === "boolean" && typeof value.availability.in_stock === "boolean"
+    && dish(value);
+}
+
+export async function getProduct(restaurantId: string, itemId: string): Promise<Result<Product>> {
+  if (!uuid(restaurantId) || !uuid(itemId)) return { status: "missing" };
+  return read(`/${restaurantId}/products/${itemId}`, body =>
+    product(body) && body.restaurant_id === restaurantId && body.id === itemId ? body : null);
 }

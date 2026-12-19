@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getMenu } from "@/lib/catalog";
+import { getMenu, getProduct } from "@/lib/catalog";
 import { CatalogFailure } from "./catalog-failure";
 import { CatalogMenu } from "./catalog-menu";
+import { CatalogProduct } from "./catalog-product";
 import styles from "./catalog-page.module.css";
 
-type Props = {
+export type CatalogRoute = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ dish?: string | string[]; section?: string | string[] }>;
+};
+
+type Props = CatalogRoute & {
   lang: "ar" | "en";
   dark: boolean;
 };
@@ -30,14 +35,28 @@ export function CatalogPage(props: Props) {
   );
 }
 
-async function RestaurantMenu({ params, lang, homeHref, dark, alternateRoot }: Props & {
+async function RestaurantMenu({ params, searchParams, lang, homeHref, dark, alternateRoot }: Props & {
   homeHref: string;
   alternateRoot: string;
 }) {
-  const { slug } = await params;
+  const [{ slug }, { dish, section }] = await Promise.all([params, searchParams]);
   const result = await getMenu(slug);
   if (result.status !== "ok") {
     return <CatalogFailure lang={lang} homeHref={homeHref} missing={result.status === "missing"} />;
+  }
+  if (dish !== undefined) {
+    const menu = result.data;
+    const selected = menu.sections.find(s => s.id === section);
+    const path = `/restaurants/${menu.slug}`;
+    const back = (homeHref === "/" ? "" : homeHref) + path + (selected ? `?section=${selected.id}` : "");
+    const visible = menu.sections.some(s => s.items.some(item => item.id === dish));
+    const product = visible && typeof dish === "string" ? await getProduct(menu.id, dish) : null;
+    if (product?.status !== "ok") {
+      return <CatalogFailure lang={lang} homeHref={back} missing={product?.status !== "failed"} dish />;
+    }
+    const alternate = alternateRoot + path + `?dish=${product.data.id}` + (selected ? `&section=${selected.id}` : "");
+    return <CatalogProduct key={product.data.id + product.data.revision} product={product.data}
+      lang={lang} back={back} alternate={alternate} restaurant={menu.name[lang]} />;
   }
   return <CatalogMenu key={result.data.id} menu={result.data} lang={lang} homeHref={homeHref}
     alternateRoot={alternateRoot} dark={dark} />;

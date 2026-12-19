@@ -1,5 +1,5 @@
-import { CatalogPage } from "@/components/catalog/catalog-page";
+import { CatalogPage, type CatalogRoute } from "@/components/catalog/catalog-page";
 
-export default function Page({ params }: { params: Promise<{ slug: string }> }) {
-  return <CatalogPage params={params} lang="en" dark={true} />;
+export default function Page(props: CatalogRoute) {
+  return <CatalogPage {...props} lang="en" dark={true} />;
 }

@@ -36,6 +36,7 @@
 }
 .dishes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 .dishes article {
+  position: relative;
   display: grid;
   grid-template-columns: clamp(64px, 24vw, 108px) minmax(0, 1fr);
   gap: 16px;
@@ -44,11 +45,58 @@
   border-radius: 20px;
   border: 1px solid var(--bb-border-default);
 }
+.dishes a::after { content: ""; position: absolute; inset: 0; border-radius: 20px; }
+.dishes article:is(:hover, :focus-within) { border-color: var(--bb-border-focus); }
 .photo { aspect-ratio: 1; height: auto; }
 .dishes p { font-size: 14px; }
 .dishes bdi { display: inline-block; margin-top: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.product { display: grid; align-items: start; gap: 18px; font-variant-numeric: tabular-nums; }
+.notice {
+  display: table;
+  padding: 5px 12px;
+  margin-block: 8px;
+  border-radius: 12px;
+  color: var(--bb-border-error);
+  background: var(--bb-background-brand);
+  font-size: 14px;
+}
+.hero { width: 100%; aspect-ratio: 4 / 3; height: auto; border-radius: 24px; object-fit: cover; }
+.hero svg { width: 25%; height: auto; }
+.price { display: inline-block; margin: 16px 0; color: var(--bb-text-brand); font-size: 20px; font-weight: 800; }
+.row {
+  border-top: 1px solid var(--bb-border-default);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 0;
+}
+.row output { font-size: 22px; font-weight: 800; }
+.quantity {
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  background: var(--bb-background-tertiary);
+  font-weight: 700;
+}
+.quantity span { min-width: 32px; text-align: center; }
+.quantity button { width: 44px; height: 44px; font-size: 22px; border-radius: 50%; }
+.quantity button:enabled { background: var(--bb-background-brand); color: var(--bb-text-brand); cursor: pointer; }
+.quantity button:disabled { color: var(--bb-text-disabled); }
+.buy {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 14px;
+  border-radius: 24px;
+  color: var(--bb-text-secondary);
+  background: var(--bb-background-tertiary);
+  font-weight: 700;
+}
+.buy + p { font-size: 14px; text-align: center; }
 
 @media (min-width: 768px) {
+  .product { grid-template-columns: 48% minmax(0, 1fr); gap: 5%; }
   .header { grid-template-columns: 44% 1fr; gap: 36px; }
   .dishes article { padding: 16px; }
 }

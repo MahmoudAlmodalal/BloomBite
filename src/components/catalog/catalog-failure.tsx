@@ -9,9 +9,10 @@ type Props = {
   lang: "ar" | "en";
   homeHref: string;
   missing: boolean;
+  dish?: boolean;
 };
 
-export function CatalogFailure({ lang, homeHref, missing }: Props) {
+export function CatalogFailure({ lang, homeHref, missing, dish }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const ar = lang === "ar";
@@ -20,9 +21,11 @@ export function CatalogFailure({ lang, homeHref, missing }: Props) {
     <div className={styles.panel} role="alert">
       {missing ? (
         <>
-          <p>{ar ? "هذا المطعم غير متاح." : "This restaurant is unavailable."}</p>
+          <p>{dish ? (ar ? "هذا الطبق غير متاح." : "This dish is unavailable.") :
+            (ar ? "هذا المطعم غير متاح." : "This restaurant is unavailable.")}</p>
           <Link href={homeHref} prefetch={false}>
-            {ar ? "العودة إلى المطاعم" : "Back to restaurants"}
+            {dish ? (ar ? "العودة إلى القائمة" : "Back to menu") :
+              (ar ? "العودة إلى المطاعم" : "Back to restaurants")}
           </Link>
         </>
       ) : (

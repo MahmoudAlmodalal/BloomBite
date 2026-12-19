@@ -30,6 +30,16 @@ export function CatalogImage({ src, alt, className }: ImageProps) {
 
 type MenuProps = { menu: Menu; lang: "ar" | "en"; homeHref: string; alternateRoot: string; dark: boolean };
 
+type StatusProps = { en: boolean; open?: boolean; paused?: boolean; in_stock?: boolean };
+
+export function Availability({ en, open, paused, in_stock }: StatusProps) {
+  return <>
+    {paused && <strong className={styles.notice}>{en ? "Ordering paused" : "الطلبات متوقفة مؤقتًا"}</strong>}
+    {open === false && <strong className={styles.notice}>{en ? "Restaurant closed" : "المطعم مغلق"}</strong>}
+    {in_stock === false && <strong className={styles.notice}>{en ? "Sold out" : "نفد المخزون"}</strong>}
+  </>;
+}
+
 export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark }: MenuProps) {
   const en = lang === "en";
   const selectedId = useSearchParams().get("section");
@@ -85,7 +95,11 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark }: MenuP
               <article key={dish.id} data-dish-id={dish.id}>
                 <CatalogImage className={styles.photo} src={dish.image_url} alt="" />
                 <div>
-                  <h3>{dish.name[lang]}</h3>
+                  <h3>
+                    <Link prefetch={false} href={`?dish=${dish.id}${selected ? `&section=${selected.id}` : ""}`}>
+                      {dish.name[lang]}
+                    </Link>
+                  </h3>
                   <p>{dish.description[lang]}</p>
                   <span className="sr-only">{en ? "Price" : "السعر"} </span>
                   <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
