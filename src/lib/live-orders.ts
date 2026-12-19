@@ -153,8 +153,22 @@ export function readCachedOrderReceipt(orderId: string): LiveOrder | null {
   return null;
 }
 
+export type OrderScope = "all" | "current" | "past";
+
+export type OrdersListResponse = {
+  orders: LiveOrder[];
+  scope: OrderScope;
+};
+
 export async function placeOrder(payload: PlaceOrderPayload): Promise<LiveOrder> {
   return api<LiveOrder>("account/orders", payload);
+}
+
+export async function fetchOrders(scope: OrderScope = "all"): Promise<LiveOrder[]> {
+  const result = await api<OrdersListResponse>(
+    `account/orders?scope=${encodeURIComponent(scope)}`,
+  );
+  return result.orders;
 }
 
 export async function fetchOrder(orderId: string): Promise<LiveOrder> {

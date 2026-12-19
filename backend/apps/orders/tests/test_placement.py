@@ -147,9 +147,11 @@ def test_electronic_placement_is_gated_awaiting_payment(devices, checkout):
     assert body["timeline"][0]["to_status"] == "awaiting_payment"
 
 
-def test_get_orders_returns_405_until_wave_2(devices):
+def test_get_orders_returns_customer_orders_list(devices):
     web, _ = devices
-    assert web.get(ORDERS).status_code == 405
+    response = web.get(ORDERS)
+    assert response.status_code == 200
+    assert response.json() == {"orders": [], "scope": "all"}
 
 
 def test_lost_response_retry_replays_identical_order_after_cart_cleared(devices, checkout):

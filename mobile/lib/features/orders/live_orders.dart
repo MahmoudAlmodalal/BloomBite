@@ -249,4 +249,54 @@ class LiveOrdersRepository {
     );
     return LiveOrder.fromJson(data);
   }
+
+  Future<List<LiveOrder>> listOrders({String scope = 'all'}) async {
+    final encodedScope = Uri.encodeQueryComponent(scope);
+    final data = await session.customerRequest(
+      'account/orders?scope=$encodedScope',
+    );
+    final rawOrders = (data['orders'] as List?) ?? const [];
+    return rawOrders
+        .whereType<Map<String, dynamic>>()
+        .map(LiveOrder.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<LiveOrder> getOrder(String orderId) async {
+    final encodedId = Uri.encodeComponent(orderId);
+    final data = await session.customerRequest('account/orders/$encodedId');
+    return LiveOrder.fromJson(data);
+  }
 }
+
+String liveOrderStatusLabel(String status, bool isRtl) => switch (status) {
+  'awaiting_payment' => isRtl ? 'بانتظار الدفع' : 'Awaiting payment',
+  'awaiting_acceptance' =>
+    isRtl ? 'بانتظار قبول المطعم' : 'Awaiting restaurant acceptance',
+  'accepted' => isRtl ? 'تم القبول' : 'Accepted',
+  'preparing' => isRtl ? 'قيد التحضير' : 'Preparing',
+  'ready' => isRtl ? 'جاهز للاستلام' : 'Ready for pickup',
+  'out_for_delivery' => isRtl ? 'في طريقه إليك' : 'Out for delivery',
+  'delivered' => isRtl ? 'تم التوصيل' : 'Delivered',
+  'rejected' => isRtl ? 'مرفوض من المطعم' : 'Declined by restaurant',
+  'cancelled' => isRtl ? 'ملغي' : 'Cancelled',
+  'expired' => isRtl ? 'منتهي الصلاحية' : 'Expired',
+  _ => status,
+};
+
+String liveDeliveryStatusLabel(String status, bool isRtl) => switch (status) {
+  'pending' => isRtl ? 'التوصيل قيد الانتظار' : 'Delivery pending',
+  'assigned' => isRtl ? 'تم تعيين سائق' : 'Driver assigned',
+  'picked_up' => isRtl ? 'تم الاستلام' : 'Picked up',
+  'delivered' => isRtl ? 'تم التسليم' : 'Delivered',
+  'cancelled' => isRtl ? 'ملغي' : 'Cancelled',
+  _ => status,
+};
+
+String livePaymentStatusLabel(String status, bool isRtl) => switch (status) {
+  'cash_due' => isRtl ? 'نقدًا عند الاستلام' : 'Cash due on delivery',
+  'pending_payment' => isRtl ? 'بانتظار إتمام الدفع' : 'Payment pending',
+  'paid' => isRtl ? 'مدفوع' : 'Paid',
+  'refunded' => isRtl ? 'مسترد' : 'Refunded',
+  _ => status,
+};

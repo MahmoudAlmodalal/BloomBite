@@ -1,0 +1,381 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/bloom_design.dart';
+import '../identity/customer_session.dart';
+import 'live_orders.dart';
+
+class LiveOrderDetailScreen extends StatefulWidget {
+  const LiveOrderDetailScreen({
+    super.key,
+    required this.session,
+    required this.orderId,
+    this.actionBuilder,
+  });
+
+  final CustomerSession session;
+  final String orderId;
+  final Widget Function(LiveOrder order, VoidCallback refresh)? actionBuilder;
+
+  @override
+  State<LiveOrderDetailScreen> createState() => _LiveOrderDetailScreenState();
+}
+
+class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
+  late final LiveOrdersRepository _repo = LiveOrdersRepository(widget.session);
+  LiveOrder? _order;
+  bool _loading = true;
+  AccountError? _error;
+  int _loadId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final requestId = ++_loadId;
+    if (!widget.session.hasCustomerAccess) {
+      setState(() {
+        _order = null;
+        _loading = false;
+        _error = const AccountError('unauthorized');
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final order = await _repo.getOrder(widget.orderId);
+      if (!mounted || requestId != _loadId) return;
+      setState(() {
+        _order = order;
+        _loading = false;
+        _error = null;
+      });
+    } on AccountError catch (err) {
+      if (!mounted || requestId != _loadId) return;
+      setState(() {
+        _order = null;
+        _loading = false;
+        _error = err;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _loadId) return;
+      setState(() {
+        _order = null;
+        _loading = false;
+        _error = const AccountError('network');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BloomColors.of(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(bbCopy(context, 'تفاصيل الطلب', 'Order details')),
+        actions: [
+          IconButton(
+            tooltip: bbCopy(context, 'تحديث', 'Refresh'),
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(child: _buildBody(context, colors, isRtl)),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, BloomColors colors, bool isRtl) {
+    if (_loading && _order == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      final code = _error!.code;
+      final notFound = code == 'order_not_found';
+      final unauthorized = code == 'unauthorized';
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              Text(
+                notFound
+                    ? bbCopy(context, 'الطلب غير موجود', 'Order not found')
+                    : unauthorized
+                    ? bbCopy(
+                        context,
+                        'سجّل الدخول لعرض تفاصيل الطلب.',
+                        'Sign in to view this order.',
+                      )
+                    : bbCopy(
+                        context,
+                        'تعذّر تحميل تفاصيل الطلب',
+                        'Could not load order details',
+                      ),
+                style: bbText(16, colors.text, weight: 700),
+                textAlign: TextAlign.center,
+              ),
+              if (!notFound && !unauthorized)
+                FilledButton(
+                  onPressed: _load,
+                  child: Text(bbCopy(context, 'إعادة المحاولة', 'Retry')),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final order = _order;
+    if (order == null) {
+      return const SizedBox.shrink();
+    }
+
+    final fulfillmentLabel = order.fulfillmentMode == 'platform'
+        ? bbCopy(context, 'التوصيل عبر المنصة', 'Platform delivery')
+        : bbCopy(context, 'التوصيل عبر المطعم', 'Merchant delivery');
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    order.reference,
+                    textDirection: TextDirection.ltr,
+                    style: bbText(22, colors.brandText, weight: 800),
+                  ),
+                  Text(
+                    order.localizedRestaurantName(isRtl),
+                    style: bbText(17, colors.text, weight: 700),
+                  ),
+                  Text(fulfillmentLabel, style: bbText(14, colors.secondary)),
+                  if (order.prepTimeMinutes != null)
+                    Text(
+                      bbCopy(
+                        context,
+                        'وقت التحضير المتوقع: ${order.prepTimeMinutes} دقيقة',
+                        'Estimated prep time: ${order.prepTimeMinutes} min',
+                      ),
+                      style: bbText(14, colors.brandText, weight: 700),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Text(
+                    bbCopy(context, 'الحالة', 'Status'),
+                    style: bbText(16, colors.text, weight: 800),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _badge(
+                        colors,
+                        liveOrderStatusLabel(order.orderStatus, isRtl),
+                      ),
+                      _badge(
+                        colors,
+                        liveDeliveryStatusLabel(order.deliveryStatus, isRtl),
+                      ),
+                      _badge(
+                        colors,
+                        livePaymentStatusLabel(order.paymentStatus, isRtl),
+                        highlight: order.paymentStatus == 'cash_due',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (widget.actionBuilder != null) widget.actionBuilder!(order, _load),
+          Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Text(
+                    bbCopy(context, 'تفاصيل الطلب', 'Receipt items'),
+                    style: bbText(16, colors.text, weight: 800),
+                  ),
+                  const Divider(),
+                  for (final line in order.lines)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            '${line.quantity} × ${line.localizedName(isRtl)}',
+                            style: bbText(15, colors.text, weight: 700),
+                          ),
+                          if (line.localizedChoices(isRtl).isNotEmpty)
+                            Text(
+                              line.localizedChoices(isRtl).join(' · '),
+                              style: bbText(13, colors.secondary),
+                            ),
+                          Text(
+                            '${line.amount} ${line.currency}',
+                            textDirection: TextDirection.ltr,
+                            style: bbText(14, colors.brandText, weight: 700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Divider(),
+                  _amountRow(
+                    bbCopy(context, 'المجموع الفرعي', 'Subtotal'),
+                    '${order.subtotal} ${order.currency}',
+                    bbText(15, colors.text),
+                  ),
+                  _amountRow(
+                    bbCopy(context, 'رسوم التوصيل', 'Delivery fee'),
+                    '${order.fee} ${order.currency}',
+                    bbText(15, colors.text),
+                  ),
+                  _amountRow(
+                    bbCopy(context, 'الخصم', 'Discount'),
+                    '${order.discount} ${order.currency}',
+                    bbText(15, colors.text),
+                  ),
+                  _amountRow(
+                    bbCopy(context, 'الإجمالي', 'Total'),
+                    '${order.total} ${order.currency}',
+                    bbText(18, colors.text, weight: 800),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    bbCopy(context, 'تفاصيل التوصيل', 'Delivery details'),
+                    style: bbText(16, colors.text, weight: 800),
+                  ),
+                  if (order.destinationName.isNotEmpty)
+                    Text(
+                      order.destinationName,
+                      style: bbText(14, colors.text, weight: 700),
+                    ),
+                  if (order.destinationAddress.isNotEmpty)
+                    Text(
+                      order.destinationAddress,
+                      style: bbText(14, colors.secondary),
+                    ),
+                  if (order.destinationInstructions.isNotEmpty)
+                    Text(
+                      order.destinationInstructions,
+                      style: bbText(13, colors.muted),
+                    ),
+                  if (order.notes.isNotEmpty) ...[
+                    const Divider(),
+                    Text(
+                      bbCopy(context, 'ملاحظات الطلب', 'Order notes'),
+                      style: bbText(14, colors.text, weight: 700),
+                    ),
+                    Text(order.notes, style: bbText(14, colors.secondary)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (order.timeline.isNotEmpty)
+            Card.outlined(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 10,
+                  children: [
+                    Text(
+                      bbCopy(context, 'سجل الحالة', 'Timeline'),
+                      style: bbText(16, colors.text, weight: 800),
+                    ),
+                    for (final event in order.timeline)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            liveOrderStatusLabel(event.toStatus, isRtl),
+                            style: bbText(14, colors.text, weight: 700),
+                          ),
+                          if (event.reason.isNotEmpty)
+                            Text(
+                              event.reason,
+                              style: bbText(13, colors.secondary),
+                            ),
+                          if (event.createdAt != null)
+                            Text(
+                              event.createdAt!.toIso8601String(),
+                              textDirection: TextDirection.ltr,
+                              style: bbText(12, colors.muted),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(BloomColors colors, String label, {bool highlight = false}) =>
+      Chip(
+        label: Text(
+          label,
+          style: bbText(
+            13,
+            highlight ? colors.brandText : colors.text,
+            weight: highlight ? 800 : 600,
+          ),
+        ),
+      );
+
+  Widget _amountRow(String label, String amount, TextStyle style) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: 8,
+    children: [
+      Text(label, style: style),
+      Text(amount, textDirection: TextDirection.ltr, style: style),
+    ],
+  );
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { OrdersScreen } from "@/components/orders/orders-screen";
+import { LiveOrdersScreen } from "@/components/orders/live-orders-screen";
 
 export const metadata: Metadata = { title: "BloomBite | Orders" };
 
 export default function EnglishOrdersPage() {
-  return <OrdersScreen />;
+  return <LiveOrdersScreen locale="en" theme="light" />;
 }
