@@ -91,7 +91,7 @@ class HttpCatalogRepository implements CatalogRepository {
     if (restaurant.slug != slug) {
       throw const FormatException('Wrong restaurant');
     }
-    final sections = _list(json['sections'], Section._fromJson);
+    final sections = _list(json['sections'], (entry) => Section._fromJson(entry, origin));
     _unique(sections.expand((s) => s.items.map((dish) => dish.id)));
     return Menu(
       id: restaurant.id,
@@ -109,7 +109,7 @@ class HttpCatalogRepository implements CatalogRepository {
       throw const CatalogUnavailable(product: true);
     }
     final json = await _read([restaurantId, 'products', itemId]);
-    final dish = Dish._fromJson(json);
+    final dish = Dish._fromJson(json, origin);
     if (_string(json['restaurant_id'], _uuid).toLowerCase() != restaurantId.toLowerCase() ||
         dish.id != itemId.toLowerCase()) {
       throw const FormatException('Wrong product');
@@ -231,10 +231,10 @@ class Section {
   final String id;
   final LocalizedText name;
   final List<Dish> items;
-  factory Section._fromJson(_Json json) => Section(
+  factory Section._fromJson(_Json json, String origin) => Section(
     id: _id(json),
     name: LocalizedText._fromJson(json['name']),
-    items: _list(json['items'], Dish._fromJson),
+    items: _list(json['items'], (item) => Dish._fromJson(item, origin)),
   );
 }
 
@@ -250,13 +250,24 @@ class Dish {
   final LocalizedText name, description;
   final Price price;
   final String? imageUrl;
-  factory Dish._fromJson(_Json json) => Dish(
+  factory Dish._fromJson(_Json json, String origin) => Dish(
     id: _id(json),
     name: LocalizedText._fromJson(json['name']),
     description: LocalizedText._fromJson(json['description']),
     price: Price._fromJson(_object(json['price'])),
-    imageUrl: _image(json, 'image_url'),
+    imageUrl: _dishPhoto(json, origin),
   );
+}
+
+String? _dishPhoto(_Json json, String origin) {
+  final image = _image(json, 'image_url');
+  if (image == null) return null;
+  final uri = Uri.parse(image);
+  if (uri.pathSegments case ['api', 'v1', 'photos', final id]
+      when !uri.hasQuery && !uri.hasFragment && _uuid.hasMatch(id)) {
+    return Uri.parse(origin).replace(path: uri.path).toString();
+  }
+  return image;
 }
 
 class Price {
