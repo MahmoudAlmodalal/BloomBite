@@ -11,6 +11,7 @@ import {
   type LiveOrder,
 } from "@/lib/live-orders";
 import styles from "./live-orders.module.css";
+import { OrderCancelControls } from "./order-cancel-controls";
 
 type SlotRenderer = ReactNode | ((order: LiveOrder, refresh: () => void) => ReactNode);
 
@@ -217,8 +218,16 @@ export function LiveOrderDetail({
                 </div>
               </section>
 
-              {/* Wave 3 mount slots: #71 (cancel) and #73 (reorder) */}
-              {renderSlot(cancelSlot, order, handleRefresh)}
+              {cancelSlot !== undefined ? (
+                renderSlot(cancelSlot, order, handleRefresh)
+              ) : (
+                <OrderCancelControls
+                  order={order}
+                  locale={locale}
+                  onUpdated={updated => setOrder(updated)}
+                  onConflict={handleRefresh}
+                />
+              )}
               {renderSlot(reorderSlot, order, handleRefresh)}
 
               <section className={styles.card} aria-labelledby="detail-items-title">

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../identity/customer_session.dart';
 import 'live_orders.dart';
+import 'order_cancel_controls.dart';
 
 class LiveOrderDetailScreen extends StatefulWidget {
   const LiveOrderDetailScreen({
@@ -215,7 +216,15 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
               ),
             ),
           ),
-          if (widget.actionBuilder != null) widget.actionBuilder!(order, _load),
+          if (widget.actionBuilder != null)
+            widget.actionBuilder!(order, _load)
+          else
+            OrderCancelControls(
+              order: order,
+              session: widget.session,
+              onUpdated: (updated) => setState(() => _order = updated),
+              onConflict: _load,
+            ),
           Card.outlined(
             child: Padding(
               padding: const EdgeInsets.all(16),
