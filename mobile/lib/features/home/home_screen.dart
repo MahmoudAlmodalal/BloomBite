@@ -23,12 +23,14 @@ class HomeScreen extends StatelessWidget {
     this.onCartAdd,
     this.onCoupons,
     this.onAddress,
+    this.liveDelivery = false,
     this.onNotifications,
     this.onTab,
     this.enabledTabs,
   });
 
   final bool preview;
+  final bool liveDelivery;
   final int count;
   final Widget? catalog;
   final VoidCallback? onSearch,
@@ -99,6 +101,7 @@ class HomeScreen extends StatelessWidget {
                         onSearch: onSearch,
                         onCategories: onCategories,
                         onAddress: onAddress,
+                        liveDelivery: liveDelivery,
                         onNotifications: onNotifications,
                       ),
                       Expanded(

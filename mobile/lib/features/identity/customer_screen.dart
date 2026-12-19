@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../delivery/destination_screen.dart';
 import 'customer_session.dart';
 
 enum _Step {
@@ -389,6 +390,14 @@ class _CustomerScreenState extends State<CustomerScreen> {
                     onPressed: busy ? null : () => run(submit),
                     child: Text(title),
                   ),
+                  if (step == _Step.login || profile)
+                    link(label('Delivery address', 'عنوان التوصيل'), () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DestinationScreen(session: session),
+                        ),
+                      );
+                    }),
                   if (step == _Step.login) ...[
                     link(
                       label('Forgot password?', 'نسيت كلمة المرور؟'),

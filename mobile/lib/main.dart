@@ -5,6 +5,7 @@ import 'design/bloom_design.dart';
 import 'design/bloom_page.dart';
 import 'features/identity/customer_session.dart';
 import 'features/identity/customer_screen.dart';
+import 'features/delivery/destination_screen.dart';
 import 'features/catalog/catalog_repository.dart';
 import 'features/catalog/catalog_screens.dart';
 import 'features/account/account_screen.dart';
@@ -227,7 +228,9 @@ class _BloomBiteAppState extends State<BloomBiteApp>
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
-          Widget addresses(BuildContext _) => AddressesScreen(preview: preview);
+          Widget addresses(BuildContext _) => session == null
+              ? AddressesScreen(preview: preview)
+              : DestinationScreen(session: session);
           Widget checkout(BuildContext _) => CheckoutScreen(
             preview: preview,
             cart: _cart,
@@ -552,6 +555,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             listenable: _cart,
             builder: (context, _) => HomeScreen(
               preview: preview,
+              liveDelivery: session != null,
               onNotifications: () => showBloomPage(context, notifications),
               onSearch: () => showBloomPage(context, search),
               onResults: () => showBloomPage(context, pizza),

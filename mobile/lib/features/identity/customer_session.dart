@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../delivery/destination.dart';
 import 'session_channel.dart'
     if (dart.library.js_interop) 'session_channel_web.dart'
     as channel;
@@ -75,6 +76,7 @@ class CustomerSession extends ChangeNotifier {
   CustomerAccount? _user;
   CustomerAccount? get user => _user;
   bool get hasCustomerAccess => _user?.customer ?? false;
+  final destination = ValueNotifier<DeliveryDestination?>(null);
 
   int _generation = 0;
 
@@ -150,6 +152,24 @@ class CustomerSession extends ChangeNotifier {
     return jsonDecode(utf8.decode(response.bodyBytes)) as AccountData;
   }
 
+  Future<DeliveryDestination> confirmDestination(
+    Map<String, String> fields,
+  ) async {
+    final generation = _generation;
+    final response = await _json('delivery/confirm', data: fields);
+    _check(generation);
+    final confirmed = DeliveryDestination.fromJson(
+      response['destination'] as AccountData,
+    );
+    if (!mapEquals({
+      ...fields,
+      'confirmation': confirmed.confirmation,
+    }, confirmed.toJson())) {
+      throw const AccountError('invalid_destination');
+    }
+    return confirmed;
+  }
+
   Future<void> challenge(String action, Map<String, String> fields) async {
     await _json('auth/$action', data: fields);
   }
@@ -160,6 +180,9 @@ class CustomerSession extends ChangeNotifier {
     if (_user != null && _user!.id != account.id) {
       await _clear();
       throw const AccountError('stale');
+    }
+    if (_user?.id != account.id || hasCustomerAccess != account.customer) {
+      destination.value = null;
     }
     _user = account;
     notifyListeners();
@@ -241,6 +264,7 @@ class CustomerSession extends ChangeNotifier {
     _generation++;
     _user = null;
     _token = null;
+    destination.value = null;
     final deletion = web ? null : _storage.delete(key: _key);
     notifyListeners();
     await deletion;
@@ -250,6 +274,7 @@ class CustomerSession extends ChangeNotifier {
   void dispose() {
     _changes?.cancel();
     _generation++;
+    destination.dispose();
     _client.close();
     super.dispose();
   }

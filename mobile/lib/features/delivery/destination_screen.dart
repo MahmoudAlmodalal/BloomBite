@@ -1,0 +1,226 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../identity/customer_session.dart';
+import 'destination.dart';
+import 'pin_grid.dart';
+
+class DestinationScreen extends StatefulWidget {
+  const DestinationScreen({super.key, required this.session});
+  final CustomerSession session;
+
+  @override
+  State<DestinationScreen> createState() => _DestinationScreenState();
+}
+
+class _DestinationScreenState extends State<DestinationScreen> {
+  late final selected = widget.session.destination;
+  late final address = TextEditingController(text: selected.value?.address);
+  late final instructions = TextEditingController(
+    text: selected.value?.instructions,
+  );
+  late final latitude = TextEditingController(text: selected.value?.latitude);
+  late final longitude = TextEditingController(text: selected.value?.longitude);
+  late bool reviewing = selected.value != null;
+  bool busy = false;
+  String? error;
+
+  String copy(String en, String ar) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : ar;
+
+  @override
+  void dispose() {
+    for (final field in [address, instructions, latitude, longitude]) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  double? get lat => coordinate(latitude.text, 90);
+  double? get lon => coordinate(longitude.text, 180);
+
+  void changed(String _) {
+    selected.value = null;
+    setState(() => error = null);
+  }
+
+  void place(double north, double east) {
+    latitude.text = north.clamp(-90, 90).toStringAsFixed(6);
+    longitude.text = east.clamp(-180, 180).toStringAsFixed(6);
+    changed('');
+  }
+
+  void review() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      if (address.text.trim().isEmpty) {
+        error = copy('Enter a street address.', 'أدخل عنوان الشارع.');
+      } else if (lat == null || lon == null) {
+        error = copy(
+          'Use latitude −90 to 90 and longitude −180 to 180, with up to six decimal places.',
+          'أدخل خط عرض بين ‎−90 و90 وخط طول بين ‎−180 و180 حتى ست منازل عشرية.',
+        );
+      } else {
+        reviewing = true;
+      }
+    });
+  }
+
+  Map<String, String> get fields => {
+    'address': address.text.trim(),
+    'instructions': instructions.text.trim(),
+    'latitude': lat!.toStringAsFixed(6),
+    'longitude': lon!.toStringAsFixed(6),
+  };
+
+  Future<void> confirm() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.session.confirmDestination(fields);
+      if (mounted && ModalRoute.of(context)!.isCurrent) selected.value = result;
+    } catch (failure) {
+      if (!mounted) return;
+      error = switch (failure is AccountError ? failure.code : '') {
+        'invalid_coordinates' => copy(
+          'Check the pin coordinates.',
+          'تحقق من إحداثيات الموقع.',
+        ),
+        'invalid_address' || 'invalid_instructions' => copy(
+          'Check the address and directions.',
+          'تحقق من العنوان والإرشادات.',
+        ),
+        _ => copy(
+          'Could not confirm this destination. Try again.',
+          'تعذّر تأكيد الوجهة. حاول مجددًا.',
+        ),
+      };
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget input(TextEditingController control, String title, {int? length}) =>
+      TextField(
+        controller: control,
+        onChanged: changed,
+        autocorrect: false,
+        enableSuggestions: false,
+        maxLength: length,
+        textDirection: length == null ? TextDirection.ltr : null,
+        keyboardType: length == null
+            ? const TextInputType.numberWithOptions(signed: true, decimal: true)
+            : TextInputType.streetAddress,
+        decoration: InputDecoration(
+          labelText: title,
+          border: const OutlineInputBorder(),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final confirmed = selected.value != null;
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(copy('Delivery address', 'عنوان التوصيل'))),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  if (!reviewing) ...[
+                    input(
+                      address,
+                      copy('Street address', 'عنوان الشارع'),
+                      length: 250,
+                    ),
+                    input(
+                      instructions,
+                      copy('Entrance directions', 'إرشادات المدخل'),
+                      length: 500,
+                    ),
+                    input(latitude, copy('Latitude', 'خط العرض')),
+                    input(longitude, copy('Longitude', 'خط الطول')),
+                    Text(
+                      copy(
+                        'Enter coordinates or tap the grid. Drag the pin to adjust.',
+                        'أدخل الإحداثيات أو اضغط على الشبكة. اسحب الدبوس لضبط الموقع.',
+                      ),
+                    ),
+                    PinGrid(latitude: lat, longitude: lon, onPlace: place),
+                  ] else ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        confirmed
+                            ? copy('Destination confirmed', 'تم تأكيد الوجهة')
+                            : copy('Review destination', 'مراجعة الوجهة'),
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                    Text(
+                      address.text.trim(),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (instructions.text.trim().isNotEmpty)
+                      Text(instructions.text.trim()),
+                    Text(
+                      "${fields['latitude']}, ${fields['longitude']}",
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ],
+                  if (error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ),
+                  if (busy) const LinearProgressIndicator(),
+                  if (!reviewing)
+                    FilledButton(
+                      onPressed: review,
+                      child: Text(copy('Review destination', 'مراجعة الوجهة')),
+                    )
+                  else ...[
+                    if (confirmed)
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(copy('Done', 'تم')),
+                      )
+                    else
+                      FilledButton(
+                        onPressed: busy ? null : confirm,
+                        child: Text(
+                          error == null
+                              ? copy('Confirm destination', 'تأكيد الوجهة')
+                              : copy('Retry', 'إعادة المحاولة'),
+                        ),
+                      ),
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() {
+                              reviewing = false;
+                              error = null;
+                            }),
+                      child: Text(copy('Edit', 'تعديل')),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

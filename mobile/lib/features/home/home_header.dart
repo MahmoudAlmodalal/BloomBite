@@ -10,10 +10,12 @@ class HomeHeader extends StatelessWidget {
     this.onSearch,
     this.onCategories,
     this.onAddress,
+    this.liveDelivery = false,
     this.onNotifications,
   });
 
   final bool preview;
+  final bool liveDelivery;
   final VoidCallback? onSearch;
   final VoidCallback? onCategories;
   final VoidCallback? onAddress;
@@ -64,8 +66,12 @@ class HomeHeader extends StatelessWidget {
                                 Text(
                                   bbCopy(
                                     context,
-                                    'عنوان توصيل تجريبي',
-                                    'Sample delivery address',
+                                    liveDelivery
+                                        ? 'عنوان التوصيل'
+                                        : 'عنوان توصيل تجريبي',
+                                    liveDelivery
+                                        ? 'Delivery address'
+                                        : 'Sample delivery address',
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -83,7 +89,15 @@ class HomeHeader extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
-                                        DemoAddress.home.shortLabel(context),
+                                        liveDelivery
+                                            ? bbCopy(
+                                                context,
+                                                'تحديد الوجهة',
+                                                'Set destination',
+                                              )
+                                            : DemoAddress.home.shortLabel(
+                                                context,
+                                              ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: bbText(
