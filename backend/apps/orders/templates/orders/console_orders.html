@@ -2,7 +2,9 @@
 {% block content %}
 <h1>{% if en %}Order operations{% else %}عمليات الطلبات{% endif %}</h1>
 <p class="muted">{% if en %}Review overdue acceptance orders and post-acceptance cancellation requests. Cancellations require a reason and leave cash on delivery uncollected.{% else %}راجع الطلبات المتأخرة عن القبول وطلبات الإلغاء بعد القبول. يتطلب الإلغاء ذكر سبب ويُبقي الدفع عند الاستلام غير محصّل.{% endif %}</p>
-{% if saved %}
+{% if saved == "authorize_cash" %}
+  <p class="success" role="status">{% if en %}Cash exception authorized. Ask the driver to refresh.{% else %}تم اعتماد الاستثناء النقدي. اطلب من السائق التحديث.{% endif %}</p>
+{% elif saved %}
   <p class="success" role="status">{% if en %}Order cancelled.{% else %}تم إلغاء الطلب.{% endif %}</p>
 {% elif error %}
   <p class="error" role="alert">{{ error }}</p>
@@ -87,4 +89,27 @@
     <p class="muted">{% if en %}No post-acceptance cancellation requests.{% else %}لا توجد طلبات إلغاء بعد القبول.{% endif %}</p>
   {% endfor %}
 </section>
+{% if cash_orders %}
+<section class="panel">
+  <h2>{% if en %}Cash exceptions after pickup{% else %}استثناءات التحصيل بعد الاستلام{% endif %}</h2>
+  <p class="muted">{% if en %}Authorize a lower collection amount once per order. The remaining balance will be waived.{% else %}يمكن اعتماد مبلغ أقل مرة واحدة لكل طلب. سيتم إعفاء العميل من الرصيد المتبقي.{% endif %}</p>
+  {% for order in cash_orders %}
+    <details class="panel">
+      <summary dir="ltr">{{ order.reference }} · {{ order.total }} {{ order.currency }}</summary>
+      <form method="post" action="/api/v1/staff/console/orders">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <label>{% if en %}Amount to collect{% else %}المبلغ المطلوب تحصيله{% endif %} ({{ order.currency }})
+          <input type="number" name="amount" min="0" step="0.01" required>
+        </label>
+        <label>{% if en %}Reason for waiver{% else %}سبب الإعفاء{% endif %}
+          <textarea name="reason" rows="2" maxlength="500" required></textarea>
+        </label>
+        <button name="action" value="authorize_cash">{% if en %}Authorize cash exception{% else %}اعتماد الاستثناء النقدي{% endif %}</button>
+      </form>
+    </details>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

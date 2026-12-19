@@ -44,6 +44,14 @@ reference with the kitchen and enter its six-digit code at handoff. Tap
 **Confirm pickup**. If the connection drops, use **Refresh** to check for
 **Picked up · Out for delivery** before retrying.
 
+At the destination, check the payment instructions. **Prepaid** requires no
+cash. For cash orders, enter the exact amount collected. Contact operations
+about a discrepancy and refresh after any approved adjustment. Ask the customer
+to open **Orders → Order details** and refresh for their six-digit delivery
+code. Enter it at handoff and tap **Confirm delivery**. The app retries a
+lost response once. If the result is still unclear, refresh the trip list
+and check with operations before taking further action. Never collect twice.
+
 ## Live accounts
 
 Run a native build with `flutter run --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example` and point the catalog at the same service. Use an origin without a path. Debug builds additionally accept HTTP on localhost, 127.0.0.1 and the Android emulator host 10.0.2.2. Native credentials live in secure storage and are checked with Django on restart and resume. Android backup is disabled. Test this integration on each supported device before release.

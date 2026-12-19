@@ -215,6 +215,21 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                       ),
                     ],
                   ),
+                  if (order.deliveryCode case final code?) ...[
+                    Text(bbCopy(context, 'رمز التسليم', 'Delivery code')),
+                    Text(
+                      code,
+                      textDirection: TextDirection.ltr,
+                      style: bbText(22, colors.brandText, weight: 800),
+                    ),
+                    Text(
+                      bbCopy(
+                        context,
+                        'شارك الرمز مع السائق فقط عند استلام طلبك.',
+                        'Share this code with the driver only when you receive your order.',
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

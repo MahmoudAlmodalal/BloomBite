@@ -10,7 +10,8 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 
-from .models import Order
+from .delivery import parse_cash
+from .models import CashException, Order, Trip
 from .offers import cancel_trip
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
@@ -58,6 +59,54 @@ def _extract_order_id(request):
     return _parse_order_id(order_id)
 
 
+def _cash_orders():
+    return Order.objects.filter(
+        order_status="out_for_delivery",
+        delivery_status="picked_up",
+        trip__status=Trip.Status.PICKED_UP,
+        payment_method="cash_on_delivery",
+        payment_status="cash_due",
+        trip__cash_exception__isnull=True,
+    )
+
+
+def _authorize_cash(request):
+    data = request.data
+    fields = {"action", "order_id", "grant_id", "amount", "reason"}
+    if set(data) - {"csrfmiddlewaretoken"} != fields or (
+        hasattr(data, "getlist") and any(len(data.getlist(key)) != 1 for key in fields)
+    ):
+        return 400, "invalid"
+    amount = parse_cash(data["amount"])
+    reason = data["reason"]
+    if amount is None or not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 500:
+        return 400, "invalid"
+    order = (
+        _cash_orders()
+        .select_for_update(of=("self",))
+        .filter(pk=_parse_order_id(data["order_id"]))
+        .first()
+    )
+    if not order:
+        return 409, "conflict"
+    if amount >= order.total:
+        return 400, "invalid"
+    CashException.objects.create(
+        trip=order.trip, authorized_by=request.identity, amount=amount, reason=reason.strip()
+    )
+    # Invalidate any concurrent delivery using a pre-waiver repeatable-read snapshot.
+    order.save(update_fields=["updated_at"])
+    audit.record(
+        request,
+        "order_cash_exception",
+        restaurant_id=order.restaurant_id,
+        target_user_id=order.customer_id,
+        after={"order_id": str(order.pk), "reference": order.reference},
+        reason=reason.strip(),
+    )
+    return 200, None
+
+
 def _queue_context(request, now):
     en = request.identity.language == "en"
     overdue_orders = list(
@@ -92,6 +141,7 @@ def _queue_context(request, now):
         if en and not order.display_restaurant:
             order.display_restaurant = order.restaurant_slug
     return {
+        "cash_orders": _cash_orders().order_by("created_at"),
         "overdue_orders": overdue_orders,
         "cancellation_requests": cancellation_requests,
         "now": now,
@@ -169,11 +219,13 @@ def orders_console(request):
                 if denial is not None:
                     return denial
                 action = request.data.get("action")
-                if action != "cancel":
-                    status, error_key = 400, "invalid"
-                else:
+                if action == "authorize_cash":
+                    status, error_key = _authorize_cash(request)
+                elif action == "cancel":
                     status, error_key = _perform_cancel(request)
-                    saved = status == 200
+                else:
+                    status, error_key = 400, "invalid"
+                saved = action if status == 200 else False
         except IntegrityError:
             status, error_key = 409, "conflict"
         except OperationalError as exc:

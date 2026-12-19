@@ -32,6 +32,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   bool foreground = true;
   bool retryOnResume = false;
   String? error;
+  String? delivered;
   AccountData? shift;
 
   @override
@@ -57,7 +58,10 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   }
 
   void _identityChanged() {
-    setState(() => shift = null);
+    setState(() {
+      shift = null;
+      delivered = null;
+    });
     if (!busy && session.user != null) _load();
   }
 
@@ -83,6 +87,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     setState(() {
       busy = true;
       error = null;
+      delivered = null;
     });
     try {
       if (beforeRefresh != null) await beforeRefresh();
@@ -100,7 +105,9 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       }
     } catch (e) {
       error = e is AccountError ? e.code : 'offline';
-      if (error != 'invalid_pickup_code') shift = null;
+      if (error != 'invalid_pickup_code' && error != 'invalid_delivery_code') {
+        shift = null;
+      }
     } finally {
       if (mounted) {
         setState(() => busy = false);
@@ -137,11 +144,23 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       'Incorrect pickup code. Check with the kitchen.',
       'رمز الاستلام غير صحيح. تحقّق منه مع المطبخ.',
     ),
+    'invalid_delivery_code' => label(
+      'Incorrect delivery code. Check with the customer.',
+      'رمز التسليم غير صحيح. تحقّق منه مع العميل.',
+    ),
+    'cash_mismatch' => label(
+      'Cash amount changed. Refresh and check with operations.',
+      'تغيّر المبلغ النقدي. حدّث وتحقّق مع فريق العمليات.',
+    ),
     'throttled' => label(
       'Too many attempts. Try again in a minute.',
       'محاولات كثيرة. حاول مجددًا بعد دقيقة.',
     ),
-    'pickup_unavailable' || 'offer_unavailable' || 'offer_not_found' => label(
+    'delivery_unavailable' ||
+    'delivery_conflict' ||
+    'pickup_unavailable' ||
+    'offer_unavailable' ||
+    'offer_not_found' => label(
       'Trip changed. Refresh to see current trips.',
       'تغيّرت الرحلة. حدّث لعرض الرحلات الحالية.',
     ),
@@ -181,6 +200,11 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   List<Widget> _availability(BloomColors colors) {
     final data = shift;
     return [
+      if (delivered != null)
+        Text(
+          label('Delivered · $delivered', 'تم التسليم · $delivered'),
+          style: bbText(18, colors.brandText, weight: 700),
+        ),
       if (data != null) ...[
         Text(
           data['mode'] == 'platform'
@@ -202,6 +226,18 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
                 : (code) => _load(
                     beforeRefresh: () =>
                         session.confirmPickup(trip['offer_id'] as String, code),
+                  ),
+            deliver: busy
+                ? null
+                : (code, cash) => _load(
+                    beforeRefresh: () async {
+                      await session.confirmDelivery(
+                        trip['offer_id'] as String,
+                        code,
+                        cash,
+                      );
+                      delivered = trip['reference'] as String;
+                    },
                   ),
             respond: busy
                 ? null
@@ -310,6 +346,7 @@ class _TripCard extends StatefulWidget {
     required this.respond,
     required this.openMap,
     required this.confirm,
+    required this.deliver,
   });
 
   final AccountData trip;
@@ -317,6 +354,7 @@ class _TripCard extends StatefulWidget {
   final ValueChanged<bool>? respond;
   final Future<bool> Function(Uri) openMap;
   final ValueChanged<String>? confirm;
+  final void Function(String, String?)? deliver;
 
   @override
   State<_TripCard> createState() => _TripCardState();
@@ -392,14 +430,24 @@ class _TripCardState extends State<_TripCard> {
               "${trip['restaurant']} · ${trip['reference']}",
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            if (collected)
+            if (collected) ...[
               Text(
                 label(
                   'Picked up · Out for delivery',
                   'تم الاستلام · في طريق التوصيل',
                 ),
-              )
-            else ...[
+              ),
+              _DeliveryForm(
+                key: ValueKey((
+                  trip['cash_due'],
+                  trip['currency'],
+                  trip['prepaid'],
+                )),
+                trip: trip,
+                label: label,
+                submit: widget.deliver,
+              ),
+            ] else ...[
               Text(
                 ready
                     ? label('Ready for pickup', 'جاهز للاستلام')
@@ -470,6 +518,109 @@ class _TripCardState extends State<_TripCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DeliveryForm extends StatefulWidget {
+  const _DeliveryForm({
+    super.key,
+    required this.trip,
+    required this.label,
+    required this.submit,
+  });
+
+  final AccountData trip;
+  final String Function(String, String) label;
+  final void Function(String, String?)? submit;
+
+  @override
+  State<_DeliveryForm> createState() => _DeliveryFormState();
+}
+
+class _DeliveryFormState extends State<_DeliveryForm> {
+  String code = '';
+  String cash = '';
+
+  // Compare decimal strings at cent precision without rounding a driver's input.
+  String? get amount {
+    final match = RegExp(r'^([0-9]{1,8})(?:\.([0-9]{1,2}))?$').firstMatch(cash);
+    if (match == null) return null;
+    return "${int.parse(match[1]!)}.${(match[2] ?? '').padRight(2, '0')}";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.label;
+    final prepaid = widget.trip['prepaid'] == true;
+    final due = widget.trip['cash_due'];
+    final currency = widget.trip['currency'];
+    if (!prepaid && (due is! String || currency is! String)) {
+      return Text(
+        label(
+          'Payment details unavailable. Refresh before delivery.',
+          'تفاصيل الدفع غير متوفرة. حدّث قبل التسليم.',
+        ),
+      );
+    }
+    final matches = prepaid || amount == due;
+    final submit = widget.submit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        if (prepaid)
+          Text(
+            label(
+              'Prepaid · Do not collect cash',
+              'مدفوع مسبقًا · لا تحصّل نقدًا',
+            ),
+            style: Theme.of(context).textTheme.titleMedium,
+          )
+        else ...[
+          Text(
+            label(
+              'Cash due · $due $currency',
+              'المطلوب نقدًا · $due $currency',
+            ),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          TextField(
+            enabled: submit != null,
+            textDirection: TextDirection.ltr,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: label('Cash collected', 'النقد المحصّل'),
+              suffixText: currency as String,
+              errorText: cash.isEmpty || matches
+                  ? null
+                  : label(
+                      'Collect the exact amount or contact operations.',
+                      'حصّل المبلغ المحدد أو اتصل بفريق العمليات.',
+                    ),
+              errorMaxLines: 2,
+            ),
+            onChanged: (value) => setState(() => cash = value),
+          ),
+        ],
+        TextField(
+          enabled: submit != null,
+          textDirection: TextDirection.ltr,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 6,
+          decoration: InputDecoration(
+            labelText: label('Customer delivery code', 'رمز التسليم من العميل'),
+          ),
+          onChanged: (value) => setState(() => code = value),
+        ),
+        FilledButton(
+          onPressed: submit == null || code.length != 6 || !matches
+              ? null
+              : () => submit(code, prepaid ? null : amount),
+          child: Text(label('Confirm delivery', 'تأكيد التسليم')),
+        ),
+      ],
     );
   }
 }

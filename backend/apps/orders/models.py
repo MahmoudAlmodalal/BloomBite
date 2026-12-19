@@ -97,6 +97,7 @@ class Trip(models.Model):
         UNASSIGNED = "unassigned", "Unassigned"
         ASSIGNED = "assigned", "Assigned"
         PICKED_UP = "picked_up", "Picked up"
+        DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
 
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
@@ -107,6 +108,16 @@ class Trip(models.Model):
 
     def __str__(self):
         return f"Trip({self.order_id}, {self.status})"
+
+    @property
+    def cash_due(self):
+        if (
+            self.order.payment_method != "cash_on_delivery"
+            or self.order.payment_status != "cash_due"
+        ):
+            return None
+        waiver = getattr(self, "cash_exception", None)
+        return waiver.amount if waiver else self.order.total
 
 
 class OrderEvent(models.Model):
@@ -137,6 +148,7 @@ class TripOffer(models.Model):
         WITHDRAWN = "withdrawn"
         ASSIGNED = "assigned"
         RELEASED = "released"
+        COMPLETED = "completed"
         CANCELLED = "cancelled"
 
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
@@ -149,6 +161,8 @@ class TripOffer(models.Model):
     expires_at = models.DateTimeField()
     pickup_failures = models.PositiveSmallIntegerField(default=0)
     pickup_retry_at = models.DateTimeField(null=True)
+    delivery_failures = models.PositiveSmallIntegerField(default=0)
+    delivery_retry_at = models.DateTimeField(null=True)
     accepted_at = models.DateTimeField(null=True)
     ended_at = models.DateTimeField(null=True)
 
@@ -166,3 +180,28 @@ class TripOffer(models.Model):
 
     def __str__(self):
         return f"TripOffer({self.trip_id}, {self.driver_id}, {self.status})"
+
+
+class CashException(models.Model):
+    """Operations may waive part or all of the balance on a picked-up trip."""
+
+    trip = models.OneToOneField(Trip, on_delete=models.PROTECT, related_name="cash_exception")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    authorized_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    reason = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"CashException({self.trip_id})"
+
+
+class DeliveryProof(models.Model):
+    trip = models.OneToOneField(Trip, on_delete=models.PROTECT, related_name="proof")
+    offer = models.OneToOneField(TripOffer, on_delete=models.PROTECT)
+    code_digest = models.CharField(max_length=64)
+    cash_collected = models.DecimalField(max_digits=10, decimal_places=2, null=True)
+    currency = models.CharField(max_length=8)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"DeliveryProof({self.trip_id})"

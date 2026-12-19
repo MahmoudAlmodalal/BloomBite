@@ -63,6 +63,7 @@ export type LiveOrder = {
   payment_method: PaymentMethod;
   order_status: OrderStatus;
   delivery_status: DeliveryStatus;
+  delivery_code?: string;
   payment_status: PaymentStatus;
   notes: string;
   lines: OrderLine[];

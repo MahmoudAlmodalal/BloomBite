@@ -83,6 +83,37 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
+  testWidgets('customer delivery code disappears on confirmed delivery', (
+    tester,
+  ) async {
+    var delivered = false;
+    final session = await signedInSession(
+      (request) async => reply({
+        ...detailedOrderJson(
+          orderStatus: delivered ? 'delivered' : 'out_for_delivery',
+          deliveryStatus: delivered ? 'delivered' : 'picked_up',
+          paymentStatus: delivered ? 'paid' : 'cash_due',
+        ),
+        if (!delivered) 'delivery_code': '001234',
+      }),
+    );
+    await tester.pumpWidget(
+      wrap(
+        LiveOrderDetailScreen(
+          session: session,
+          orderId: '11111111-1111-4111-8111-111111111111',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('001234'), findsOneWidget);
+    delivered = true;
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(find.text('001234'), findsNothing);
+    expect(find.text('Paid'), findsOneWidget);
+  });
+
   testWidgets('history lists live orders, filters Current vs Past, and refreshes status', (
     tester,
   ) async {

@@ -1,8 +1,6 @@
 """Restaurant handoff. The accepted offer identifies one assignment and its retries."""
 
-import re
 from datetime import timedelta
-from uuid import UUID
 
 from django.db import transaction
 from django.http import JsonResponse
@@ -10,9 +8,9 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from apps.accounts import core
-from apps.delivery.models import Driver, fleet_enabled
 
-from .models import Order, Trip, TripOffer
+from .handoff import lock_assignment
+from .models import Trip
 
 
 def pickup_code(offer_id):
@@ -24,49 +22,12 @@ def pickup_code(offer_id):
 @core.endpoint(access="driver")
 @transaction.atomic
 def pickup(request):
-    denial = core.require_scope(request, "driver")
+    offer, denial = lock_assignment(request)
     if denial is not None:
         return denial
-    data = request.data
-    if (
-        request.GET
-        or request.content_type != "application/json"
-        or set(data) != {"grant_id", "offer_id", "code"}
-    ):
-        return core.error("invalid")
-    try:
-        offer_id = UUID(str(data["offer_id"]))
-    except ValueError:
-        return core.error("invalid")
-    code = data["code"]
-    if not isinstance(code, str) or not re.fullmatch("[0-9]{6}", code):
-        return core.error("invalid_pickup_code")
-
-    grant = request.login_session.grant
-    # Dispatch, kitchen changes and operations cancellation all lock this same row.
-    order = (
-        Order.objects.select_for_update(of=("self",))
-        .filter(
-            trip__offers__pk=offer_id,
-            trip__offers__status=TripOffer.Status.ASSIGNED,
-            trip__offers__driver__grant=grant,
-            trip__offers__grant_revision=grant.revision,
-        )
-        .first()
-    )
-    if not order:
-        return core.error("offer_not_found", 404)
-    # Availability controls new offers only. Recheck approval and fleet for active work.
-    driver = Driver.objects.approved().select_for_update(of=("self",)).filter(grant=grant).first()
-    if (
-        not driver
-        or driver.mode != order.fulfillment_mode
-        or not fleet_enabled(driver.mode)
-        or (driver.mode == "merchant" and driver.restaurant_id != order.restaurant_id)
-    ):
-        return core.error("offer_unavailable", 409)
-
-    trip = order.trip
+    code = request.data["code"]
+    trip = offer.trip
+    order = trip.order
     state = (trip.status, order.order_status, order.delivery_status)
     collected = (Trip.Status.PICKED_UP, "out_for_delivery", "picked_up")
     if state != collected and (
@@ -75,7 +36,6 @@ def pickup(request):
     ):
         return core.error("pickup_unavailable", 409)
 
-    offer = trip.offers.select_for_update().get(pk=offer_id)
     now = timezone.now()
     if offer.pickup_retry_at and now < offer.pickup_retry_at:
         return core.error("throttled", 429)

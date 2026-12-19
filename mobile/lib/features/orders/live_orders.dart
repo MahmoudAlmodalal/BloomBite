@@ -100,6 +100,7 @@ class LiveOrder {
     required this.paymentMethod,
     required this.orderStatus,
     required this.deliveryStatus,
+    this.deliveryCode,
     required this.paymentStatus,
     required this.notes,
     required this.lines,
@@ -143,6 +144,7 @@ class LiveOrder {
       restaurantSlug: (json['restaurant_slug'] as String?) ?? '',
       paymentMethod: (json['payment_method'] as String?) ?? 'cash_on_delivery',
       orderStatus: (json['order_status'] as String?) ?? '',
+      deliveryCode: json['delivery_code'] as String?,
       deliveryStatus: (json['delivery_status'] as String?) ?? '',
       paymentStatus: (json['payment_status'] as String?) ?? '',
       notes: (json['notes'] as String?) ?? '',
@@ -188,6 +190,7 @@ class LiveOrder {
   final String paymentMethod;
   final String orderStatus;
   final String deliveryStatus;
+  final String? deliveryCode;
   final String paymentStatus;
   final String notes;
   final List<LiveOrderLine> lines;

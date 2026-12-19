@@ -185,6 +185,34 @@ class CustomerSession extends ChangeNotifier {
     );
   }
 
+  Future<void> confirmDelivery(
+    String offerId,
+    String code,
+    String? cash,
+  ) async {
+    final grant = _driverGrant;
+    if (grant == null) throw const AccountError('unauthorized');
+    final generation = _generation;
+    final proof = {
+      'grant_id': grant,
+      'offer_id': offerId,
+      'code': code,
+      'cash_collected': ?cash,
+    };
+    AccountData result;
+    try {
+      result = await _json('delivery/complete', data: proof);
+    } catch (error) {
+      // Replay once if the server may have committed before the response was lost.
+      if (error is! http.ClientException && error is! TimeoutException) rethrow;
+      _check(generation);
+      result = await _json('delivery/complete', data: proof);
+    }
+    if (_driverGrant != grant || result['status'] != 'delivered') {
+      throw const AccountError('stale');
+    }
+  }
+
   Future<AccountData> driverAvailability({bool? available}) async {
     final grant = _driverGrant;
     if (grant == null) throw const AccountError('unauthorized');

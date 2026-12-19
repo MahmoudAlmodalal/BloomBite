@@ -308,6 +308,108 @@ void main() {
     );
   }
 
+  for (final prepaid in [true, false]) {
+    testWidgets(
+      'delivery requires customer proof and exact payment (prepaid=$prepaid)',
+      (tester) async {
+        var completed = false;
+        final attempts = <Object>[];
+        await start(tester, (request) async {
+          if (request.url.path.endsWith('native-login')) {
+            return reply({...account, 'token': 'driver-token'});
+          }
+          if (request.method == 'POST') {
+            expect(request.url.path, '/api/v1/delivery/complete');
+            expect(request.headers['Authorization'], 'Bearer driver-token');
+            final body = jsonDecode(request.body);
+            attempts.add(body);
+            if (body['code'] != '012345') {
+              return reply({'error': 'invalid_delivery_code'}, 400);
+            }
+            final firstCompletion = !completed;
+            completed = true;
+            if (!prepaid && firstCompletion) {
+              throw http.ClientException('Response lost after collection');
+            }
+            return reply({'status': 'delivered', 'order_status': 'delivered'});
+          }
+          return reply({
+            'grant_id': 2,
+            'mode': 'platform',
+            'enabled': true,
+            'available': true,
+            'eligible': true,
+            'trips': [
+              if (!completed)
+                {
+                  'offer_id': 'offer-1',
+                  'reference': 'BB-123',
+                  'restaurant': 'Cafe',
+                  'order_status': 'out_for_delivery',
+                  'status': 'picked_up',
+                  if (prepaid)
+                    'prepaid': true
+                  else ...{
+                    'cash_due': '35.20',
+                    'currency': 'ILS',
+                  },
+                },
+            ],
+          });
+        });
+        await signIn(tester);
+        final confirm = find.widgetWithText(FilledButton, 'Confirm delivery');
+        final fields = find.byType(TextField);
+        expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+        expect(find.text('Customer delivery code'), findsOneWidget);
+        await tester.enterText(fields.last, '111111');
+        await tester.pumpAndSettle();
+        if (prepaid) {
+          expect(find.text('Prepaid · Do not collect cash'), findsOneWidget);
+          expect(fields, findsOneWidget);
+          expect(find.text('Cash collected'), findsNothing);
+        } else {
+          expect(find.text('Cash due · 35.20 ILS'), findsOneWidget);
+          expect(find.text('Cash collected'), findsOneWidget);
+          for (final cash in ['35.19', '35.21', '35.201']) {
+            await tester.enterText(fields.first, cash);
+            await tester.pumpAndSettle();
+            expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+            expect(
+              find.textContaining('Collect the exact amount'),
+              findsOneWidget,
+            );
+          }
+          await tester.enterText(fields.first, '35.2');
+          await tester.pumpAndSettle();
+        }
+        expect(attempts, isEmpty);
+        await tester.ensureVisible(confirm);
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Incorrect delivery code'), findsOneWidget);
+        await tester.enterText(fields.last, '012345');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(confirm);
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+        expect(attempts, [
+          for (final code in ['111111', '012345', if (!prepaid) '012345'])
+            {
+              'grant_id': 2,
+              'offer_id': 'offer-1',
+              'code': code,
+              if (!prepaid) 'cash_collected': '35.20',
+            },
+        ]);
+        expect(find.text('Delivered · BB-123'), findsOneWidget);
+        expect(find.text('Cafe · BB-123'), findsNothing);
+        expect(confirm, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   for (final action in ['accept', 'decline', 'expire']) {
     testWidgets('driver can handle a trip offer: $action', (tester) async {
       var status = 'offered';

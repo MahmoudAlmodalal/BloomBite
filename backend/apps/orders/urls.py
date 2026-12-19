@@ -5,6 +5,7 @@ from apps.accounts.core import endpoint
 from .cancellation import cancel_order, request_cancellation
 from .console_views import order_timeline_console, orders_console
 from .customer_views import handle_list_orders, order_detail
+from .delivery import complete_delivery
 from .dispatch import merchant_dispatch, platform_dispatch
 from .kitchen_views import accept_order, advance_stage, decline_order, list_kitchen_orders
 from .offers import respond
@@ -30,6 +31,7 @@ urlpatterns = [
     path("workspace/dispatch", merchant_dispatch),
     path("delivery/offers", respond),
     path("delivery/pickup", pickup),
+    path("delivery/complete", complete_delivery),
     path("workspace/orders", list_kitchen_orders),
     path("workspace/orders/<uuid:order_id>/accept", accept_order),
     path("workspace/orders/<uuid:order_id>/decline", decline_order),

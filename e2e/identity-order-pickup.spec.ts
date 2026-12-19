@@ -59,6 +59,20 @@ test("kitchen handoff updates the customer's order in a separate session", async
     await expect(receipt).toContainText("Out for delivery");
     await expect(receipt).toContainText("Picked up");
     await expect(receipt).not.toContainText("Pickup code");
+    const deliveryCode = receipt.getByText(/^\d{6}$/);
+    await expect(deliveryCode).toBeVisible();
+    const { cash_due, currency } = await driverTrip();
+    expect(currency).toBe("ILS");
+    expect(cash_due).toMatch(/^\d+\.\d{2}$/);
+    const proof = { ...assignment, code: await deliveryCode.innerText(), cash_collected: cash_due };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect((await csrfPost(driver, "delivery/complete", proof)).status()).toBe(200);
+    }
+    expect(await driverTrip()).toBeUndefined();
+    await button(page, "Refresh").click();
+    await expect(receipt).toContainText("Delivered");
+    await expect(receipt).toContainText("Paid");
+    await expect(deliveryCode).toHaveCount(0);
   } finally {
     await Promise.all([driver.close(), manager.close(), kitchen.close(), fixture(page, "quote-reset")]);
   }

@@ -77,6 +77,31 @@ After pickup, dispatch cannot release or reassign the trip. To cancel an
 order already with a driver, operations must review the updated order,
 acknowledge pickup and supply a reason in the cancellation form.
 
+### Delivery and cash collection
+
+Apply the orders migration with `uv run --locked python manage.py migrate`
+before updating the clients. After pickup the driver sees either
+`prepaid: true` or a two-decimal `cash_due` string and `currency`. Only the
+customer's order detail endpoint returns the six-digit `delivery_code` while
+the order is out for delivery. Ask the customer for it at handoff.
+
+POST JSON to `/api/v1/delivery/complete` with `grant_id`, the accepted
+`offer_id` and the customer's `code` as a string. For cash orders include
+`cash_collected` as a decimal string such as `"35.00"`. Omit that field
+entirely for prepaid orders. Five incorrect codes pause attempts for one minute.
+
+For a short payment, MFA-verified operations staff can open **Staff console →
+Orders → Cash exceptions after pickup**, select the order reference and
+authorize a lower amount with a reason. This waives the difference once,
+preserves the original order total and records the operator. Have the driver
+refresh before collecting the approved amount. Drivers cannot set exceptions.
+
+Completion stores the proof digest, assignment and collection evidence in
+one transaction with the delivered event, marks payment settled and removes
+the trip from active work. An identical retry returns the original delivered
+status. A concurrent conflict can return HTTP 409. Refresh before retrying
+and never collect cash twice.
+
 ## API
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).

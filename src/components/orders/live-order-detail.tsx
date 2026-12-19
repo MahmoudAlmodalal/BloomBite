@@ -219,6 +219,18 @@ export function LiveOrderDetail({
                 </div>
               </section>
 
+              {order.delivery_code && (
+                <section className={styles.card}>
+                  <h2 className={styles.sectionTitle}>{en ? "Delivery code" : "رمز التسليم"}</h2>
+                  <strong className={styles.reference} dir="ltr">{order.delivery_code}</strong>
+                  <p className={styles.meta}>
+                    {en
+                      ? "Share this code with the driver only when you receive your order."
+                      : "شارك الرمز مع السائق فقط عند استلام طلبك."}
+                  </p>
+                </section>
+              )}
+
               {cancelSlot !== undefined ? (
                 renderSlot(cancelSlot, order, handleRefresh)
               ) : (

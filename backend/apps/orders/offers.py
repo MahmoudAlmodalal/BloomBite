@@ -160,12 +160,17 @@ def driver_trips(driver, language):
     results = []
     current = (
         offers.filter(visible)
-        .select_related("trip__order")
+        .select_related("trip__order", "trip__cash_exception")
         .only(
             "status",
             "expires_at",
             "trip__status",
             "trip__pickup_address",
+            "trip__cash_exception__amount",
+            "trip__order__payment_method",
+            "trip__order__payment_status",
+            "trip__order__currency",
+            "trip__order__total",
             "trip__order__reference",
             "trip__order__restaurant_name",
             "trip__order__restaurant_slug",
@@ -185,6 +190,12 @@ def driver_trips(driver, language):
         }
         if offer.trip.status == Trip.Status.ASSIGNED:
             row["pickup_address"] = offer.trip.pickup_address
+        elif offer.trip.status == Trip.Status.PICKED_UP:
+            due = offer.trip.cash_due
+            if due is not None:
+                row.update(cash_due=format(due, ".2f"), currency=order.currency)
+            elif order.payment_method == "electronic" and order.payment_status == "paid":
+                row["prepaid"] = True
         results.append(row)
     return results
 

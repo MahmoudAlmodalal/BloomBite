@@ -10,6 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
 
+from .delivery import delivery_code
 from .models import Order
 from .serializers import CURRENT_STATUSES, PAST_STATUSES, serialize_order
 
@@ -80,6 +81,8 @@ def _order_detail_endpoint(request):
             return error("order_not_found", 404)
 
         payload = serialize_order(order, include_timeline=True)
+        if order.order_status == "out_for_delivery" and order.delivery_status == "picked_up":
+            payload["delivery_code"] = delivery_code(order.pk)
 
     return JsonResponse(payload)
 
