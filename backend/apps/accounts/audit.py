@@ -22,6 +22,7 @@ _PUBLIC_KEYS = {
     "suspended",
     "pending_publication",
     "target_user_id",
+    "item_id",
     "grant_id",
     "member_id",
     "zone_id",

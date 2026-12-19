@@ -118,6 +118,7 @@ def check_permission(session, access):
         allowed = {
             "owner": grant.member_role == "owner",
             "manager": grant.member_role in ("owner", "manager"),
+            "kitchen": grant.member_role in ("owner", "manager", "kitchen"),
         }
     else:
         allowed = {}

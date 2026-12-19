@@ -1,0 +1,10 @@
+from django.db import models
+
+
+class SoldOut(models.Model):
+    """The kitchen's current hold survives replacement of published dish details."""
+
+    item = models.OneToOneField("MenuItem", on_delete=models.CASCADE, primary_key=True)
+
+    def __str__(self):
+        return f"Sold out: {self.item_id}"
