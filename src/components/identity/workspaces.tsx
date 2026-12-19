@@ -5,6 +5,7 @@ import { api, replaceSession, type Grant, type Session } from "./api";
 import { useAction } from "./action";
 import { Operator } from "./operator";
 import { Operations } from "./operations";
+import { KitchenQueue } from "./kitchen-queue";
 import { MenuEditor } from "./menu-editor";
 import { membershipLabels, RestaurantWorkspace } from "./restaurant";
 
@@ -96,8 +97,10 @@ export function Workspaces({ user }: { user: Session }) {
         <MenuEditor key={`menu-${active.id}`} user={user} grant={active} onPublished={setPublishedRevision} />
         <RestaurantWorkspace key={active.id} user={user} grant={active} />
       </>}
-    {active?.role === "restaurant" &&
-      <Operations key={active.id} user={user} grant={active} publishedRevision={publishedRevision} />}
+    {active?.role === "restaurant" && <>
+      <KitchenQueue key={`kitchen-${active.id}`} user={user} grant={active} />
+      <Operations key={active.id} user={user} grant={active} publishedRevision={publishedRevision} />
+    </>}
     {active?.role === "platform" && user.mfa_verified && <>
       {(active.can_manage || active.operations || active.support) ?
         <a href={active.can_manage || active.operations ? "/api/v1/staff/console" : "/api/v1/staff/console/support"}>
