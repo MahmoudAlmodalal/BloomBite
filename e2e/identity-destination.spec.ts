@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { button } from "./identity-helpers";
 
+test("an inaccessible point can be corrected without losing directions", async ({ page }) => {
+  await page.goto("/en/account/addresses");
+  await page.getByLabel("Street address").fill("North gate");
+  await page.getByLabel("Entrance directions").fill("Ring twice");
+  await page.getByLabel("Latitude").fill("31.5");
+  await page.getByLabel("Longitude").fill("34.7");
+  await button(page, "Review destination").click();
+  await button(page, "Confirm destination").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("accessible road");
+  await expect(page.getByLabel("Entrance directions")).toHaveValue("Ring twice");
+  await page.getByLabel("Longitude").fill("34.5");
+  await button(page, "Review destination").click();
+  await button(page, "Confirm destination").click();
+  await expect(page.getByText("Destination confirmed")).toBeVisible();
+});
+
 test("a guest can review and confirm a temporary pin with location denied", async ({ page }) => {
   await page.context().clearPermissions();
   await page.addInitScript(() => {

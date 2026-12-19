@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { api, RequestError } from "@/components/identity/api";
 import { useDestination, type Destination, type Entry, type Point } from "./destination";
 import { PinGrid, validPoint } from "./pin-grid";
 import { LocationAssistance } from "./location-assistance";
 
 const empty: Entry = { address: "", instructions: "", latitude: "", longitude: "" };
+
+// A provider can supply a map with the same point and correction callbacks.
+export const DeliveryMap = createContext<(props: ComponentProps<typeof PinGrid>) => ReactNode>(
+  props => <PinGrid {...props} />,
+);
 
 function Summary({ entry }: { entry: Entry }) {
   return <>
@@ -38,6 +43,7 @@ export function DestinationForm({ en, initial = empty, onConfirm }: {
     latitude: initial.latitude, longitude: initial.longitude,
   });
   const [anchor, setAnchor] = useState<Point>();
+  const renderMap = useContext(DeliveryMap);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,7 +65,9 @@ export function DestinationForm({ en, initial = empty, onConfirm }: {
     } catch (failure) {
       if (failure instanceof RequestError && failure.status === 400) {
         setReview(false);
-        setError(failure.message === "invalid_coordinates" ? coordinates :
+        setError(failure.message === "unroutable_point" ?
+          (en ? "Move the pin closer to an accessible road or entrance." : "حرّك الدبوس بالقرب من طريق أو مدخل يمكن الوصول إليه.") :
+          failure.message === "invalid_coordinates" ? coordinates :
           en ? "Check the address and directions." : "تحقق من العنوان وتعليمات الوصول.");
       } else setError(en ? "Confirmation is temporarily unavailable." : "تأكيد الوجهة غير متاح مؤقتًا.");
     } finally {
@@ -102,10 +110,13 @@ export function DestinationForm({ en, initial = empty, onConfirm }: {
         <label>{en ? "Longitude" : "خط الطول"}
           <input required dir="ltr" value={draft.longitude} onChange={e => { setAnchor(undefined); setDraft({ ...draft, longitude: e.target.value }); }} />
         </label>
-        {validPoint(draft) && <PinGrid en={en} origin={anchor ?? draft} point={draft} onMove={point => {
+        {validPoint(draft) && renderMap({
+          en, origin: anchor ?? draft, point: draft,
+          onMove: point => {
             setAnchor(anchor ?? draft);
             setDraft({ ...draft, ...point });
-          }} />}
+          },
+        })}
         {error && <p role="alert">{error}</p>}
         <button type="submit">{en ? "Review destination" : "مراجعة الوجهة"}</button>
       </>}
