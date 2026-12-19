@@ -1,9 +1,20 @@
 from django.urls import path
 
 from ..views.catalog import RestaurantDetail, RestaurantList
+from ..views.products import MenuAvailability, ProductDetail
 
 urlpatterns = [
     path("restaurants", RestaurantList.as_view(), name="listRestaurants"),
+    path(
+        "restaurants/<uuid:restaurant_id>/availability",
+        MenuAvailability.as_view(),
+        name="getMenuAvailability",
+    ),
+    path(
+        "restaurants/<uuid:restaurant_id>/products/<uuid:item_id>",
+        ProductDetail.as_view(),
+        name="getProduct",
+    ),
     # Validate after path decoding so malformed slugs return the documented 400.
     path("restaurants/<str:slug>", RestaurantDetail.as_view(), name="getRestaurant"),
 ]
