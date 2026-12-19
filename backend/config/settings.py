@@ -29,6 +29,12 @@ ORDER_ACCEPTANCE_TIMEOUT_SECONDS = env.int("ORDER_ACCEPTANCE_TIMEOUT_SECONDS", d
 CASH_ON_DELIVERY_ENABLED = env.bool(
     "CASH_ON_DELIVERY_ENABLED", default=DJANGO_ENV in ("development", "test")
 )
+PLATFORM_DISPATCH_ENABLED = env.bool(
+    "PLATFORM_DISPATCH_ENABLED", default=DJANGO_ENV in ("development", "test")
+)
+MERCHANT_DISPATCH_ENABLED = env.bool(
+    "MERCHANT_DISPATCH_ENABLED", default=DJANGO_ENV in ("development", "test")
+)
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 INSTALLED_APPS = [

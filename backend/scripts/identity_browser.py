@@ -51,7 +51,13 @@ def change_fixture(request, action):
         zone.selected_mode = ""
         zone.revision += 1
         zone.save()
-    elif action in {"quote-price", "quote-sold-out", "quote-coverage", "quote-reset"}:
+    elif action in {
+        "quote-price",
+        "quote-sold-out",
+        "quote-coverage",
+        "quote-reset",
+        "quote-merchant",
+    }:
         from apps.catalog.models import MenuItem, SoldOut
         from apps.delivery.models import DeliveryZone
 
@@ -61,12 +67,16 @@ def change_fixture(request, action):
             SoldOut.objects.get_or_create(item=soup)
         elif action == "quote-coverage":
             zones.update(enabled=False)
+        elif action == "quote-merchant":
+            zones.get().options.update(mode="merchant")
+            zones.update(selected_mode="merchant")
         else:
             soup.price_amount = "55.00" if action == "quote-price" else "51.25"
             soup.save()
             if action == "quote-reset":
                 SoldOut.objects.filter(item=soup).delete()
-                zones.update(enabled=True)
+                zones.get().options.update(mode="platform")
+                zones.update(enabled=True, selected_mode="platform")
     else:
         return HttpResponseNotFound()
     return HttpResponse(status=204)
@@ -125,6 +135,8 @@ def main():
     os.environ.update(
         DJANGO_SETTINGS_MODULE="config.settings",
         DJANGO_ENV="test",
+        MERCHANT_DISPATCH_ENABLED="true",
+        PLATFORM_DISPATCH_ENABLED="true",
         POSTGRES_DB="browser_" + secrets.token_hex(8),
         WEB_ORIGINS="http://127.0.0.1:3210",
         EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
@@ -196,6 +208,7 @@ def main():
         )
         owner.grants.create(role="restaurant", restaurant=other, member_role="owner")
         delivery_fixtures(other)
+        cafe = Restaurant.objects.get(slug="quote-cafe")
         kitchen = User.objects.create_user(
             "quote-kitchen@example.test",
             os.environ["BB02_PASSWORD"],
@@ -205,9 +218,24 @@ def main():
         kitchen.grants.create(role="customer")
         kitchen.grants.create(
             role="restaurant",
-            restaurant=Restaurant.objects.get(slug="quote-cafe"),
+            restaurant=cafe,
             member_role="kitchen",
         )
+        manager = User.objects.create_user(
+            "quote-manager@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="en",
+        )
+        manager.grants.create(
+            role="restaurant",
+            restaurant=cafe,
+            member_role="manager",
+        )
+        dispatcher = User.objects.create_user(
+            "dispatch@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+        )
+        dispatcher.grants.create(role="platform", operations=True)
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)

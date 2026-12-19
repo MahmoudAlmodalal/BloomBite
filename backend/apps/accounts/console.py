@@ -4,6 +4,7 @@ import json
 from secrets import token_urlsafe
 from uuid import UUID
 
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, Value, When
@@ -79,6 +80,7 @@ def render_console(request, template, context, *, status=200):
             "theme": user.theme,
             "account_url": prefix + "/account",
             "nonce": nonce,
+            "platform_dispatch_enabled": settings.PLATFORM_DISPATCH_ENABLED,
         },
         status=status,
     )

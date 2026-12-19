@@ -10,6 +10,27 @@ The acceptance window defaults to 600 seconds. Set
 to expire unanswered orders even when nobody opens the queue. Repeating
 the command is safe.
 
+## Dispatch queues
+
+Acceptance records one unassigned trip in the order transaction. The migration
+also creates trips for existing accepted, preparing and ready orders awaiting
+delivery. Coverage changes leave each order’s checkout mode intact.
+
+Enable each queue independently in the backend environment and restart Django.
+Both settings default to on in development and test and off elsewhere.
+
+- `PLATFORM_DISPATCH_ENABLED` lets MFA-verified operations staff and admins open
+  **Staff console → Dispatch** at `/api/v1/staff/console/dispatch`.
+- `MERCHANT_DISPATCH_ENABLED` lets owners and managers see **Merchant dispatch**
+  in their selected restaurant workspace. The workspace reads
+  `GET /api/v1/workspace/dispatch?grant_id=<active grant>`.
+
+Turning a queue off blocks reads and preserves trips for later rollout.
+Both queues refresh every 15 seconds and list ready orders first. A trip remains
+visible during a cancellation request until operations cancels the order.
+
+## API
+
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).
 Both clients use the anonymous catalog GETs. The preview cart stays separate.
 See [Menu publishing and kitchen controls](../docs/backend/Menus.md) for draft publication, product details, media hosting and availability.

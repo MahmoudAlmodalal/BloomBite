@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.accounts.core import endpoint, error, require_scope
 
 from .expiry import mark_order_expired
-from .models import Order, OrderEvent
+from .models import Order, OrderEvent, Trip
 from .serializers import PAST_STATUSES, serialize_order
 
 _ACTIVE_STATUSES = ("awaiting_acceptance", "accepted", "preparing", "ready", "out_for_delivery")
@@ -156,6 +156,7 @@ def _accept_order(request, order_id):
     order.order_status = "accepted"
     order.prep_time_minutes = prep_time_minutes
     order.save(update_fields=["order_status", "prep_time_minutes", "updated_at"])
+    Trip.objects.create(order=order)
     OrderEvent.objects.create(
         order=order,
         event_type="accepted",

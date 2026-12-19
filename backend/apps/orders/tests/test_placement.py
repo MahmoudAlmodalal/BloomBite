@@ -151,6 +151,8 @@ def test_cod_placement_happy_path_creates_order_event_and_clears_cart(devices, c
 
 
 def test_electronic_placement_is_gated_awaiting_payment(devices, checkout):
+    from apps.orders.models import Trip
+
     web, _ = devices
     quote, _item, _option, _home = checkout
 
@@ -166,6 +168,7 @@ def test_electronic_placement_is_gated_awaiting_payment(devices, checkout):
     body = response.json()
     assert body["payment_method"] == "electronic"
     assert body["order_status"] == "awaiting_payment"
+    assert not Trip.objects.exists()
     assert body["payment_status"] == "pending_payment"
     assert body["delivery_status"] == "pending"
     assert body["acceptance_deadline_at"] is None

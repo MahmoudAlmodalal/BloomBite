@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block head %}{% endblock %}
   <title>BloomBite · {% if en %}Staff console{% else %}لوحة الموظفين{% endif %}</title>
   <style nonce="{{ nonce }}">
     :root {
@@ -66,6 +67,9 @@
         {% if grant.can_manage or grant.operations %}
           <a href="/api/v1/staff/console">{% if en %}Restaurants{% else %}المطاعم{% endif %}</a>
           <a href="/api/v1/staff/console/orders">{% if en %}Orders{% else %}الطلبات{% endif %}</a>
+          {% if platform_dispatch_enabled %}
+            <a href="/api/v1/staff/console/dispatch">{% if en %}Dispatch{% else %}إدارة التوصيل{% endif %}</a>
+          {% endif %}
         {% endif %}
         {% if grant.can_manage %}
           <a href="/api/v1/staff/console/admin">{% if en %}Staff{% else %}الموظفون{% endif %}</a>
