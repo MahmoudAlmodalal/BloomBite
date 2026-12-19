@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, replaceSession, type Grant, type Session } from "./api";
 import { useAction } from "./action";
 import { Operator } from "./operator";
+import { MenuEditor } from "./menu-editor";
 import { membershipLabels, RestaurantWorkspace } from "./restaurant";
 
 const roles = {
@@ -89,7 +90,10 @@ export function Workspaces({ user }: { user: Session }) {
       </details>
     </fieldset>
     {active?.role === "restaurant" && (active.member_role === "owner" || active.member_role === "manager") &&
-      <RestaurantWorkspace key={active.id} user={user} grant={active} />}
+      <>
+        <MenuEditor key={`menu-${active.id}`} user={user} grant={active} />
+        <RestaurantWorkspace key={active.id} user={user} grant={active} />
+      </>}
     {active?.role === "platform" && user.mfa_verified && <>
       {(active.can_manage || active.operations || active.support) ?
         <a href={active.can_manage || active.operations ? "/api/v1/staff/console" : "/api/v1/staff/console/support"}>

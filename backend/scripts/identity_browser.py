@@ -43,9 +43,43 @@ def change_fixture(request, action):
         Grant.objects.filter(user__email="employee@example.test", role="restaurant").update(
             active=False
         )
+    elif action == "disable-delivery":
+        from apps.delivery.models import DeliveryZone
+
+        zone = DeliveryZone.objects.get(restaurant__slug="other", name="Market")
+        zone.options.update(enabled=False)
+        zone.selected_mode = ""
+        zone.revision += 1
+        zone.save()
     else:
         return HttpResponseNotFound()
     return HttpResponse(status=204)
+
+
+def delivery_fixtures(other):
+    from apps.catalog.models import Restaurant
+    from apps.delivery.models import DeliveryZone
+
+    harbor = Restaurant.objects.get(slug="samboro-ramen")
+    for restaurant, name, mode in ((harbor, "Harbor", "platform"), (other, "Market", "")):
+        zone = DeliveryZone.objects.create(
+            restaurant=restaurant,
+            name=name,
+            south="31.0",
+            north="32.0",
+            west="34.0",
+            east="35.0",
+            priority=10,
+            enabled=True,
+            selected_mode=mode,
+        )
+        zone.options.create(
+            mode=mode or "merchant",
+            enabled=True,
+            fee="8.50",
+            minimum_subtotal="35.00",
+            currency="ILS",
+        )
 
 
 def main():
@@ -68,6 +102,16 @@ def main():
     try:
         signal.signal(signal.SIGTERM, stop)
         call_command("seed_catalog")
+        samboro = Restaurant.objects.get(slug="samboro-ramen")
+        for role in ("owner", "manager", "kitchen"):
+            member = User.objects.create_user(
+                f"menu-{role}@example.test",
+                os.environ["BB02_PASSWORD"],
+                is_verified=True,
+                language="en",
+            )
+            member.grants.create(role="customer")
+            member.grants.create(role="restaurant", restaurant=samboro, member_role=role)
         other = Restaurant.objects.create(
             slug="other",
             name_ar="آخر",
@@ -99,6 +143,7 @@ def main():
             "other-owner@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
         )
         owner.grants.create(role="restaurant", restaurant=other, member_role="owner")
+        delivery_fixtures(other)
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)
