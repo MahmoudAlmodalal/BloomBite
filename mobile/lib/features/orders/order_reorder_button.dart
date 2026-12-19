@@ -40,11 +40,15 @@ class _OrderReorderButtonState extends State<OrderReorderButton> {
         data: {'replace_cart': replaceCart},
       );
       if (!mounted) return;
-      final added = (result['added'] as List? ?? const []).cast<AccountData>();
+      final added = (result['added'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
       final skipped = (result['skipped'] as List? ?? const [])
-          .cast<AccountData>();
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
       final repriced = (result['repriced'] as List? ?? const [])
-          .cast<AccountData>();
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
 
       if (skipped.isEmpty && repriced.isEmpty) {
         setState(() {
@@ -78,7 +82,8 @@ class _OrderReorderButtonState extends State<OrderReorderButton> {
         return;
       }
       final detailsSkipped = (err.details?['skipped'] as List? ?? const [])
-          .cast<AccountData>();
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
       setState(() {
         _busy = false;
         _panel = _ReorderPanelKind.error;
@@ -272,10 +277,20 @@ class _OrderReorderButtonState extends State<OrderReorderButton> {
                     style: bbText(13, colors.text, weight: 700),
                   ),
                   for (final entry in _repriced)
-                    Text(
-                      '${_localizedName(entry['name'], isRtl, entry['item_id']?.toString() ?? '')}: '
-                      '${entry['previous_amount']} → ${entry['current_amount']} ${entry['currency']}',
-                      style: bbText(13, colors.secondary),
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${_localizedName(entry['name'], isRtl, entry['item_id']?.toString() ?? '')}:',
+                          style: bbText(13, colors.secondary),
+                        ),
+                        Text(
+                          '${entry['previous_amount']} → ${entry['current_amount']} ${entry['currency']}',
+                          textDirection: TextDirection.ltr,
+                          style: bbText(13, colors.secondary),
+                        ),
+                      ],
                     ),
                 ],
                 if (_skipped.isNotEmpty) ...[

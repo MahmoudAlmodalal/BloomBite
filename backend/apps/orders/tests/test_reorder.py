@@ -90,10 +90,12 @@ def _place_order_with_lines(web, home, lines, submission_key):
         web, QUOTE, revision=rev, address_id=home["id"], address_revision=home["revision"]
     )
     assert quote_resp.status_code == 200, quote_resp.json()
+    review_resp = post(web, "/api/v1/account/quote/review", quote_id=quote_resp.json()["quote_id"])
+    assert review_resp.status_code == 200, review_resp.json()
     order_resp = post(
         web,
         ORDERS,
-        quote_id=quote_resp.json()["quote_id"],
+        quote_id=review_resp.json()["quote_id"],
         payment_method="cash_on_delivery",
         submission_key=submission_key,
     )

@@ -227,6 +227,8 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
               session: widget.session,
               onUpdated: (updated) => setState(() => _order = updated),
               onConflict: _load,
+              cancellationRequestedAt: order.cancellationRequestedAt,
+              cancellationRequestReason: order.cancellationRequestReason,
             ),
             OrderReorderButton(
               session: widget.session,

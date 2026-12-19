@@ -64,7 +64,9 @@ def checkout(devices, seeded):
     reference = {"revision": 1, "address_id": home["id"], "address_revision": home["revision"]}
     quote_resp = post(web, QUOTE, **reference)
     assert quote_resp.status_code == 200
-    return quote_resp.json(), item, option, home
+    review_resp = post(web, REVIEW, quote_id=quote_resp.json()["quote_id"])
+    assert review_resp.status_code == 200
+    return review_resp.json(), item, option, home
 
 
 def test_cod_placement_happy_path_creates_order_event_and_clears_cart(devices, checkout):
@@ -333,11 +335,14 @@ def test_stale_paused_closed_sold_out_expired_and_minimum_reject_preserving_cart
     assert "price_changed" in price_resp.json()["reasons"]
     assert web.get(CART).json() == original_cart
 
-    # Below minimum subtotal on a fresh quote -> 409 minimum_not_met
+    # Below minimum subtotal on a fresh reviewed quote -> 409 minimum_not_met
     DeliveryOption.objects.filter(pk=option.pk).update(minimum_subtotal=Decimal("200.00"))
     min_quote = post(
         web, QUOTE, revision=1, address_id=home["id"], address_revision=home["revision"]
     ).json()
+    min_review = post(web, REVIEW, quote_id=min_quote["quote_id"])
+    assert min_review.status_code == 409
+    assert min_review.json()["error"] == "minimum_not_met"
     min_resp = post(
         web,
         ORDERS,
@@ -346,7 +351,7 @@ def test_stale_paused_closed_sold_out_expired_and_minimum_reject_preserving_cart
         submission_key="min-key",
     )
     assert min_resp.status_code == 409
-    assert min_resp.json()["error"] == "minimum_not_met"
+    assert min_resp.json()["error"] == "quote_not_reviewed"
     assert web.get(CART).json() == original_cart
     assert Order.objects.count() == 0
 
@@ -584,4 +589,52 @@ def test_concurrent_same_quote_different_keys_allows_only_one(devices, checkout)
     assert statuses == [201, 409], results
     conflict = next(body for status, body in results if status == 409)
     assert conflict["error"] == "quote_consumed"
+    assert Order.objects.count() == 1
+
+
+def test_unreviewed_quote_rejected_with_409_preserving_cart(devices, checkout):
+    from apps.orders.models import Order
+
+    web, _ = devices
+    _reviewed_quote, _item, _option, home = checkout
+    cart_before = web.get(CART).json()
+    unreviewed = post(
+        web,
+        QUOTE,
+        revision=cart_before["revision"],
+        address_id=home["id"],
+        address_revision=home["revision"],
+    )
+    assert unreviewed.status_code == 200
+    assert unreviewed.json()["reviewed"] is False
+
+    rejected = post(
+        web,
+        ORDERS,
+        quote_id=unreviewed.json()["quote_id"],
+        payment_method="cash_on_delivery",
+        submission_key="unreviewed-attempt-1",
+    )
+    assert rejected.status_code == 409
+    assert rejected.json()["error"] == "quote_not_reviewed"
+    assert Order.objects.count() == 0
+    assert web.get(CART).json() == cart_before
+
+    # Reviewing the quote issues a new reviewed token accepted idempotently by review_quote.
+    reviewed = post(web, REVIEW, quote_id=unreviewed.json()["quote_id"])
+    assert reviewed.status_code == 200
+    assert reviewed.json()["reviewed"] is True
+    assert reviewed.json()["quote_id"] != unreviewed.json()["quote_id"]
+    rereviewed = post(web, REVIEW, quote_id=reviewed.json()["quote_id"])
+    assert rereviewed.status_code == 200
+    assert rereviewed.json()["quote_id"] == reviewed.json()["quote_id"]
+
+    placed = post(
+        web,
+        ORDERS,
+        quote_id=reviewed.json()["quote_id"],
+        payment_method="cash_on_delivery",
+        submission_key="reviewed-attempt-1",
+    )
+    assert placed.status_code == 201
     assert Order.objects.count() == 1

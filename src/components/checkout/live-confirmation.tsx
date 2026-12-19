@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { appRoot } from "@/components/identity/api";
+import { appRoot, RequestError } from "@/components/identity/api";
 import {
   cacheOrderReceipt,
   deliveryStatusLabel,
@@ -52,9 +52,12 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
         cacheOrderReceipt(fetched);
         setOrder(fetched);
         setFailed(false);
-      } catch {
+      } catch (err) {
         if (!active) return;
-        if (cached) {
+        if (err instanceof RequestError && [401, 403, 404].includes(err.status)) {
+          setOrder(null);
+          setFailed(true);
+        } else if (cached) {
           setOrder(cached);
           setFailed(false);
         } else {

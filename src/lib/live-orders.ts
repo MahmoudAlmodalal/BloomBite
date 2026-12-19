@@ -1,6 +1,6 @@
 "use client";
 
-import { api } from "@/components/identity/api";
+import { api, serverCartResetEvent } from "@/components/identity/api";
 import type { CartLine } from "./live-cart";
 
 export type PaymentMethod = "cash_on_delivery" | "electronic";
@@ -98,6 +98,13 @@ const receiptPrefix = "bloombite-order-receipt:";
 
 const memoryKeys = new Map<string, string>();
 const memoryReceipts = new Map<string, LiveOrder>();
+
+if (typeof window !== "undefined") {
+  window.addEventListener(serverCartResetEvent, () => {
+    memoryKeys.clear();
+    memoryReceipts.clear();
+  });
+}
 
 function randomKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

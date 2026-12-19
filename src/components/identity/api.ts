@@ -90,7 +90,13 @@ export function clearDevice(keepGuestCart = false, keepDemoCart = keepGuestCart)
     for (const key of Object.keys(sessionStorage)) {
       if (demo && key.startsWith("bloombite-demo-cart")) continue;
       if (guest && key === "bloombite-guest-cart") continue;
-      if (/^bloombite-demo-(cart|receipt)/.test(key) || key === "bloombite-guest-cart") sessionStorage.removeItem(key);
+      if (
+        /^bloombite-demo-(cart|receipt)/.test(key) ||
+        /^bloombite-order-(key|receipt):/.test(key) ||
+        key === "bloombite-guest-cart"
+      ) {
+        sessionStorage.removeItem(key);
+      }
     }
   } catch { /* Storage may be disabled. */ }
   try {

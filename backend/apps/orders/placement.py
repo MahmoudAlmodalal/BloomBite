@@ -139,6 +139,8 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             return error("quote_consumed", 409)
 
         _, prev_terms, prev_option_id, prev_zone_rev = payload
+        if prev_terms.get("reviewed") is not True:
+            return error("quote_not_reviewed", 409)
         now = timezone.now()
         expires_at = datetime.fromisoformat(prev_terms["expires_at"])
         if expires_at <= now:

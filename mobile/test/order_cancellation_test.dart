@@ -226,4 +226,40 @@ void main() {
       expect(find.byType(OutlinedButton), findsNothing);
     }
   });
+
+  testWidgets('pending cancellation request shows from model fields when timeline is empty', (
+    tester,
+  ) async {
+    final json = orderJson(
+      orderStatus: 'accepted',
+      deliveryStatus: 'pending',
+      paymentStatus: 'cash_due',
+    );
+    json['cancellation_requested_at'] = '2026-12-19T14:00:00+00:00';
+    json['cancellation_request_reason'] = 'Ordered wrong size';
+    json['timeline'] = [];
+    final order = LiveOrder.fromJson(json);
+
+    expect(order.cancellationRequestedAt, isNotNull);
+    expect(order.cancellationRequestReason, 'Ordered wrong size');
+
+    final session = await signedInSession((request) async => reply({}, 200));
+    addTearDown(session.dispose);
+
+    await tester.pumpWidget(
+      wrap(
+        OrderCancelControls(
+          order: order,
+          session: session,
+          onUpdated: (_) {},
+          onConflict: () {},
+          cancellationRequestedAt: order.cancellationRequestedAt,
+          cancellationRequestReason: order.cancellationRequestReason,
+        ),
+      ),
+    );
+    expect(find.textContaining('operations team'), findsOneWidget);
+    expect(find.textContaining('Ordered wrong size'), findsOneWidget);
+    expect(find.text('Request cancellation'), findsNothing);
+  });
 }

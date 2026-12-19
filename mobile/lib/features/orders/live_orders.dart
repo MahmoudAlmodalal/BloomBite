@@ -14,7 +14,7 @@ class LiveOrderEvent {
   });
 
   factory LiveOrderEvent.fromJson(AccountData json) => LiveOrderEvent(
-    id: json['id'] as int,
+    id: (json['id'] as int?) ?? 0,
     eventType: (json['event_type'] as String?) ?? '',
     fromStatus: (json['from_status'] as String?) ?? '',
     toStatus: (json['to_status'] as String?) ?? '',
@@ -116,6 +116,8 @@ class LiveOrder {
     required this.prepTimeMinutes,
     required this.declineReason,
     required this.cancellationReason,
+    this.cancellationRequestedAt,
+    this.cancellationRequestReason = '',
     required this.acceptanceDeadlineAt,
     required this.createdAt,
     required this.timeline,
@@ -161,6 +163,11 @@ class LiveOrder {
       prepTimeMinutes: json['prep_time_minutes'] as int?,
       declineReason: (json['decline_reason'] as String?) ?? '',
       cancellationReason: (json['cancellation_reason'] as String?) ?? '',
+      cancellationRequestedAt: DateTime.tryParse(
+        (json['cancellation_requested_at'] as String?) ?? '',
+      ),
+      cancellationRequestReason:
+          (json['cancellation_request_reason'] as String?) ?? '',
       acceptanceDeadlineAt: DateTime.tryParse(
         (json['acceptance_deadline_at'] as String?) ?? '',
       ),
@@ -197,6 +204,8 @@ class LiveOrder {
   final int? prepTimeMinutes;
   final String declineReason;
   final String cancellationReason;
+  final DateTime? cancellationRequestedAt;
+  final String cancellationRequestReason;
   final DateTime? acceptanceDeadlineAt;
   final DateTime? createdAt;
   final List<LiveOrderEvent> timeline;

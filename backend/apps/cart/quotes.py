@@ -312,7 +312,13 @@ def review_quote(request):
             },
             status=409,
         )
-    return JsonResponse({**prev_terms, "quote_id": data["quote_id"], "reviewed": True})
+    reviewed_terms = {**prev_terms, "reviewed": True}
+    reviewed_token = data["quote_id"]
+    if not prev_terms.get("reviewed"):
+        reviewed_token = signing.dumps(
+            [request.identity.pk, reviewed_terms, prev_option_id, prev_zone_rev], salt=SALT
+        )
+    return JsonResponse({**reviewed_terms, "quote_id": reviewed_token, "reviewed": True})
 
 
 urlpatterns = [
