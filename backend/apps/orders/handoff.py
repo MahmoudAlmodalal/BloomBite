@@ -23,10 +23,6 @@ def lock_assignment(request, *, delivery=False):
         or fields != {"grant_id", "offer_id", "code"}
     ):
         return None, core.error("invalid")
-    try:
-        offer_id = UUID(str(data["offer_id"]))
-    except ValueError:
-        return None, core.error("invalid")
     code = data["code"]
     if not isinstance(code, str) or not re.fullmatch("[0-9]{6}", code):
         return None, core.error("invalid_delivery_code" if delivery else "invalid_pickup_code")
@@ -34,6 +30,14 @@ def lock_assignment(request, *, delivery=False):
     statuses = [TripOffer.Status.ASSIGNED]
     if delivery:
         statuses.append(TripOffer.Status.COMPLETED)
+    return lock_driver_offer(request, statuses)
+
+
+def lock_driver_offer(request, statuses):
+    try:
+        offer_id = UUID(str(request.data["offer_id"]))
+    except ValueError:
+        return None, core.error("invalid")
     grant = request.login_session.grant
     # Dispatch, kitchen changes and operations cancellation all lock this same row.
     order = (

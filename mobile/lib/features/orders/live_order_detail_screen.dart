@@ -215,6 +215,16 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                       ),
                     ],
                   ),
+                  if (order.approvedCash case final amount?)
+                    _amountRow(
+                      bbCopy(
+                        context,
+                        'المبلغ النقدي المعتمد',
+                        'Approved cash amount',
+                      ),
+                      '$amount ${order.currency}',
+                      bbText(14, colors.text, weight: 700),
+                    ),
                   if (order.deliveryCode case final code?) ...[
                     Text(bbCopy(context, 'رمز التسليم', 'Delivery code')),
                     Text(

@@ -8,9 +8,10 @@ CURRENT_STATUSES = {
     "accepted",
     "preparing",
     "ready",
+    "delivery_review",
     "out_for_delivery",
 }
-PAST_STATUSES = {"delivered", "rejected", "cancelled", "expired"}
+PAST_STATUSES = {"failed", "delivered", "rejected", "cancelled", "expired"}
 
 
 def _money(value: Decimal) -> str:

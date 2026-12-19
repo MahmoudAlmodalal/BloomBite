@@ -102,6 +102,32 @@ the trip from active work. An identical retry returns the original delivered
 status. A concurrent conflict can return HTTP 409. Refresh before retrying
 and never collect cash twice.
 
+### Delivery exceptions
+
+After pickup the assigned driver can POST JSON to `/api/v1/delivery/cases`
+with `grant_id`, `offer_id`, the integer `attempt` from the driver trip,
+`reason` and `details` (1–500 characters). Choose `unreachable`,
+`failed_handoff` or `cash_discrepancy`. For the last option include
+`cash_offered` as a decimal string, including `"0.00"` if no cash was
+offered. This records evidence only. Replaying the same report on the
+assignment returns the original `case_id`. Refresh after a 409 conflict.
+
+The order moves to `delivery_review` while the trip remains picked up.
+The driver cannot complete it and the customer no longer sees a handoff code.
+MFA-verified operations staff review reports in **Staff console → Orders →
+Delivery exceptions**. Check the evidence and any cancellation request,
+choose a decision, give a reason and acknowledge pickup. Decisions and
+evidence remain in the operations timeline. Customers and restaurants see
+the status changes only. A repeated identical decision has no further effect.
+
+- Retry permits another attempt with a fresh customer code. Refresh both
+  devices. A shortfall can be approved once at the reported amount. Both
+  parties see the approved amount, and the original receipt total is preserved.
+  Collection still requires the exact amount and a verified handoff.
+- Failure and cancellation end the assignment and revoke driver access.
+  Outstanding cash becomes `uncollected`. A prepaid order keeps its recorded
+  payment status. These actions do not issue a refund.
+
 ## API
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).

@@ -14,7 +14,9 @@ ORDER_STATUSES = (
     ("accepted", "Accepted"),
     ("preparing", "Preparing"),
     ("ready", "Ready"),
+    ("delivery_review", "Delivery under review"),
     ("out_for_delivery", "Out for delivery"),
+    ("failed", "Delivery failed"),
     ("delivered", "Delivered"),
     ("rejected", "Rejected"),
     ("cancelled", "Cancelled"),
@@ -25,11 +27,13 @@ DELIVERY_STATUSES = (
     ("pending", "Pending"),
     ("assigned", "Assigned"),
     ("picked_up", "Picked up"),
+    ("failed", "Delivery failed"),
     ("delivered", "Delivered"),
     ("cancelled", "Cancelled"),
 )
 
 PAYMENT_STATUSES = (
+    ("uncollected", "Cash not collected"),
     ("cash_due", "Cash due"),
     ("pending_payment", "Pending payment"),
     ("paid", "Paid"),
@@ -97,6 +101,7 @@ class Trip(models.Model):
         UNASSIGNED = "unassigned", "Unassigned"
         ASSIGNED = "assigned", "Assigned"
         PICKED_UP = "picked_up", "Picked up"
+        FAILED = "failed", "Failed"
         DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
 
@@ -161,6 +166,7 @@ class TripOffer(models.Model):
     expires_at = models.DateTimeField()
     pickup_failures = models.PositiveSmallIntegerField(default=0)
     pickup_retry_at = models.DateTimeField(null=True)
+    delivery_attempt = models.PositiveIntegerField(default=1)
     delivery_failures = models.PositiveSmallIntegerField(default=0)
     delivery_retry_at = models.DateTimeField(null=True)
     accepted_at = models.DateTimeField(null=True)
@@ -205,3 +211,59 @@ class DeliveryProof(models.Model):
 
     def __str__(self):
         return f"DeliveryProof({self.trip_id})"
+
+
+class DeliveryCase(models.Model):
+    """Private report and operations decision for one attempt on an assignment."""
+
+    class Reason(models.TextChoices):
+        UNREACHABLE = "unreachable", "Unreachable destination"
+        HANDOFF = "failed_handoff", "Failed handoff"
+        CASH = "cash_discrepancy", "Cash discrepancy"
+
+    class Decision(models.TextChoices):
+        RETRY = "retry", "Retry delivery"
+        APPROVE = "approve_cash", "Approve lower cash amount"
+        FAIL = "fail", "Fail delivery"
+        CANCEL = "cancel", "Cancel order"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    offer = models.ForeignKey(TripOffer, on_delete=models.PROTECT, related_name="cases")
+    attempt = models.PositiveIntegerField()
+    reported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.CharField(max_length=24, choices=Reason)
+    details = models.CharField(max_length=500)
+    cash_due = models.DecimalField(max_digits=10, decimal_places=2, null=True)
+    cash_offered = models.DecimalField(max_digits=10, decimal_places=2, null=True)
+    reported_at = models.DateTimeField(auto_now_add=True)
+
+    decision = models.CharField(max_length=16, choices=Decision, blank=True)
+    resolution_reason = models.CharField(max_length=500, blank=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    resolved_at = models.DateTimeField(null=True)
+    waiver = models.OneToOneField(CashException, on_delete=models.PROTECT, null=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=["offer", "attempt"], name="one_case_per_attempt"),
+            models.UniqueConstraint(
+                fields=["offer"], condition=models.Q(resolved_at=None), name="one_open_case"
+            ),
+        )
+
+    def __str__(self):
+        return f"DeliveryCase({self.offer_id}, {self.attempt})"
+
+    @property
+    def can_approve(self):
+        return (
+            self.reason == self.Reason.CASH
+            and self.cash_offered is not None
+            and self.cash_due is not None
+            and self.cash_offered < self.cash_due
+            and not hasattr(self.offer.trip, "cash_exception")
+        )

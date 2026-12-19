@@ -8,6 +8,7 @@ const _postAcceptanceStatuses = <String>{
   'accepted',
   'preparing',
   'ready',
+  'delivery_review',
   'out_for_delivery',
 };
 

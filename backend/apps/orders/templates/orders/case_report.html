@@ -1,0 +1,12 @@
+<p><strong>{% if en %}{{ case.get_reason_display }}{% elif case.reason == "unreachable" %}تعذر الوصول للوجهة{% elif case.reason == "failed_handoff" %}تعذر التسليم{% else %}اختلاف المبلغ النقدي{% endif %}</strong>
+  · <bdi>{{ case.reported_by.email }}</bdi> · <span dir="ltr">{{ case.reported_at|date:"Y-m-d H:i:s T" }}</span></p>
+<p dir="auto">{{ case.details }}</p>
+{% if case.cash_due != None %}
+  <p>{% if en %}Cash due{% else %}المطلوب نقدًا{% endif %} <bdi>{{ case.cash_due }} {{ order.currency }}</bdi>
+    {% if case.cash_offered != None %}
+      · {% if en %}Offered{% else %}المبلغ المعروض{% endif %} <bdi>{{ case.cash_offered }} {{ order.currency }}</bdi>
+    {% endif %}
+  </p>
+{% else %}
+  <p>{% if en %}Prepaid{% else %}مدفوع مسبقًا{% endif %}</p>
+{% endif %}

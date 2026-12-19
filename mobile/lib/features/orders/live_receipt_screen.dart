@@ -75,15 +75,18 @@ class LiveReceiptScreen extends StatelessWidget {
                         children: [
                           _statusBadge(
                             colors,
-                            _orderStatusLabel(context, order.orderStatus),
+                            liveOrderStatusLabel(order.orderStatus, isRtl),
                           ),
                           _statusBadge(
                             colors,
-                            _deliveryStatusLabel(context, order.deliveryStatus),
+                            liveDeliveryStatusLabel(
+                              order.deliveryStatus,
+                              isRtl,
+                            ),
                           ),
                           _statusBadge(
                             colors,
-                            _paymentStatusLabel(context, order.paymentStatus),
+                            livePaymentStatusLabel(order.paymentStatus, isRtl),
                             highlight: order.paymentStatus == 'cash_due',
                           ),
                         ],
@@ -229,66 +232,4 @@ class LiveReceiptScreen extends StatelessWidget {
       Text(amount, textDirection: TextDirection.ltr, style: style),
     ],
   );
-
-  String _orderStatusLabel(BuildContext context, String status) =>
-      switch (status) {
-        'awaiting_payment' => bbCopy(
-          context,
-          'بانتظار الدفع',
-          'Awaiting payment',
-        ),
-        'awaiting_acceptance' => bbCopy(
-          context,
-          'بانتظار قبول المطعم',
-          'Awaiting restaurant acceptance',
-        ),
-        'accepted' => bbCopy(context, 'تم القبول', 'Accepted'),
-        'preparing' => bbCopy(context, 'قيد التحضير', 'Preparing'),
-        'ready' => bbCopy(context, 'جاهز للاستلام', 'Ready for pickup'),
-        'out_for_delivery' => bbCopy(
-          context,
-          'في طريقه إليك',
-          'Out for delivery',
-        ),
-        'delivered' => bbCopy(context, 'تم التوصيل', 'Delivered'),
-        'rejected' => bbCopy(
-          context,
-          'مرفوض من المطعم',
-          'Declined by restaurant',
-        ),
-        'cancelled' => bbCopy(context, 'ملغي', 'Cancelled'),
-        'expired' => bbCopy(context, 'منتهي الصلاحية', 'Expired'),
-        _ => status,
-      };
-
-  String _deliveryStatusLabel(BuildContext context, String status) =>
-      switch (status) {
-        'pending' => bbCopy(
-          context,
-          'التوصيل قيد الانتظار',
-          'Delivery pending',
-        ),
-        'assigned' => bbCopy(context, 'تم تعيين سائق', 'Driver assigned'),
-        'picked_up' => bbCopy(context, 'تم الاستلام', 'Picked up'),
-        'delivered' => bbCopy(context, 'تم التسليم', 'Delivered'),
-        'cancelled' => bbCopy(context, 'ملغي', 'Cancelled'),
-        _ => status,
-      };
-
-  String _paymentStatusLabel(BuildContext context, String status) =>
-      switch (status) {
-        'cash_due' => bbCopy(
-          context,
-          'نقدًا عند الاستلام',
-          'Cash due on delivery',
-        ),
-        'pending_payment' => bbCopy(
-          context,
-          'بانتظار إتمام الدفع',
-          'Payment pending',
-        ),
-        'paid' => bbCopy(context, 'مدفوع', 'Paid'),
-        'refunded' => bbCopy(context, 'مسترد', 'Refunded'),
-        _ => status,
-      };
 }

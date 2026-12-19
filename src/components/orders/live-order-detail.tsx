@@ -217,6 +217,12 @@ export function LiveOrderDetail({
                     {paymentStatusLabel(order.payment_status, locale)}
                   </span>
                 </div>
+                {order.approved_cash && (
+                  <p className={styles.meta}>
+                    {en ? "Approved cash amount" : "المبلغ النقدي المعتمد"}{" "}
+                    <strong dir="ltr">{order.approved_cash} {order.currency}</strong>
+                  </p>
+                )}
               </section>
 
               {order.delivery_code && (

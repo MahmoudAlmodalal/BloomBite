@@ -11,7 +11,7 @@ from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
 
 from .delivery import delivery_code
-from .models import Order
+from .models import CashException, Order, TripOffer
 from .serializers import CURRENT_STATUSES, PAST_STATUSES, serialize_order
 
 _VALID_SCOPES = ("all", "current", "past")
@@ -82,7 +82,18 @@ def _order_detail_endpoint(request):
 
         payload = serialize_order(order, include_timeline=True)
         if order.order_status == "out_for_delivery" and order.delivery_status == "picked_up":
-            payload["delivery_code"] = delivery_code(order.pk)
+            assignment = TripOffer.objects.filter(
+                trip__order=order, status=TripOffer.Status.ASSIGNED
+            ).first()
+            if assignment:
+                payload["delivery_code"] = delivery_code(order.pk, assignment.delivery_attempt)
+        if (
+            order.order_status in ("out_for_delivery", "delivered")
+            and order.payment_method == "cash_on_delivery"
+        ):
+            waiver = CashException.objects.filter(trip__order=order).first()
+            if waiver:
+                payload["approved_cash"] = format(waiver.amount, ".2f")
 
     return JsonResponse(payload)
 

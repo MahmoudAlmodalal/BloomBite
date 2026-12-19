@@ -101,6 +101,7 @@ class LiveOrder {
     required this.orderStatus,
     required this.deliveryStatus,
     this.deliveryCode,
+    this.approvedCash,
     required this.paymentStatus,
     required this.notes,
     required this.lines,
@@ -144,6 +145,7 @@ class LiveOrder {
       restaurantSlug: (json['restaurant_slug'] as String?) ?? '',
       paymentMethod: (json['payment_method'] as String?) ?? 'cash_on_delivery',
       orderStatus: (json['order_status'] as String?) ?? '',
+      approvedCash: json['approved_cash'] as String?,
       deliveryCode: json['delivery_code'] as String?,
       deliveryStatus: (json['delivery_status'] as String?) ?? '',
       paymentStatus: (json['payment_status'] as String?) ?? '',
@@ -191,6 +193,7 @@ class LiveOrder {
   final String orderStatus;
   final String deliveryStatus;
   final String? deliveryCode;
+  final String? approvedCash;
   final String paymentStatus;
   final String notes;
   final List<LiveOrderLine> lines;
@@ -288,7 +291,9 @@ String liveOrderStatusLabel(String status, bool isRtl) => switch (status) {
   'accepted' => isRtl ? 'تم القبول' : 'Accepted',
   'preparing' => isRtl ? 'قيد التحضير' : 'Preparing',
   'ready' => isRtl ? 'جاهز للاستلام' : 'Ready for pickup',
+  'delivery_review' => isRtl ? 'التوصيل قيد المراجعة' : 'Delivery under review',
   'out_for_delivery' => isRtl ? 'في طريقه إليك' : 'Out for delivery',
+  'failed' => isRtl ? 'تعذر التوصيل' : 'Delivery failed',
   'delivered' => isRtl ? 'تم التوصيل' : 'Delivered',
   'rejected' => isRtl ? 'مرفوض من المطعم' : 'Declined by restaurant',
   'cancelled' => isRtl ? 'ملغي' : 'Cancelled',
@@ -300,12 +305,14 @@ String liveDeliveryStatusLabel(String status, bool isRtl) => switch (status) {
   'pending' => isRtl ? 'التوصيل قيد الانتظار' : 'Delivery pending',
   'assigned' => isRtl ? 'تم تعيين سائق' : 'Driver assigned',
   'picked_up' => isRtl ? 'تم الاستلام' : 'Picked up',
+  'failed' => isRtl ? 'تعذر التوصيل' : 'Delivery failed',
   'delivered' => isRtl ? 'تم التسليم' : 'Delivered',
   'cancelled' => isRtl ? 'ملغي' : 'Cancelled',
   _ => status,
 };
 
 String livePaymentStatusLabel(String status, bool isRtl) => switch (status) {
+  'uncollected' => isRtl ? 'لم يُحصّل المبلغ' : 'Cash not collected',
   'cash_due' => isRtl ? 'نقدًا عند الاستلام' : 'Cash due on delivery',
   'pending_payment' => isRtl ? 'بانتظار إتمام الدفع' : 'Payment pending',
   'paid' => isRtl ? 'مدفوع' : 'Paid',

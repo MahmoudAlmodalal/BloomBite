@@ -45,12 +45,18 @@ reference with the kitchen and enter its six-digit code at handoff. Tap
 **Picked up · Out for delivery** before retrying.
 
 At the destination, check the payment instructions. **Prepaid** requires no
-cash. For cash orders, enter the exact amount collected. Contact operations
-about a discrepancy and refresh after any approved adjustment. Ask the customer
+cash. For cash orders, enter the exact amount collected. Ask the customer
 to open **Orders → Order details** and refresh for their six-digit delivery
 code. Enter it at handoff and tap **Confirm delivery**. The app retries a
 lost response once. If the result is still unclear, refresh the trip list
 and check with operations before taking further action. Never collect twice.
+
+If the destination is unreachable, the handoff fails or the customer offers
+a different amount, tap **Report a problem**. Choose the reason, describe
+what happened and enter any disputed amount under **Cash offered**. Omit
+codes and personal details. Tap **Send report** and wait for operations.
+After approval, refresh to check the amount and ask the customer to refresh
+for a new code. A failed or cancelled trip disappears from the list.
 
 ## Live accounts
 

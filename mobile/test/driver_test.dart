@@ -410,6 +410,102 @@ void main() {
     );
   }
 
+  for (final prepaid in [true, false]) {
+    testWidgets(
+      'report pauses delivery and retries lost response (prepaid=$prepaid)',
+      (tester) async {
+        final writes = <Object>[];
+        var closed = false;
+        await start(tester, (request) async {
+          if (request.url.path.endsWith('native-login')) {
+            return reply({...account, 'token': 'driver-token'});
+          }
+          if (request.method == 'POST') {
+            expect(request.url.path, '/api/v1/delivery/cases');
+            expect(request.headers['Authorization'], 'Bearer driver-token');
+            writes.add(jsonDecode(request.body));
+            if (writes.length == 1) throw http.ClientException('Response lost');
+            return reply({'case_id': 'case-1'});
+          }
+          return reply({
+            'grant_id': 2,
+            'mode': 'platform',
+            'enabled': true,
+            'available': true,
+            'eligible': true,
+            'trips': [
+              if (!closed)
+                {
+                  'offer_id': 'offer-1',
+                  'reference': 'BB-123',
+                  'restaurant': 'Cafe',
+                  'order_status': writes.isEmpty
+                      ? 'out_for_delivery'
+                      : 'delivery_review',
+                  'status': 'picked_up',
+                  if (writes.isEmpty) ...{
+                    'attempt': 2,
+                    if (prepaid)
+                      'prepaid': true
+                    else ...{
+                      'cash_due': '35.00',
+                      'currency': 'ILS',
+                    },
+                  },
+                },
+            ],
+          });
+        });
+        await signIn(tester);
+        final report = find.text('Report a problem');
+        await tester.ensureVisible(report);
+        await tester.tap(report);
+        await tester.pumpAndSettle();
+        expect(find.text('Confirm delivery'), findsNothing);
+        expect(
+          find.text('Cash discrepancy'),
+          prepaid ? findsNothing : findsOneWidget,
+        );
+        expect(find.text('Failed handoff'), findsOneWidget);
+        await tester.tap(
+          find.text(prepaid ? 'Unreachable destination' : 'Cash discrepancy'),
+        );
+        await tester.pumpAndSettle();
+        final submit = find.widgetWithText(FilledButton, 'Send report');
+        expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+        await tester.enterText(find.byType(TextField).last, 'Driver notes');
+        if (!prepaid) {
+          await tester.enterText(find.byType(TextField).first, '35');
+          await tester.pumpAndSettle();
+          expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+          await tester.enterText(find.byType(TextField).first, '10.5');
+        }
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        final payload = {
+          'grant_id': 2,
+          'offer_id': 'offer-1',
+          'attempt': 2,
+          'reason': prepaid ? 'unreachable' : 'cash_discrepancy',
+          'details': 'Driver notes',
+          if (!prepaid) 'cash_offered': '10.50',
+        };
+        expect(writes, [payload, payload]);
+        expect(find.textContaining('Wait for operations'), findsOneWidget);
+        expect(find.text('Confirm delivery'), findsNothing);
+        expect(report, findsNothing);
+        expect(find.byType(TextField), findsNothing);
+        closed = true;
+        await tester.tap(find.text('Refresh'));
+        await tester.pumpAndSettle();
+        expect(find.text('Cafe · BB-123'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   for (final action in ['accept', 'decline', 'expire']) {
     testWidgets('driver can handle a trip offer: $action', (tester) async {
       var status = 'offered';

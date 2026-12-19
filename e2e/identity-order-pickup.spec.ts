@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { button, signIn } from "./identity-helpers";
+import { authenticator, button, signIn } from "./identity-helpers";
 import { csrfPost, fixture, placeOrder, prepareOrder } from "./order-helpers";
 import { acceptOrder, kitchenOrderCard, openKitchen } from "./order-kitchen";
 
 test("kitchen handoff updates the customer's order in a separate session", async ({ page, browser }) => {
   const kitchen = await browser.newPage();
   const manager = await browser.newPage();
+  const ops = await browser.newPage();
   const driver = await browser.newPage();
   try {
     await prepareOrder(page);
@@ -61,11 +62,47 @@ test("kitchen handoff updates the customer's order in a separate session", async
     await expect(receipt).not.toContainText("Pickup code");
     const deliveryCode = receipt.getByText(/^\d{6}$/);
     await expect(deliveryCode).toBeVisible();
-    const { cash_due, currency } = await driverTrip();
+    const { cash_due, currency, attempt } = await driverTrip();
     expect(currency).toBe("ILS");
     expect(cash_due).toMatch(/^\d+\.\d{2}$/);
     const proof = { ...assignment, code: await deliveryCode.innerText(), cash_collected: cash_due };
-    for (let attempt = 0; attempt < 2; attempt++) {
+
+    const report = {
+      ...assignment, attempt, reason: "cash_discrepancy", details: "Customer offered less",
+      cash_offered: "12.50",
+    };
+    const first = await csrfPost(driver, "delivery/cases", report);
+    expect(first.ok()).toBe(true);
+    expect(await (await csrfPost(driver, "delivery/cases", report)).json()).toEqual(await first.json());
+    expect((await csrfPost(driver, "delivery/complete", proof)).status()).toBe(409);
+    await button(page, "Refresh").click();
+    const status = page.getByRole("region", { name: "Status" });
+    await expect(status).toContainText("Delivery under review");
+    await expect(deliveryCode).toHaveCount(0);
+    await expect(receipt).not.toContainText(report.details);
+
+    await signIn(ops, "cases@example.test");
+    await button(ops, "Platform").click();
+    await button(ops, "Set up authenticator").click();
+    await ops.getByLabel("Authenticator code").fill(authenticator(await ops.locator("code").innerText()));
+    await button(ops, "Verify and enter").click();
+    await ops.getByRole("link", { name: "Staff console" }).click();
+    await ops.getByRole("link", { name: "Orders", exact: true }).click();
+    const row = ops.getByRole("article").filter({ hasText: reference });
+    await expect(row).toContainText(report.details);
+    await row.getByRole("combobox").selectOption("approve_cash");
+    await row.getByLabel("Internal reason for decision").fill("Service credit");
+    await row.getByRole("checkbox").check();
+    await row.getByRole("button", { name: "Record decision" }).click();
+    await expect(row).toHaveCount(0);
+    await button(page, "Refresh").click();
+    await expect(status).toContainText("Approved cash amount 12.50 ILS");
+    await expect(receipt).not.toContainText("Service credit");
+    await expect(deliveryCode).toBeVisible();
+    expect((await driverTrip()).cash_due).toBe(report.cash_offered);
+    proof.code = await deliveryCode.innerText();
+    proof.cash_collected = report.cash_offered;
+    for (let retry = 0; retry < 2; retry++) {
       expect((await csrfPost(driver, "delivery/complete", proof)).status()).toBe(200);
     }
     expect(await driverTrip()).toBeUndefined();
@@ -74,6 +111,6 @@ test("kitchen handoff updates the customer's order in a separate session", async
     await expect(receipt).toContainText("Paid");
     await expect(deliveryCode).toHaveCount(0);
   } finally {
-    await Promise.all([driver.close(), manager.close(), kitchen.close(), fixture(page, "quote-reset")]);
+    await Promise.all([ops.close(), driver.close(), manager.close(), kitchen.close(), fixture(page, "quote-reset")]);
   }
 });

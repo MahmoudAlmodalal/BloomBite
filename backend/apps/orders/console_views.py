@@ -10,15 +10,18 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 
+from .cases import resolve_case
 from .delivery import parse_cash
-from .models import CashException, Order, Trip
-from .offers import cancel_trip
+from .models import CashException, DeliveryCase, Order, Trip
+from .offers import end_trip
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
 _CANCELLATION_REQUEST_STATUSES = ("accepted", "preparing", "ready", "out_for_delivery")
 _NON_CANCELLABLE_STATUSES = (
     "awaiting_payment",
     "delivered",
+    "delivery_review",
+    "failed",
     "rejected",
     "cancelled",
     "expired",
@@ -141,6 +144,9 @@ def _queue_context(request, now):
         if en and not order.display_restaurant:
             order.display_restaurant = order.restaurant_slug
     return {
+        "cases": DeliveryCase.objects.filter(resolved_at=None)
+        .select_related("reported_by", "offer__trip__order", "offer__trip__cash_exception")
+        .order_by("reported_at"),
         "cash_orders": _cash_orders().order_by("created_at"),
         "overdue_orders": overdue_orders,
         "cancellation_requests": cancellation_requests,
@@ -174,13 +180,21 @@ def _perform_cancel(request):
         return 409, "conflict"
 
     old_status = order.order_status
+    if order.delivery_status == "picked_up" and order.payment_status == "cash_due":
+        order.payment_status = "uncollected"
     order.order_status = "cancelled"
     order.delivery_status = "cancelled"
     order.cancellation_reason = reason
     order.save(
-        update_fields=["order_status", "delivery_status", "cancellation_reason", "updated_at"]
+        update_fields=[
+            "order_status",
+            "delivery_status",
+            "payment_status",
+            "cancellation_reason",
+            "updated_at",
+        ]
     )
-    cancel_trip(order)
+    end_trip(order)
     order.events.create(
         event_type="ops_cancelled",
         from_status=old_status,
@@ -219,7 +233,9 @@ def orders_console(request):
                 if denial is not None:
                     return denial
                 action = request.data.get("action")
-                if action == "authorize_cash":
+                if action == "resolve_case":
+                    status, error_key = resolve_case(request)
+                elif action == "authorize_cash":
                     status, error_key = _authorize_cash(request)
                 elif action == "cancel":
                     status, error_key = _perform_cancel(request)
@@ -279,6 +295,11 @@ def _order_timeline_dispatch(request):
             "order": order,
             "restaurant_title": restaurant_title,
             "events": events,
+            "cases": DeliveryCase.objects.filter(offer__trip__order=order)
+            .select_related("reported_by", "resolved_by", "waiver")
+            .order_by("reported_at")
+            if denial is None
+            else (),
         },
     )
 

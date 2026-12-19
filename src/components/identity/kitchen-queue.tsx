@@ -67,7 +67,9 @@ const ORDER_STATUS_LABELS: Record<string, [string, string]> = {
   accepted: ["Accepted", "مقبول"],
   preparing: ["Preparing", "قيد التحضير"],
   ready: ["Ready for pickup", "جاهز للاستلام"],
+  delivery_review: ["Delivery under review", "التوصيل قيد المراجعة"],
   out_for_delivery: ["Out for delivery", "في طريق التوصيل"],
+  failed: ["Delivery failed", "تعذر التوصيل"],
   delivered: ["Delivered", "تم التوصيل"],
   rejected: ["Declined", "مرفوض"],
   cancelled: ["Cancelled", "ملغى"],
@@ -78,11 +80,13 @@ const DELIVERY_STATUS_LABELS: Record<string, [string, string]> = {
   pending: ["Delivery pending", "توصيل قيد الانتظار"],
   assigned: ["Driver assigned", "تم تعيين سائق"],
   picked_up: ["Picked up", "تم الاستلام"],
+  failed: ["Delivery failed", "تعذر التوصيل"],
   delivered: ["Delivered", "تم التوصيل"],
   cancelled: ["Delivery cancelled", "أُلغي التوصيل"],
 };
 
 const PAYMENT_STATUS_LABELS: Record<string, [string, string]> = {
+  uncollected: ["Cash not collected", "لم يُحصّل المبلغ"],
   cash_due: ["Cash due", "الدفع عند الاستلام"],
   pending_payment: ["Pending payment", "بانتظار الدفع"],
   paid: ["Paid", "مدفوع"],
@@ -233,7 +237,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         if (scope === "active" || scope === "all") return next;
         return next.filter(item =>
           scope === "past"
-            ? ["delivered", "rejected", "cancelled", "expired"].includes(item.order_status)
+            ? ["failed", "delivered", "rejected", "cancelled", "expired"].includes(item.order_status)
             : item.order_status === scope,
         );
       });

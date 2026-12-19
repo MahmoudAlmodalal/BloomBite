@@ -246,10 +246,11 @@ def main():
                 approved=True,
                 available=True,
             )
-        dispatcher = User.objects.create_user(
-            "dispatch@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
-        )
-        dispatcher.grants.create(role="platform", operations=True)
+        for email in ("dispatch@example.test", "cases@example.test"):
+            dispatcher = User.objects.create_user(
+                email, os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+            )
+            dispatcher.grants.create(role="platform", operations=True)
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)

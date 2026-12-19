@@ -86,4 +86,15 @@
     </table>
   </div>
 </section>
+{% for case in cases %}
+<section class="panel">
+  {% include "orders/case_report.html" %}
+  {% if case.resolved_at %}
+    <p><strong dir="ltr">{{ case.decision }}</strong>
+      {% if case.waiver %} · <bdi>{{ case.waiver.amount }} {{ order.currency }}</bdi>{% endif %}
+      · <bdi>{{ case.resolved_by.email }}</bdi> · <span dir="ltr">{{ case.resolved_at|date:"Y-m-d H:i:s T" }}</span></p>
+    <p dir="auto">{{ case.resolution_reason }}</p>
+  {% endif %}
+</section>
+{% endfor %}
 {% endblock %}

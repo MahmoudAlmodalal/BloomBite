@@ -114,6 +114,40 @@ void main() {
     expect(find.text('Paid'), findsOneWidget);
   });
 
+  testWidgets(
+    'delivery review and failure show no handoff code or collection',
+    (tester) async {
+      var failed = false;
+      final session = await signedInSession(
+        (request) async => reply(
+          detailedOrderJson(
+            orderStatus: failed ? 'failed' : 'delivery_review',
+            deliveryStatus: failed ? 'failed' : 'picked_up',
+            paymentStatus: failed ? 'uncollected' : 'cash_due',
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        wrap(
+          LiveOrderDetailScreen(
+            session: session,
+            orderId: '11111111-1111-4111-8111-111111111111',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Delivery under review'), findsOneWidget);
+      expect(find.text('Delivery code'), findsNothing);
+      failed = true;
+      await tester.tap(find.byTooltip('Refresh'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delivery failed'), findsWidgets);
+      expect(find.text('Cash not collected'), findsOneWidget);
+      expect(find.text('Delivery code'), findsNothing);
+      expect(find.text('Paid'), findsNothing);
+    },
+  );
+
   testWidgets('history lists live orders, filters Current vs Past, and refreshes status', (
     tester,
   ) async {

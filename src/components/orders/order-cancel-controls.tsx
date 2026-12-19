@@ -9,6 +9,7 @@ const POST_ACCEPTANCE_STATUSES = new Set([
   "accepted",
   "preparing",
   "ready",
+  "delivery_review",
   "out_for_delivery",
 ]);
 

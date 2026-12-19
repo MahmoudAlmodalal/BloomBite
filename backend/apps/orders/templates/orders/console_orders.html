@@ -2,13 +2,62 @@
 {% block content %}
 <h1>{% if en %}Order operations{% else %}عمليات الطلبات{% endif %}</h1>
 <p class="muted">{% if en %}Review overdue acceptance orders and post-acceptance cancellation requests. Cancellations require a reason and leave cash on delivery uncollected.{% else %}راجع الطلبات المتأخرة عن القبول وطلبات الإلغاء بعد القبول. يتطلب الإلغاء ذكر سبب ويُبقي الدفع عند الاستلام غير محصّل.{% endif %}</p>
-{% if saved == "authorize_cash" %}
+{% if saved == "resolve_case" %}
+  <p class="success" role="status">{% if en %}Delivery decision recorded.{% else %}تم تسجيل قرار التوصيل.{% endif %}</p>
+{% elif saved == "authorize_cash" %}
   <p class="success" role="status">{% if en %}Cash exception authorized. Ask the driver to refresh.{% else %}تم اعتماد الاستثناء النقدي. اطلب من السائق التحديث.{% endif %}</p>
 {% elif saved %}
   <p class="success" role="status">{% if en %}Order cancelled.{% else %}تم إلغاء الطلب.{% endif %}</p>
 {% elif error %}
   <p class="error" role="alert">{{ error }}</p>
 {% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Delivery exceptions{% else %}مشكلات التوصيل{% endif %} ({{ cases|length }})</h2>
+  {% for case in cases %}
+    {% with order=case.offer.trip.order %}
+    <article class="panel stack">
+      <div class="row split">
+        <strong dir="ltr">{{ order.reference }}</strong>
+        <a href="/api/v1/staff/console/orders/{{ order.id }}/timeline">{% if en %}Timeline{% else %}السجل الزمني{% endif %}</a>
+      </div>
+      {% include "orders/case_report.html" %}
+      {% if order.cancellation_requested_at %}
+        <p><strong>{% if en %}Customer requested cancellation{% else %}طلب العميل الإلغاء{% endif %}</strong> · <bdi>{{ order.cancellation_request_reason }}</bdi></p>
+      {% endif %}
+      <form method="post" action="/api/v1/staff/console/orders">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="case_id" value="{{ case.id }}">
+        <input type="hidden" name="action" value="resolve_case">
+        <label>{% if en %}Decision{% else %}القرار{% endif %}
+          <select name="decision" required>
+            <option value="">{% if en %}Choose a decision{% else %}اختر القرار{% endif %}</option>
+            <option value="retry">{% if en %}Retry delivery{% else %}إعادة محاولة التوصيل{% endif %}</option>
+            {% if case.can_approve %}
+              <option value="approve_cash">{% if en %}Retry and collect only{% else %}إعادة المحاولة وتحصيل فقط{% endif %} {{ case.cash_offered }} {{ order.currency }}</option>
+            {% endif %}
+            <option value="fail">{% if en %}Mark delivery failed{% else %}تسجيل فشل التوصيل{% endif %}</option>
+            <option value="cancel">{% if en %}Cancel order{% else %}إلغاء الطلب{% endif %}</option>
+          </select>
+        </label>
+        {% if case.can_approve %}
+          <p class="muted">{% if en %}Approving a lower amount waives the balance. The driver must still confirm delivery with the customer code.{% else %}اعتماد مبلغ أقل يعفي العميل من الباقي. يظل تأكيد التسليم برمز العميل مطلوبًا.{% endif %}</p>
+        {% endif %}
+        <label>{% if en %}Internal reason for decision{% else %}سبب القرار الداخلي{% endif %}
+          <textarea name="reason" rows="2" maxlength="500" required></textarea>
+        </label>
+        <label><input type="checkbox" name="after_pickup" value="yes" required>
+          {% if en %}I reviewed this report after driver pickup.{% else %}راجعت البلاغ بعد استلام السائق للطلب.{% endif %}
+        </label>
+        <button>{% if en %}Record decision{% else %}تسجيل القرار{% endif %}</button>
+      </form>
+    </article>
+    {% endwith %}
+  {% empty %}
+    <p class="muted">{% if en %}No delivery reports awaiting review.{% else %}لا توجد بلاغات توصيل بانتظار المراجعة.{% endif %}</p>
+  {% endfor %}
+</section>
 
 <section class="panel">
   <h2>{% if en %}Overdue awaiting acceptance{% else %}طلبات متأخرة بانتظار القبول{% endif %} ({{ overdue_orders|length }})</h2>

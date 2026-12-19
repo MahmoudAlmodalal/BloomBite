@@ -16,7 +16,13 @@ from .models import Order, OrderEvent
 from .serializers import serialize_order
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
-_POST_ACCEPTANCE_STATUSES = ("accepted", "preparing", "ready", "out_for_delivery")
+_POST_ACCEPTANCE_STATUSES = (
+    "accepted",
+    "preparing",
+    "ready",
+    "delivery_review",
+    "out_for_delivery",
+)
 _MAX_REASON_LENGTH = 500
 
 
@@ -109,7 +115,9 @@ def _cancel_order(request):
     order.order_status = "cancelled"
     order.delivery_status = "cancelled"
     order.cancellation_reason = reason
-    order.save(update_fields=["order_status", "delivery_status", "cancellation_reason", "updated_at"])
+    order.save(
+        update_fields=["order_status", "delivery_status", "cancellation_reason", "updated_at"]
+    )
     OrderEvent.objects.create(
         order=order,
         event_type="cancelled",

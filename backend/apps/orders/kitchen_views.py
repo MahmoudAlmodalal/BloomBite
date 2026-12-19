@@ -14,7 +14,14 @@ from .models import Order, OrderEvent, Trip, TripOffer
 from .pickup import pickup_code
 from .serializers import PAST_STATUSES, serialize_order
 
-_ACTIVE_STATUSES = ("awaiting_acceptance", "accepted", "preparing", "ready", "out_for_delivery")
+_ACTIVE_STATUSES = (
+    "awaiting_acceptance",
+    "accepted",
+    "preparing",
+    "ready",
+    "delivery_review",
+    "out_for_delivery",
+)
 _QUEUE_SCOPES = {
     "active": _ACTIVE_STATUSES,
     "all": None,

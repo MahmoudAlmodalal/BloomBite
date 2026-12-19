@@ -3,6 +3,7 @@ from django.urls import path
 from apps.accounts.core import endpoint
 
 from .cancellation import cancel_order, request_cancellation
+from .cases import report_case
 from .console_views import order_timeline_console, orders_console
 from .customer_views import handle_list_orders, order_detail
 from .delivery import complete_delivery
@@ -31,6 +32,7 @@ urlpatterns = [
     path("workspace/dispatch", merchant_dispatch),
     path("delivery/offers", respond),
     path("delivery/pickup", pickup),
+    path("delivery/cases", report_case),
     path("delivery/complete", complete_delivery),
     path("workspace/orders", list_kitchen_orders),
     path("workspace/orders/<uuid:order_id>/accept", accept_order),

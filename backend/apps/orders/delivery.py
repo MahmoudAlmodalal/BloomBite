@@ -15,8 +15,10 @@ from .handoff import lock_assignment
 from .models import DeliveryProof, Trip, TripOffer
 
 
-def delivery_code(order_id):
-    digest = salted_hmac("orders.delivery", str(order_id), algorithm="sha256").digest()
+def delivery_code(order_id, attempt):
+    # Preserve codes issued before rollout, and invalidate them after intervention.
+    key = str(order_id) if attempt == 1 else f"{order_id}:{attempt}"
+    digest = salted_hmac("orders.delivery", key, algorithm="sha256").digest()
     return f"{int.from_bytes(digest) % 1_000_000:06d}"
 
 
@@ -70,7 +72,7 @@ def complete_delivery(request):
     now = timezone.now()
     if offer.delivery_retry_at and now < offer.delivery_retry_at:
         return core.error("throttled", 429)
-    if not constant_time_compare(code, delivery_code(order.pk)):
+    if not constant_time_compare(code, delivery_code(order.pk, offer.delivery_attempt)):
         offer.delivery_failures += 1
         if offer.delivery_failures >= 5:
             offer.delivery_failures = 0

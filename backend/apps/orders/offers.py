@@ -25,7 +25,9 @@ PRE_PICKUP = Q(
 def fleet_orders(mode, restaurant_id, *, include_collected=False):
     states = PRE_PICKUP
     if include_collected:
-        states |= Q(order_status="out_for_delivery", delivery_status="picked_up")
+        states |= Q(
+            order_status__in=("out_for_delivery", "delivery_review"), delivery_status="picked_up"
+        )
     orders = Order.objects.filter(states, fulfillment_mode=mode)
     if mode == "merchant":
         orders = orders.filter(restaurant_id=restaurant_id)
@@ -38,15 +40,16 @@ def expire_offers(offers, now):
     )
 
 
-def cancel_trip(order):
+def end_trip(order):
     trip = Trip.objects.filter(order=order).first()
     if trip:
         now = timezone.now()
         expire_offers(trip.offers, now)
         trip.offers.filter(status__in=(Status.OFFERED, Status.ASSIGNED)).update(
-            status=Status.CANCELLED, ended_at=now
+            status=Status.RELEASED if order.order_status == "failed" else Status.CANCELLED,
+            ended_at=now,
         )
-        trip.status = Trip.Status.CANCELLED
+        trip.status = order.delivery_status
         trip.save(update_fields=["status"])
 
 
@@ -164,6 +167,7 @@ def driver_trips(driver, language):
         .only(
             "status",
             "expires_at",
+            "delivery_attempt",
             "trip__status",
             "trip__pickup_address",
             "trip__cash_exception__amount",
@@ -190,7 +194,10 @@ def driver_trips(driver, language):
         }
         if offer.trip.status == Trip.Status.ASSIGNED:
             row["pickup_address"] = offer.trip.pickup_address
-        elif offer.trip.status == Trip.Status.PICKED_UP:
+        elif (
+            offer.trip.status == Trip.Status.PICKED_UP and order.order_status == "out_for_delivery"
+        ):
+            row["attempt"] = offer.delivery_attempt
             due = offer.trip.cash_due
             if due is not None:
                 row.update(cash_due=format(due, ".2f"), currency=order.currency)

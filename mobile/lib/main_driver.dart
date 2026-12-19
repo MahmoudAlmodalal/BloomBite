@@ -156,6 +156,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       'Too many attempts. Try again in a minute.',
       'محاولات كثيرة. حاول مجددًا بعد دقيقة.',
     ),
+    'report_conflict' ||
     'delivery_unavailable' ||
     'delivery_conflict' ||
     'pickup_unavailable' ||
@@ -226,6 +227,17 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
                 : (code) => _load(
                     beforeRefresh: () =>
                         session.confirmPickup(trip['offer_id'] as String, code),
+                  ),
+            report: busy || trip['attempt'] is! int
+                ? null
+                : (reason, details, offered) => _load(
+                    beforeRefresh: () => session.reportDelivery(
+                      offerId: trip['offer_id'] as String,
+                      attempt: trip['attempt'] as int,
+                      reason: reason,
+                      details: details,
+                      cashOffered: offered,
+                    ),
                   ),
             deliver: busy
                 ? null
@@ -338,6 +350,8 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   }
 }
 
+typedef _Report = void Function(String reason, String details, String? offered);
+
 class _TripCard extends StatefulWidget {
   const _TripCard({
     super.key,
@@ -347,9 +361,11 @@ class _TripCard extends StatefulWidget {
     required this.openMap,
     required this.confirm,
     required this.deliver,
+    required this.report,
   });
 
   final AccountData trip;
+  final _Report? report;
   final String Function(String, String) label;
   final ValueChanged<bool>? respond;
   final Future<bool> Function(Uri) openMap;
@@ -430,7 +446,14 @@ class _TripCardState extends State<_TripCard> {
               "${trip['restaurant']} · ${trip['reference']}",
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            if (collected) ...[
+            if (trip['order_status'] == 'delivery_review')
+              Text(
+                label(
+                  'Report sent. Wait for operations before handing over the order or collecting cash.',
+                  'تم إرسال البلاغ. انتظر قرار فريق العمليات قبل تسليم الطلب أو تحصيل النقد.',
+                ),
+              )
+            else if (collected) ...[
               Text(
                 label(
                   'Picked up · Out for delivery',
@@ -439,6 +462,7 @@ class _TripCardState extends State<_TripCard> {
               ),
               _DeliveryForm(
                 key: ValueKey((
+                  trip['attempt'],
                   trip['cash_due'],
                   trip['currency'],
                   trip['prepaid'],
@@ -446,6 +470,7 @@ class _TripCardState extends State<_TripCard> {
                 trip: trip,
                 label: label,
                 submit: widget.deliver,
+                report: widget.report,
               ),
             ] else ...[
               Text(
@@ -528,9 +553,11 @@ class _DeliveryForm extends StatefulWidget {
     required this.trip,
     required this.label,
     required this.submit,
+    required this.report,
   });
 
   final AccountData trip;
+  final _Report? report;
   final String Function(String, String) label;
   final void Function(String, String?)? submit;
 
@@ -541,13 +568,7 @@ class _DeliveryForm extends StatefulWidget {
 class _DeliveryFormState extends State<_DeliveryForm> {
   String code = '';
   String cash = '';
-
-  // Compare decimal strings at cent precision without rounding a driver's input.
-  String? get amount {
-    final match = RegExp(r'^([0-9]{1,8})(?:\.([0-9]{1,2}))?$').firstMatch(cash);
-    if (match == null) return null;
-    return "${int.parse(match[1]!)}.${(match[2] ?? '').padRight(2, '0')}";
-  }
+  bool reporting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -563,6 +584,16 @@ class _DeliveryFormState extends State<_DeliveryForm> {
         ),
       );
     }
+    if (reporting) {
+      return _ReportForm(
+        label: label,
+        submit: widget.report,
+        due: due as String?,
+        currency: currency as String?,
+        back: () => setState(() => reporting = false),
+      );
+    }
+    final amount = _cashAmount(cash);
     final matches = prepaid || amount == due;
     final submit = widget.submit;
     return Column(
@@ -619,6 +650,140 @@ class _DeliveryFormState extends State<_DeliveryForm> {
               ? null
               : () => submit(code, prepaid ? null : amount),
           child: Text(label('Confirm delivery', 'تأكيد التسليم')),
+        ),
+        if (widget.trip['attempt'] is int)
+          OutlinedButton(
+            onPressed: widget.report == null
+                ? null
+                : () => setState(() {
+                    code = cash = '';
+                    reporting = true;
+                  }),
+            child: Text(label('Report a problem', 'الإبلاغ عن مشكلة')),
+          ),
+      ],
+    );
+  }
+}
+
+// Compare decimal strings at cent precision without rounding a driver's input.
+String? _cashAmount(String cash) {
+  final match = RegExp(r'^([0-9]{1,8})(?:\.([0-9]{1,2}))?$').firstMatch(cash);
+  if (match == null) return null;
+  return "${int.parse(match[1]!)}.${(match[2] ?? '').padRight(2, '0')}";
+}
+
+class _ReportForm extends StatefulWidget {
+  const _ReportForm({
+    required this.label,
+    required this.submit,
+    required this.due,
+    required this.currency,
+    required this.back,
+  });
+
+  final String Function(String, String) label;
+  final _Report? submit;
+  final String? due;
+  final String? currency;
+  final VoidCallback back;
+
+  @override
+  State<_ReportForm> createState() => _ReportFormState();
+}
+
+class _ReportFormState extends State<_ReportForm> {
+  String? reason;
+  String details = '';
+  String cash = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.label;
+    final choices = {
+      'unreachable': label('Unreachable destination', 'تعذر الوصول للوجهة'),
+      'failed_handoff': label('Failed handoff', 'تعذر التسليم'),
+      if (widget.due != null)
+        'cash_discrepancy': label('Cash discrepancy', 'اختلاف المبلغ النقدي'),
+    };
+    final dispute = reason == 'cash_discrepancy';
+    final offered = dispute ? _cashAmount(cash) : null;
+    final invalidCash = dispute && (offered == null || offered == widget.due);
+    final enabled = widget.submit != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          label(
+            'Reporting pauses delivery until operations reviews the problem.',
+            'يتوقف التسليم لحين مراجعة فريق العمليات للبلاغ.',
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final choice in choices.entries)
+              ChoiceChip(
+                label: Text(choice.value),
+                selected: reason == choice.key,
+                onSelected: !enabled
+                    ? null
+                    : (selected) => setState(() {
+                        if (!selected) return;
+                        reason = choice.key;
+                        cash = '';
+                      }),
+              ),
+          ],
+        ),
+        if (dispute) ...[
+          Text(
+            label(
+              'Cash due · ${widget.due} ${widget.currency}',
+              'المطلوب نقدًا · ${widget.due} ${widget.currency}',
+            ),
+          ),
+          TextField(
+            enabled: enabled,
+            textDirection: TextDirection.ltr,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: label('Cash offered', 'المبلغ المعروض'),
+              suffixText: widget.currency,
+              errorText: cash.isNotEmpty && invalidCash
+                  ? label('Enter a different amount', 'أدخل مبلغًا مختلفًا')
+                  : null,
+            ),
+            onChanged: (value) => setState(() => cash = value),
+          ),
+        ],
+        TextField(
+          key: const ValueKey('report-details'),
+          enabled: enabled,
+          minLines: 2,
+          maxLines: 4,
+          maxLength: 500,
+          decoration: InputDecoration(
+            labelText: label('What happened?', 'ماذا حدث؟'),
+            helperText: label(
+              'Leave out codes and personal details.',
+              'لا تذكر الرموز أو البيانات الشخصية.',
+            ),
+            helperMaxLines: 2,
+          ),
+          onChanged: (value) => setState(() => details = value.trim()),
+        ),
+        FilledButton(
+          onPressed:
+              !enabled || reason == null || details.isEmpty || invalidCash
+              ? null
+              : () => widget.submit!(reason!, details, offered),
+          child: Text(label('Send report', 'إرسال البلاغ')),
+        ),
+        TextButton(
+          onPressed: enabled ? widget.back : null,
+          child: Text(label('Back to delivery', 'العودة للتسليم')),
         ),
       ],
     );

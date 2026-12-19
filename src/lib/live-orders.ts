@@ -11,7 +11,9 @@ export type OrderStatus =
   | "accepted"
   | "preparing"
   | "ready"
+  | "delivery_review"
   | "out_for_delivery"
+  | "failed"
   | "delivered"
   | "rejected"
   | "cancelled"
@@ -21,10 +23,12 @@ export type DeliveryStatus =
   | "pending"
   | "assigned"
   | "picked_up"
+  | "failed"
   | "delivered"
   | "cancelled";
 
 export type PaymentStatus =
+  | "uncollected"
   | "cash_due"
   | "pending_payment"
   | "paid"
@@ -64,6 +68,7 @@ export type LiveOrder = {
   order_status: OrderStatus;
   delivery_status: DeliveryStatus;
   delivery_code?: string;
+  approved_cash?: string;
   payment_status: PaymentStatus;
   notes: string;
   lines: OrderLine[];
@@ -189,7 +194,9 @@ const orderStatusLabels: Record<OrderStatus, { en: string; ar: string }> = {
   accepted: { en: "Accepted", ar: "تم القبول" },
   preparing: { en: "Preparing", ar: "قيد التحضير" },
   ready: { en: "Ready for pickup", ar: "جاهز للاستلام" },
+  delivery_review: { en: "Delivery under review", ar: "التوصيل قيد المراجعة" },
   out_for_delivery: { en: "Out for delivery", ar: "في طريقه إليك" },
+  failed: { en: "Delivery failed", ar: "تعذر التوصيل" },
   delivered: { en: "Delivered", ar: "تم التوصيل" },
   rejected: { en: "Declined by restaurant", ar: "مرفوض من المطعم" },
   cancelled: { en: "Cancelled", ar: "ملغي" },
@@ -200,11 +207,13 @@ const deliveryStatusLabels: Record<DeliveryStatus, { en: string; ar: string }> =
   pending: { en: "Delivery pending", ar: "التوصيل قيد الانتظار" },
   assigned: { en: "Driver assigned", ar: "تم تعيين سائق" },
   picked_up: { en: "Picked up", ar: "تم الاستلام" },
+  failed: { en: "Delivery failed", ar: "تعذر التوصيل" },
   delivered: { en: "Delivered", ar: "تم التسليم" },
   cancelled: { en: "Cancelled", ar: "ملغي" },
 };
 
 const paymentStatusLabels: Record<PaymentStatus, { en: string; ar: string }> = {
+  uncollected: { en: "Cash not collected", ar: "لم يُحصّل المبلغ" },
   cash_due: { en: "Cash due on delivery", ar: "نقدًا عند الاستلام" },
   pending_payment: { en: "Payment pending", ar: "بانتظار إتمام الدفع" },
   paid: { en: "Paid", ar: "مدفوع" },
