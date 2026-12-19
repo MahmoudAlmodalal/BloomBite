@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import type { Menu } from "@/lib/catalog";
+import type { Menu, MenuAvailability } from "@/lib/catalog";
 import styles from "./catalog-menu.module.css";
 
 type ImageProps = { src: string | null; alt: string; className?: string };
@@ -28,7 +28,14 @@ export function CatalogImage({ src, alt, className }: ImageProps) {
   );
 }
 
-type MenuProps = { menu: Menu; lang: "ar" | "en"; homeHref: string; alternateRoot: string; dark: boolean };
+type MenuProps = {
+  menu: Menu;
+  availability: MenuAvailability | null;
+  lang: "ar" | "en";
+  homeHref: string;
+  alternateRoot: string;
+  dark: boolean;
+};
 
 type StatusProps = { en: boolean; open?: boolean; paused?: boolean; in_stock?: boolean };
 
@@ -40,7 +47,7 @@ export function Availability({ en, open, paused, in_stock }: StatusProps) {
   </>;
 }
 
-export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark }: MenuProps) {
+export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availability }: MenuProps) {
   const en = lang === "en";
   const selectedId = useSearchParams().get("section");
   const selected = menu.sections.find(section => section.id === selectedId);
@@ -69,6 +76,8 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark }: MenuP
         <div>
           <h1>{menu.name[lang]}</h1>
           <p>{menu.description[lang]}</p>
+          {availability ? <Availability en={en} open={availability.open} paused={availability.paused} /> :
+            <p>{en ? "Availability unknown" : "حالة التوفر غير معروفة"}</p>}
         </div>
       </header>
       {menu.sections.length === 0 ? (
@@ -101,6 +110,7 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark }: MenuP
                     </Link>
                   </h3>
                   <p>{dish.description[lang]}</p>
+                  {availability?.sold_out.includes(dish.id) && <Availability en={en} in_stock={false} />}
                   <span className="sr-only">{en ? "Price" : "السعر"} </span>
                   <bdi dir="ltr">{dish.price.amount} {dish.price.currency}</bdi>
                 </div>

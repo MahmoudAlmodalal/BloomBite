@@ -137,3 +137,13 @@ export async function getProduct(restaurantId: string, itemId: string): Promise<
   return read(`/${restaurantId}/products/${itemId}`, body =>
     product(body) && body.restaurant_id === restaurantId && body.id === itemId ? body : null);
 }
+
+export type MenuAvailability = { open: boolean; paused: boolean; sold_out: string[] };
+
+export async function getAvailability(restaurantId: string): Promise<Result<MenuAvailability>> {
+  if (!uuid(restaurantId)) return { status: "missing" };
+  return read(`/${restaurantId}/availability`, body =>
+    record(body) && typeof body.open === "boolean" && typeof body.paused === "boolean"
+      && Array.isArray(body.sold_out) && body.sold_out.every(uuid)
+      ? { open: body.open, paused: body.paused, sold_out: body.sold_out } : null);
+}

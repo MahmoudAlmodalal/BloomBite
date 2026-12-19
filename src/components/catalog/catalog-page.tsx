@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getMenu, getProduct } from "@/lib/catalog";
+import { getAvailability, getMenu, getProduct } from "@/lib/catalog";
 import { CatalogFailure } from "./catalog-failure";
 import { CatalogMenu } from "./catalog-menu";
 import { CatalogProduct } from "./catalog-product";
@@ -58,6 +58,11 @@ async function RestaurantMenu({ params, searchParams, lang, homeHref, dark, alte
     return <CatalogProduct key={product.data.id + product.data.revision} product={product.data}
       lang={lang} back={back} alternate={alternate} restaurant={menu.name[lang]} />;
   }
+  const status = await getAvailability(result.data.id);
+  if (status.status === "missing") {
+    return <CatalogFailure lang={lang} homeHref={homeHref} missing />;
+  }
   return <CatalogMenu key={result.data.id} menu={result.data} lang={lang} homeHref={homeHref}
+    availability={status.status === "ok" ? status.data : null}
     alternateRoot={alternateRoot} dark={dark} />;
 }
