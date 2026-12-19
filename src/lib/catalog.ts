@@ -97,17 +97,36 @@ export async function getMenu(slug: string): Promise<Result<Menu>> {
   return read("/" + encodeURIComponent(slug), body => menu(body) && body.slug === slug ? body : null);
 }
 
+type Choice = { id: string; name: Localized; delta: string; available: boolean };
+type ChoiceGroup = { id: string; name: Localized; min: number; max: number; choices: Choice[] };
 export type Product = Dish & {
   restaurant_id: string;
   revision: string;
-  groups: [];
+  groups: ChoiceGroup[];
   availability: { open: boolean; paused: boolean; in_stock: boolean };
 };
+
+function choice(value: unknown): value is Choice {
+  return record(value) && uuid(value.id) && localized(value.name)
+    && typeof value.available === "boolean" && typeof value.delta === "string"
+    && /^(0|[1-9][0-9]{0,5})\.[0-9]{2}$/.test(value.delta);
+}
+
+function group(value: unknown): value is ChoiceGroup {
+  if (!record(value)) return false;
+  const { min, max, choices } = value;
+  return uuid(value.id) && localized(value.name)
+    && Array.isArray(choices) && choices.length <= 40 && choices.every(choice) && uniqueIds(choices)
+    && typeof min === "number" && Number.isInteger(min) && min >= 0
+    && typeof max === "number" && Number.isInteger(max) && max >= 1 && max <= choices.length
+    && min <= max && min <= choices.filter(entry => entry.available).length;
+}
 
 function product(value: unknown): value is Product {
   return record(value) && uuid(value.restaurant_id)
     && typeof value.revision === "string" && /\S/.test(value.revision)
-    && Array.isArray(value.groups) && value.groups.length === 0
+    && Array.isArray(value.groups) && value.groups.length <= 20 && value.groups.every(group)
+    && uniqueIds(value.groups)
     && record(value.availability) && typeof value.availability.open === "boolean"
     && typeof value.availability.paused === "boolean" && typeof value.availability.in_stock === "boolean"
     && dish(value);

@@ -14,11 +14,62 @@ type Props = {
   restaurant: string;
 };
 
+function minorUnits(value: string) {
+  return Number(value.replace(".", ""));
+}
+
+type ChoiceProps = {
+  group: Product["groups"][number];
+  lang: Props["lang"];
+  currency: string;
+  selected: string[];
+  onChange: (selection: string[]) => void;
+};
+
+function Choices({ group, lang, currency, selected, onChange }: ChoiceProps) {
+  const en = lang === "en";
+  const single = group.min === 1 && group.max === 1;
+  const remaining = group.min - selected.length;
+  const limit = !single && selected.length >= group.max;
+  const bounds = group.min === group.max ? group.max : `${group.min}–${group.max}`;
+  return (
+    <fieldset className={styles.options} aria-describedby={group.id}>
+      <legend>{group.name[lang]}</legend>
+      <p id={group.id} aria-live="polite">
+        {remaining > 0 ? (en ? `Choose ${remaining} more` : `اختر ${remaining} إضافي`) :
+          limit ? (en ? "Selection limit reached" : "بلغت الحد الأقصى للاختيارات") :
+            (en ? `Choose ${bounds}` : `اختر ${bounds}`)}
+      </p>
+      {group.choices.map(choice => {
+        const checked = selected.includes(choice.id);
+        return (
+          <label key={choice.id}>
+            <input type={single ? "radio" : "checkbox"} name={group.id} checked={checked}
+              disabled={!choice.available || (limit && !checked)}
+              onChange={() => onChange(single ? [choice.id] : checked
+                ? selected.filter(id => id !== choice.id) : [...selected, choice.id])} />
+            <span>{choice.name[lang]}</span>
+            {!choice.available ? <span>{en ? "Unavailable" : "غير متاح"}</span> :
+              choice.delta !== "0.00" && <bdi dir="ltr">+{choice.delta} {currency}</bdi>}
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 export function CatalogProduct({ product, lang, back, alternate, restaurant }: Props) {
   const [quantity, setQuantity] = useState(1);
+  const [selected, setSelected] = useState<Record<string, string[]>>({});
   const en = lang === "en";
   const { amount, currency } = product.price;
-  const cents = Number(amount.replace(".", "")) * quantity;
+  let unitPrice = minorUnits(amount);
+  for (const group of product.groups) {
+    for (const choice of group.choices) {
+      if (selected[group.id]?.includes(choice.id)) unitPrice += minorUnits(choice.delta);
+    }
+  }
+  const cents = unitPrice * quantity;
   const total = Math.floor(cents / 100) + "." + String(cents % 100).padStart(2, "0");
 
   return (
@@ -37,6 +88,11 @@ export function CatalogProduct({ product, lang, back, alternate, restaurant }: P
           <Availability en={en} {...product.availability} />
           <p>{product.description[lang]}</p>
           <bdi className={styles.price} dir="ltr">{amount} {currency}</bdi>
+          {product.groups.map(group => (
+            <Choices key={group.id} group={group} lang={lang} currency={currency}
+              selected={selected[group.id] ?? []}
+              onChange={ids => setSelected({ ...selected, [group.id]: ids })} />
+          ))}
           <div className={styles.row}>
             <strong>{en ? "Quantity" : "الكمية"}</strong>
             <div className={styles.quantity}>
