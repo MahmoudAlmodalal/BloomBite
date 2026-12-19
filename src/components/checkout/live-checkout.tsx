@@ -543,6 +543,13 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
           });
           return;
         }
+        if (failure.message === "cash_unavailable") {
+          setQuoteError({
+            title: en ? "Cash on delivery is unavailable" : "الدفع عند الاستلام غير متاح",
+            reasons: [],
+          });
+          return;
+        }
         if (failure.message === "idempotency_conflict") {
           clearSubmissionKey(quote.quote_id);
           setQuoteError({

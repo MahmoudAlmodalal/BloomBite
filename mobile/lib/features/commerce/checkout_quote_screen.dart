@@ -938,6 +938,11 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   String _errorTitle(BuildContext context, String code) => switch (code) {
     'empty_cart' => bbCopy(context, 'السلة فارغة', 'Your cart is empty'),
     'invalid_quote' => bbCopy(context, 'عرض سعر غير صالح', 'Invalid quote'),
+    'cash_unavailable' => bbCopy(
+      context,
+      'الدفع عند الاستلام غير متاح.',
+      'Cash on delivery is unavailable.',
+    ),
     'idempotency_conflict' => bbCopy(
       context,
       'تعارض في إرسال الطلب',
@@ -1023,6 +1028,11 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       context,
       'الطلب أقل من الحد الأدنى المطلوب للتوصيل.',
       'Your order is below the delivery minimum.',
+    ),
+    'cash_unavailable' => bbCopy(
+      context,
+      'لم يتم إرسال الطلب. سلتك لم تتغيّر.',
+      'Your order was not placed. Your cart is unchanged.',
     ),
     'invalid_quote' => bbCopy(
       context,

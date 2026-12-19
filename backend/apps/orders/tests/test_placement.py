@@ -69,6 +69,30 @@ def checkout(devices, seeded):
     return review_resp.json(), item, option, home
 
 
+def test_cash_gate_preserves_cart_and_does_not_block_receipt_replay(devices, checkout, settings):
+    web, _ = devices
+    payload = {
+        "quote_id": checkout[0]["quote_id"],
+        "payment_method": "cash_on_delivery",
+        "submission_key": "cash-gate",
+    }
+    settings.CASH_ON_DELIVERY_ENABLED = False
+    cart = web.get(CART).json()
+    denied = post(web, ORDERS, **payload)
+    assert denied.status_code == 409
+    assert denied.json()["error"] == "cash_unavailable"
+    assert web.get(CART).json() == cart
+    assert web.get(ORDERS).json()["orders"] == []
+
+    settings.CASH_ON_DELIVERY_ENABLED = True
+    placed = post(web, ORDERS, **payload)
+    assert placed.status_code == 201
+    settings.CASH_ON_DELIVERY_ENABLED = False
+    replay = post(web, ORDERS, **payload)
+    assert replay.status_code == 200
+    assert replay.json()["reference"] == placed.json()["reference"]
+
+
 def test_cod_placement_happy_path_creates_order_event_and_clears_cart(devices, checkout):
     from apps.orders.models import Order, OrderEvent
 

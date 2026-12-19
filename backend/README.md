@@ -1,5 +1,15 @@
 # BloomBite API
 
+Cash on delivery defaults to enabled only in development and test. Leave
+`CASH_ON_DELIVERY_ENABLED` off elsewhere until cash collection and reconciliation
+have been verified. Disabling it preserves receipt replay for existing orders.
+
+The acceptance window defaults to 600 seconds. Set
+`ORDER_ACCEPTANCE_TIMEOUT_SECONDS` to change it for new orders. Schedule
+`uv run --locked python manage.py expire_orders` periodically from `backend/`
+to expire unanswered orders even when nobody opens the queue. Repeating
+the command is safe.
+
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).
 Both clients use the anonymous catalog GETs. The preview cart stays separate.
 See [Menu publishing and kitchen controls](../docs/backend/Menus.md) for draft publication, product details, media hosting and availability.

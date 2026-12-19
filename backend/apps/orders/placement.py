@@ -41,9 +41,7 @@ def _canonical_fingerprint(quote_id, payment_method, notes):
 
 
 def _line_key(line):
-    picks = sorted(
-        (pick["group_id"], pick["choice_id"]) for pick in line.get("selections", [])
-    )
+    picks = sorted((pick["group_id"], pick["choice_id"]) for pick in line.get("selections", []))
     return (line["item_id"], tuple(picks))
 
 
@@ -131,6 +129,10 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
                 )
             return error("idempotency_conflict", 409)
 
+        # Keep retries of committed orders available if cash is later disabled.
+        if payment_method == "cash_on_delivery" and not settings.CASH_ON_DELIVERY_ENABLED:
+            return error("cash_unavailable", 409)
+
         payload = _read_token(quote_id, request.identity.pk)
         if payload is None:
             return error("invalid_quote", 400)
@@ -176,9 +178,7 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
 
         restaurant_id = lines[0]["restaurant_id"]
         options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
-        option = options.for_point(
-            restaurant_id, destination["latitude"], destination["longitude"]
-        )
+        option = options.for_point(restaurant_id, destination["latitude"], destination["longitude"])
         if not option:
             return JsonResponse(
                 {"error": "quote_stale", "reasons": ["coverage_changed"]}, status=409
