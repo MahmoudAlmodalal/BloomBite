@@ -10,6 +10,24 @@ async function post(page: Page, path: string, data: object) {
   return response.json();
 }
 
+test("revoking a customer session clears private delivery choices", async ({ page }) => {
+  await signIn(page, process.env.BB02_EMAIL2!);
+  const { destination } = await post(page, "delivery/confirm", {
+    address: "14 Pine Road", instructions: "Top floor", latitude: "31.5", longitude: "34.5",
+  });
+  const { addresses: [home] } = await post(page, "account/addresses", { action: "create", name: "Private home", destination });
+  await page.goto("/en/restaurants/samboro-ramen");
+  const panel = page.getByRole("region", { name: "Delivery coverage" });
+  await expect(panel).toContainText("8.50 ILS");
+  await expect(panel).toContainText("Private home");
+  await post(page, "account/addresses", { action: "remove", id: home.id, revision: home.revision });
+  await post(page, "auth/logout", {});
+  await panel.getByRole("button", { name: "Refresh coverage" }).click();
+  await expect(page.getByText("Private home")).toHaveCount(0);
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Deliver to")).toHaveCount(0);
+});
+
 test("a checkout can switch coverage without changing the cart or saved default", async ({ page }) => {
   await signIn(page, "checkout@example.test");
   for (const [name, latitude] of [["Home", "31.5"], ["Work", "33.5"]]) {
@@ -69,6 +87,18 @@ test("a checkout can switch coverage without changing the cart or saved default"
   await expect(coverage).toContainText("3.00 ILS");
   const { addresses } = await (await page.request.get("/api/v1/account/addresses")).json();
   expect(addresses[0]).toMatchObject({ name: "Home", is_default: true });
+  await page.unroute(path);
+  await post(page, "account/addresses", {
+    action: "remove", id: saved[0].id, revision: saved[0].revision,
+  });
+  await coverage.getByRole("button", { name: "Refresh coverage" }).click();
+  await expect(coverage).toContainText("Outside delivery area");
+  await expect(select).toHaveValue(String(saved[1].id));
+  await expect(select).not.toContainText("Home");
+  await page.route(path, route => route.fulfill({ status: 400, json: { error: "unroutable_point" } }));
+  await coverage.getByRole("button", { name: "Refresh coverage" }).click();
+  await expect(coverage).toContainText("Move the pin closer to an accessible road");
+  await expect(coverage).not.toContainText("Outside delivery area");
   await page.goto("/en/cart");
   await expect(lines).toHaveCount(before.length);
   await expect.poll(() => lines.allTextContents()).toEqual(before);

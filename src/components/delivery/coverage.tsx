@@ -29,21 +29,31 @@ async function check(restaurantId: string, selection: Choice, userId?: number) {
 }
 
 function Terms({ en, root, restaurantId, selection, recheck }: Props & { selection: Choice; recheck: () => void }) {
-  const { userId, refresh } = useDestination();
-  const [decision, setDecision] = useState<Decision | "error" | "stale">();
+  const { userId, refresh, rejectSession, forgetAddress } = useDestination();
+  const [decision, setDecision] = useState<Decision | "error" | "stale" | "unroutable">();
   useEffect(() => {
     let active = true;
     check(restaurantId, selection, userId)
       .then(result => { if (active) setDecision(result); })
       .catch(failure => {
         if (!active) return;
-        const stale = failure instanceof RequestError && [400, 401, 403, 404, 409].includes(failure.status);
+        if ("id" in selection && failure instanceof RequestError) {
+          if ([401, 403].includes(failure.status)) return rejectSession(root);
+          if (failure.status === 404 && failure.message === "address_not_found") return forgetAddress(selection.id);
+        }
+        if (failure instanceof RequestError && failure.status === 400 && failure.message === "unroutable_point") {
+          return setDecision("unroutable");
+        }
+        const stale = failure instanceof RequestError && [400, 404, 409].includes(failure.status);
         setDecision(stale ? "stale" : "error");
       });
     return () => { active = false; };
-  }, [restaurantId, selection, userId]);
+  }, [restaurantId, selection, userId, rejectSession, forgetAddress, root]);
 
   if (!decision) return <span>{en ? "Checking delivery…" : "جارٍ التحقق من التوصيل…"}</span>;
+  if (decision === "unroutable") return <span>{en ?
+    "Move the pin closer to an accessible road and confirm the address again." :
+    "حرّك الدبوس بالقرب من طريق يمكن الوصول إليه ثم أكّد العنوان مجددًا."}</span>;
   if (decision === "error") return <>
     <span>{en ? "Delivery check unavailable" : "تعذر التحقق من التوصيل"}</span>
     <button type="button" onClick={recheck}>{en ? "Retry" : "حاول مجددًا"}</button>
@@ -66,24 +76,30 @@ function Terms({ en, root, restaurantId, selection, recheck }: Props & { selecti
   </>;
 }
 
+export function AddressSelector({ en, className }: { en: boolean; className?: string }) {
+  const { selection, userId, addresses, select, loading, error } = useDestination();
+  if (loading || error || !userId || !addresses.length) return null;
+  const saved = selection && "id" in selection ? selection : null;
+  return <label className={className}>
+    {en ? "Deliver to" : "التوصيل إلى"}
+    <select value={saved?.id ?? ""} onChange={event => {
+      const selected = addresses.find(row => String(row.id) === event.target.value);
+      if (selected) select(selected);
+    }}>
+      {!saved && <option value="" disabled>{en ? "Select address" : "اختر عنوانًا"}</option>}
+      {addresses.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+    </select>
+  </label>;
+}
+
 export function Coverage(props: Props) {
-  const { selection, userId, addresses, select, loading, error, refresh } = useDestination();
+  const { selection, userId, loading, error, refresh } = useDestination();
   const [attempt, setAttempt] = useState(0);
   const { en, root, restaurantId } = props;
-  const saved = selection && "id" in selection ? selection : null;
   // Remount the decision on every handoff so old terms disappear before the next request.
   const key = selection && "id" in selection ? [userId, selection.id, selection.revision].join("/") : selection?.confirmation;
   return <section className={styles.panel} aria-label={en ? "Delivery coverage" : "نطاق التوصيل"}>
-    {!loading && !error && addresses.length > 0 && <label>
-      {en ? "Deliver to" : "التوصيل إلى"}
-      <select value={saved?.id ?? ""} onChange={event => {
-        const selected = addresses.find(row => String(row.id) === event.target.value);
-        if (selected) select(selected);
-      }}>
-        {!saved && <option value="" disabled>{en ? "Select address" : "اختر عنوانًا"}</option>}
-        {addresses.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-      </select>
-    </label>}
+    <AddressSelector en={en} />
     <div aria-live="polite">
       {loading ? <span>{en ? "Checking delivery…" : "جارٍ التحقق من التوصيل…"}</span> :
         error ? <>

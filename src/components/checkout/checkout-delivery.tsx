@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Coverage } from "@/components/delivery/coverage";
-import { useDestination } from "@/components/delivery/destination";
+import { AddressSelector, Coverage } from "@/components/delivery/coverage";
 import { api, appRoot } from "@/components/identity/api";
 import type { Restaurant } from "@/lib/catalog";
 import styles from "./checkout.module.css";
@@ -13,7 +12,6 @@ type Places = { items: Pick<Restaurant, "id" | "name">[] };
 export function CheckoutDelivery({ locale, theme }: { locale: "ar" | "en"; theme: "dark" | "light" }) {
   const en = locale === "en";
   const root = appRoot(locale, theme);
-  const { selection, addresses, select } = useDestination();
   const [restaurant, choose] = useState("");
   const [catalog, setCatalog] = useState<Places | "failed">();
   const [attempt, retry] = useState(0);
@@ -29,13 +27,7 @@ export function CheckoutDelivery({ locale, theme }: { locale: "ar" | "en"; theme
 
   return <>
     {!restaurant && <>
-      {addresses.length > 0 && <label className={styles.choice}>
-        {en ? "Deliver to" : "التوصيل إلى"}
-        <select value={selection && "id" in selection ? selection.id : ""}
-          onChange={event => select(addresses.find(row => row.id === Number(event.target.value)) ?? null)}>
-          {addresses.map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
-        </select>
-      </label>}
+      <AddressSelector en={en} className={styles.choice} />
       <Link href={root + "/account/addresses"}>{en ? "Manage addresses" : "إدارة العناوين"}</Link>
     </>}
     {catalog === "failed" ?

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, RequestError, type Session } from "@/components/identity/api";
+import { api, replaceSession, RequestError, type Session } from "@/components/identity/api";
 
 export type Point = { latitude: string; longitude: string };
 export type Entry = Point & { address: string; instructions: string };
@@ -15,6 +15,8 @@ type Selection = Book & {
   selection: Choice;
   select: (destination: Choice) => void;
   refresh: () => Promise<void>;
+  forgetAddress: (id: number) => void;
+  rejectSession: (root: string) => void;
   loading: boolean;
   error: boolean;
 };
@@ -51,12 +53,23 @@ export function DestinationProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const request = useRef(0);
+  const removed = useRef(new Set<number>());
+  const rejectSession = useCallback((root: string) => {
+    // Retire in-flight reads too. Another customer could be using this device.
+    request.current++;
+    setLoading(true);
+    setBook({ addresses: [] });
+    select(null);
+    replaceSession(root + "/sign-in");
+  }, []);
   const refresh = useCallback(async () => {
     const current = ++request.current;
     setLoading(true);
     try {
       const next = await loadBook();
       if (current !== request.current) return;
+      // A stale replica must not reselect a deleted ID and retrigger coverage.
+      next.addresses = next.addresses.filter(row => !removed.current.has(row.id));
       setBook(next);
       select(previous => {
         if (!next.userId) return previous && "confirmation" in previous ? previous : null;
@@ -73,7 +86,13 @@ export function DestinationProvider({ children }: { children: ReactNode }) {
       if (current === request.current) setLoading(false);
     }
   }, []);
-  return <DestinationContext.Provider value={{ ...book, selection, select, loading, error, refresh }}>
+  const forgetAddress = useCallback((id: number) => {
+    removed.current.add(id);
+    select(null);
+    setBook({ addresses: [] });
+    void refresh();
+  }, [refresh]);
+  return <DestinationContext.Provider value={{ ...book, selection, select, loading, error, refresh, rejectSession, forgetAddress }}>
     <Suspense><DestinationLoader refresh={refresh} /></Suspense>
     {children}
   </DestinationContext.Provider>;
