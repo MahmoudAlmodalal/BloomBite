@@ -125,7 +125,7 @@ test("a published restaurant and dish edits appear on refresh", async ({ page, c
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(second.name.en);
   await page.goto("/en/restaurants/samboro");
   const dish = first.sections[0].items[0];
-  const item = page.locator(`[data-dish-id="${dish.id}"]`);
+  const item = page.getByRole("article").and(page.locator(`[data-dish-id="${dish.id}"]`));
   await expect(item).toContainText("49.00 ILS");
   dish.price.amount = "51.25";
   dish.name.ar = "رامن الدجاج الجديد";
