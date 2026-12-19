@@ -12,6 +12,8 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = False
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CATALOG_CURRENCIES = env.list("CATALOG_CURRENCIES", default=["ILS"])
+DELIVERY_GEOCODER = env("DELIVERY_GEOCODER", default="apps.accounts.geocoding.local_search")
+DELIVERY_PLACES_FILE = env("DELIVERY_PLACES_FILE", default="")
 CATALOG_CORS_ALLOWED_ORIGINS = env.list("CATALOG_CORS_ALLOWED_ORIGINS", default=[])
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"

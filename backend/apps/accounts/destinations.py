@@ -11,7 +11,7 @@ from django.urls import path
 from .core import endpoint, error
 
 
-def _coordinate(raw, limit):
+def coordinate(raw, limit):
     if not isinstance(raw, str) or not re.fullmatch(r"-?[0-9]{1,3}(?:\.[0-9]{1,6})?", raw):
         raise ValueError("invalid_coordinates")
     value = Decimal(raw)
@@ -33,8 +33,8 @@ def _destination(data):
     return {
         "address": address.strip(),
         "instructions": instructions.strip(),
-        "latitude": _coordinate(data.get("latitude"), 90),
-        "longitude": _coordinate(data.get("longitude"), 180),
+        "latitude": coordinate(data.get("latitude"), 90),
+        "longitude": coordinate(data.get("longitude"), 180),
     }
 
 
