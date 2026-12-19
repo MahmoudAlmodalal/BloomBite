@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useAction } from "./action";
 import { api, type Grant, type Session } from "./api";
 import { useWorkspaceData } from "./restaurant";
@@ -15,6 +16,7 @@ export function Operations({ user, grant }: Props) {
   if (!data) return placeholder;
 
   return <section className={styles.workspace} data-restaurant="">
+    {grant.member_role === "owner" && <Hours user={user} grant={grant} />}
     <fieldset disabled={busy}>
       <h2>{en ? "Kitchen stock" : "مخزون المطبخ"}</h2>
       {data.items.length === 0 ? <p>{en ? "No published dishes." : "لا توجد أطباق منشورة."}</p> :
@@ -36,4 +38,99 @@ export function Operations({ user, grant }: Props) {
       {feedback}
     </fieldset>
   </section>;
+}
+
+type Window = { start: string; end: string } | null;
+type Schedule = { timezone: string; weekly: Window[]; exceptions: Record<string, Window>; revision: number };
+const weekdays = {
+  en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+  ar: ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"],
+};
+
+function Service({ label, value, onChange, en }: {
+  label: string; value: Window; onChange: (value: Window) => void; en: boolean;
+}) {
+  const mode = !value ? "closed" : value.start === "00:00" && value.end === "00:00" ? "all" : "custom";
+  return <>
+    <label>{label}
+      <select aria-label={en ? label + " service" : "الدوام " + label} value={mode}
+        onChange={event => onChange(event.target.value === "closed" ? null :
+          event.target.value === "all" ? { start: "00:00", end: "00:00" } : { start: "09:00", end: "17:00" })}>
+        <option value="closed">{en ? "Closed" : "مغلق"}</option>
+        <option value="all">{en ? "Open all day" : "مفتوح طوال اليوم"}</option>
+        <option value="custom">{en ? "Set times" : "تحديد الوقت"}</option>
+      </select>
+    </label>
+    {mode === "custom" && value && <div className={styles.fields}>
+      <label>{en ? "Opens" : "يفتح"}
+        <input type="time" aria-label={en ? label + " opens" : "يفتح " + label} required value={value.start}
+          onChange={event => onChange({ ...value, start: event.target.value })} />
+      </label>
+      <label>{en ? "Closes" : "يغلق"}
+        <input type="time" aria-label={en ? label + " closes" : "يغلق " + label} required value={value.end}
+          onChange={event => onChange({ ...value, end: event.target.value })} />
+      </label>
+    </div>}
+  </>;
+}
+
+function Hours({ user, grant }: Props) {
+  const { data, setData, placeholder } = useWorkspaceData<Schedule>("hours", { user, grant });
+  const en = user.language === "en";
+  return <details>
+    <summary>{en ? "Opening hours" : "ساعات العمل"}</summary>
+    {data ? <HoursEditor user={user} grant={grant} initial={data} onSaved={setData} /> : placeholder}
+  </details>;
+}
+
+function HoursEditor({ user, grant, initial, onSaved }: Props & {
+  initial: Schedule; onSaved: (value: Schedule) => void;
+}) {
+  const en = user.language === "en";
+  const [weekly, setWeekly] = useState(initial.weekly);
+  const [dates, setDates] = useState(() => Object.entries(initial.exceptions).map(([day, hours]) => ({ day, hours })));
+  const { run, busy, feedback, setNotice } = useAction(en, true);
+  const duplicate = new Set(dates.map(row => row.day)).size !== dates.length;
+  return <form onSubmit={event => {
+    event.preventDefault();
+    if (duplicate) return;
+    const timezone = new FormData(event.currentTarget).get("timezone");
+    void run(async () => {
+      onSaved(await api<Schedule>("workspace/hours", {
+        grant_id: grant.id, revision: initial.revision, timezone, weekly,
+        exceptions: Object.fromEntries(dates.map(({ day, hours }) => [day, hours])),
+      }, user.id));
+      setNotice(en ? "Hours saved." : "حُفظت ساعات العمل.");
+    }, en ? "Check your time zone and opening times." : "تحقق من المنطقة الزمنية وساعات العمل.");
+  }}>
+    <fieldset disabled={busy}>
+      <label>{en ? "Time zone" : "المنطقة الزمنية"}
+        <input name="timezone" dir="ltr" defaultValue={initial.timezone} required maxLength={100} />
+      </label>
+      <p>{en ? "Use a time zone such as Asia/Hebron. An earlier closing time means service continues overnight." :
+        "استخدم منطقة زمنية مثل Asia/Hebron. إذا سبق وقت الإغلاق وقت الفتح، يستمر الدوام إلى اليوم التالي."}</p>
+      {weekly.map((hours, i) => <Service key={i} label={weekdays[user.language][i]} en={en} value={hours}
+        onChange={value => setWeekly(weekly.map((previous, j) => j === i ? value : previous))} />)}
+      <h2>{en ? "Date exceptions" : "استثناءات التواريخ"}</h2>
+      <p>{en ? "An exception replaces all hours on that date, including service from the night before." :
+        "يستبدل الاستثناء كل ساعات هذا اليوم، بما فيها الدوام الممتد من الليلة السابقة."}</p>
+      {dates.map((row, i) => <fieldset className={styles.summary} key={i}>
+        <label>{en ? "Exception date" : "تاريخ الاستثناء"}
+          <input type="date" required value={row.day} onChange={event => setDates(dates.map((entry, j) =>
+            j === i ? { ...entry, day: event.target.value } : entry))} />
+        </label>
+        <Service label={en ? "Exception" : "الاستثناء"} en={en} value={row.hours}
+          onChange={hours => setDates(dates.map((entry, j) => j === i ? { ...entry, hours } : entry))} />
+        <button type="button" onClick={() => setDates(dates.filter((_, j) => j !== i))}>
+          {en ? "Remove exception" : "حذف الاستثناء"}
+        </button>
+      </fieldset>)}
+      {duplicate && <p role="alert">{en ? "Each date must be unique." : "لا يمكن تكرار التاريخ."}</p>}
+      <button type="button" onClick={() => setDates([...dates, { day: "", hours: null }])}>
+        {en ? "Add exception" : "إضافة استثناء"}
+      </button>
+      <button type="submit" disabled={duplicate}>{en ? "Save hours" : "حفظ ساعات العمل"}</button>
+      {feedback}
+    </fieldset>
+  </form>;
 }
