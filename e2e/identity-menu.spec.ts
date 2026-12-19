@@ -55,7 +55,7 @@ test("manager privately previews both languages and publishes one exact price ch
       const second = await browser.newPage();
       await second.goto("/en/restaurants/olive-cafe");
       await expect(second.getByRole("heading", { name: "Mint Tea" })).toBeVisible();
-      await expect(second.getByText("2.50 ILS", { exact: true })).toBeVisible();
+      await expect(second.getByRole("article").filter({ hasText: "Mint Tea" })).toContainText("2.50 ILS");
       await second.close();
     }
     verifyFlutter("before");
@@ -117,8 +117,9 @@ test("owner arranges two new sections and dishes before publishing in both langu
     verifyFlutter("arranged");
     for (const [prefix, names] of [["/en", ["Mint tea", "Lemonade", "Pudding"]], ["", ["شاي", "ليمون", "مهلبية"]]] as const) {
       await guest.goto(prefix + "/restaurants/" + slug);
-      await expect(guest.locator("[data-dish-id] h3").last()).toHaveText(names[2]);
-      expect((await guest.locator("[data-dish-id] h3").allTextContents()).slice(-3)).toEqual(names);
+      const titles = guest.getByRole("article").getByRole("heading", { level: 3 });
+      await expect(titles.last()).toHaveText(names[2]);
+      expect((await titles.allTextContents()).slice(-3)).toEqual(names);
     }
   } finally {
     await guest.close();
