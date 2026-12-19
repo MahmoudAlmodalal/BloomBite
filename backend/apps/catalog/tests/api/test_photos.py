@@ -102,3 +102,14 @@ def test_invalid_media_and_unapproved_host_cannot_change_draft(client, seeded, s
     assert preview(client, grant) == draft
     chicken(draft)["image_url"] = "https://other.example/test.jpg"
     assert post(client, MENU, grant_id=grant, **draft).status_code == 400
+
+
+def test_publication_rechecks_the_approved_photo_origin(client, seeded, settings):
+    grant = partner(client, seeded)
+    draft = upload(client, grant, preview(client, grant)).json()
+    settings.CATALOG_MEDIA_ORIGIN = "https://new.example.org"
+    assert post(client, PUBLISH, grant_id=grant, revision=draft["revision"]).status_code == 400
+    assert chicken(Client().get(LIVE).json())["image_url"] is None
+    saved = upload(client, grant, draft, "blue").json()
+    assert post(client, PUBLISH, grant_id=grant, revision=saved["revision"]).status_code == 200
+    assert chicken(Client().get(LIVE).json())["image_url"].startswith("https://new.example.org/")

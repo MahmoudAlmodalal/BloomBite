@@ -6,7 +6,7 @@ from django.db import IntegrityError, transaction
 
 from ..models import MenuDraft, MenuItem, MenuSection, Restaurant
 from ..serializers.catalog import ItemSerializer, NameSerializer
-from ..validators.catalog import validate_currency
+from ..validators.catalog import validate_currency, validate_dish_photo
 from .onboarding import _application
 
 
@@ -131,6 +131,11 @@ def _validate(sections, originals, *, publish):
         for item, old_item in _entries(section["items"], old_section.get("items", []), item_fields):
             if type(item["visible"]) is not bool or item["image_url"] != old_item.get("image_url"):
                 raise MenuError()
+            if publish and item["image_url"]:
+                try:
+                    validate_dish_photo(item["image_url"])
+                except (ValidationError, ValueError) as exc:
+                    raise MenuError("invalid_photo") from exc
             _translations(item["name"], publish=publish)
             _translations(item["description"], publish=publish)
             _price(item["price"])

@@ -1,7 +1,5 @@
 """Only the image referenced by a currently visible dish is public."""
 
-from urllib.parse import urlsplit
-
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -12,7 +10,7 @@ from rest_framework.response import Response
 from apps.catalog.models import DishPhoto, Restaurant
 from apps.catalog.selectors.restaurants import published_items
 from apps.catalog.services import menu
-from apps.catalog.validators.catalog import validate_media_url
+from apps.catalog.validators.catalog import validate_dish_photo
 from apps.catalog.views.catalog import CatalogView
 
 from .audit import record
@@ -98,11 +96,7 @@ def draft_photo(request):
     photo = DishPhoto(restaurant=restaurant, item_id=dish["id"])
     dish["image_url"] = _url(photo.id)
     try:
-        validate_media_url(dish["image_url"])
-        if urlsplit(settings.CATALOG_MEDIA_ORIGIN).path or any(
-            char in settings.CATALOG_MEDIA_ORIGIN for char in "?#"
-        ):
-            return error("media_unavailable", 503)
+        validate_dish_photo(dish["image_url"])
     except (ValidationError, ValueError):
         return error("media_unavailable", 503)
     try:
