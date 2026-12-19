@@ -55,7 +55,8 @@ test("manager privately previews both languages and publishes one exact price ch
       const second = await browser.newPage();
       await second.goto("/en/restaurants/olive-cafe");
       await expect(second.getByRole("heading", { name: "Mint Tea" })).toBeVisible();
-      await expect(second.getByRole("article").filter({ hasText: "Mint Tea" })).toContainText("2.50 ILS");
+      const tea = second.getByRole("article").filter({ hasText: "Mint Tea" });
+      await expect(tea.getByText("2.50 ILS", { exact: true })).toBeVisible();
       await second.close();
     }
     verifyFlutter("before");
