@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { LiveOrderDetail } from "@/components/orders/live-order-detail";
+import { OrderDetailPage } from "@/components/orders/order-detail-page";
 
 export const metadata: Metadata = { title: "BloomBite | Order details" };
 
-export default async function EnglishOrderDetailPage({
+export default function Page({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  return <LiveOrderDetail orderId={id} locale="en" theme="light" />;
+  return <OrderDetailPage params={params} locale="en" theme="light" />;
 }

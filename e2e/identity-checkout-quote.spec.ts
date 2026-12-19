@@ -103,11 +103,18 @@ test.describe("live checkout quote and review", () => {
 
     const reviewBtn = button(page, "Review quote");
     await expect(reviewBtn).toBeEnabled();
+    const placements: string[] = [];
+    page.on("request", request => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/account/orders") {
+        placements.push(request.url());
+      }
+    });
     await reviewBtn.click();
 
     await expect(summary).toContainText("Quote reviewed");
-    await expect(summary).toContainText("coming in the next release");
-    await expect(button(page, "Place order (coming soon)")).toBeDisabled();
+    await expect(summary.getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();
+    await expect(button(page, "Place order")).toBeEnabled();
+    expect(placements).toEqual([]);
   });
 
   test("shows minimum-order shortfall and disables review when below minimum", async ({ page }) => {
