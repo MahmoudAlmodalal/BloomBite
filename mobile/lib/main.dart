@@ -236,6 +236,8 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             preview: preview,
             cart: _cart,
             onAddresses: addresses,
+            repository: widget.repository,
+            session: session,
           );
           Widget cart(BuildContext _) => CartScreen(
             cart: _cart,

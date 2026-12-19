@@ -4,6 +4,9 @@ import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../../design/bloom_status.dart';
 import '../account/demo_addresses.dart';
+import '../catalog/catalog_repository.dart';
+import '../delivery/checkout_delivery.dart';
+import '../identity/customer_session.dart';
 import 'cart_screen.dart';
 import 'cart_shell.dart';
 import 'demo_cart.dart';
@@ -27,10 +30,14 @@ class CheckoutScreen extends StatefulWidget {
     required this.preview,
     required this.cart,
     this.onAddresses,
+    this.session,
+    this.repository,
   });
   final bool preview;
   final DemoCart cart;
   final WidgetBuilder? onAddresses;
+  final CustomerSession? session;
+  final CatalogRepository? repository;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -62,12 +69,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
               ),
         children: [
-          _Address(
-            p: p,
-            onTap: widget.onAddresses == null
-                ? null
-                : () => showBloomPage(context, widget.onAddresses!),
-          ),
+          if (widget.session case final session?)
+            CheckoutDelivery(session: session, repository: widget.repository)
+          else
+            _Address(
+              p: p,
+              onTap: widget.onAddresses == null
+                  ? null
+                  : () => showBloomPage(context, widget.onAddresses!),
+            ),
           _DeliveryTime(p: p),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
