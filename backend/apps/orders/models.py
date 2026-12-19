@@ -92,6 +92,20 @@ class Order(models.Model):
         return f"Order({self.reference}, {self.order_status})"
 
 
+class Trip(models.Model):
+    class Status(models.TextChoices):
+        UNASSIGNED = "unassigned", "Unassigned"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name="trip")
+    status = models.CharField(max_length=16, choices=Status, default=Status.UNASSIGNED)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Trip({self.order_id}, {self.status})"
+
+
 class OrderEvent(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
     event_type = models.CharField(max_length=48)

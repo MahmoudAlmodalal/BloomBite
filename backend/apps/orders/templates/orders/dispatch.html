@@ -1,0 +1,36 @@
+{% extends "accounts/console_base.html" %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Platform dispatch{% else %}إدارة توصيل المنصة{% endif %}</h1>
+  <a href="/api/v1/staff/console/dispatch">{% if en %}Refresh queue{% else %}تحديث القائمة{% endif %}</a>
+</div>
+<section class="panel">
+  <h2>{% if en %}Unassigned trips{% else %}رحلات بانتظار تعيين سائق{% endif %} ({{ trips|length }})</h2>
+  {% for trip in trips %}
+    {% with order=trip.order %}
+    <article class="row split">
+      <div class="row">
+        <strong dir="ltr">{{ order.reference }}</strong>
+        <bdi>{% if en %}{{ order.restaurant_name.en|default:order.restaurant_slug }}{% else %}{{ order.restaurant_name.ar|default:order.restaurant_slug }}{% endif %}</bdi>
+      </div>
+      <div class="row">
+        {% if order.order_status == "ready" %}
+          <span class="badge success">{% if en %}Ready for pickup{% else %}جاهز للاستلام{% endif %}</span>
+        {% else %}
+          {% if order.prep_time_minutes %}
+            <span class="muted">{% if en %}Prep time · {{ order.prep_time_minutes }} min{% else %}مدة التحضير · {{ order.prep_time_minutes }} دقيقة{% endif %}</span>
+          {% endif %}
+          <span class="badge">
+            {% if order.order_status == "preparing" %}{% if en %}Preparing{% else %}قيد التحضير{% endif %}
+            {% else %}{% if en %}Accepted{% else %}مقبول{% endif %}{% endif %}
+          </span>
+        {% endif %}
+      </div>
+    </article>
+    {% endwith %}
+  {% empty %}
+    <p class="muted">{% if en %}No trips waiting for a driver.{% else %}لا توجد رحلات بانتظار سائق.{% endif %}</p>
+  {% endfor %}
+</section>
+{% endblock %}

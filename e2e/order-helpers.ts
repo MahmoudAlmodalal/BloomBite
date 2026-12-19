@@ -6,7 +6,7 @@ import { button, signIn } from "./identity-helpers";
 export const BACKEND = "http://127.0.0.1:3211";
 export const QUOTE_EMAIL = "quote@example.test";
 
-export async function fixture(page: Page, action: "quote-price" | "quote-sold-out" | "quote-coverage" | "quote-reset") {
+export async function fixture(page: Page, action: "quote-price" | "quote-sold-out" | "quote-coverage" | "quote-merchant" | "quote-reset") {
   const response = await page.request.post(`${BACKEND}/fixtures/${action}`, {
     headers: { Authorization: "Bearer " + process.env.BB02_MAIL_KEY },
   });

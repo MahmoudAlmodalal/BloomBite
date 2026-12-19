@@ -12,6 +12,7 @@ from django.urls import path
 
 from apps.catalog.models import Restaurant
 from apps.catalog.services.onboarding import PROFILE_FIELDS, profile_data
+from apps.delivery.models import fleet_enabled
 
 from . import core
 from .onboarding import run_action
@@ -79,6 +80,7 @@ def render_console(request, template, context, *, status=200):
             "theme": user.theme,
             "account_url": prefix + "/account",
             "nonce": nonce,
+            "platform_dispatch_enabled": fleet_enabled("platform"),
         },
         status=status,
     )

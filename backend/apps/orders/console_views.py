@@ -10,7 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 
-from .models import Order
+from .models import Order, Trip
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
 _CANCELLATION_REQUEST_STATUSES = ("accepted", "preparing", "ready", "out_for_delivery")
@@ -124,6 +124,9 @@ def _perform_cancel(request):
     order.cancellation_reason = reason
     order.save(
         update_fields=["order_status", "delivery_status", "cancellation_reason", "updated_at"]
+    )
+    Trip.objects.filter(order=order, status=Trip.Status.UNASSIGNED).update(
+        status=Trip.Status.CANCELLED
     )
     order.events.create(
         event_type="ops_cancelled",

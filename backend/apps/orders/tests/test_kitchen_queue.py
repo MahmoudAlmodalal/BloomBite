@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.accounts.models import LoginSession, User
 from apps.catalog.models import Restaurant
 from apps.orders import kitchen_views
-from apps.orders.models import Order, OrderEvent
+from apps.orders.models import Order, OrderEvent, Trip
 from apps.orders.serializers import serialize_order
 
 ORDERS_URL = "/api/v1/workspace/orders"
@@ -192,9 +192,7 @@ def test_scoped_listing_for_owner_manager_and_kitchen_roles(env):
     awaiting = _make_order(customer, rest_a, order_status="awaiting_acceptance")
     preparing = _make_order(customer, rest_a, order_status="preparing")
     ready = _make_order(customer, rest_a, order_status="ready")
-    rejected = _make_order(
-        customer, rest_a, order_status="rejected", delivery_status="cancelled"
-    )
+    rejected = _make_order(customer, rest_a, order_status="rejected", delivery_status="cancelled")
 
     for key in ("owner_a", "manager_a", "kitchen_a"):
         user, grant = env[key]
@@ -337,6 +335,26 @@ def test_payment_gated_orders_excluded_and_mutations_rejected(env):
             ).status_code
             == 404
         )
+    assert not Trip.objects.exists()
+
+
+def test_trip_creation_failure_rolls_back_acceptance(env):
+    order = _make_order(env["customer"], env["rest_a"])
+    kitchen, grant = env["kitchen_a"]
+    client, headers = _native_session(kitchen, grant)
+    with patch.object(Trip.objects, "create", side_effect=IntegrityError):
+        result = _post_json(
+            client,
+            f"{ORDERS_URL}/{order.id}/accept",
+            {"grant_id": grant.pk, "prep_time_minutes": 25},
+            headers,
+        )
+    assert result.status_code == 409
+    order.refresh_from_db()
+    assert order.order_status == "awaiting_acceptance"
+    assert order.prep_time_minutes is None
+    assert not order.events.filter(event_type="accepted").exists()
+    assert not Trip.objects.exists()
 
 
 def test_accept_order_sets_prep_time_and_keeps_cash_due(env):
@@ -413,6 +431,7 @@ def test_accept_overdue_order_returns_order_expired(env):
     assert resp.status_code == 409
     assert resp.json() == {"error": "order_expired", "order_status": "expired"}
     order.refresh_from_db()
+    assert not Trip.objects.exists()
     assert order.order_status == "expired"
     assert order.delivery_status == "cancelled"
     assert order.payment_status == "cash_due"
@@ -456,6 +475,7 @@ def test_decline_order_requires_reason_and_cancels_delivery(env):
     assert body["timeline"][-1]["reason"] == "Kitchen out of broth"
 
     order.refresh_from_db()
+    assert not Trip.objects.exists()
     assert order.order_status == "rejected"
     assert order.delivery_status == "cancelled"
     assert order.decline_reason == "Kitchen out of broth"
@@ -629,7 +649,10 @@ def test_auth_csrf_and_grant_scope_enforcement(env):
     )
 
     # Method enforcement
-    assert _post_json(client_a, f"{ORDERS_URL}?grant_id={grant_a.pk}", {}, headers_a).status_code == 405
+    assert (
+        _post_json(client_a, f"{ORDERS_URL}?grant_id={grant_a.pk}", {}, headers_a).status_code
+        == 405
+    )
     assert client_a.get(f"{ORDERS_URL}/{order.id}/accept", **headers_a).status_code == 405
 
     # CSRF enforced for cookie session
@@ -680,14 +703,17 @@ def test_db_serialization_and_integrity_errors_return_409_conflict(env):
         (f"{ORDERS_URL}/{order.id}/stage", {"grant_id": grant.pk, "status": "preparing"}),
     ):
         for exc in (err_40001, err_40p01, IntegrityError("duplicate")):
-            with patch("apps.orders.kitchen_views.Order.objects.select_for_update", side_effect=exc):
+            with patch(
+                "apps.orders.kitchen_views.Order.objects.select_for_update", side_effect=exc
+            ):
                 resp = _post_json(client, url, payload, headers)
             assert resp.status_code == 409
             assert resp.json() == {"error": "conflict"}
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_accept_vs_decline_has_single_winner(settings):
+@pytest.mark.parametrize("other_action", ["accept", "decline"])
+def test_concurrent_kitchen_decisions_have_single_winner(settings, other_action):
     settings.ROOT_URLCONF = __name__
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
@@ -718,14 +744,16 @@ def test_concurrent_accept_vs_decline_has_single_winner(settings):
         finally:
             close_old_connections()
 
-    def do_decline():
+    def other_decision():
         close_old_connections()
         try:
             barrier.wait(timeout=5)
             return _post_json(
                 kitchen_client,
-                f"{ORDERS_URL}/{order.id}/decline",
-                {"grant_id": kitchen_grant.pk, "reason": "Sold out"},
+                f"{ORDERS_URL}/{order.id}/{other_action}",
+                {"grant_id": kitchen_grant.pk, "reason": "Sold out"}
+                if other_action == "decline"
+                else {"grant_id": kitchen_grant.pk, "prep_time_minutes": 25},
                 kitchen_headers,
             )
         finally:
@@ -733,7 +761,7 @@ def test_concurrent_accept_vs_decline_has_single_winner(settings):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         f1 = pool.submit(do_accept)
-        f2 = pool.submit(do_decline)
+        f2 = pool.submit(other_decision)
         r1, r2 = f1.result(), f2.result()
 
     statuses = sorted([r1.status_code, r2.status_code])
@@ -742,7 +770,17 @@ def test_concurrent_accept_vs_decline_has_single_winner(settings):
     assert loser.json()["error"] in ("conflict", "invalid_transition")
 
     order.refresh_from_db()
+    if other_action == "accept":
+        assert order.order_status == "accepted"
     assert order.order_status in ("accepted", "rejected")
+    retry = _post_json(
+        owner_client,
+        f"{ORDERS_URL}/{order.id}/accept",
+        {"grant_id": owner_grant.pk, "prep_time_minutes": 25},
+        owner_headers,
+    )
+    assert retry.status_code == 409
+    assert Trip.objects.filter(order=order).count() == int(order.order_status == "accepted")
     events = list(order.events.all())
     assert len(events) == 2
     assert events[1].to_status == order.order_status
