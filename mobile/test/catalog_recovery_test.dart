@@ -42,6 +42,9 @@ void main() {
         client: MockClient((request) async {
           paths.add(request.url.path);
           if (paths.length == 1) throw http.ClientException('Offline');
+          if (request.url.path.endsWith('/availability')) {
+            throw http.ClientException('Availability service offline');
+          }
           return jsonResponse(
             menu
                 ? {...restaurant, 'sections': []}
@@ -74,7 +77,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Olive'), findsOneWidget);
       final path = '/api/v1/restaurants${menu ? '/olive-cafe' : ''}';
-      expect(paths, [path, path]);
+      expect(paths, [
+        path,
+        path,
+        if (menu) '/api/v1/restaurants/${restaurant['id']}/availability',
+      ]);
     });
   }
 

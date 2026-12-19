@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { button, signIn } from "./identity-helpers";
+import { verifyFlutter } from "./menu-flutter";
 
 const restaurants = "http://127.0.0.1:3211/api/v1/restaurants/";
 const slug = "samboro-ramen";
@@ -50,6 +51,14 @@ test("manager privately previews both languages and publishes one exact price ch
     const dish = guest.locator(`[data-dish-id="${original.id}"]`);
     await expect(dish).toContainText("49.00 ILS");
     await expect(dish).not.toContainText("New Chicken Ramen");
+    if (process.env.BB_LIVE_FLUTTER === "1") {
+      const second = await browser.newPage();
+      await second.goto("/en/restaurants/olive-cafe");
+      await expect(second.getByRole("heading", { name: "Mint Tea" })).toBeVisible();
+      await expect(second.getByText("2.50 ILS", { exact: true })).toBeVisible();
+      await second.close();
+    }
+    verifyFlutter("before");
     await publish(page);
     const next = (await publicMenu(guest)).sections[0].items[0];
     expect(next).toEqual({
@@ -61,6 +70,7 @@ test("manager privately previews both languages and publishes one exact price ch
     await expect(dish).toContainText("51.25 ILS");
     await guest.goto("/restaurants/" + slug);
     await expect(dish).toContainText("رامن الدجاج");
+    verifyFlutter("updated");
   } finally {
     await guest.close();
   }
@@ -104,6 +114,7 @@ test("owner arranges two new sections and dishes before publishing in both langu
     const { sections } = await publicMenu(guest);
     expect(sections.slice(0, 2)).toEqual(before.sections);
     expect(sections[2].items[0]).toMatchObject({ name: { en: "Mint tea", ar: "شاي" }, price: { amount: "4.00", currency: "ILS" } });
+    verifyFlutter("arranged");
     for (const [prefix, names] of [["/en", ["Mint tea", "Lemonade", "Pudding"]], ["", ["شاي", "ليمون", "مهلبية"]]] as const) {
       await guest.goto(prefix + "/restaurants/" + slug);
       await expect(guest.locator("[data-dish-id] h3").last()).toHaveText(names[2]);
@@ -129,6 +140,7 @@ test("archived sections preserve hidden dishes and deny saved links", async ({ p
     await publish(page);
     expect((await publicMenu(guest)).sections).toEqual(before.sections.slice(1));
     expect((await product(chicken.id)).status()).toBe(404);
+    verifyFlutter("archived");
     await guest.goto(`/en/restaurants/${slug}?dish=${chicken.id}`);
     await expect(guest.locator(`[data-dish-id="${chicken.id}"]`)).toHaveCount(0);
     await button(page, "Restore Ramen").click();
@@ -137,6 +149,7 @@ test("archived sections preserve hidden dishes and deny saved links", async ({ p
     expect((await publicMenu(guest)).sections[0]).toEqual({ ...ramen, items: [chicken] });
     expect((await product(spicy.id)).status()).toBe(404);
     expect((await product(chicken.id)).status()).toBe(200);
+    verifyFlutter("restored");
     await button(page, "Show Spicy Miso Ramen").click();
     await save(page);
     await publish(page);
@@ -176,6 +189,7 @@ test("manager publishes an extra and a guest sees its exact cost", async ({ page
     await expect(total).toHaveText("51.25 ILS");
     await button(guest, "Increase quantity").click();
     await expect(total).toHaveText("102.50 ILS");
+    verifyFlutter("choices");
   } finally {
     await guest.close();
   }

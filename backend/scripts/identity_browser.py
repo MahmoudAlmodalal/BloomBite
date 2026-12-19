@@ -102,6 +102,10 @@ def main():
     try:
         signal.signal(signal.SIGTERM, stop)
         call_command("seed_catalog")
+        if os.environ.get("BB_LIVE_FLUTTER") == "1":
+            from apps.catalog.tests.conftest import _create_cafe
+
+            _create_cafe(currency="ILS")
         samboro = Restaurant.objects.get(slug="samboro-ramen")
         for role in ("owner", "manager", "kitchen"):
             member = User.objects.create_user(

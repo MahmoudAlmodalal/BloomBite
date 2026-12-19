@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { button, signIn } from "./identity-helpers";
+import { verifyFlutter } from "./menu-flutter";
 
 test("a private dish photo is visible to guests only after publication", async ({ page, browser }) => {
   await signIn(page, "menu-manager@example.test");
@@ -19,6 +20,7 @@ test("a private dish photo is visible to guests only after publication", async (
     await expect(page.getByText("Menu published.")).toBeVisible();
     await guest.reload();
     await expect.poll(() => item.locator("img").evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
+    verifyFlutter("photo");
   } finally {
     await guest.close();
   }
