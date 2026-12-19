@@ -13,4 +13,5 @@ urlpatterns = [
     path("", include("apps.accounts.destinations")),
     path("", include("apps.accounts.geocoding")),
     path("", include("apps.accounts.addresses")),
+    path("", include("apps.accounts.favorites")),
 ]

@@ -1,2 +1,7 @@
-import { DemoFavorites } from "@/components/account/demo-favorites";
-export default function Page() { return <DemoFavorites locale="ar" theme="dark" />; }
+import type { Metadata } from "next";
+import { FavoritesPage } from "@/components/favorites/favorites-page";
+
+export const metadata: Metadata = { title: "BloomBite | المفضلة" };
+export default function Page() {
+  return <FavoritesPage locale="ar" theme="dark" />;
+}
