@@ -6,6 +6,7 @@ import { Suspense, useSyncExternalStore } from "react";
 import { findDemoReceipt, readDemoReceiptSnapshot } from "@/lib/demo-checkout-receipt";
 import { CONFETTI, DARK_CONFETTI, DARK_AR_CONFETTI } from "./confirmation-confetti";
 import { ConfirmationGlyph } from "./confirmation-glyph";
+import { LiveConfirmation } from "./live-confirmation";
 import cart from "./cart.module.css";
 import styles from "./confirmation.module.css";
 
@@ -53,7 +54,12 @@ function ConfirmationContent({ locale = "ar", theme = "light", id }: Props & { i
 }
 
 function ConfirmationFromUrl(props: Props) {
-  return <ConfirmationContent {...props} id={useSearchParams().get("demo")} />;
+  const params = useSearchParams();
+  const orderId = params.get("order");
+  if (orderId) {
+    return <LiveConfirmation orderId={orderId} locale={props.locale} theme={props.theme} />;
+  }
+  return <ConfirmationContent {...props} id={params.get("demo")} />;
 }
 
 export function ConfirmationScreen(props: Props) {

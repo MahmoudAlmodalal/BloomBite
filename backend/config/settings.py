@@ -25,6 +25,7 @@ DELIVERY_ACCESS_FILE = env(
     else "",
 )
 CATALOG_CORS_ALLOWED_ORIGINS = env.list("CATALOG_CORS_ALLOWED_ORIGINS", default=[])
+ORDER_ACCEPTANCE_TIMEOUT_SECONDS = env.int("ORDER_ACCEPTANCE_TIMEOUT_SECONDS", default=600)
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 INSTALLED_APPS = [
@@ -35,6 +36,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.delivery",
     "apps.cart",
+    "apps.orders",
 ]
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 AUTH_USER_MODEL = "accounts.User"

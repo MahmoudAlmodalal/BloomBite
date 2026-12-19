@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../delivery/destination.dart';
 import '../identity/customer_session.dart';
+import '../orders/live_orders.dart';
+import '../orders/live_receipt_screen.dart';
 
 class CheckoutQuoteScreen extends StatefulWidget {
   const CheckoutQuoteScreen({
@@ -28,10 +30,14 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   AccountData? _quote;
   bool _loading = true;
   bool _reviewing = false;
+  bool _placing = false;
   bool _networkError = false;
   String? _errorCode;
   AccountData? _errorDetails;
   List<String> _noticeReasons = const [];
+  String _paymentMethod = 'cash_on_delivery';
+  final TextEditingController _notesController = TextEditingController();
+  late LiveOrdersRepository _ordersRepository;
   int _requestSeq = 0;
   late int _cartRevision;
   Timer? _expiryTimer;
@@ -41,6 +47,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   void initState() {
     super.initState();
     _cartRevision = widget.revision;
+    _ordersRepository = LiveOrdersRepository(widget.session);
     _loadAddressesAndQuote();
   }
 
@@ -50,6 +57,9 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
     if (oldWidget.revision != widget.revision ||
         oldWidget.restaurantId != widget.restaurantId ||
         oldWidget.session != widget.session) {
+      if (oldWidget.session != widget.session) {
+        _ordersRepository = LiveOrdersRepository(widget.session);
+      }
       _cartRevision = widget.revision;
       _loadAddressesAndQuote();
     }
@@ -58,6 +68,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   @override
   void dispose() {
     _expiryTimer?.cancel();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -344,9 +355,99 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
 
   bool get _hasShortfall => _shortfallAmount != null;
 
+  Future<void> _placeOrder() async {
+    final quote = _quote;
+    final quoteId = quote?['quote_id'] as String?;
+    if (quote == null ||
+        quoteId == null ||
+        quoteId.isEmpty ||
+        !_canPlaceOrder) {
+      return;
+    }
+    if (_isQuoteTimestampExpired(quote)) {
+      setState(() => _scheduleExpiryTimer(quote));
+      return;
+    }
+    final submissionKey = _ordersRepository.submissionKeyForQuote(quoteId);
+    final rawNotes = _notesController.text;
+    final notes = rawNotes.length > 500 ? rawNotes.substring(0, 500) : rawNotes;
+    setState(() {
+      _placing = true;
+      _networkError = false;
+      _errorCode = null;
+      _errorDetails = null;
+      _noticeReasons = const [];
+    });
+    try {
+      final order = await _ordersRepository.placeOrder(
+        quoteId: quoteId,
+        paymentMethod: _paymentMethod,
+        submissionKey: submissionKey,
+        notes: notes,
+      );
+      _ordersRepository.clearSubmissionKey(quoteId);
+      if (!mounted) return;
+      setState(() => _placing = false);
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => LiveReceiptScreen(
+            order: order,
+            session: widget.session,
+          ),
+        ),
+      );
+    } on AccountError catch (error) {
+      if (!mounted) return;
+      final details = error.details;
+      final reasons = _readReasons(details);
+      if (error.code == 'retry') {
+        setState(() {
+          _networkError = true;
+          _placing = false;
+        });
+        return;
+      }
+      if (error.code == 'idempotency_conflict') {
+        _ordersRepository.clearSubmissionKey(quoteId);
+      }
+      setState(() {
+        _errorCode = error.code;
+        _errorDetails = details;
+        _noticeReasons = reasons.isNotEmpty
+            ? reasons
+            : (error.code == 'quote_expired' ? const ['expired'] : const []);
+        if (error.code == 'quote_stale' && _quote != null) {
+          _quote = {..._quote!, 'reviewed': false};
+        } else if (error.code == 'quote_expired') {
+          _expiryTimer?.cancel();
+          _expiryTimer = null;
+          _clientExpired = true;
+        }
+        _placing = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      // Preserve the exact submissionKey so tapping Place order retries safely.
+      setState(() {
+        _networkError = true;
+        _placing = false;
+      });
+    }
+  }
+
+  bool get _canPlaceOrder =>
+      _isReviewed &&
+      !_isExpired &&
+      !_hasShortfall &&
+      !_loading &&
+      !_reviewing &&
+      !_placing &&
+      _quote != null;
+
   bool get _canReview {
     if (_loading ||
         _reviewing ||
+        _placing ||
         _quote == null ||
         _hasShortfall ||
         _isReviewed ||
@@ -427,11 +528,17 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
               _statusBanner(
                 context,
                 title: bbCopy(context, 'تعذّر الاتصال', 'Connection error'),
-                body: bbCopy(
-                  context,
-                  'تعذّر تحميل عرض السعر. تم الحفاظ على عنوانك المحدد ويمكنك المحاولة مجددًا.',
-                  'Could not load the quote. Your selected address is preserved; please try again.',
-                ),
+                body: _isReviewed
+                    ? bbCopy(
+                        context,
+                        'تعذّر إرسال الطلب مؤقتًا. يمكنك الضغط على تأكيد الطلب لإعادة المحاولة بأمان.',
+                        'Could not reach the server. Tap Place order to retry safely.',
+                      )
+                    : bbCopy(
+                        context,
+                        'تعذّر تحميل عرض السعر. تم الحفاظ على عنوانك المحدد ويمكنك المحاولة مجددًا.',
+                        'Could not load the quote. Your selected address is preserved; please try again.',
+                      ),
               ),
             ],
             if (_errorCode case final code?) ...[
@@ -503,7 +610,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
                   padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
+                    spacing: 10,
                     children: [
                       Text(
                         bbCopy(context, 'تمت مراجعة السعر', 'Quote reviewed'),
@@ -512,10 +619,61 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
                       Text(
                         bbCopy(
                           context,
-                          'تقديم الطلب غير متاح في هذه المرحلة.',
-                          'Order submission is disabled for now.',
+                          'اختر طريقة الدفع وأضف أي ملاحظات قبل تأكيد الطلب.',
+                          'Choose your payment method and add any notes before placing your order.',
                         ),
                         style: bbText(13, colors.secondary),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: Text(
+                              bbCopy(
+                                context,
+                                'الدفع نقدًا عند الاستلام',
+                                'Cash on delivery',
+                              ),
+                            ),
+                            selected: _paymentMethod == 'cash_on_delivery',
+                            onSelected: _placing
+                                ? null
+                                : (_) => setState(
+                                    () => _paymentMethod = 'cash_on_delivery',
+                                  ),
+                          ),
+                          ChoiceChip(
+                            label: Text(
+                              bbCopy(
+                                context,
+                                'الدفع الإلكتروني (بانتظار الدفع)',
+                                'Electronic (awaiting payment)',
+                              ),
+                            ),
+                            selected: _paymentMethod == 'electronic',
+                            onSelected: _placing
+                                ? null
+                                : (_) => setState(
+                                    () => _paymentMethod = 'electronic',
+                                  ),
+                          ),
+                        ],
+                      ),
+                      TextField(
+                        key: const ValueKey('order-notes-field'),
+                        controller: _notesController,
+                        enabled: !_placing,
+                        maxLength: 500,
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          labelText: bbCopy(
+                            context,
+                            'ملاحظات الطلب (اختياري)',
+                            'Order notes (optional)',
+                          ),
+                          border: const OutlineInputBorder(),
+                        ),
                       ),
                     ],
                   ),
@@ -534,12 +692,16 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
               ),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: null,
-              child: Text(bbCopy(context, 'تأكيد الطلب', 'Place order')),
+              onPressed: _canPlaceOrder ? _placeOrder : null,
+              child: Text(
+                _placing
+                    ? bbCopy(context, 'جارٍ الإرسال…', 'Placing order…')
+                    : bbCopy(context, 'تأكيد الطلب', 'Place order'),
+              ),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: _loading || _reviewing ? null : _refresh,
+              onPressed: _loading || _reviewing || _placing ? null : _refresh,
               child: Text(
                 showRetry
                     ? bbCopy(context, 'إعادة المحاولة', 'Retry')
@@ -574,7 +736,10 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
                   ChoiceChip(
                     label: Text(row.name ?? row.address),
                     selected: row.id == selected?.id,
-                    onSelected: (_loading || _reviewing || row.id == selected?.id)
+                    onSelected: (_loading ||
+                            _reviewing ||
+                            _placing ||
+                            row.id == selected?.id)
                         ? null
                         : (_) => _fetchQuote(row, includePrevious: _quote != null),
                   ),
@@ -773,6 +938,16 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   String _errorTitle(BuildContext context, String code) => switch (code) {
     'empty_cart' => bbCopy(context, 'السلة فارغة', 'Your cart is empty'),
     'invalid_quote' => bbCopy(context, 'عرض سعر غير صالح', 'Invalid quote'),
+    'idempotency_conflict' => bbCopy(
+      context,
+      'تعارض في إرسال الطلب',
+      'Submission conflict',
+    ),
+    'quote_consumed' => bbCopy(
+      context,
+      'تم استخدام عرض السعر',
+      'Quote already used',
+    ),
     'address_not_found' => bbCopy(context, 'العنوان غير موجود', 'Address not found'),
     'address_changed' => bbCopy(context, 'تغيّر العنوان', 'Address changed'),
     'stale_cart' => bbCopy(context, 'تغيّرت السلة', 'Cart changed'),
@@ -854,6 +1029,16 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       'تعذّر التحقق من عرض السعر. حدّث العرض وحاول مجددًا.',
       'This quote could not be verified. Refresh and try again.',
     ),
+    'idempotency_conflict' => bbCopy(
+      context,
+      'تم استخدام مفتاح الإرسال نفسه مع بيانات مختلفة. حدّث العرض وأعد المحاولة.',
+      'This submission key was already used with different details. Refresh and try again.',
+    ),
+    'quote_consumed' => bbCopy(
+      context,
+      'تم استخدام عرض السعر هذا لإنشاء طلب سابق.',
+      'This quote was already used for another order.',
+    ),
     _ => bbCopy(
       context,
       'حدث خطأ أثناء تحميل عرض السعر. حاول مجددًا.',
@@ -927,6 +1112,11 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       context,
       'انتهت صلاحية عرض السعر.',
       'Quote expired.',
+    ),
+    'restaurant_unavailable' => bbCopy(
+      context,
+      'المطعم مغلق أو متوقف حاليًا.',
+      'Restaurant is currently unavailable.',
     ),
     _ => bbCopy(
       context,

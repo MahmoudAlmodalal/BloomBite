@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api, appRoot, RequestError } from "@/components/identity/api";
 import { readGuestCart, type CartLine } from "@/lib/live-cart";
+import {
+  cacheOrderReceipt,
+  clearSubmissionKey,
+  placeOrder,
+  submissionKeyForQuote,
+  type PaymentMethod,
+} from "@/lib/live-orders";
 import { CheckoutScreen as PreviewCheckout } from "./checkout-screen";
 import menu from "../catalog/catalog-menu.module.css";
 import styles from "./checkout.module.css";
@@ -112,6 +119,10 @@ const reasonMessages: Record<string, { en: string; ar: string }> = {
     en: "Your subtotal is below the minimum order amount.",
     ar: "المجموع الفرعي أقل من الحد الأدنى للطلب.",
   },
+  restaurant_unavailable: {
+    en: "The restaurant is currently closed or paused.",
+    ar: "المطعم مغلق أو متوقف عن استقبال الطلبات حاليًا.",
+  },
   expired: {
     en: "This quote has expired. Refresh to get current pricing.",
     ar: "انتهت صلاحية عرض السعر. حدّث العرض للحصول على السعر الحالي.",
@@ -168,12 +179,14 @@ function lineIdentity(line: CartLine) {
   return `${line.restaurant_id}/${line.item_id}/${picks}`;
 }
 
-function Checkout({ locale = "ar", theme = "light" }: Props) {
+function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
+  const router = useRouter();
   const en = locale === "en";
   const dark = theme === "dark";
   const root = appRoot(locale, theme);
   const homeHref = root || "/";
   const cartHref = `${root}/cart`;
+  const defaultConfirmedHref = `${root}/order-confirmed`;
   const addressesHref = dark ? `${en ? "/en" : ""}/account/addresses` : `${root}/account/addresses`;
 
   const [loading, setLoading] = useState(true);
@@ -185,6 +198,9 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_delivery");
+  const [notes, setNotes] = useState("");
   const [quoteError, setQuoteError] = useState<{ title: string; reasons: string[] } | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -480,9 +496,97 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
     }
   }
 
+  async function handlePlaceOrder() {
+    if (!quote || !quote.reviewed || expired || placing || quoting || reviewing) return;
+    const trimmedNotes = notes.slice(0, 500);
+    const submissionKey = submissionKeyForQuote(quote.quote_id);
+    setPlacing(true);
+    setQuoteError(null);
+    try {
+      const order = await placeOrder({
+        quote_id: quote.quote_id,
+        payment_method: paymentMethod,
+        submission_key: submissionKey,
+        notes: trimmedNotes,
+      });
+      cacheOrderReceipt(order);
+      clearSubmissionKey(quote.quote_id);
+      const target = confirmedHref ?? defaultConfirmedHref;
+      router.push(`${target}?order=${encodeURIComponent(order.id)}`);
+    } catch (failure) {
+      if (failure instanceof RequestError) {
+        if ([401, 403].includes(failure.status)) {
+          redirectToSignIn();
+          return;
+        }
+        const reasons = asReasons(failure.data);
+        if (failure.message === "quote_expired") {
+          setQuote(null);
+          setQuoteError({
+            title: en ? "Quote expired" : "انتهت صلاحية عرض السعر",
+            reasons: reasons.length ? reasons : ["expired"],
+          });
+          return;
+        }
+        if (failure.message === "quote_stale") {
+          setQuote(current => (current ? { ...current, reviewed: false } : null));
+          setQuoteError({
+            title: en ? "Order could not be placed — terms changed" : "تعذّر إرسال الطلب — تغيّرت التفاصيل",
+            reasons: reasons.length ? reasons : ["price_changed"],
+          });
+          return;
+        }
+        if (failure.message === "minimum_not_met") {
+          setQuoteError({
+            title: en ? "Minimum order not met" : "لم يكتمل الحد الأدنى للطلب",
+            reasons: reasons.length ? reasons : ["minimum_not_met"],
+          });
+          return;
+        }
+        if (failure.message === "idempotency_conflict") {
+          clearSubmissionKey(quote.quote_id);
+          setQuoteError({
+            title: en ? "Submission conflict" : "تعارض في محاولة إرسال الطلب",
+            reasons: [],
+          });
+          return;
+        }
+        if (failure.message === "quote_consumed") {
+          setQuote(null);
+          setQuoteError({
+            title: en ? "This quote was already used for an order" : "تم استخدام عرض السعر هذا لطلب سابق",
+            reasons: [],
+          });
+          return;
+        }
+        if (failure.message === "retry" || failure.status >= 500) {
+          // Keep the exact same submission_key so retrying replays safely.
+          setQuoteError({
+            title: en ? "Temporary error — tap Place order to retry safely" : "خطأ مؤقت — اضغط إرسال الطلب لإعادة المحاولة بأمان",
+            reasons: [],
+          });
+          return;
+        }
+        setQuoteError({
+          title: en ? "Unable to place order. Your cart is unchanged." : "تعذّر إرسال الطلب. سلتك لم تتغيّر.",
+          reasons,
+        });
+        return;
+      }
+      // Network error or timeout: keep the exact same submission_key.
+      setQuoteError({
+        title: en ? "Connection issue — tap Place order to retry safely" : "مشكلة في الاتصال — اضغط إرسال الطلب لإعادة المحاولة بأمان",
+        reasons: [],
+      });
+    } finally {
+      setPlacing(false);
+    }
+  }
+
   const hasShortfall = quote != null && moneyPattern.test(quote.shortfall) && !/^0+\.00$/.test(quote.shortfall);
   const expired = quote != null && !Number.isNaN(Date.parse(quote.expires_at)) && Date.parse(quote.expires_at) <= now;
-  const canReview = Boolean(quote && !quoting && !reviewing && !hasShortfall && !expired && !quote.reviewed);
+  const canReview = Boolean(quote && !quoting && !reviewing && !placing && !hasShortfall && !expired && !quote.reviewed);
+  const canPlaceOrder = Boolean(quote && quote.reviewed && !expired && !hasShortfall && !quoting && !reviewing && !placing);
 
   return (
     <main className={menu.menu} data-theme={theme} lang={locale} dir={en ? "ltr" : "rtl"}>
@@ -527,7 +631,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
                 {en ? "Deliver to" : "التوصيل إلى"}
                 <select
                   value={selectedAddressId ?? ""}
-                  disabled={reviewing}
+                  disabled={reviewing || placing}
                   onChange={event => handleAddressChange(Number(event.target.value))}
                 >
                   {addresses.map(row => (
@@ -657,16 +761,73 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
                 )}
 
                 {quote.reviewed && !expired ? (
-                  <div className={styles.demo} role="status">
-                    <div>
-                      <strong>{en ? "Quote reviewed" : "تمت مراجعة السعر"}</strong>
-                      <span>
-                        {en
-                          ? "Order placement is coming in the next release."
-                          : "إرسال الطلب سيكون متاحًا في الإصدار القادم."}
-                      </span>
+                  <>
+                    <div className={styles.demo} role="status">
+                      <div>
+                        <strong>{en ? "Quote reviewed" : "تمت مراجعة السعر"}</strong>
+                        <span>
+                          {en
+                            ? "Confirm your payment method and place your order."
+                            : "اختر طريقة الدفع ثم أرسل طلبك."}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+
+                    <fieldset disabled={placing} className={styles.address}>
+                      <legend>{en ? "Payment method" : "طريقة الدفع"}</legend>
+                      <label className={styles.choice}>
+                        <input
+                          type="radio"
+                          name="payment_method"
+                          value="cash_on_delivery"
+                          checked={paymentMethod === "cash_on_delivery"}
+                          onChange={() => setPaymentMethod("cash_on_delivery")}
+                        />
+                        <span>
+                          {en
+                            ? "Cash on delivery — pay when delivered"
+                            : "الدفع نقدًا عند الاستلام"}
+                        </span>
+                      </label>
+                      <label className={styles.choice}>
+                        <input
+                          type="radio"
+                          name="payment_method"
+                          value="electronic"
+                          checked={paymentMethod === "electronic"}
+                          onChange={() => setPaymentMethod("electronic")}
+                        />
+                        <span>
+                          {en
+                            ? "Electronic payment (awaiting payment)"
+                            : "الدفع الإلكتروني (بانتظار الدفع)"}
+                        </span>
+                      </label>
+                    </fieldset>
+
+                    <label className={styles.choice}>
+                      <span>{en ? "Order / kitchen notes (optional)" : "ملاحظات للمطعم أو الطلب (اختياري)"}</span>
+                      <textarea
+                        rows={3}
+                        maxLength={500}
+                        value={notes}
+                        disabled={placing}
+                        onChange={event => setNotes(event.target.value)}
+                        placeholder={en ? "Allergies, extra napkins, gate code…" : "حساسية طعام، أدوات إضافية، تعليمات…"}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      className={menu.buy}
+                      disabled={!canPlaceOrder}
+                      onClick={() => void handlePlaceOrder()}
+                    >
+                      {placing
+                        ? en ? "Placing order…" : "جارٍ إرسال الطلب…"
+                        : en ? "Place order" : "إرسال الطلب"}
+                    </button>
+                  </>
                 ) : (
                   <button
                     type="button"
@@ -677,12 +838,6 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
                     {reviewing
                       ? en ? "Reviewing…" : "جارٍ المراجعة…"
                       : en ? "Review quote" : "مراجعة عرض السعر"}
-                  </button>
-                )}
-
-                {quote.reviewed && !expired && (
-                  <button type="button" className={menu.buy} disabled>
-                    {en ? "Place order (coming soon)" : "إرسال الطلب (قريبًا)"}
                   </button>
                 )}
               </>
@@ -699,7 +854,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
             <button
               type="button"
               className={menu.retry}
-              disabled={quoting || reviewing}
+              disabled={quoting || reviewing || placing}
               onClick={() => void handleRefreshQuote()}
             >
               {en ? "Refresh quote" : "تحديث عرض السعر"}

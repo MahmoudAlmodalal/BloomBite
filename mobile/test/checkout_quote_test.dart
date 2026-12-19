@@ -289,7 +289,7 @@ void main(){
     expect(find.text('Quote reviewed'), findsOneWidget);
     expect(
       tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Place order')).onPressed,
-      isNull,
+      isNotNull,
     );
   });
 
