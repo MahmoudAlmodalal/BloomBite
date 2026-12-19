@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../identity/customer_session.dart';
 import 'address_book.dart';
 import 'destination.dart';
+import 'location_assistance.dart';
 import 'pin_grid.dart';
 
 class DestinationScreen extends StatelessWidget {
@@ -39,6 +40,7 @@ class _EditorState extends State<_Editor> {
   late final longitude = TextEditingController(text: initial?.longitude);
   late bool reviewing = !widget.saving && initial != null;
   bool busy = false;
+  int revision = 0;
   String? error;
 
   String copy(String en, String ar) =>
@@ -56,6 +58,7 @@ class _EditorState extends State<_Editor> {
   double? get lon => coordinate(longitude.text, 180);
 
   void changed(String _) {
+    revision++;
     if (!widget.saving) selected.value = null;
     setState(() => error = null);
   }
@@ -184,6 +187,13 @@ class _EditorState extends State<_Editor> {
                       address,
                       copy('Street address', 'عنوان الشارع'),
                       length: 250,
+                    ),
+                    LocationAssistance(
+                      // Editing the address or pin discards pending lookups.
+                      key: ValueKey(revision),
+                      session: widget.session,
+                      address: address,
+                      onPin: place,
                     ),
                     input(
                       instructions,

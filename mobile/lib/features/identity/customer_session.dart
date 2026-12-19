@@ -152,6 +152,11 @@ class CustomerSession extends ChangeNotifier {
     return jsonDecode(utf8.decode(response.bodyBytes)) as AccountData;
   }
 
+  Future<List<AccountData>> searchAddress(String query) async {
+    final result = await _json('delivery/search', data: {'query': query});
+    return (result['results'] as List).cast<AccountData>();
+  }
+
   Future<DeliveryDestination> confirmDestination(
     Map<String, String> fields,
   ) async {
