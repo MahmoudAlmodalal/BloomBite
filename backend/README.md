@@ -2,6 +2,7 @@
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).
 Both clients use the anonymous catalog GETs. The preview cart stays separate.
+See [Menu publishing and kitchen controls](../docs/backend/Menus.md) for draft publication, product details, media hosting and availability.
 See [accounts and scoped access](../docs/backend/Identity.md) for registration, email delivery, client configuration and staff setup.
 
 ## Local setup

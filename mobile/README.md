@@ -40,7 +40,7 @@ Open `http://localhost:7357/?lang=en&theme=dark#/restaurants/samboro-ramen` to c
 - Exact original image fills and vector paths from the repository's Figma capture, documented in [`design/figma/screens`](../design/figma/screens). Almarai is bundled under the included SIL OFL.
 - Featured pizza, categories, most ordered, demo menu browse, kitchens, restaurants, and pinned header and bottom navigation. Controls with unfinished destinations are inactive.
 
-Only the restaurant list and live menus read the catalog. Checkout, payments and tracking remain previews. Only the isolated `screen` fixtures use demo sign-in. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
+Restaurant lists, menus and dish details read the live catalog. Open a dish to select options and adjust the quantity. Reopen the menu to refresh stock and operating hours. Checkout, payments and tracking remain previews. Only the isolated `screen` fixtures use demo sign-in. Published dishes cannot change the preview cart. The platform project shells are not store-ready releases.
 
 After an intentional change to shared Home art, run `python3 mobile/tool/sync_figma_art.py` from the repo root and review the diff.
 

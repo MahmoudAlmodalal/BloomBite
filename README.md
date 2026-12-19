@@ -47,7 +47,7 @@ Home quick add updates the local cart in place and offers a View cart link. Clas
 
 Search matches a small local catalog in Arabic or English. Results distinguish configurable dishes, quick-add items, restaurants and preview-only cards; it does not query a live catalog.
 
-The singular `/restaurant` routes retain the Samboro preview and its demo cart dock. Live menus under `/restaurants/<slug>` are view-only and cannot change the cart.
+The singular `/restaurant` routes retain the Samboro preview and its demo cart dock. On live menus under `/restaurants/<slug>`, open a dish to select options and see quantity totals. Live dishes cannot change the demo cart. See [Menu publishing and kitchen controls](docs/backend/Menus.md) for partner access, photos, hours and cross-client checks.
 
 ## Responsive layout
 
