@@ -98,7 +98,7 @@ class CustomerSession extends ChangeNotifier {
 
   Future<http.Response> _request(
     String path, {
-    Map<String, String>? data,
+    AccountData? data,
     http.MultipartFile? photo,
   }) async {
     final generation = _generation;
@@ -106,7 +106,7 @@ class CustomerSession extends ChangeNotifier {
     final http.BaseRequest request;
     if (photo != null) {
       request = http.MultipartRequest('POST', uri)
-        ..fields.addAll(data!)
+        ..fields.addAll(data!.cast<String, String>())
         ..files.add(photo);
     } else if (data != null) {
       request = http.Request('POST', uri)
@@ -145,7 +145,7 @@ class CustomerSession extends ChangeNotifier {
 
   Future<AccountData> _json(
     String path, {
-    Map<String, String>? data,
+    AccountData? data,
     http.MultipartFile? photo,
   }) async {
     final response = await _request(path, data: data, photo: photo);
@@ -168,6 +168,43 @@ class CustomerSession extends ChangeNotifier {
       throw const AccountError('invalid_destination');
     }
     return confirmed;
+  }
+
+  Future<AccountData> delivery(String path, AccountData data) =>
+      _json(path, data: data);
+
+  int _bookRequest = 0;
+
+  Future<void> ensureDestination() async {
+    if (hasCustomerAccess && destination.value == null) await addresses();
+  }
+
+  Future<List<DeliveryDestination>> addresses({AccountData? change}) async {
+    if (!hasCustomerAccess) throw const AccountError('unauthorized');
+    final generation = _generation;
+    final request = ++_bookRequest;
+    final response = await _json('account/addresses', data: change);
+    _check(generation);
+    if (request != _bookRequest || !hasCustomerAccess) {
+      throw const AccountError('stale');
+    }
+    final rows = (response['addresses'] as List)
+        .cast<AccountData>()
+        .map(DeliveryDestination.fromJson)
+        .toList();
+    if (rows.any((row) => row.id == null)) throw const AccountError('invalid');
+    final current = destination.value;
+    if (current == null || current.id != null) {
+      final next =
+          rows.where((row) => row.id == current?.id).firstOrNull ??
+          rows.where((row) => row.isDefault).firstOrNull;
+      if (current?.id != next?.id ||
+          current?.revision != next?.revision ||
+          current?.isDefault != next?.isDefault) {
+        destination.value = next;
+      }
+    }
+    return rows;
   }
 
   Future<void> challenge(String action, Map<String, String> fields) async {

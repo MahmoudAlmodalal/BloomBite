@@ -1,26 +1,43 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../identity/customer_session.dart';
+import 'address_book.dart';
 import 'destination.dart';
 import 'pin_grid.dart';
 
-class DestinationScreen extends StatefulWidget {
+class DestinationScreen extends StatelessWidget {
   const DestinationScreen({super.key, required this.session});
   final CustomerSession session;
 
   @override
-  State<DestinationScreen> createState() => _DestinationScreenState();
+  Widget build(BuildContext context) => session.hasCustomerAccess
+      ? AddressBook(
+          session: session,
+          editor: (saved) =>
+              _Editor(session: session, saved: saved, saving: true),
+        )
+      : _Editor(session: session);
 }
 
-class _DestinationScreenState extends State<DestinationScreen> {
+class _Editor extends StatefulWidget {
+  const _Editor({required this.session, this.saved, this.saving = false});
+  final CustomerSession session;
+  final DeliveryDestination? saved;
+  final bool saving;
+
+  @override
+  State<_Editor> createState() => _EditorState();
+}
+
+class _EditorState extends State<_Editor> {
   late final selected = widget.session.destination;
-  late final address = TextEditingController(text: selected.value?.address);
-  late final instructions = TextEditingController(
-    text: selected.value?.instructions,
-  );
-  late final latitude = TextEditingController(text: selected.value?.latitude);
-  late final longitude = TextEditingController(text: selected.value?.longitude);
-  late bool reviewing = selected.value != null;
+  late final initial = widget.saving ? widget.saved : selected.value;
+  late final name = TextEditingController(text: initial?.name);
+  late final address = TextEditingController(text: initial?.address);
+  late final instructions = TextEditingController(text: initial?.instructions);
+  late final latitude = TextEditingController(text: initial?.latitude);
+  late final longitude = TextEditingController(text: initial?.longitude);
+  late bool reviewing = !widget.saving && initial != null;
   bool busy = false;
   String? error;
 
@@ -29,7 +46,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
 
   @override
   void dispose() {
-    for (final field in [address, instructions, latitude, longitude]) {
+    for (final field in [name, address, instructions, latitude, longitude]) {
       field.dispose();
     }
     super.dispose();
@@ -39,7 +56,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
   double? get lon => coordinate(longitude.text, 180);
 
   void changed(String _) {
-    selected.value = null;
+    if (!widget.saving) selected.value = null;
     setState(() => error = null);
   }
 
@@ -52,7 +69,9 @@ class _DestinationScreenState extends State<DestinationScreen> {
   void review() {
     FocusScope.of(context).unfocus();
     setState(() {
-      if (address.text.trim().isEmpty) {
+      if (widget.saving && name.text.trim().isEmpty) {
+        error = copy('Name this address.', 'أدخل اسمًا للعنوان.');
+      } else if (address.text.trim().isEmpty) {
         error = copy('Enter a street address.', 'أدخل عنوان الشارع.');
       } else if (lat == null || lon == null) {
         error = copy(
@@ -80,10 +99,29 @@ class _DestinationScreenState extends State<DestinationScreen> {
     });
     try {
       final result = await widget.session.confirmDestination(fields);
-      if (mounted && ModalRoute.of(context)!.isCurrent) selected.value = result;
+      if (!mounted || !ModalRoute.of(context)!.isCurrent) return;
+      if (widget.saving) {
+        final rows = await widget.session.addresses(
+          change: {
+            'action': widget.saved == null ? 'create' : 'update',
+            ...?widget.saved?.reference,
+            'name': name.text.trim(),
+            'destination': result.toJson(),
+          },
+        );
+        if (mounted && ModalRoute.of(context)!.isCurrent) {
+          Navigator.of(context).pop(rows);
+        }
+      } else {
+        selected.value = result;
+      }
     } catch (failure) {
       if (!mounted) return;
       error = switch (failure is AccountError ? failure.code : '') {
+        'address_changed' || 'address_not_found' => copy(
+          'This address has changed. Go back and reopen it.',
+          'تغيّر العنوان. ارجع وافتحه مجددًا.',
+        ),
         'invalid_coordinates' => copy(
           'Check the pin coordinates.',
           'تحقق من إحداثيات الموقع.',
@@ -121,7 +159,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final confirmed = selected.value != null;
+    final confirmed = !widget.saving && selected.value != null;
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(copy('Delivery address', 'عنوان التوصيل'))),
@@ -136,6 +174,12 @@ class _DestinationScreenState extends State<DestinationScreen> {
                 spacing: 12,
                 children: [
                   if (!reviewing) ...[
+                    if (widget.saving)
+                      input(
+                        name,
+                        copy('Address name', 'اسم العنوان'),
+                        length: 80,
+                      ),
                     input(
                       address,
                       copy('Street address', 'عنوان الشارع'),
@@ -165,6 +209,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                         style: theme.textTheme.titleLarge,
                       ),
                     ),
+                    if (widget.saving) Text(name.text.trim()),
                     Text(
                       address.text.trim(),
                       style: theme.textTheme.titleMedium,
@@ -201,7 +246,12 @@ class _DestinationScreenState extends State<DestinationScreen> {
                         onPressed: busy ? null : confirm,
                         child: Text(
                           error == null
-                              ? copy('Confirm destination', 'تأكيد الوجهة')
+                              ? widget.saving
+                                    ? copy('Confirm and save', 'تأكيد وحفظ')
+                                    : copy(
+                                        'Confirm destination',
+                                        'تأكيد الوجهة',
+                                      )
                               : copy('Retry', 'إعادة المحاولة'),
                         ),
                       ),

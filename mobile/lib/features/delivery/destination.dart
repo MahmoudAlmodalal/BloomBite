@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// A temporary destination. Keep its private fields out of storage and URLs.
+/// Keep private fields out of storage and URLs. Saved points use a versioned
+/// reference for coverage instead of a temporary confirmation.
 @immutable
 class DeliveryDestination {
   DeliveryDestination.fromJson(Map<String, dynamic> json)
@@ -8,9 +9,15 @@ class DeliveryDestination {
       instructions = json['instructions'] as String,
       latitude = json['latitude'] as String,
       longitude = json['longitude'] as String,
-      confirmation = json['confirmation'] as String {
+      confirmation = json['confirmation'] as String? ?? '',
+      id = json['id'] as int?,
+      revision = json['revision'] as int?,
+      name = json['name'] as String?,
+      isDefault = json['is_default'] as bool? ?? false {
     if (address.isEmpty ||
-        confirmation.isEmpty ||
+        (id == null
+            ? confirmation.isEmpty
+            : revision == null || name == null) ||
         coordinate(latitude, 90) == null ||
         coordinate(longitude, 180) == null) {
       throw const FormatException('Invalid destination');
@@ -18,6 +25,11 @@ class DeliveryDestination {
   }
 
   final String address, instructions, latitude, longitude, confirmation;
+  final int? id, revision;
+  final String? name;
+  final bool isDefault;
+
+  Map<String, int> get reference => {'id': id!, 'revision': revision!};
 
   Map<String, String> toJson() => {
     'address': address,
