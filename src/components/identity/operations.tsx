@@ -16,7 +16,10 @@ export function Operations({ user, grant }: Props) {
   if (!data) return placeholder;
 
   return <section className={styles.workspace} data-restaurant="">
-    {grant.member_role === "owner" && <Hours user={user} grant={grant} />}
+    {grant.member_role === "owner" && <>
+      <Pause user={user} grant={grant} />
+      <Hours user={user} grant={grant} />
+    </>}
     <fieldset disabled={busy}>
       <h2>{en ? "Kitchen stock" : "مخزون المطبخ"}</h2>
       {data.items.length === 0 ? <p>{en ? "No published dishes." : "لا توجد أطباق منشورة."}</p> :
@@ -38,6 +41,28 @@ export function Operations({ user, grant }: Props) {
       {feedback}
     </fieldset>
   </section>;
+}
+
+function Pause({ user, grant }: Props) {
+  const en = user.language === "en";
+  const { data, setData, placeholder } = useWorkspaceData<{ paused: boolean }>("pause", { user, grant });
+  const { run, busy, feedback } = useAction(en, true);
+  if (!data) return placeholder;
+
+  return <fieldset disabled={busy}>
+    <h2>{en ? "Order intake" : "استقبال الطلبات"}</h2>
+    {data.paused && <strong role="status">{en ? "Ordering paused." : "استقبال الطلبات متوقف مؤقتًا."}</strong>}
+    <p>{en ? "Customers can still browse. Resuming keeps your hours and stock settings." :
+      "يمكن للعملاء تصفح القائمة دائمًا. عند الاستئناف تظل ساعات العمل وحالة المخزون كما هي."}</p>
+    <button type="button" onClick={() => run(async () => {
+      setData(await api<{ paused: boolean }>("workspace/pause", {
+        grant_id: grant.id, paused: !data.paused,
+      }, user.id));
+    })}>
+      {data.paused ? (en ? "Resume ordering" : "استئناف الطلبات") : (en ? "Pause ordering" : "إيقاف الطلبات مؤقتًا")}
+    </button>
+    {feedback}
+  </fieldset>;
 }
 
 type Window = { start: string; end: string } | null;
