@@ -96,10 +96,12 @@ class Trip(models.Model):
     class Status(models.TextChoices):
         UNASSIGNED = "unassigned", "Unassigned"
         ASSIGNED = "assigned", "Assigned"
+        PICKED_UP = "picked_up", "Picked up"
         CANCELLED = "cancelled", "Cancelled"
 
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name="trip")
+    pickup_address = models.CharField(max_length=240, blank=True)
     status = models.CharField(max_length=16, choices=Status, default=Status.UNASSIGNED)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -145,6 +147,8 @@ class TripOffer(models.Model):
     status = models.CharField(max_length=16, choices=Status, default=Status.OFFERED)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
+    pickup_failures = models.PositiveSmallIntegerField(default=0)
+    pickup_retry_at = models.DateTimeField(null=True)
     accepted_at = models.DateTimeField(null=True)
     ended_at = models.DateTimeField(null=True)
 

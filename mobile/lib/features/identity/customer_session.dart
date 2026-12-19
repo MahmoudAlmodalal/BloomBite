@@ -176,6 +176,15 @@ class CustomerSession extends ChangeNotifier {
     );
   }
 
+  Future<void> confirmPickup(String offerId, String code) async {
+    final grant = _driverGrant;
+    if (grant == null) throw const AccountError('unauthorized');
+    await _json(
+      'delivery/pickup',
+      data: {'grant_id': grant, 'offer_id': offerId, 'code': code},
+    );
+  }
+
   Future<AccountData> driverAvailability({bool? available}) async {
     final grant = _driverGrant;
     if (grant == null) throw const AccountError('unauthorized');

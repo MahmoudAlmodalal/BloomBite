@@ -22,8 +22,11 @@ PRE_PICKUP = Q(
 )
 
 
-def fleet_orders(mode, restaurant_id):
-    orders = Order.objects.filter(PRE_PICKUP, fulfillment_mode=mode)
+def fleet_orders(mode, restaurant_id, *, include_collected=False):
+    states = PRE_PICKUP
+    if include_collected:
+        states |= Q(order_status="out_for_delivery", delivery_status="picked_up")
+    orders = Order.objects.filter(states, fulfillment_mode=mode)
     if mode == "merchant":
         orders = orders.filter(restaurant_id=restaurant_id)
     return orders
@@ -132,7 +135,7 @@ def dispatch_action(request, mode, restaurant_id=None):
 def driver_trips(driver, language):
     if not fleet_enabled(driver.mode):
         return []
-    orders = fleet_orders(driver.mode, driver.restaurant_id)
+    orders = fleet_orders(driver.mode, driver.restaurant_id, include_collected=True)
     offers = TripOffer.objects.filter(
         driver=driver, grant_revision=driver.grant.revision, trip__order__in=orders
     )
@@ -142,6 +145,10 @@ def driver_trips(driver, language):
         status=Status.ASSIGNED,
         trip__status=Trip.Status.ASSIGNED,
         trip__order__delivery_status="assigned",
+    ) | Q(
+        status=Status.ASSIGNED,
+        trip__status=Trip.Status.PICKED_UP,
+        trip__order__delivery_status="picked_up",
     )
     if driver.available:
         visible |= Q(
@@ -157,6 +164,8 @@ def driver_trips(driver, language):
         .only(
             "status",
             "expires_at",
+            "trip__status",
+            "trip__pickup_address",
             "trip__order__reference",
             "trip__order__restaurant_name",
             "trip__order__restaurant_slug",
@@ -166,16 +175,17 @@ def driver_trips(driver, language):
     )
     for offer in current:
         order = offer.trip.order
-        results.append(
-            {
-                "offer_id": offer.pk,
-                "reference": order.reference,
-                "restaurant": order.restaurant_name.get(language) or order.restaurant_slug,
-                "order_status": order.order_status,
-                "status": offer.status,
-                "expires_at": offer.expires_at if offer.status == Status.OFFERED else None,
-            }
-        )
+        row = {
+            "offer_id": offer.pk,
+            "reference": order.reference,
+            "restaurant": order.restaurant_name.get(language) or order.restaurant_slug,
+            "order_status": order.order_status,
+            "status": offer.status if offer.status == Status.OFFERED else offer.trip.status,
+            "expires_at": offer.expires_at if offer.status == Status.OFFERED else None,
+        }
+        if offer.trip.status == Trip.Status.ASSIGNED:
+            row["pickup_address"] = offer.trip.pickup_address
+        results.append(row)
     return results
 
 

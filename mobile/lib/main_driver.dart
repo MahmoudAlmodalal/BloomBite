@@ -1,14 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'design/bloom_design.dart';
 import 'features/identity/customer_session.dart';
 
+Future<bool> _openMap(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+
 void main() => runApp(DriverApp(session: CustomerSession(driver: true)));
 
 class DriverApp extends StatefulWidget {
-  const DriverApp({super.key, required this.session});
+  const DriverApp({super.key, required this.session, this.openMap = _openMap});
+
+  final Future<bool> Function(Uri) openMap;
 
   final CustomerSession session;
 
@@ -92,8 +99,8 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
         shift = data;
       }
     } catch (e) {
-      shift = null;
       error = e is AccountError ? e.code : 'offline';
+      if (error != 'invalid_pickup_code') shift = null;
     } finally {
       if (mounted) {
         setState(() => busy = false);
@@ -126,9 +133,17 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       'Session ended. Sign in again.',
       'انتهت الجلسة. سجّل الدخول مجددًا.',
     ),
-    'offer_unavailable' || 'offer_not_found' => label(
-      'Offer no longer available. Refresh to see current trips.',
-      'لم يعد العرض متاحًا. حدّث لعرض الرحلات الحالية.',
+    'invalid_pickup_code' => label(
+      'Incorrect pickup code. Check with the kitchen.',
+      'رمز الاستلام غير صحيح. تحقّق منه مع المطبخ.',
+    ),
+    'throttled' => label(
+      'Too many attempts. Try again in a minute.',
+      'محاولات كثيرة. حاول مجددًا بعد دقيقة.',
+    ),
+    'pickup_unavailable' || 'offer_unavailable' || 'offer_not_found' => label(
+      'Trip changed. Refresh to see current trips.',
+      'تغيّرت الرحلة. حدّث لعرض الرحلات الحالية.',
     ),
     'invalid_credentials' => label(
       'Check your email and password.',
@@ -181,6 +196,13 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
             key: ValueKey(trip['offer_id']),
             trip: trip,
             label: label,
+            openMap: widget.openMap,
+            confirm: busy
+                ? null
+                : (code) => _load(
+                    beforeRefresh: () =>
+                        session.confirmPickup(trip['offer_id'] as String, code),
+                  ),
             respond: busy
                 ? null
                 : (accept) => _load(
@@ -286,11 +308,15 @@ class _TripCard extends StatefulWidget {
     required this.trip,
     required this.label,
     required this.respond,
+    required this.openMap,
+    required this.confirm,
   });
 
   final AccountData trip;
   final String Function(String, String) label;
   final ValueChanged<bool>? respond;
+  final Future<bool> Function(Uri) openMap;
+  final ValueChanged<String>? confirm;
 
   @override
   State<_TripCard> createState() => _TripCardState();
@@ -298,6 +324,32 @@ class _TripCard extends StatefulWidget {
 
 class _TripCardState extends State<_TripCard> {
   Timer? expiry;
+  final code = TextEditingController();
+
+  Future<void> _directions(String destination) async {
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destination,
+    });
+    try {
+      if (await widget.openMap(uri)) return;
+    } catch (_) {
+      // A device may have no application registered for HTTPS links.
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.label(
+              'Could not open directions. Check the pickup location.',
+              'تعذر فتح الاتجاهات. تحقّق من موقع الاستلام.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   bool expired = false;
 
   @override
@@ -316,6 +368,7 @@ class _TripCardState extends State<_TripCard> {
   @override
   void dispose() {
     expiry?.cancel();
+    code.dispose();
     super.dispose();
   }
 
@@ -325,6 +378,9 @@ class _TripCardState extends State<_TripCard> {
     final label = widget.label;
     final respond = widget.respond;
     final assigned = trip['status'] == 'assigned';
+    final collected = trip['status'] == 'picked_up';
+    final ready = trip['order_status'] == 'ready';
+    final address = trip['pickup_address'] as String? ?? '';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -336,36 +392,80 @@ class _TripCardState extends State<_TripCard> {
               "${trip['restaurant']} · ${trip['reference']}",
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            Text(
-              trip['order_status'] == 'ready'
-                  ? label('Ready for pickup', 'جاهز للاستلام')
-                  : label('Not ready yet', 'غير جاهز بعد'),
-            ),
-            if (assigned)
-              Text(label('Assigned to you', 'تم تعيين الرحلة لك'))
-            else if (expired)
-              Text(label('Offer expired', 'انتهت صلاحية العرض'))
+            if (collected)
+              Text(
+                label(
+                  'Picked up · Out for delivery',
+                  'تم الاستلام · في طريق التوصيل',
+                ),
+              )
             else ...[
               Text(
-                label('Offer expires at ', 'ينتهي العرض الساعة ') +
-                    DateTime.parse(trip['expires_at'])
-                        .toLocal()
-                        .toString()
-                        .substring(11, 19),
+                ready
+                    ? label('Ready for pickup', 'جاهز للاستلام')
+                    : label('Not ready yet', 'غير جاهز بعد'),
               ),
-              Wrap(
-                spacing: 12,
-                children: [
-                  FilledButton(
-                    onPressed: respond == null ? null : () => respond(true),
-                    child: Text(label('Accept', 'قبول')),
+              if (assigned) ...[
+                Text(label('Assigned to you', 'تم تعيين الرحلة لك')),
+                if (address.isNotEmpty) SelectableText(address),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.directions_outlined),
+                  label: Text(label('Pickup directions', 'اتجاهات الاستلام')),
+                  onPressed: widget.confirm == null
+                      ? null
+                      : () => _directions(
+                          address.isEmpty
+                              ? trip['restaurant'] as String
+                              : address,
+                        ),
+                ),
+                if (ready) ...[
+                  TextField(
+                    controller: code,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    maxLength: 6,
+                    enabled: widget.confirm != null,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: label(
+                        'Kitchen pickup code',
+                        'رمز الاستلام من المطبخ',
+                      ),
+                    ),
                   ),
-                  OutlinedButton(
-                    onPressed: respond == null ? null : () => respond(false),
-                    child: Text(label('Decline', 'رفض')),
+                  FilledButton(
+                    onPressed: widget.confirm == null || code.text.length != 6
+                        ? null
+                        : () => widget.confirm!(code.text),
+                    child: Text(label('Confirm pickup', 'تأكيد الاستلام')),
                   ),
                 ],
-              ),
+              ] else if (expired)
+                Text(label('Offer expired', 'انتهت صلاحية العرض'))
+              else ...[
+                Text(
+                  label('Offer expires at ', 'ينتهي العرض الساعة ') +
+                      DateTime.parse(trip['expires_at'])
+                          .toLocal()
+                          .toString()
+                          .substring(11, 19),
+                ),
+                Wrap(
+                  spacing: 12,
+                  children: [
+                    FilledButton(
+                      onPressed: respond == null ? null : () => respond(true),
+                      child: Text(label('Accept', 'قبول')),
+                    ),
+                    OutlinedButton(
+                      onPressed: respond == null ? null : () => respond(false),
+                      child: Text(label('Decline', 'رفض')),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ],
         ),

@@ -10,7 +10,8 @@ from django.utils import timezone
 from apps.accounts.core import endpoint, error, require_scope
 
 from .expiry import mark_order_expired
-from .models import Order, OrderEvent, Trip
+from .models import Order, OrderEvent, Trip, TripOffer
+from .pickup import pickup_code
 from .serializers import PAST_STATUSES, serialize_order
 
 _ACTIVE_STATUSES = ("awaiting_acceptance", "accepted", "preparing", "ready", "out_for_delivery")
@@ -94,6 +95,24 @@ def _run_mutation(request, order_id, mutator):
     return dispatch(request)
 
 
+def _kitchen_orders(orders):
+    # Keep the handoff secret out of shared customer receipts and event metadata.
+    rows = [serialize_order(order, include_timeline=True) for order in orders]
+    ready = {
+        row["id"]: row
+        for row in rows
+        if row["order_status"] == "ready" and row["delivery_status"] == "assigned"
+    }
+    assignments = TripOffer.objects.filter(
+        trip__order_id__in=ready.keys(),
+        trip__status=Trip.Status.ASSIGNED,
+        status=TripOffer.Status.ASSIGNED,
+    ).values_list("trip__order_id", "pk")
+    for order_id, offer_id in assignments:
+        ready[str(order_id)]["pickup_code"] = pickup_code(offer_id)
+    return rows
+
+
 @endpoint(method=("GET",), access="restaurant")
 @transaction.atomic
 def list_kitchen_orders(request):
@@ -128,7 +147,7 @@ def list_kitchen_orders(request):
         "created_at",
         "id",
     )
-    return JsonResponse({"orders": [serialize_order(o, include_timeline=True) for o in qs]})
+    return JsonResponse({"orders": _kitchen_orders(qs)})
 
 
 def _accept_order(request, order_id):
@@ -136,10 +155,13 @@ def _accept_order(request, order_id):
     if (
         request.GET
         or "grant_id" not in data
-        or not set(data).issubset({"grant_id", "prep_time_minutes"})
+        or not set(data).issubset({"grant_id", "prep_time_minutes", "pickup_address"})
     ):
         return error("invalid", 400)
 
+    address = data.get("pickup_address", "")
+    if not isinstance(address, str) or len(address) > 240:
+        return error("invalid", 400)
     prep_time_minutes = data.get("prep_time_minutes")
     if type(prep_time_minutes) is not int or not (1 <= prep_time_minutes <= 240):
         return error("invalid_prep_time", 400)
@@ -156,7 +178,7 @@ def _accept_order(request, order_id):
     order.order_status = "accepted"
     order.prep_time_minutes = prep_time_minutes
     order.save(update_fields=["order_status", "prep_time_minutes", "updated_at"])
-    Trip.objects.create(order=order)
+    Trip.objects.create(order=order, pickup_address=address.strip())
     OrderEvent.objects.create(
         order=order,
         event_type="accepted",
@@ -241,7 +263,7 @@ def _advance_stage(request, order_id):
         actor=request.identity,
         actor_role=f"restaurant_{grant.member_role}",
     )
-    return JsonResponse(serialize_order(order, include_timeline=True))
+    return JsonResponse(_kitchen_orders([order])[0])
 
 
 def advance_stage(request, order_id):

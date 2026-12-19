@@ -25,6 +25,7 @@ type KitchenOrder = {
   id: string;
   reference: string;
   order_status: string;
+  pickup_code?: string;
   delivery_status: string;
   payment_status: string;
   payment_method: string;
@@ -201,6 +202,12 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     };
   }, [en, grant.id, scope, user.id]);
 
+  useEffect(() => {
+    if (loading || busyOrderId || !orders?.some(order => order.order_status === "ready")) return;
+    const timer = window.setTimeout(() => void fetchOrders(scope), 15_000);
+    return () => window.clearTimeout(timer);
+  }, [orders, loading, busyOrderId, fetchOrders, scope]);
+
   async function mutateOrder(
     orderId: string,
     path: string,
@@ -270,7 +277,9 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
 
   function handleAccept(event: FormEvent<HTMLFormElement>, orderId: string) {
     event.preventDefault();
-    const raw = String(new FormData(event.currentTarget).get("prep_time_minutes") ?? "").trim();
+    const form = new FormData(event.currentTarget);
+    const raw = String(form.get("prep_time_minutes") ?? "").trim();
+    const address = String(form.get("pickup_address") ?? "").trim();
     const prepTime = Number(raw);
     if (!Number.isInteger(prepTime) || prepTime < 1 || prepTime > 240) {
       setOrderFeedback(current => ({
@@ -285,7 +294,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     void mutateOrder(
       orderId,
       "accept",
-      { prep_time_minutes: prepTime },
+      { prep_time_minutes: prepTime, pickup_address: address },
       en ? "Order accepted." : "تم قبول الطلب.",
     );
   }
@@ -353,7 +362,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         <ul className={styles.list}>
           {orders.map(order => {
             const feedback = orderFeedback[order.id];
-            const isBusy = busyOrderId === order.id;
+            const isBusy = loading || busyOrderId === order.id;
             return (
               <li key={order.id} className={styles.order}>
                 <div className={styles.orderHeader}>
@@ -488,6 +497,10 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
                           disabled={isBusy}
                         />
                       </label>
+                      <label>
+                        {en ? "Pickup address (optional)" : "عنوان الاستلام (اختياري)"}
+                        <input name="pickup_address" dir="auto" maxLength={240} disabled={isBusy} />
+                      </label>
                       <button
                         type="submit"
                         className={styles.primaryButton}
@@ -566,13 +579,20 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
 
                 {order.order_status === "ready" && (
                   <p role="status">
-                    {en
+                    {order.pickup_code && !loadError ? (
+                      <>
+                        {en ? "Pickup code " : "رمز الاستلام "}
+                        <strong dir="ltr">{order.pickup_code}</strong>
+                        {" · "}
+                        {en ? "Share with the assigned driver at handoff." : "أعطه للسائق المعيّن عند تسليم الطلب."}
+                      </>
+                    ) : en
                       ? "Ready for pickup. Waiting for courier dispatch."
                       : "جاهز للاستلام بانتظار التوصيل."}
                   </p>
                 )}
 
-                {feedback && (
+                {feedback && order.order_status !== "out_for_delivery" && (
                   <p role={feedback.kind === "error" ? "alert" : "status"}>{feedback.text}</p>
                 )}
               </li>

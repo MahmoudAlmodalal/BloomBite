@@ -8,6 +8,7 @@ from .customer_views import handle_list_orders, order_detail
 from .dispatch import merchant_dispatch, platform_dispatch
 from .kitchen_views import accept_order, advance_stage, decline_order, list_kitchen_orders
 from .offers import respond
+from .pickup import pickup
 from .placement import handle_place_order
 from .reorder import reorder_order
 
@@ -28,6 +29,7 @@ urlpatterns = [
     path("staff/console/dispatch", platform_dispatch),
     path("workspace/dispatch", merchant_dispatch),
     path("delivery/offers", respond),
+    path("delivery/pickup", pickup),
     path("workspace/orders", list_kitchen_orders),
     path("workspace/orders/<uuid:order_id>/accept", accept_order),
     path("workspace/orders/<uuid:order_id>/decline", decline_order),

@@ -70,6 +70,11 @@
         {% csrf_token %}
         <input type="hidden" name="grant_id" value="{{ grant.pk }}">
         <input type="hidden" name="order_id" value="{{ order.id }}">
+        {% if order.delivery_status == "picked_up" %}
+          <label><input type="checkbox" name="after_pickup" value="yes" required>
+            {% if en %}I reviewed this cancellation after driver pickup.{% else %}راجعت هذا الإلغاء بعد استلام السائق للطلب.{% endif %}
+          </label>
+        {% endif %}
         <label>{% if en %}Operations cancellation reason{% else %}سبب الإلغاء التشغيلي{% endif %}
           <textarea name="reason" rows="2" maxlength="500" required></textarea>
         </label>

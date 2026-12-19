@@ -197,6 +197,117 @@ void main() {
     );
   }
 
+  for (final lostResponse in [false, true]) {
+    testWidgets(
+      'pickup directions and confirmation (lost response=$lostResponse)',
+      (tester) async {
+        var ready = false;
+        var pickedUp = false;
+        final links = <Uri>[];
+        final attempts = <Object>[];
+        final address = lostResponse ? '42 Olive Street & Main #4' : '';
+        final service = MockClient((request) async {
+          if (request.url.path.endsWith('native-login')) {
+            return reply({...account, 'token': 'driver-token'});
+          }
+          if (request.method == 'POST') {
+            expect(request.url.path, '/api/v1/delivery/pickup');
+            expect(request.headers['Authorization'], 'Bearer driver-token');
+            final body = jsonDecode(request.body);
+            attempts.add(body);
+            if (body['code'] != '012345') {
+              return reply({'error': 'invalid_pickup_code'}, 400);
+            }
+            pickedUp = true;
+            if (lostResponse) throw http.ClientException('Lost response');
+            return reply({
+              'status': 'picked_up',
+              'order_status': 'out_for_delivery',
+            });
+          }
+          return reply({
+            'grant_id': 2,
+            'mode': 'platform',
+            'enabled': true,
+            'available': true,
+            'eligible': true,
+            'trips': [
+              {
+                'offer_id': 'offer-1',
+                'reference': 'BB-123',
+                'restaurant': 'Cafe',
+                'order_status': pickedUp
+                    ? 'out_for_delivery'
+                    : ready
+                    ? 'ready'
+                    : 'preparing',
+                'status': pickedUp ? 'picked_up' : 'assigned',
+                if (!pickedUp) 'pickup_address': address,
+              },
+            ],
+          });
+        });
+        await tester.pumpWidget(
+          DriverApp(
+            session: CustomerSession(driver: true, client: service),
+            openMap: (uri) async {
+              links.add(uri);
+              return true;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await signIn(tester);
+        expect(find.text('Confirm pickup'), findsNothing);
+        await tester.tap(find.text('Pickup directions'));
+        await tester.pumpAndSettle();
+        expect(links.single.origin, 'https://www.google.com');
+        expect(links.single.path, '/maps/dir/');
+        expect(links.single.queryParameters, {
+          'api': '1',
+          'destination': address.isEmpty ? 'Cafe' : address,
+        });
+        ready = true;
+        await tester.tap(find.text('Refresh'));
+        await tester.pumpAndSettle();
+        final confirm = find.text('Confirm pickup');
+        await tester.enterText(find.byType(TextField), '12');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(confirm);
+        await tester.tap(confirm);
+        expect(attempts, isEmpty);
+        for (final code in ['111111', '012345']) {
+          await tester.enterText(find.byType(TextField), code);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(confirm);
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+          expect(attempts.last, {
+            'grant_id': 2,
+            'offer_id': 'offer-1',
+            'code': code,
+          });
+          if (!pickedUp) {
+            expect(
+              find.textContaining('Incorrect pickup code'),
+              findsOneWidget,
+            );
+          }
+        }
+        expect(attempts, hasLength(2));
+        if (lostResponse) {
+          expect(find.textContaining('Out for delivery'), findsNothing);
+          await tester.tap(find.text('Refresh'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Picked up · Out for delivery'), findsOneWidget);
+        expect(find.text('Pickup directions'), findsNothing);
+        expect(confirm, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   for (final action in ['accept', 'decline', 'expire']) {
     testWidgets('driver can handle a trip offer: $action', (tester) async {
       var status = 'offered';
@@ -239,6 +350,8 @@ void main() {
       await signIn(tester);
       expect(find.text('Cafe · BB-123'), findsOneWidget);
       expect(find.text('Ready for pickup'), findsOneWidget);
+      expect(find.text('Pickup directions'), findsNothing);
+      expect(find.text('Confirm pickup'), findsNothing);
       expect(find.text('Accept'), findsOneWidget);
       expect(find.text('Decline'), findsOneWidget);
       if (action == 'expire') {

@@ -54,6 +54,29 @@ assignments for this driver. POST JSON to `/api/v1/delivery/offers` with
 `grant_id`, `offer_id` and `action` (`accept` or `decline`). Refresh the driver
 view after a conflict. No customer address or contact details are included.
 
+### Restaurant pickup
+
+Run `uv run --locked python manage.py migrate` before rolling out pickup.
+At acceptance, the kitchen can include a `pickup_address` of up to 240
+characters. Only the assigned driver receives it in the trip list. When
+the order is ready and assigned, the kitchen queue shows a six-digit
+`pickup_code` for that assignment. Check the order reference and give the code
+to the assigned driver at handoff. Reassignment invalidates the old offer.
+The kitchen refreshes every 15 seconds while a ready order is visible.
+
+POST JSON to `/api/v1/delivery/pickup` with the driver's `grant_id`, the
+accepted `offer_id` and the six digits as a string in `code`. Five wrong codes
+pause attempts for one minute. A successful response returns `picked_up` in
+`status` and `out_for_delivery` in `order_status`. After a disconnect, refresh
+the driver's trips or retry the same request. A retry on the collected
+assignment returns the same result without another timeline entry.
+Availability affects new offers only. The driver must still be approved
+and in the order's enabled fleet.
+
+After pickup, dispatch cannot release or reassign the trip. To cancel an
+order already with a driver, operations must review the updated order,
+acknowledge pickup and supply a reason in the cancellation form.
+
 ## API
 
 Django 5.2 and Django REST Framework serve the [v1 catalog contract](../docs/backend/API.md).

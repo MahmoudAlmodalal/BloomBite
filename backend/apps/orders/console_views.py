@@ -119,6 +119,10 @@ def _perform_cancel(request):
     if order.order_status in _NON_CANCELLABLE_STATUSES:
         return 409, "invalid_transition"
 
+    # A form opened before handoff cannot cancel a meal already with the driver.
+    if order.delivery_status == "picked_up" and data.get("after_pickup") != "yes":
+        return 409, "conflict"
+
     old_status = order.order_status
     order.order_status = "cancelled"
     order.delivery_status = "cancelled"

@@ -37,8 +37,12 @@ the controls on resume and refreshes every 30 seconds while open.
 
 Each offer shows the restaurant, order reference, readiness and local expiry
 time. Choose **Accept** or **Decline** before expiry. An accepted trip shows
-**Assigned to you** until it leaves the pre-pickup queue or is released.
-Use **Refresh** to check the latest assignment after a connection error.
+**Assigned to you**. Tap **Pickup directions** to open Google Maps with the
+kitchen's pickup address, or the restaurant name if no address was provided.
+Check the branch before travelling. When the order is ready, match the order
+reference with the kitchen and enter its six-digit code at handoff. Tap
+**Confirm pickup**. If the connection drops, use **Refresh** to check for
+**Picked up · Out for delivery** before retrying.
 
 ## Live accounts
 
