@@ -6,23 +6,44 @@ import 'destination.dart';
 import 'location_assistance.dart';
 import 'pin_grid.dart';
 
+typedef DeliveryMapBuilder = Widget Function({
+  required double? latitude,
+  required double? longitude,
+  required void Function(double, double) onPlace,
+});
+
 class DestinationScreen extends StatelessWidget {
-  const DestinationScreen({super.key, required this.session});
+  const DestinationScreen({
+    super.key,
+    required this.session,
+    this.mapBuilder = PinGrid.new,
+  });
   final CustomerSession session;
+  final DeliveryMapBuilder mapBuilder;
 
   @override
   Widget build(BuildContext context) => session.hasCustomerAccess
       ? AddressBook(
           session: session,
-          editor: (saved) =>
-              _Editor(session: session, saved: saved, saving: true),
+          editor: (saved) => _Editor(
+            session: session,
+            saved: saved,
+            saving: true,
+            mapBuilder: mapBuilder,
+          ),
         )
-      : _Editor(session: session);
+      : _Editor(session: session, mapBuilder: mapBuilder);
 }
 
 class _Editor extends StatefulWidget {
-  const _Editor({required this.session, this.saved, this.saving = false});
+  const _Editor({
+    required this.session,
+    required this.mapBuilder,
+    this.saved,
+    this.saving = false,
+  });
   final CustomerSession session;
+  final DeliveryMapBuilder mapBuilder;
   final DeliveryDestination? saved;
   final bool saving;
 
@@ -129,6 +150,10 @@ class _EditorState extends State<_Editor> {
           'Check the pin coordinates.',
           'تحقق من إحداثيات الموقع.',
         ),
+        'unroutable_point' => copy(
+          'Edit the destination and move the pin closer to an accessible road.',
+          'عدّل الوجهة وحرّك الدبوس إلى مكان أقرب إلى طريق يمكن الوصول إليه.',
+        ),
         'invalid_address' || 'invalid_instructions' => copy(
           'Check the address and directions.',
           'تحقق من العنوان والإرشادات.',
@@ -202,13 +227,11 @@ class _EditorState extends State<_Editor> {
                     ),
                     input(latitude, copy('Latitude', 'خط العرض')),
                     input(longitude, copy('Longitude', 'خط الطول')),
-                    Text(
-                      copy(
-                        'Enter coordinates or tap the grid. Drag the pin to adjust.',
-                        'أدخل الإحداثيات أو اضغط على الشبكة. اسحب الدبوس لضبط الموقع.',
-                      ),
+                    widget.mapBuilder(
+                      latitude: lat,
+                      longitude: lon,
+                      onPlace: place,
                     ),
-                    PinGrid(latitude: lat, longitude: lon, onPlace: place),
                   ] else ...[
                     Semantics(
                       liveRegion: true,
@@ -269,6 +292,7 @@ class _EditorState extends State<_Editor> {
                       onPressed: busy
                           ? null
                           : () => setState(() {
+                              if (!widget.saving) selected.value = null;
                               reviewing = false;
                               error = null;
                             }),

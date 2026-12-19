@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bloombite/features/delivery/destination_screen.dart';
 import 'package:bloombite/features/identity/customer_session.dart';
 import 'package:bloombite/main.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -75,6 +76,13 @@ void main() {
       expect(find.text('Blue gate'), findsOneWidget);
       expect(find.text('Destination confirmed'), findsOneWidget);
       await tap(tester, 'Edit');
+      await tap(tester, 'Review destination');
+      expect(find.text('Destination confirmed'), findsNothing);
+      await tap(tester, 'Confirm destination');
+      expect(find.text('Destination confirmed'), findsOneWidget);
+      expect(requests, hasLength(2));
+      expect(requests.last.body, requests.first.body);
+      await tap(tester, 'Edit');
       await fill(tester, 'Longitude', '34.42');
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -126,4 +134,55 @@ void main() {
     expect(attempts.last, attempts.first);
     expect(find.text('Destination confirmed'), findsOneWidget);
   });
+
+  testWidgets(
+    'a replacement map lets the customer move a pin closer to a road',
+    (tester) async {
+      final attempts = <AccountData>[];
+      final session = CustomerSession(
+        client: MockClient((request) async {
+          attempts.add(jsonDecode(request.body) as AccountData);
+          if (attempts.length == 1) {
+            return http.Response('{"error":"unroutable_point"}', 400);
+          }
+          return http.Response(
+            jsonEncode({
+              'destination': {...attempts.last, 'confirmation': 'proof'},
+            }),
+            200,
+          );
+        }),
+      );
+      addTearDown(session.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DestinationScreen(
+            session: session,
+            mapBuilder:
+                ({required latitude, required longitude, required onPlace}) =>
+                    TextButton(
+                      onPressed: () =>
+                          onPlace(latitude == null ? 31.52 : 31.53, 34.45),
+                      child: Text(
+                        latitude == null ? 'Place pin' : 'Move to road',
+                      ),
+                    ),
+          ),
+        ),
+      );
+      await fill(tester, 'Street address', '12 Pine Street');
+      await tap(tester, 'Place pin');
+      await tap(tester, 'Review destination');
+      expect(find.text('31.520000, 34.450000'), findsOneWidget);
+      await tap(tester, 'Confirm destination');
+      expect(find.textContaining('accessible road'), findsOneWidget);
+      await tap(tester, 'Edit');
+      await tap(tester, 'Move to road');
+      await tap(tester, 'Review destination');
+      expect(find.text('31.530000, 34.450000'), findsOneWidget);
+      await tap(tester, 'Confirm destination');
+      expect(attempts.last['latitude'], '31.530000');
+      expect(find.text('Destination confirmed'), findsOneWidget);
+    },
+  );
 }

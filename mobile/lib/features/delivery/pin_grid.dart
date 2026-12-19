@@ -32,6 +32,14 @@ class _PinGridState extends State<PinGrid> {
     return Column(
       children: [
         Text(
+          bbCopy(
+            context,
+            'أدخل الإحداثيات أو اضغط على الشبكة. اسحب الدبوس لضبط الموقع.',
+            'Enter coordinates or tap the grid. Drag the pin to adjust.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
           local
               ? bbCopy(context, 'شمال ↑ · ‎±0.001°', 'North ↑ · ±0.001°')
               : bbCopy(context, 'شمال ↑ · ‎±90°', 'North ↑ · ±90°'),
