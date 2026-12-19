@@ -59,10 +59,10 @@ for (const { root, lang, dark } of variants) {
   test(`${variant} distinguishes an empty list from an empty menu`, async ({ page, catalog }) => {
     catalog.reply("/restaurants", { items: [] });
     await page.goto(root || "/");
-    await expect(page.getByText(en ? "No restaurants available" : "لا توجد مطاعم متاحة")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: en ? "No restaurants available" : "لا توجد مطاعم متاحة" })).toBeVisible();
     const data = menu();
     catalog.reply(`/restaurants/${data.slug}`, { ...data, sections: [] });
     await page.goto(`${root}/restaurants/${data.slug}`);
-    await expect(page.getByText(en ? "No menu sections yet" : "لا توجد أقسام في القائمة بعد")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: en ? "No menu sections yet" : "لا توجد أقسام في القائمة بعد" })).toBeVisible();
   });
 }
