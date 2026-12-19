@@ -19,5 +19,6 @@ def readiness(request):
 urlpatterns = [
     path("health/ready", readiness),
     path("api/v1/", include("apps.catalog.urls.public")),
+    path("api/v1/", include("apps.accounts.menu")),
     path("api/v1/", include("apps.accounts.urls")),
 ]
