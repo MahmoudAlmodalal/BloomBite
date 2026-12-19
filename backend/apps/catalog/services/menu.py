@@ -1,4 +1,5 @@
 import re
+from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -70,27 +71,41 @@ def _price(price):
         raise MenuError("invalid_price") from exc
 
 
-def _entries(entries, originals):
-    if not isinstance(entries, list) or len(entries) != len(originals):
+def _entries(entries, originals, fields):
+    """Only null requests a new ID. Existing IDs must appear once under their own parent."""
+    if not isinstance(entries, list):
         raise MenuError()
-    for entry, original in zip(entries, originals, strict=True):
-        if (
-            not isinstance(entry, dict)
-            or set(entry) != set(original)
-            or entry["id"] != original["id"]
-            or entry["visible"] is not original["visible"]
-        ):
+    remaining = {row["id"]: row for row in originals}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != fields:
             raise MenuError()
-        yield entry, original
+        key = entry["id"]
+        if key is None:
+            entry["id"] = str(uuid4())
+            yield entry, {}
+        elif isinstance(key, str) and key in remaining:
+            yield entry, remaining.pop(key)
+        else:
+            raise MenuError()
+    if remaining:
+        raise MenuError()
 
 
 def _validate(sections, originals, *, publish):
-    for section, old_section in _entries(sections, originals):
-        if section["archived"] is not old_section["archived"]:
+    section_fields = {"id", "name", "visible", "archived", "items"}
+    item_fields = {"id", "name", "description", "price", "image_url", "visible", "groups"}
+    for section, old_section in _entries(sections, originals, section_fields):
+        if section["archived"] is not old_section.get("archived", False) or section[
+            "visible"
+        ] is not old_section.get("visible", True):
             raise MenuError()
         _translations(section["name"], publish=publish)
-        for item, old_item in _entries(section["items"], old_section["items"]):
-            if item["image_url"] != old_item["image_url"] or item["groups"] != []:
+        for item, old_item in _entries(section["items"], old_section.get("items", []), item_fields):
+            if (
+                item["visible"] is not old_item.get("visible", True)
+                or item["image_url"] != old_item.get("image_url")
+                or item["groups"] != []
+            ):
                 raise MenuError()
             _translations(item["name"], publish=publish)
             _translations(item["description"], publish=publish)
@@ -98,19 +113,32 @@ def _validate(sections, originals, *, publish):
 
 
 def _publish(restaurant, sections):
-    for section in sections:
-        MenuSection.objects.filter(pk=section["id"], restaurant=restaurant).update(
-            name_ar=section["name"]["ar"], name_en=section["name"]["en"]
+    for index, section in enumerate(sections):
+        parent, _ = MenuSection.objects.update_or_create(
+            pk=section["id"],
+            restaurant=restaurant,
+            defaults={
+                "name_ar": section["name"]["ar"],
+                "name_en": section["name"]["en"],
+                "sort_order": index,
+                "is_visible": section["visible"],
+            },
         )
-        for item in section["items"]:
-            MenuItem.objects.filter(pk=item["id"], section__restaurant=restaurant).update(
-                name_ar=item["name"]["ar"],
-                name_en=item["name"]["en"],
-                description_ar=item["description"]["ar"],
-                description_en=item["description"]["en"],
-                price_amount=item["price"]["amount"],
-                currency=item["price"]["currency"],
-                image_url=item["image_url"],
+        for position, item in enumerate(section["items"]):
+            MenuItem.objects.update_or_create(
+                pk=item["id"],
+                section=parent,
+                defaults={
+                    "name_ar": item["name"]["ar"],
+                    "name_en": item["name"]["en"],
+                    "description_ar": item["description"]["ar"],
+                    "description_en": item["description"]["en"],
+                    "price_amount": item["price"]["amount"],
+                    "currency": item["price"]["currency"],
+                    "image_url": item["image_url"],
+                    "sort_order": position,
+                    "is_visible": item["visible"],
+                },
             )
 
 

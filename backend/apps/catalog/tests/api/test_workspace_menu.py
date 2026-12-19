@@ -146,3 +146,59 @@ def test_only_scoped_editors_can_preview_save_or_publish_approved_menus(client, 
     seeded.suspended = True
     seeded.save()
     assert post(client, PUBLISH, grant_id=grant, revision=2).status_code == 403
+
+
+def dish(ar, en):
+    return {
+        "id": None,
+        "name": {"ar": ar, "en": en},
+        "description": {"ar": "طازج", "en": "Fresh"},
+        "price": {"amount": "3.25", "currency": "ILS"},
+        "image_url": None,
+        "visible": True,
+        "groups": [],
+    }
+
+
+def test_create_save_reorder_and_publish_sections_and_dishes(client, seeded):
+    grant = partner(client, seeded, "owner")
+    before = client.get(LIVE).json()
+    draft = preview(client, grant)
+    draft["sections"].extend(
+        [
+            {
+                "id": None,
+                "name": {"ar": "مشروبات", "en": "Drinks"},
+                "visible": True,
+                "archived": False,
+                "items": [dish("شاي", "Tea"), dish("قهوة", "Coffee")],
+            },
+            {
+                "id": None,
+                "name": {"ar": "حلويات", "en": "Desserts"},
+                "visible": True,
+                "archived": False,
+                "items": [dish("كنافة", "Knafeh")],
+            },
+        ]
+    )
+    created = post(client, MENU, grant_id=grant, **draft)
+    assert created.status_code == 200
+    draft = created.json()
+    draft["sections"].reverse()
+    for section in draft["sections"]:
+        section["items"].reverse()
+    saved = post(client, MENU, grant_id=grant, **draft)
+    assert saved.status_code == 200
+    assert preview(client, grant)["sections"] == draft["sections"]
+    assert client.get(LIVE).json() == before
+    assert (
+        post(client, PUBLISH, grant_id=grant, revision=saved.json()["revision"]).status_code == 200
+    )
+    sections = client.get(LIVE).json()["sections"]
+    assert [s["name"]["en"] for s in sections] == ["Desserts", "Drinks", "Sides", "Ramen"]
+    assert [s["id"] for s in sections] == [s["id"] for s in draft["sections"]]
+    assert [d["name"]["ar"] for d in sections[1]["items"]] == ["قهوة", "شاي"]
+    assert sections[1]["items"][0]["price"] == {"amount": "3.25", "currency": "ILS"}
+    assert sections[-1]["items"] == list(reversed(before["sections"][0]["items"]))
+    assert sections[-1]["id"] == before["sections"][0]["id"]
