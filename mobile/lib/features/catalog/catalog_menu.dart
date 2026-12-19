@@ -7,6 +7,39 @@ extension CatalogTranslation on LocalizedText {
   String inContext(BuildContext context) => bbCopy(context, ar, en);
 }
 
+class CatalogStatus extends StatelessWidget {
+  const CatalogStatus({
+    super.key,
+    this.paused = false,
+    this.open = true,
+    this.soldOut = false,
+  });
+  final bool paused, open, soldOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = bbText(15, BloomColors.of(context).brandText, weight: 700);
+    return Wrap(
+      spacing: 10,
+      runSpacing: 6,
+      children: [
+        if (paused)
+          Text(
+            bbCopy(context, 'الطلبات متوقفة مؤقتًا', 'Ordering paused'),
+            style: style,
+          ),
+        if (!open)
+          Text(
+            bbCopy(context, 'المطعم مغلق', 'Restaurant closed'),
+            style: style,
+          ),
+        if (soldOut)
+          Text(bbCopy(context, 'نفد المخزون', 'Sold out'), style: style),
+      ],
+    );
+  }
+}
+
 class CatalogImage extends StatelessWidget {
   const CatalogImage({super.key, required this.url});
   final String? url;
@@ -58,6 +91,7 @@ class _CatalogMenuState extends State<CatalogMenu> {
   @override
   Widget build(BuildContext context) {
     final menu = widget.menu;
+    final availability = menu.availability;
     final colors = BloomColors.of(context);
 
     Widget filter(String? id, String label) {
@@ -101,6 +135,11 @@ class _CatalogMenuState extends State<CatalogMenu> {
               menu.name.inContext(context),
               style: bbText(24, colors.text, weight: 800),
             ),
+            if (availability != null)
+              CatalogStatus(
+                open: availability.open,
+                paused: availability.paused,
+              ),
             const SizedBox(height: 6),
             Text(
               menu.description.inContext(context),
@@ -149,6 +188,7 @@ class _CatalogMenuState extends State<CatalogMenu> {
                   _DishCard(
                     key: ValueKey(dish.id),
                     dish: dish,
+                    soldOut: availability?.soldOut.contains(dish.id) ?? false,
                     onTap: () => Navigator.pushNamed(
                       context,
                       '/products/${menu.id}/${dish.id}',
@@ -163,9 +203,15 @@ class _CatalogMenuState extends State<CatalogMenu> {
 }
 
 class _DishCard extends StatelessWidget {
-  const _DishCard({required super.key, required this.dish, required this.onTap});
+  const _DishCard({
+    required super.key,
+    required this.dish,
+    required this.onTap,
+    required this.soldOut,
+  });
   final Dish dish;
   final VoidCallback onTap;
+  final bool soldOut;
 
   @override
   Widget build(BuildContext context) {
@@ -177,43 +223,44 @@ class _DishCard extends StatelessWidget {
         border: colors.border,
         color: colors.card,
         child: Padding(
-         padding: const EdgeInsets.all(12),
-         child: Row(
-        spacing: 12,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox.square(
-              dimension: MediaQuery.sizeOf(context).width <= 330 ? 64 : 88,
-              child: CatalogImage(url: dish.imageUrl),
-            ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            spacing: 12,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox.square(
+                  dimension: MediaQuery.sizeOf(context).width <= 330 ? 64 : 88,
+                  child: CatalogImage(url: dish.imageUrl),
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      dish.name.inContext(context),
+                      style: bbText(16, colors.text, weight: 800),
+                    ),
+                    if (soldOut) const CatalogStatus(soldOut: true),
+                    Text(
+                      dish.description.inContext(context),
+                      style: bbText(14, colors.secondary),
+                    ),
+                    Text(
+                      '${dish.price.amount} ${dish.price.currency}',
+                      semanticsLabel:
+                          "${bbCopy(context, 'السعر', 'Price')} ${dish.price.amount} ${dish.price.currency}",
+                      textDirection: TextDirection.ltr,
+                      style: bbText(16, colors.brandText, weight: 800),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                Text(
-                  dish.name.inContext(context),
-                  style: bbText(16, colors.text, weight: 800),
-                ),
-                Text(
-                  dish.description.inContext(context),
-                  style: bbText(14, colors.secondary),
-                ),
-                Text(
-                  '${dish.price.amount} ${dish.price.currency}',
-                  semanticsLabel:
-                      "${bbCopy(context, 'السعر', 'Price')} ${dish.price.amount} ${dish.price.currency}",
-                  textDirection: TextDirection.ltr,
-                  style: bbText(16, colors.brandText, weight: 800),
-                ),
-              ],
-            ),
-          ),
-        ],
-         ),
         ),
       ),
     );

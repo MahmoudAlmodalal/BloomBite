@@ -22,7 +22,8 @@ class _CatalogProductState extends State<CatalogProduct> {
     final product = widget.product;
     final dish = product.dish;
     final price = dish.price;
-    final unit = _selected.values.expand((group) => group)
+    final unit = _selected.values
+        .expand((group) => group)
         .fold(price.cents, (total, choice) => total + choice.delta);
     final photo = ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -44,27 +45,22 @@ class _CatalogProductState extends State<CatalogProduct> {
           style: bbText(16, colors.secondary, line: 24),
         ),
         Text(
-          bbCopy(context, 'سعر الطبق', 'Base price') + ' · ${price.amount} ${price.currency}',
+          "${bbCopy(context, 'سعر الطبق', 'Base price')} · ${price.amount} ${price.currency}",
           style: bbText(16, colors.text, weight: 700),
         ),
-        if (!product.inStock)
-          Text(
-            bbCopy(context, 'نفدت الكمية', 'Sold out'),
-            style: bbText(16, colors.brandText, weight: 700),
-          ),
-        if (product.paused || !product.open)
-          Text(
-            product.paused
-                ? bbCopy(context, 'الطلبات متوقفة مؤقتًا', 'Ordering paused')
-                : bbCopy(context, 'المطعم مغلق', 'Restaurant closed'),
-            style: bbText(16, colors.brandText, weight: 700),
+        if (!product.inStock || product.paused || !product.open)
+          CatalogStatus(
+            paused: product.paused,
+            open: product.open,
+            soldOut: !product.inStock,
           ),
         for (final group in product.groups)
           _Choices(
             group: group,
             price: price,
             selected: _selected[group.id] ?? const {},
-            onChanged: (choices) => setState(() => _selected[group.id] = choices),
+            onChanged: (choices) =>
+                setState(() => _selected[group.id] = choices),
           ),
         Divider(color: colors.border),
         Wrap(
@@ -112,7 +108,11 @@ class _CatalogProductState extends State<CatalogProduct> {
           child: Text(bbCopy(context, 'أضف إلى السلة', 'Add to cart')),
         ),
         Text(
-          bbCopy(context, 'الطلب غير متاح بعد.', 'Ordering is not available yet.'),
+          bbCopy(
+            context,
+            'الطلب غير متاح بعد.',
+            'Ordering is not available yet.',
+          ),
           style: bbText(14, colors.secondary),
           textAlign: TextAlign.center,
         ),
@@ -129,7 +129,10 @@ class _CatalogProductState extends State<CatalogProduct> {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 32,
-                    children: [Expanded(child: photo), Expanded(child: details)],
+                    children: [
+                      Expanded(child: photo),
+                      Expanded(child: details),
+                    ],
                   )
                 : Column(spacing: 20, children: [photo, details]),
           ),
@@ -154,7 +157,11 @@ class _CatalogProductState extends State<CatalogProduct> {
         child: Center(
           child: Text(
             delta > 0 ? '+' : '−',
-            style: bbText(24, enabled ? colors.brandText : colors.muted, weight: 700),
+            style: bbText(
+              24,
+              enabled ? colors.brandText : colors.muted,
+              weight: 700,
+            ),
           ),
         ),
       ),
@@ -181,11 +188,17 @@ class _Choices extends StatelessWidget {
     final single = group.min == 1 && group.max == 1;
     final remaining = group.min - selected.length;
     final limit = !single && selected.length == group.max;
-    final bounds = group.min == group.max ? '${group.min}' : '${group.min}–${group.max}';
+    final bounds = group.min == group.max
+        ? '${group.min}'
+        : '${group.min}–${group.max}';
     final hint = remaining > 0
         ? bbCopy(context, 'اختر $remaining إضافي', 'Choose $remaining more')
         : limit
-        ? bbCopy(context, 'بلغت الحد الأقصى للاختيارات', 'Selection limit reached')
+        ? bbCopy(
+            context,
+            'بلغت الحد الأقصى للاختيارات',
+            'Selection limit reached',
+          )
         : bbCopy(context, 'اختر $bounds', 'Choose $bounds');
 
     Widget option(ProductChoice choice) {
@@ -196,15 +209,17 @@ class _Choices extends StatelessWidget {
         color: checked ? colors.wash : colors.card,
         border: checked ? colors.brandText : colors.border,
         selected: checked,
-        onTap: !enabled ? null : () {
-          if (single) {
-            onChanged({choice});
-          } else if (checked) {
-            onChanged({...selected}..remove(choice));
-          } else {
-            onChanged({...selected, choice});
-          }
-        },
+        onTap: !enabled
+            ? null
+            : () {
+                if (single) {
+                  onChanged({choice});
+                } else if (checked) {
+                  onChanged({...selected}..remove(choice));
+                } else {
+                  onChanged({...selected, choice});
+                }
+              },
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Wrap(
@@ -218,15 +233,23 @@ class _Choices extends StatelessWidget {
                 children: [
                   Icon(
                     single
-                        ? (checked ? Icons.radio_button_checked : Icons.radio_button_unchecked)
-                        : (checked ? Icons.check_box : Icons.check_box_outline_blank),
+                        ? (checked
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked)
+                        : (checked
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank),
                     color: checked ? colors.brandText : colors.muted,
                     size: 20,
                   ),
                   Flexible(
                     child: Text(
                       choice.name.inContext(context),
-                      style: bbText(15, enabled ? colors.text : colors.muted, weight: 700),
+                      style: bbText(
+                        15,
+                        enabled ? colors.text : colors.muted,
+                        weight: 700,
+                      ),
                     ),
                   ),
                 ],

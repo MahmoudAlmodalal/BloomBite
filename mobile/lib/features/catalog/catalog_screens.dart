@@ -196,10 +196,7 @@ class _CatalogFrame extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  TextButton(
-                    onPressed: onBack,
-                    child: Text(backLabel),
-                  ),
+                  TextButton(onPressed: onBack, child: Text(backLabel)),
                   const Spacer(),
                   _LanguageButton(onTap: onLanguage),
                 ],

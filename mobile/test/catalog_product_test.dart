@@ -19,8 +19,9 @@ const _dish = {
   'price': {'amount': '51.25', 'currency': 'ILS'},
 };
 const _other = {
-  ..._dish,
   'id': _spicy,
+  'description': _ramen,
+  'image_url': null,
   'name': {'ar': 'رامن حار', 'en': 'Spicy Ramen'},
   'price': {'amount': '35.00', 'currency': 'ILS'},
 };
@@ -46,17 +47,36 @@ const _product = {
   'groups': [],
 };
 
-Future<void> _open(WidgetTester tester, {
+Future<void> _open(
+  WidgetTester tester, {
   Map<String, Object?> product = _product,
+  bool soldOut = false,
+  bool paused = false,
+  bool open = true,
 }) async {
   final repository = HttpCatalogRepository(
     client: MockClient((request) async {
       final body = switch (request.url.path) {
-        '/api/v1/restaurants' => {'items': [_menu]},
+        '/api/v1/restaurants' => {
+          'items': [_menu],
+        },
         '/api/v1/restaurants/samboro-ramen' => _menu,
-        '/api/v1/restaurants/$_restaurant/products/$_chicken' => product,
+        '/api/v1/restaurants/$_restaurant/availability' => {
+          'paused': paused,
+          'open': open,
+          'sold_out': [if (soldOut) _chicken],
+        },
+        '/api/v1/restaurants/$_restaurant/products/$_chicken' => {
+          ...product,
+          'availability': {
+            'paused': paused,
+            'open': open,
+            'in_stock': !soldOut,
+          },
+        },
         '/api/v1/restaurants/$_restaurant/products/$_spicy' => {
-          ..._product, ..._other,
+          ..._product,
+          ..._other,
         },
         _ => throw StateError(request.url.path),
       };
@@ -82,27 +102,64 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('opening dishes uses their own localized details and exact totals', (
-    tester,
-  ) async {
-    await _open(tester);
-    await _tap(tester, find.text('Chicken Ramen'));
-    expect(find.text('Spicy Ramen'), findsNothing);
-    expect(find.text('51.25 ILS'), findsOneWidget);
-    await _tap(tester, find.bySemanticsLabel('Increase quantity'));
-    expect(find.text('102.50 ILS'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    await _tap(tester, find.text('العربية'));
-    expect(find.text('رامن الدجاج'), findsOneWidget);
-    expect(find.text('102.50 ILS'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('رامن حار'));
-    expect(find.text('35.00 ILS'), findsOneWidget);
-    await _tap(tester, find.text('English'));
-    expect(find.text('Spicy Ramen'), findsOneWidget);
-    expect(find.text('Chicken Ramen'), findsNothing);
-  });
+  for (final (soldOut, paused, open) in [
+    (true, false, true),
+    (true, true, false),
+    (false, true, true),
+    (false, false, false),
+    (false, false, true),
+  ]) {
+    testWidgets(
+      'browsable menu and product soldOut=$soldOut paused=$paused open=$open',
+      (tester) async {
+        await _open(tester, soldOut: soldOut, paused: paused, open: open);
+        void assertStatus() {
+          expect(
+            find.text('Sold out'),
+            soldOut ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('Ordering paused'),
+            paused ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('Restaurant closed'),
+            open ? findsNothing : findsOneWidget,
+          );
+        }
+
+        assertStatus();
+        await _tap(tester, find.text('Chicken Ramen'));
+        assertStatus();
+        expect(find.text('51.25 ILS'), findsOneWidget);
+      },
+    );
+  }
+  testWidgets(
+    'opening dishes uses their own localized details and exact totals',
+    (tester) async {
+      await _open(tester);
+      await _tap(tester, find.text('Chicken Ramen'));
+      expect(find.text('Spicy Ramen'), findsNothing);
+      expect(find.text('51.25 ILS'), findsOneWidget);
+      await _tap(tester, find.bySemanticsLabel('Increase quantity'));
+      expect(find.text('102.50 ILS'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      await _tap(tester, find.text('العربية'));
+      expect(find.text('رامن الدجاج'), findsOneWidget);
+      expect(find.text('102.50 ILS'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('رامن حار'));
+      expect(find.text('35.00 ILS'), findsOneWidget);
+      await _tap(tester, find.text('English'));
+      expect(find.text('Spicy Ramen'), findsOneWidget);
+      expect(find.text('Chicken Ramen'), findsNothing);
+    },
+  );
 
   testWidgets('required size and bounded extras recalculate exact totals', (
     tester,
@@ -110,29 +167,59 @@ void main() {
     const groups = [
       {
         'id': '13852670-b512-4954-a33e-901d628fdc71',
-        'name': {'en':'Size','ar':'الحجم'},
-        'min':1, 'max':1,
+        'name': {'en': 'Size', 'ar': 'الحجم'},
+        'min': 1,
+        'max': 1,
         'choices': [
-          {'id':'74d8c420-ea7c-46ac-8927-d360343fa2e8','name':{'en':'Regular','ar':'عادي'},'delta':'0.00','available':true},
-          {'id':'aac3c0d4-5a41-4a36-851b-78cff131ca8c','name':{'en':'Large','ar':'كبير'},'delta':'5.00','available':true},
+          {
+            'id': '74d8c420-ea7c-46ac-8927-d360343fa2e8',
+            'name': {'en': 'Regular', 'ar': 'عادي'},
+            'delta': '0.00',
+            'available': true,
+          },
+          {
+            'id': 'aac3c0d4-5a41-4a36-851b-78cff131ca8c',
+            'name': {'en': 'Large', 'ar': 'كبير'},
+            'delta': '5.00',
+            'available': true,
+          },
         ],
       },
       {
-        'id':'36d0adbb-d975-47e4-afa9-a329d178c59f',
-        'name':{'en':'Extras','ar':'الإضافات'},
-        'min':0,'max':1,
-        'choices':[
-          {'id':'b57b383f-68ab-4a89-87f2-0507ad10160c','name':{'en':'Egg','ar':'بيض'},'delta':'2.25','available':true},
-          {'id':'a2779508-6329-4388-8740-c8438708a36b','name':{'en':'Corn','ar':'ذرة'},'delta':'0.75','available':true},
-          {'id':'3692d250-72d0-488b-9325-919a366be39f','name':{'en':'Onion','ar':'بصل'},'delta':'1.00','available':false},
+        'id': '36d0adbb-d975-47e4-afa9-a329d178c59f',
+        'name': {'en': 'Extras', 'ar': 'الإضافات'},
+        'min': 0,
+        'max': 1,
+        'choices': [
+          {
+            'id': 'b57b383f-68ab-4a89-87f2-0507ad10160c',
+            'name': {'en': 'Egg', 'ar': 'بيض'},
+            'delta': '2.25',
+            'available': true,
+          },
+          {
+            'id': 'a2779508-6329-4388-8740-c8438708a36b',
+            'name': {'en': 'Corn', 'ar': 'ذرة'},
+            'delta': '0.75',
+            'available': true,
+          },
+          {
+            'id': '3692d250-72d0-488b-9325-919a366be39f',
+            'name': {'en': 'Onion', 'ar': 'بصل'},
+            'delta': '1.00',
+            'available': false,
+          },
         ],
       },
     ];
-    await _open(tester, product: {
-      ..._product,
-      'groups':groups,
-      'price': {'amount':'49.00','currency':'ILS'},
-    });
+    await _open(
+      tester,
+      product: {
+        ..._product,
+        'groups': groups,
+        'price': {'amount': '49.00', 'currency': 'ILS'},
+      },
+    );
     await _tap(tester, find.text('Chicken Ramen'));
     expect(find.text('Choose 1 more'), findsOneWidget);
     await _tap(tester, find.text('Large'));

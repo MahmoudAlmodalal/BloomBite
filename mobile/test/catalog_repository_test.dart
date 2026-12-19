@@ -63,6 +63,7 @@ void main() {
       expect(urls.map((url) => url.toString()), [
         'https://catalog.example/api/v1/restaurants',
         'https://catalog.example/api/v1/restaurants/ramen',
+        'https://catalog.example/api/v1/restaurants/$id/availability',
       ]);
     },
   );
@@ -142,18 +143,24 @@ void main() {
     );
   });
 
-  test('published dish photos use the configured catalog on menu and detail', () async {
-    final path = '/api/v1/photos/$id';
-    final withPhoto = {...dish, 'image_url': 'https://images.example$path'};
-    final restaurant = await repository(menu(withPhoto)).getMenu('ramen');
-    final product = await repository({
-      ...withPhoto,
-      'restaurant_id': id,
-      'revision': '42',
-      'groups': [],
-      'availability': {'open': true, 'paused': false, 'in_stock': true},
-    }).getProduct(id, id);
-    expect(restaurant.sections.single.items.single.imageUrl, 'https://catalog.example$path');
-    expect(product.dish.imageUrl, 'https://catalog.example$path');
-  });
+  test(
+    'published dish photos use the configured catalog on menu and detail',
+    () async {
+      final path = '/api/v1/photos/$id';
+      final withPhoto = {...dish, 'image_url': 'https://images.example$path'};
+      final restaurant = await repository(menu(withPhoto)).getMenu('ramen');
+      final product = await repository({
+        ...withPhoto,
+        'restaurant_id': id,
+        'revision': '42',
+        'groups': [],
+        'availability': {'open': true, 'paused': false, 'in_stock': true},
+      }).getProduct(id, id);
+      expect(
+        restaurant.sections.single.items.single.imageUrl,
+        'https://catalog.example$path',
+      );
+      expect(product.dish.imageUrl, 'https://catalog.example$path');
+    },
+  );
 }

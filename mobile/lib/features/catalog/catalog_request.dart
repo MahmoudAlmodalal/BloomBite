@@ -58,7 +58,11 @@ class _CatalogRequestState<T> extends State<CatalogRequest<T>> {
               children: [
                 Text(
                   product
-                      ? bbCopy(context, 'هذا الطبق غير متاح.', 'This dish is unavailable.')
+                      ? bbCopy(
+                          context,
+                          'هذا الطبق غير متاح.',
+                          'This dish is unavailable.',
+                        )
                       : missing
                       ? bbCopy(
                           context,

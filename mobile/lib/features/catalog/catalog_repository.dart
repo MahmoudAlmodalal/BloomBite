@@ -39,7 +39,9 @@ class HttpCatalogRepository implements CatalogRepository {
         !['', '/'].contains(base.path)) {
       throw const FormatException('Expected a catalog origin');
     }
-    final uri = base.replace(pathSegments: ['api', 'v1', 'restaurants', ...path]);
+    final uri = base.replace(
+      pathSegments: ['api', 'v1', 'restaurants', ...path],
+    );
     final request = http.Request('GET', uri)..followRedirects = false;
     final transport = client ?? http.Client();
     final http.Response response;
@@ -64,7 +66,8 @@ class HttpCatalogRepository implements CatalogRepository {
     if (path.isNotEmpty) {
       final error = _object(body['error']);
       _string(error["request_id"], _uuid);
-      if (path.length == 3 && response.statusCode == 404 &&
+      if (path.length == 3 &&
+          response.statusCode == 404 &&
           error['code'] == 'product_not_found') {
         throw const CatalogUnavailable(product: true);
       }
@@ -91,7 +94,10 @@ class HttpCatalogRepository implements CatalogRepository {
     if (restaurant.slug != slug) {
       throw const FormatException('Wrong restaurant');
     }
-    final sections = _list(json['sections'], (entry) => Section._fromJson(entry, origin));
+    final sections = _list(
+      json['sections'],
+      (entry) => Section._fromJson(entry, origin),
+    );
     _unique(sections.expand((s) => s.items.map((dish) => dish.id)));
     return Menu(
       id: restaurant.id,
@@ -100,7 +106,27 @@ class HttpCatalogRepository implements CatalogRepository {
       description: restaurant.description,
       coverUrl: restaurant.coverUrl,
       sections: sections,
+      availability: await _availability(restaurant.id),
     );
+  }
+
+  Future<MenuAvailability?> _availability(String restaurantId) async {
+    try {
+      final json = await _read([restaurantId, 'availability']);
+      final ids = json['sold_out'];
+      if (ids is! List) throw const FormatException('Invalid stock');
+      return MenuAvailability(
+        open: _bool(json['open']),
+        paused: _bool(json['paused']),
+        soldOut: ids.map((id) => _string(id, _uuid).toLowerCase()).toSet(),
+      );
+    } on CatalogUnavailable {
+      // An intervening suspension or unpublish invalidates the entire menu.
+      rethrow;
+    } on Exception {
+      // Older deployments may serve just the v1 menu. Never infer it is open.
+      return null;
+    }
   }
 
   @override
@@ -110,7 +136,8 @@ class HttpCatalogRepository implements CatalogRepository {
     }
     final json = await _read([restaurantId, 'products', itemId]);
     final dish = Dish._fromJson(json, origin);
-    if (_string(json['restaurant_id'], _uuid).toLowerCase() != restaurantId.toLowerCase() ||
+    if (_string(json['restaurant_id'], _uuid).toLowerCase() !=
+            restaurantId.toLowerCase() ||
         dish.id != itemId.toLowerCase()) {
       throw const FormatException('Wrong product');
     }
@@ -222,8 +249,20 @@ class Menu extends Restaurant {
     required super.description,
     required super.coverUrl,
     required this.sections,
+    this.availability,
   });
   final List<Section> sections;
+  final MenuAvailability? availability;
+}
+
+class MenuAvailability {
+  const MenuAvailability({
+    required this.open,
+    required this.paused,
+    required this.soldOut,
+  });
+  final bool open, paused;
+  final Set<String> soldOut;
 }
 
 class Section {
@@ -310,13 +349,23 @@ class ChoiceGroup {
     final choices = _list(json['choices'], ProductChoice._fromJson);
     final min = json['min'];
     final max = json['max'];
-    if (min is! int || max is! int ||
-        min < 0 || min > max || max < 1 ||
-        max > choices.length || choices.length > 40 ||
+    if (min is! int ||
+        max is! int ||
+        min < 0 ||
+        min > max ||
+        max < 1 ||
+        max > choices.length ||
+        choices.length > 40 ||
         min > choices.where((c) => c.available).length) {
       throw const FormatException('Invalid choice bounds');
     }
-    return ChoiceGroup(_id(json), LocalizedText._fromJson(json['name']), min, max, choices);
+    return ChoiceGroup(
+      _id(json),
+      LocalizedText._fromJson(json['name']),
+      min,
+      max,
+      choices,
+    );
   }
 }
 
@@ -328,7 +377,10 @@ class ProductChoice {
   final bool available;
 
   factory ProductChoice._fromJson(_Json json) {
-    final amount = _string(json['delta'], RegExp(r'^(0|[1-9][0-9]{0,5})\.[0-9]{2}$'));
+    final amount = _string(
+      json['delta'],
+      RegExp(r'^(0|[1-9][0-9]{0,5})\.[0-9]{2}$'),
+    );
     return ProductChoice(
       _id(json),
       LocalizedText._fromJson(json['name']),
