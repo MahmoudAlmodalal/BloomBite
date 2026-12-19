@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../../design/bloom_page.dart';
 import '../home/home_feed.dart';
+import '../identity/customer_session.dart';
+import 'categories_repository.dart';
+import 'live_categories_view.dart';
 
 const _art = 'assets/figma/categories/';
 const _items = [
@@ -88,12 +91,25 @@ class CategoriesScreen extends StatelessWidget {
     this.onBurger,
     this.onPasta,
     this.onRestaurant,
+    this.repository,
+    this.session,
+    this.initialSlug,
   });
   final bool preview;
   final WidgetBuilder? onPizza, onBurger, onPasta, onRestaurant;
+  final CategoriesRepository? repository;
+  final CustomerSession? session;
+  final String? initialSlug;
 
   @override
   Widget build(BuildContext context) {
+    if (!preview && repository != null) {
+      return LiveCategoriesView(
+        repository: repository!,
+        session: session,
+        initialSlug: initialSlug,
+      );
+    }
     final p = BloomColors.of(context);
     final en = Directionality.of(context) == TextDirection.ltr;
     VoidCallback? open(WidgetBuilder? page) =>

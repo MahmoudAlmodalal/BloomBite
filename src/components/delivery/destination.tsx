@@ -26,7 +26,8 @@ const DestinationContext = createContext<Selection | null>(null);
 function DestinationLoader({ refresh }: Pick<Selection, "refresh">) {
   const pathname = usePathname();
   useEffect(() => {
-    if (/\/(account\/addresses|checkout(?:\/payment-failed)?|restaurants\/[^/]+|search)$/.test(pathname)) {
+    const home = /^\/(?:en(?:\/dark)?|ar\/dark)?$/.test(pathname);
+    if (home || /\/(account\/addresses|checkout(?:\/payment-failed)?|restaurants\/[^/]+|search|categories)$/.test(pathname)) {
       void refresh();
     }
   }, [pathname, refresh]);
