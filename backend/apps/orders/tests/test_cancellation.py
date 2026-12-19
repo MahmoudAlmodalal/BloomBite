@@ -233,10 +233,13 @@ def test_cancel_expired_order_returns_409_order_expired(env):
 
     resp = _post_json(client, f"{CUSTOMER_ORDERS_URL}/{order.id}/cancel", {}, headers)
     assert resp.status_code == 409, resp.content
-    assert resp.json() == {"error": "order_expired", "order_status": "awaiting_acceptance"}
+    assert resp.json() == {"error": "order_expired", "order_status": "expired"}
 
     order.refresh_from_db()
-    assert order.order_status == "awaiting_acceptance"
+    assert order.order_status == "expired"
+    assert order.delivery_status == "cancelled"
+    assert order.payment_status == "cash_due"
+    assert order.events.filter(event_type="expired", actor_role="system").count() == 1
 
 
 def test_kitchen_actions_rejected_after_customer_cancel(env):

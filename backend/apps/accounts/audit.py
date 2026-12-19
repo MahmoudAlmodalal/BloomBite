@@ -29,6 +29,9 @@ _PUBLIC_KEYS = {
     "selected_mode",
     "priority",
     "delivery_terms",
+    "order_id",
+    "reference",
+    "order_status",
 }
 
 

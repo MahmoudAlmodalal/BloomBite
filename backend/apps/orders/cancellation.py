@@ -11,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
 
+from .expiry import mark_order_expired
 from .models import Order, OrderEvent
 from .serializers import serialize_order
 
@@ -102,6 +103,7 @@ def _cancel_order(request):
     if order.order_status != "awaiting_acceptance":
         return _conflict_status("invalid_transition", order)
     if order.acceptance_deadline_at is not None and order.acceptance_deadline_at <= timezone.now():
+        mark_order_expired(order)
         return _conflict_status("order_expired", order)
 
     order.order_status = "cancelled"

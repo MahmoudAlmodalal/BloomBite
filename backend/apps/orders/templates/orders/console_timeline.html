@@ -1,0 +1,89 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Order timeline{% else %}السجل الزمني للطلب{% endif %} · <bdi dir="ltr">{{ order.reference }}</bdi></h1>
+  {% if grant.can_manage or grant.operations %}
+    <a href="/api/v1/staff/console/orders">{% if en %}Back to orders{% else %}العودة إلى الطلبات{% endif %}</a>
+  {% endif %}
+</div>
+
+<section class="panel grid">
+  <div>
+    <h2 class="muted">{% if en %}Restaurant{% else %}المطعم{% endif %}</h2>
+    <p><bdi>{{ restaurant_title }}</bdi></p>
+  </div>
+  <div>
+    <h2 class="muted">{% if en %}Status{% else %}الحالة{% endif %}</h2>
+    <div class="row">
+      <span class="badge" dir="ltr">{{ order.order_status }}</span>
+      <span class="badge" dir="ltr">{{ order.delivery_status }}</span>
+      <span class="badge" dir="ltr">{{ order.payment_status }}</span>
+    </div>
+  </div>
+  <div>
+    <h2 class="muted">{% if en %}Total{% else %}الإجمالي{% endif %}</h2>
+    <p dir="ltr">{{ order.total }} {{ order.currency }}</p>
+  </div>
+  <div>
+    <h2 class="muted">{% if en %}Prep estimate{% else %}الوقت المقدر للتحضير{% endif %}</h2>
+    <p>{% if order.prep_time_minutes %}{{ order.prep_time_minutes }} {% if en %}min{% else %}دقيقة{% endif %}{% else %}—{% endif %}</p>
+  </div>
+  <div>
+    <h2 class="muted">{% if en %}Acceptance deadline{% else %}مهلة القبول{% endif %}</h2>
+    <p dir="ltr">{% if order.acceptance_deadline_at %}{{ order.acceptance_deadline_at|date:"Y-m-d H:i:s T" }}{% else %}—{% endif %}</p>
+  </div>
+  <div>
+    <h2 class="muted">{% if en %}Cancellation request{% else %}طلب الإلغاء{% endif %}</h2>
+    {% if order.cancellation_requested_at %}
+      <p dir="ltr">{{ order.cancellation_requested_at|date:"Y-m-d H:i:s T" }}</p>
+      <p dir="auto">{{ order.cancellation_request_reason|default:"—" }}</p>
+    {% else %}
+      <p>—</p>
+    {% endif %}
+  </div>
+  {% if order.cancellation_reason %}
+    <div>
+      <h2 class="muted">{% if en %}Cancellation reason{% else %}سبب الإلغاء{% endif %}</h2>
+      <p dir="auto">{{ order.cancellation_reason }}</p>
+    </div>
+  {% endif %}
+  {% if order.decline_reason %}
+    <div>
+      <h2 class="muted">{% if en %}Decline reason{% else %}سبب الرفض{% endif %}</h2>
+      <p dir="auto">{{ order.decline_reason }}</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Lifecycle events{% else %}أحداث دورة حياة الطلب{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Timestamp{% else %}الوقت{% endif %}</th>
+          <th scope="col">{% if en %}Event{% else %}الحدث{% endif %}</th>
+          <th scope="col">{% if en %}Transition{% else %}الانتقال{% endif %}</th>
+          <th scope="col">{% if en %}Actor{% else %}المنفّذ{% endif %}</th>
+          <th scope="col">{% if en %}Role{% else %}الدور{% endif %}</th>
+          <th scope="col">{% if en %}Reason{% else %}السبب{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td dir="ltr">{{ event.created_at|date:"Y-m-d H:i:s T" }}</td>
+            <td dir="ltr"><strong>{{ event.event_type }}</strong></td>
+            <td dir="ltr">{% if event.from_status %}{{ event.from_status }}{% else %}—{% endif %} → {{ event.to_status }}</td>
+            <td dir="ltr">{% if event.actor %}{{ event.actor.email }} (#{{ event.actor_id }}){% elif event.actor_id %}#{{ event.actor_id }}{% else %}{% if en %}system{% else %}النظام{% endif %}{% endif %}</td>
+            <td dir="ltr">{{ event.actor_role }}</td>
+            <td dir="auto">{{ event.reason|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">{% if en %}No events recorded.{% else %}لا توجد أحداث مسجّلة.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Order operations{% else %}عمليات الطلبات{% endif %}</h1>
+<p class="muted">{% if en %}Review overdue acceptance orders and post-acceptance cancellation requests. Cancellations require a reason and leave cash on delivery uncollected.{% else %}راجع الطلبات المتأخرة عن القبول وطلبات الإلغاء بعد القبول. يتطلب الإلغاء ذكر سبب ويُبقي الدفع عند الاستلام غير محصّل.{% endif %}</p>
+{% if saved %}
+  <p class="success" role="status">{% if en %}Order cancelled.{% else %}تم إلغاء الطلب.{% endif %}</p>
+{% elif error %}
+  <p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Overdue awaiting acceptance{% else %}طلبات متأخرة بانتظار القبول{% endif %} ({{ overdue_orders|length }})</h2>
+  {% for order in overdue_orders %}
+    <article class="panel stack">
+      <div class="row split">
+        <div class="row">
+          <strong dir="ltr">{{ order.reference }}</strong>
+          <span><bdi>{{ order.display_restaurant }}</bdi></span>
+          <span class="badge error">{% if en %}Overdue{% else %}متأخر{% endif %}</span>
+          <span class="badge" dir="ltr">{{ order.payment_status }}</span>
+        </div>
+        <div class="row">
+          <span class="muted" dir="ltr">{{ order.total }} {{ order.currency }}</span>
+          <a href="/api/v1/staff/console/orders/{{ order.id }}/timeline">{% if en %}Timeline{% else %}السجل الزمني{% endif %}</a>
+        </div>
+      </div>
+      <p class="muted">
+        {% if en %}Customer{% else %}العميل{% endif %}: <bdi dir="ltr">{{ order.customer.email }}</bdi> ·
+        {% if en %}Deadline{% else %}المهلة{% endif %}: <span dir="ltr">{{ order.acceptance_deadline_at|date:"Y-m-d H:i:s T" }}</span>
+      </p>
+      <form method="post" action="/api/v1/staff/console/orders">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <label>{% if en %}Cancellation reason{% else %}سبب الإلغاء{% endif %}
+          <textarea name="reason" rows="2" maxlength="500" required></textarea>
+        </label>
+        <div class="row">
+          <button class="danger" name="action" value="cancel">{% if en %}Cancel order{% else %}إلغاء الطلب{% endif %}</button>
+        </div>
+      </form>
+    </article>
+  {% empty %}
+    <p class="muted">{% if en %}No overdue orders awaiting acceptance.{% else %}لا توجد طلبات متأخرة بانتظار القبول.{% endif %}</p>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Post-acceptance cancellation requests{% else %}طلبات الإلغاء بعد القبول{% endif %} ({{ cancellation_requests|length }})</h2>
+  {% for order in cancellation_requests %}
+    <article class="panel stack">
+      <div class="row split">
+        <div class="row">
+          <strong dir="ltr">{{ order.reference }}</strong>
+          <span><bdi>{{ order.display_restaurant }}</bdi></span>
+          <span class="badge" dir="ltr">{{ order.order_status }}</span>
+          <span class="badge" dir="ltr">{{ order.payment_status }}</span>
+        </div>
+        <div class="row">
+          <span class="muted" dir="ltr">{{ order.total }} {{ order.currency }}</span>
+          <a href="/api/v1/staff/console/orders/{{ order.id }}/timeline">{% if en %}Timeline{% else %}السجل الزمني{% endif %}</a>
+        </div>
+      </div>
+      <p class="muted">
+        {% if en %}Customer{% else %}العميل{% endif %}: <bdi dir="ltr">{{ order.customer.email }}</bdi> ·
+        {% if en %}Requested{% else %}وقت الطلب{% endif %}: <span dir="ltr">{{ order.cancellation_requested_at|date:"Y-m-d H:i:s T" }}</span>
+      </p>
+      <p><strong>{% if en %}Customer reason{% else %}سبب العميل{% endif %}:</strong> <span dir="auto">{{ order.cancellation_request_reason|default:"—" }}</span></p>
+      <form method="post" action="/api/v1/staff/console/orders">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <label>{% if en %}Operations cancellation reason{% else %}سبب الإلغاء التشغيلي{% endif %}
+          <textarea name="reason" rows="2" maxlength="500" required></textarea>
+        </label>
+        <div class="row">
+          <button class="danger" name="action" value="cancel">{% if en %}Cancel order{% else %}إلغاء الطلب{% endif %}</button>
+        </div>
+      </form>
+    </article>
+  {% empty %}
+    <p class="muted">{% if en %}No post-acceptance cancellation requests.{% else %}لا توجد طلبات إلغاء بعد القبول.{% endif %}</p>
+  {% endfor %}
+</section>
+{% endblock %}

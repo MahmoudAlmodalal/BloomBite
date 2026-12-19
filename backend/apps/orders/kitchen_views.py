@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.core import endpoint, error, require_scope
 
+from .expiry import mark_order_expired
 from .models import Order, OrderEvent
 from .serializers import PAST_STATUSES, serialize_order
 
@@ -62,6 +63,14 @@ def _lock_kitchen_order(order_id, restaurant):
 def _invalid_transition(order):
     return JsonResponse(
         {"error": "invalid_transition", "order_status": order.order_status},
+        status=409,
+    )
+
+
+def _expired_order(order):
+    mark_order_expired(order)
+    return JsonResponse(
+        {"error": "order_expired", "order_status": "expired"},
         status=409,
     )
 
@@ -142,7 +151,7 @@ def _accept_order(request, order_id):
     if order.order_status != "awaiting_acceptance":
         return _invalid_transition(order)
     if order.acceptance_deadline_at is not None and order.acceptance_deadline_at <= timezone.now():
-        return error("order_expired", 409)
+        return _expired_order(order)
 
     order.order_status = "accepted"
     order.prep_time_minutes = prep_time_minutes
@@ -181,6 +190,8 @@ def _decline_order(request, order_id):
         return error("order_not_found", 404)
     if order.order_status != "awaiting_acceptance":
         return _invalid_transition(order)
+    if order.acceptance_deadline_at is not None and order.acceptance_deadline_at <= timezone.now():
+        return _expired_order(order)
 
     order.order_status = "rejected"
     order.delivery_status = "cancelled"

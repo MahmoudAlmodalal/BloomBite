@@ -411,10 +411,13 @@ def test_accept_overdue_order_returns_order_expired(env):
         headers,
     )
     assert resp.status_code == 409
-    assert resp.json() == {"error": "order_expired"}
+    assert resp.json() == {"error": "order_expired", "order_status": "expired"}
     order.refresh_from_db()
-    assert order.order_status == "awaiting_acceptance"
+    assert order.order_status == "expired"
+    assert order.delivery_status == "cancelled"
+    assert order.payment_status == "cash_due"
     assert order.prep_time_minutes is None
+    assert order.events.filter(event_type="expired", actor_role="system").count() == 1
 
 
 def test_decline_order_requires_reason_and_cancels_delivery(env):

@@ -3,6 +3,7 @@ from django.urls import path
 from apps.accounts.core import endpoint
 
 from .cancellation import cancel_order, request_cancellation
+from .console_views import order_timeline_console, orders_console
 from .customer_views import handle_list_orders, order_detail
 from .kitchen_views import accept_order, advance_stage, decline_order, list_kitchen_orders
 from .placement import handle_place_order
@@ -26,4 +27,6 @@ urlpatterns = [
     path("workspace/orders/<uuid:order_id>/accept", accept_order),
     path("workspace/orders/<uuid:order_id>/decline", decline_order),
     path("workspace/orders/<uuid:order_id>/stage", advance_stage),
+    path("staff/console/orders", orders_console),
+    path("staff/console/orders/<uuid:order_id>/timeline", order_timeline_console),
 ]
