@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { api, appRoot, clearDevice, markAuthenticated, replaceSession, RequestError, type Session } from "./api";
 import { Auth, type Scene } from "./auth";
@@ -69,7 +70,10 @@ function Identity({ children }: { children?: ReactNode }) {
         !user ? <p>{en ? "Checking session…" : "جارٍ التحقق من الجلسة…"}</p> : <>
           <section><h1>{en ? "Account" : "حسابي"}</h1><p dir="ltr">{user.email}</p></section>
           <Workspaces user={user} />
-          {user.grants.some(g => g.id === user.grant_id && g.role === "customer") && <Profile user={user} />}
+          {user.grants.some(g => g.id === user.grant_id && g.role === "customer") && <>
+            <Link href={root + "/account/addresses"}>{en ? "Delivery address" : "عنوان التوصيل"}</Link>
+            <Profile user={user} />
+          </>}
         </>}
     </div>
   </main>;

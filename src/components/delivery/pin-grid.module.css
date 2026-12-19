@@ -1,0 +1,27 @@
+figure button.grid[type=button] {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 6;
+  cursor: crosshair;
+  border-radius: 12px;
+  border: 1px solid var(--bb-border-default);
+  background-color: var(--bb-background-secondary);
+  background-image:
+    linear-gradient(to right, var(--bb-border-default) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bb-border-default) 1px, transparent 1px);
+  background-size: 10% calc(100% / 6);
+  color: var(--bb-text-secondary);
+}
+.grid span { position: absolute; top: 6px; inset-inline-end: 10px; }
+.grid i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border: 7px solid var(--bb-icon-brand);
+  border-radius: 50% 50% 50% 0;
+  transform: translate(-50%, -120%) rotate(-45deg);
+  box-shadow: var(--shadow-bb-sm);
+}
+.grid + figcaption { font-size: 0.875rem; line-height: 1.5; color: var(--bb-text-secondary); margin-top: 8px; }

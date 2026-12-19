@@ -1,9 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useDestination } from "@/components/delivery/destination";
 import { HomeGlyph } from "./home-glyph";
 import styles from "./home.module.css";
 
 type HomeHeaderProps = {
-  address: string;
   addressHref?: string;
   locale?: "ar" | "en";
   filtersHref?: string;
@@ -16,12 +18,14 @@ type HomeHeaderProps = {
   searchHref?: string;
 };
 
-export function HomeHeader({ address, addressHref, hasNotifications, onAddress, onNotifications, onFilters, onSearch, searchHref, filtersHref, notificationsHref, locale = "ar" }: HomeHeaderProps) {
+export function HomeHeader({ addressHref, hasNotifications, onAddress, onNotifications, onFilters, onSearch, searchHref, filtersHref, notificationsHref, locale = "ar" }: HomeHeaderProps) {
   const en = locale === "en";
+  const { selection } = useDestination();
+  const address = selection ? (en ? "Confirmed pin" : "تم تأكيد الموقع") : (en ? "Choose destination" : "اختر الوجهة");
   const searchLabel = en ? "Search for a restaurant or dish..." : "ابحث عن مطعم أو وجبة...";
   const filterLabel = en ? "Filters" : "الفلترة والترتيب";
   const addressLabel = <>
-    <span>{en ? "Example delivery address" : "عنوان توصيل تجريبي"}</span>
+    <span>{en ? "Delivery address" : "عنوان التوصيل"}</span>
     <strong><HomeGlyph name="pin" /><span>{address}</span>{(addressHref || onAddress) && <HomeGlyph name="down" />}</strong>
   </>;
   return (

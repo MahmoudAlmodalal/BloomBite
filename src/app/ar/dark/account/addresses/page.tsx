@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import { DemoAddresses } from "@/components/account/demo-addresses";
-export const metadata: Metadata = { title: "BloomBite | عناوين تجريبية" };
-export default function Page({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
-  return <DemoAddresses locale="ar" theme="dark" searchParams={searchParams} />;
+import { DestinationPage } from "@/components/delivery/destination-page";
+
+export const metadata = { title: "BloomBite | عنوان التوصيل" };
+export default function Page() {
+  return <DestinationPage locale="ar" theme="dark" />;
 }

@@ -4,7 +4,7 @@ import { type NextRequest } from "next/server";
 // intact without exposing native login or forwarding arbitrary proxy headers.
 async function forward(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (!/^\/api\/v1\/(auth|account|workspace|staff)(\/[a-z-]+)*$/.test(pathname)
+  if (!/^\/api\/v1\/(auth|account|workspace|staff|delivery)(\/[a-z-]+)*$/.test(pathname)
     || pathname === "/api/v1/auth/native-login") {
     return new Response(null, { status: 404 });
   }
