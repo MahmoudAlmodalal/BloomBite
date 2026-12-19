@@ -61,6 +61,22 @@ async function publishWingsExtra(page: Page) {
   await signOut(page);
 }
 
+async function removeWingsExtra(page: Page) {
+  await signIn(page, "menu-manager@example.test");
+  await button(page, "Restaurant · Samboro Ramen").click();
+  await button(page, "Edit menu").click();
+  await page.getByRole("button", { name: /^Crispy Chicken Wings/ }).click();
+  const removeButtons = page.getByRole("button", { name: "Remove group" });
+  while ((await removeButtons.count()) > 0) {
+    await removeButtons.first().click();
+  }
+  await button(page, "Save menu draft").click();
+  await expect(page.getByText("Menu draft saved.")).toBeVisible();
+  await button(page, "Publish menu").click();
+  await expect(page.getByText("Menu published.")).toBeVisible();
+  await signOut(page);
+}
+
 test("cross-device persistence, account isolation, and stale revision recovery", async ({ browser }) => {
   const ctx1 = await browser.newContext();
   const ctx2 = await browser.newContext();
@@ -109,60 +125,80 @@ test("cross-device persistence, account isolation, and stale revision recovery",
   }
 });
 
-test("editing choices merges identical configurations, bounds quantity, and removes to empty", async ({ page }) => {
-  // Ensure Crispy Chicken Wings has a selectable choice group.
+test("editing choices merges identical configurations, bounds quantity, and removes to empty", async ({ page, browser }) => {
+  // Ensure Crispy Chicken Wings has a selectable choice group and restore afterwards.
   const productRes = await page.request.get("http://127.0.0.1:3211/api/v1/restaurants/samboro-ramen");
   const menuData = await productRes.json();
   const wingsItem = menuData.sections.flatMap((s: { items: { id: string; name: { en: string } }[] }) => s.items)
     .find((i: { name: { en: string } }) => i.name.en === "Crispy Chicken Wings");
   const detailRes = await page.request.get(`http://127.0.0.1:3211/api/v1/restaurants/${menuData.id}/products/${wingsItem.id}`);
   const detail = await detailRes.json();
+  let addedWingsExtra = false;
   if (!detail.groups?.length) {
-    await publishWingsExtra(page);
+    const managerCtx = await browser.newContext();
+    const managerPage = await managerCtx.newPage();
+    try {
+      await publishWingsExtra(managerPage);
+      addedWingsExtra = true;
+    } finally {
+      await managerCtx.close();
+    }
   }
 
-  await signIn(page, "cart@example.test");
-  await clearServerCart(page);
+  try {
+    await signIn(page, "cart@example.test");
+    await clearServerCart(page);
 
-  // Add plain wings (qty 1, 18.00 ILS).
-  await addDishFromMenu(page, "samboro-ramen", "Crispy Chicken Wings");
-  await expect(page).toHaveURL("/en/cart");
-  await expect(page.getByRole("article")).toContainText("1 × Crispy Chicken Wings");
+    // Add plain wings (qty 1, 18.00 ILS).
+    await addDishFromMenu(page, "samboro-ramen", "Crispy Chicken Wings");
+    await expect(page).toHaveURL("/en/cart");
+    await expect(page.getByRole("article")).toContainText("1 × Crispy Chicken Wings");
 
-  // Add wings with Sauce (qty 2, 40.50 ILS).
-  await page.goto("/en/restaurants/samboro-ramen");
-  await page.getByRole("link", { name: "Crispy Chicken Wings" }).click();
-  await page.getByRole("checkbox", { name: /Sauce/ }).check();
-  await button(page, "Increase quantity").click();
-  await button(page, "Add to cart").click();
-  await expect(page).toHaveURL("/en/cart");
-  await expect(page.getByRole("article")).toHaveCount(2);
+    // Add wings with Sauce (qty 2, 40.50 ILS).
+    await page.goto("/en/restaurants/samboro-ramen");
+    await page.getByRole("link", { name: "Crispy Chicken Wings" }).click();
+    await page.getByRole("checkbox", { name: /Sauce/ }).check();
+    await button(page, "Increase quantity").click();
+    await button(page, "Add to cart").click();
+    await expect(page).toHaveURL("/en/cart");
+    await expect(page.getByRole("article")).toHaveCount(2);
 
-  // Edit plain line to add Sauce -> atomically merges with the Sauce line (qty 3, 60.75 ILS).
-  const firstLine = page.getByRole("article").first();
-  await firstLine.getByRole("link", { name: "Edit choices" }).click();
-  await expect(page).toHaveURL(/edit=/);
-  await page.getByRole("checkbox", { name: /Sauce/ }).check();
-  await button(page, "Update cart").click();
-  await expect(page).toHaveURL("/en/cart");
-  await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(page.getByRole("article")).toContainText("3 × Crispy Chicken Wings");
-  await expect(page.getByRole("article")).toContainText("Sauce");
-  await expect(page.getByRole("article")).toContainText("60.75 ILS");
+    // Edit plain line to add Sauce -> atomically merges with the Sauce line (qty 3, 60.75 ILS).
+    const firstLine = page.getByRole("article").first();
+    await firstLine.getByRole("link", { name: "Edit choices" }).click();
+    await expect(page).toHaveURL(/edit=/);
+    await page.getByRole("checkbox", { name: /Sauce/ }).check();
+    await button(page, "Update cart").click();
+    await expect(page).toHaveURL("/en/cart");
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByRole("article")).toContainText("3 × Crispy Chicken Wings");
+    await expect(page.getByRole("article")).toContainText("Sauce");
+    await expect(page.getByRole("article")).toContainText("60.75 ILS");
 
-  // Quantity controls adjust subtotal and lower bound disables decrease at 1.
-  await button(page, "Decrease quantity").click();
-  await expect(page.getByRole("article")).toContainText("2 × Crispy Chicken Wings");
-  await expect(page.getByRole("article")).toContainText("40.50 ILS");
-  await button(page, "Decrease quantity").click();
-  await expect(page.getByRole("article")).toContainText("1 × Crispy Chicken Wings");
-  await expect(button(page, "Decrease quantity")).toBeDisabled();
+    // Quantity controls adjust subtotal and lower bound disables decrease at 1.
+    await button(page, "Decrease quantity").click();
+    await expect(page.getByRole("article")).toContainText("2 × Crispy Chicken Wings");
+    await expect(page.getByRole("article")).toContainText("40.50 ILS");
+    await button(page, "Decrease quantity").click();
+    await expect(page.getByRole("article")).toContainText("1 × Crispy Chicken Wings");
+    await expect(button(page, "Decrease quantity")).toBeDisabled();
 
-  // Removing the last line returns to the empty state without checkout CTA.
-  await button(page, "Remove").click();
-  await expect(page.getByText("Your cart is empty")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Browse restaurants" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /checkout/i })).toHaveCount(0);
+    // Removing the last line returns to the empty state without checkout CTA.
+    await button(page, "Remove").click();
+    await expect(page.getByText("Your cart is empty")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Browse restaurants" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /checkout/i })).toHaveCount(0);
+  } finally {
+    if (addedWingsExtra) {
+      const managerCtx = await browser.newContext();
+      const managerPage = await managerCtx.newPage();
+      try {
+        await removeWingsExtra(managerPage);
+      } finally {
+        await managerCtx.close();
+      }
+    }
+  }
 });
 
 test("restaurant replacement warns before replacing and cancels safely", async ({ page }) => {
@@ -288,5 +324,93 @@ test("reconciles guest cart on sign-in with idempotent retry, same-restaurant me
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("article")).toContainText("1 × Lentil Soup");
   await expect(page.getByRole("article")).toContainText("51.25 ILS");
+  expect(await page.evaluate(() => sessionStorage.getItem("bloombite-guest-cart"))).toBeNull();
+});
+
+test("sign-in via /en/sign-in preserves guest cart and /en/checkout redirects to reconcile", async ({ page }) => {
+  await signIn(page, "cart@example.test");
+  await clearServerCart(page);
+  await signOut(page);
+
+  await addDishFromMenu(page, "samboro-ramen", "Chicken Ramen");
+  await expect(page).toHaveURL("/en/cart");
+  await expect(page.getByRole("article")).toContainText("1 × Chicken Ramen");
+
+  await page.goto("/en/sign-in");
+  await page.getByLabel("Email", { exact: true }).fill("cart@example.test");
+  await page.getByLabel("Password", { exact: true }).fill(process.env.BB02_PASSWORD!);
+  await button(page, "Sign in").click();
+  await expect(page).toHaveURL("/en/account");
+  expect(await page.evaluate(() => sessionStorage.getItem("bloombite-guest-cart"))).not.toBeNull();
+
+  await page.goto("/en/checkout");
+  await expect(page).toHaveURL("/en/cart");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("1 × Chicken Ramen");
+  await expect(page.getByRole("article")).toContainText("49.00 ILS");
+  expect(await page.evaluate(() => sessionStorage.getItem("bloombite-guest-cart"))).toBeNull();
+});
+
+test("failed restaurant replacement preserves the original meal", async ({ page }) => {
+  await signIn(page, "cart@example.test");
+  await clearServerCart(page);
+  await addDishFromMenu(page, "samboro-ramen", "Chicken Ramen");
+  await expect(page).toHaveURL("/en/cart");
+  await expect(page.getByRole("article")).toContainText("1 × Chicken Ramen");
+
+  await page.route("**/api/v1/account/cart", async route => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "failed" }) });
+      return;
+    }
+    await route.continue();
+  });
+
+  await addDishFromMenu(page, "quote-cafe", "Lentil Soup");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Replace cart" }).click();
+  await expect(page.locator("main").getByRole("alert")).toBeVisible();
+
+  await page.unroute("**/api/v1/account/cart");
+  await page.goto("/en/cart");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("1 × Chicken Ramen");
+  await expect(page.getByRole("article")).toContainText("49.00 ILS");
+});
+
+test("stale 409 during guest cart reconciliation preserves guest cart and recovers on reload", async ({ page }) => {
+  await signIn(page, "cart@example.test");
+  await clearServerCart(page);
+  await addDishFromMenu(page, "samboro-ramen", "Chicken Ramen");
+  await expect(page).toHaveURL("/en/cart");
+  await signOut(page);
+
+  await addDishFromMenu(page, "samboro-ramen", "Chicken Ramen");
+  await expect(page).toHaveURL("/en/cart");
+
+  let conflictOnce = false;
+  await page.route("**/api/v1/account/cart", async route => {
+    if (route.request().method() === "POST" && !conflictOnce) {
+      conflictOnce = true;
+      await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "stale_cart" }) });
+      return;
+    }
+    await route.continue();
+  });
+
+  await signInFromCart(page, "cart@example.test");
+  await expect(page.getByText("Choose how to handle your carts")).toBeVisible();
+  await button(page, "Merge carts").click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("updated on another device");
+  expect(await page.evaluate(() => sessionStorage.getItem("bloombite-guest-cart"))).not.toBeNull();
+
+  await page.unroute("**/api/v1/account/cart");
+  await button(page, "Reload cart").click();
+  await expect(page.getByText("Choose how to handle your carts")).toBeVisible();
+  await button(page, "Merge carts").click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("2 × Chicken Ramen");
+  await expect(page.getByRole("article")).toContainText("98.00 ILS");
   expect(await page.evaluate(() => sessionStorage.getItem("bloombite-guest-cart"))).toBeNull();
 });

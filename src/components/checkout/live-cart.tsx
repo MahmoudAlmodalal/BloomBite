@@ -523,7 +523,18 @@ function Cart({ locale = "ar", theme = "light" }: Props) {
                     disabled={busy}
                     onClick={() => {
                       const stored = readPendingGuestImport(session.id);
-                      const matching = stored && stored.kind === retryableImportKind && stored.revision === serverCart.revision
+                      const expectedLines = (() => {
+                        if (retryableImportKind === "merge") {
+                          const merged = mergeCartLines(serverCart.lines, guestLines);
+                          return merged.ok ? merged.lines : null;
+                        }
+                        return toCartInputs(guestLines);
+                      })();
+                      const matching = stored
+                        && expectedLines !== null
+                        && stored.kind === retryableImportKind
+                        && stored.revision === serverCart.revision
+                        && stored.key === payloadKey(retryableImportKind, expectedLines)
                         ? stored
                         : null;
                       void executeReconcile(retryableImportKind, session, serverCart, guestLines, matching);
@@ -633,7 +644,10 @@ function Cart({ locale = "ar", theme = "light" }: Props) {
                       disabled={busy}
                       onClick={() => {
                         const stored = readPendingGuestImport(session.id);
-                        const matching = stored && stored.kind === "import" && stored.revision === serverCart.revision
+                        const matching = stored
+                          && stored.kind === "import"
+                          && stored.revision === serverCart.revision
+                          && stored.key === payloadKey("import", toCartInputs(guestLines))
                           ? stored
                           : null;
                         void executeReconcile("import", session, serverCart, guestLines, matching);

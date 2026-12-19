@@ -1,6 +1,5 @@
 """Price a customer's meal and delivery in one consistent database snapshot."""
 
-import re
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -16,7 +15,7 @@ from apps.accounts.destinations import check_access
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 
-from .services import lock_cart, reprice
+from .services import RepriceError, lock_cart, reprice, require_active_customer
 
 SALT = "cart.checkout"
 QUOTE_TTL = timedelta(minutes=10)
@@ -26,6 +25,19 @@ _OPTIONAL_QUOTE_KEYS = {"previous_quote_id"}
 
 def _fmt(amount: Decimal) -> str:
     return format(amount, ".2f")
+
+
+def _pricing_snapshot(lines):
+    return [
+        (
+            line.get("item_id"),
+            line.get("selections"),
+            line.get("quantity"),
+            line.get("amount"),
+            line.get("currency"),
+        )
+        for line in lines
+    ]
 
 
 def _build_terms(request, revision, address_id, address_revision, previous_quote_id=None):
@@ -63,9 +75,8 @@ def _build_terms(request, revision, address_id, address_revision, previous_quote
     minimum_subtotal = option.minimum_subtotal
     shortfall = max(Decimal("0.00"), minimum_subtotal - subtotal)
 
-    reasons = []
-    if lines != cart.lines:
-        reasons.append("price_changed")
+    price_changed = _pricing_snapshot(lines) != _pricing_snapshot(cart.lines)
+    reasons = ["price_changed"] if price_changed else []
     if previous_quote_id is not None:
         prev = _read_token(previous_quote_id, request.identity.pk)
         if prev is not None:
@@ -80,7 +91,7 @@ def _build_terms(request, revision, address_id, address_revision, previous_quote
                 "minimum_subtotal": _fmt(minimum_subtotal),
                 "currency": option.currency,
             }, option.pk, option.zone.revision)
-            if not reasons and lines != cart.lines:
+            if not reasons and price_changed:
                 reasons.append("price_changed")
 
     terms = {
@@ -130,13 +141,13 @@ def _diff_reasons(prev_terms, prev_option_id, prev_zone_rev, current, option_id,
         reasons.append("address_changed")
     prev_lines = prev_terms.get("lines", [])
     curr_lines = current["lines"]
-    prev_keys = [(l["item_id"], l["selections"], l["quantity"]) for l in prev_lines]
-    curr_keys = [(l["item_id"], l["selections"], l["quantity"]) for l in curr_lines]
+    prev_keys = [(line["item_id"], line["selections"], line["quantity"]) for line in prev_lines]
+    curr_keys = [(line["item_id"], line["selections"], line["quantity"]) for line in curr_lines]
     if prev_keys != curr_keys:
         if "cart_changed" not in reasons:
             reasons.append("options_changed")
     else:
-        for old_line, new_line in zip(prev_lines, curr_lines):
+        for old_line, new_line in zip(prev_lines, curr_lines, strict=True):
             if old_line["amount"] != new_line["amount"] or old_line["currency"] != new_line["currency"]:
                 reasons.append("price_changed")
                 break
@@ -148,9 +159,10 @@ def _diff_reasons(prev_terms, prev_option_id, prev_zone_rev, current, option_id,
         reasons.append("minimum_changed")
     if prev_terms.get("currency") != current["currency"]:
         reasons.append("currency_changed")
-    if prev_option_id != option_id or prev_zone_rev != zone_rev:
-        if not any(r in reasons for r in ("mode_changed", "fee_changed", "minimum_changed")):
-            reasons.append("coverage_changed")
+    if (prev_option_id != option_id or prev_zone_rev != zone_rev) and not any(
+        r in reasons for r in ("mode_changed", "fee_changed", "minimum_changed")
+    ):
+        reasons.append("coverage_changed")
     return reasons
 
 
@@ -183,6 +195,8 @@ def quote(request):
 @endpoint(access="customer")
 @transaction.atomic
 def review_quote(request):
+    if not require_active_customer(request):
+        return error("unauthorized", 401)
     data = request.data
     if set(data) != {"quote_id"} or not isinstance(data["quote_id"], str) or not data["quote_id"]:
         return error("invalid_quote", 400)
@@ -203,6 +217,10 @@ def review_quote(request):
         )
     try:
         lines = reprice(cart.lines)
+    except RepriceError as exc:
+        return JsonResponse(
+            {"error": "quote_stale", "reasons": [exc.reason]}, status=409
+        )
     except ValueError:
         return JsonResponse(
             {"error": "quote_stale", "reasons": ["stock_changed"]}, status=409
@@ -211,7 +229,9 @@ def review_quote(request):
         destination = saved_destination(
             request, prev_terms["address_id"], prev_terms["address_revision"]
         )
-    except ValueError:
+    except ValueError as exc:
+        if str(exc) == "unauthorized":
+            return address_error("unauthorized")
         return JsonResponse(
             {"error": "quote_stale", "reasons": ["address_changed"]}, status=409
         )

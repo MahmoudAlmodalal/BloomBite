@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
@@ -31,10 +33,14 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   AccountData? _errorDetails;
   List<String> _noticeReasons = const [];
   int _requestSeq = 0;
+  late int _cartRevision;
+  Timer? _expiryTimer;
+  bool _clientExpired = false;
 
   @override
   void initState() {
     super.initState();
+    _cartRevision = widget.revision;
     _loadAddressesAndQuote();
   }
 
@@ -44,8 +50,42 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
     if (oldWidget.revision != widget.revision ||
         oldWidget.restaurantId != widget.restaurantId ||
         oldWidget.session != widget.session) {
+      _cartRevision = widget.revision;
       _loadAddressesAndQuote();
     }
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleExpiryTimer(AccountData? quote) {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    final raw = quote?['expires_at'];
+    final expiresAt = raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
+    if (expiresAt == null) {
+      _clientExpired = false;
+      return;
+    }
+    final remaining = expiresAt.difference(DateTime.now().toUtc());
+    if (remaining <= Duration.zero) {
+      _clientExpired = true;
+      return;
+    }
+    _clientExpired = false;
+    _expiryTimer = Timer(remaining, () {
+      if (!mounted) return;
+      setState(() => _clientExpired = true);
+    });
+  }
+
+  bool _isQuoteTimestampExpired(AccountData? quote) {
+    final raw = quote?['expires_at'];
+    final expiresAt = raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
+    return expiresAt != null && !expiresAt.isAfter(DateTime.now().toUtc());
   }
 
   Future<void> _loadAddressesAndQuote() async {
@@ -72,6 +112,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       if (next == null) {
         setState(() {
           _quote = null;
+          _scheduleExpiryTimer(null);
           _loading = false;
         });
         return;
@@ -81,6 +122,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       if (!mounted || seq != _requestSeq) return;
       setState(() {
         _quote = null;
+        _scheduleExpiryTimer(null);
         _errorCode = error.code;
         _errorDetails = error.details;
         _noticeReasons = _readReasons(error.details);
@@ -115,7 +157,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
     });
 
     final payload = <String, dynamic>{
-      'revision': widget.revision,
+      'revision': _cartRevision,
       'address_id': address.id,
       'address_revision': address.revision,
     };
@@ -132,14 +174,16 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       final reasons = _readReasons(data);
       setState(() {
         _quote = data;
+        _scheduleExpiryTimer(data);
         _noticeReasons = reasons;
         _loading = false;
       });
     } on AccountError catch (error) {
       if (!mounted || seq != _requestSeq) return;
       setState(() {
-        if (error.code != 'stale') {
+        if (error.code != 'stale_cart') {
           _quote = null;
+          _scheduleExpiryTimer(null);
         }
         _errorCode = error.code;
         _errorDetails = error.details;
@@ -156,6 +200,45 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   }
 
   Future<void> _refresh() async {
+    if (_errorCode == 'stale_cart') {
+      final seq = ++_requestSeq;
+      setState(() {
+        _loading = true;
+        _reviewing = false;
+        _networkError = false;
+      });
+      try {
+        final cart = await widget.session.customerRequest('account/cart');
+        if (!mounted || seq != _requestSeq) return;
+        final nextRev = cart['revision'];
+        if (nextRev is int && nextRev >= 0) {
+          _cartRevision = nextRev;
+        }
+      } on AccountError catch (error) {
+        if (!mounted || seq != _requestSeq) return;
+        setState(() {
+          _errorCode = error.code;
+          _errorDetails = error.details;
+          _noticeReasons = _readReasons(error.details);
+          _loading = false;
+        });
+        return;
+      } catch (_) {
+        if (!mounted || seq != _requestSeq) return;
+        setState(() {
+          _networkError = true;
+          _loading = false;
+        });
+        return;
+      }
+      final address = _selectedAddress;
+      if (address == null) {
+        await _loadAddressesAndQuote();
+        return;
+      }
+      await _fetchQuote(address, includePrevious: _quote != null, sequence: seq);
+      return;
+    }
     final address = _selectedAddress;
     if (address == null ||
         const {'address_not_found', 'address_changed'}.contains(_errorCode)) {
@@ -174,7 +257,12 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
         _loading ||
         _reviewing ||
         _hasShortfall ||
-        _isReviewed) {
+        _isReviewed ||
+        _isExpired) {
+      return;
+    }
+    if (_isQuoteTimestampExpired(quote)) {
+      setState(() => _scheduleExpiryTimer(quote));
       return;
     }
     final seq = ++_requestSeq;
@@ -192,6 +280,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       if (!mounted || seq != _requestSeq) return;
       setState(() {
         _quote = data;
+        _scheduleExpiryTimer(data);
         _noticeReasons = const [];
         _reviewing = false;
       });
@@ -212,6 +301,11 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
           } else {
             _quote = null;
           }
+          _scheduleExpiryTimer(_quote);
+        } else if (error.code == 'quote_expired') {
+          _expiryTimer?.cancel();
+          _expiryTimer = null;
+          _clientExpired = true;
         } else if (error.code == 'minimum_not_met' && _quote != null) {
           _quote = {
             ..._quote!,
@@ -235,6 +329,8 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
 
   bool get _isReviewed => _quote?['reviewed'] == true;
 
+  bool get _isExpired => _clientExpired || _errorCode == 'quote_expired';
+
   String? get _shortfallAmount {
     final raw = _quote?['shortfall'] ?? _errorDetails?['shortfall'];
     return raw is String && _isPositiveAmount(raw) ? raw : null;
@@ -249,7 +345,12 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   bool get _hasShortfall => _shortfallAmount != null;
 
   bool get _canReview {
-    if (_loading || _reviewing || _quote == null || _hasShortfall || _isReviewed) {
+    if (_loading ||
+        _reviewing ||
+        _quote == null ||
+        _hasShortfall ||
+        _isReviewed ||
+        _isExpired) {
       return false;
     }
     return !const {
@@ -340,6 +441,21 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
                 title: _errorTitle(context, code),
                 body: _errorBody(context, code),
                 reasons: _noticeReasons,
+              ),
+            ] else if (_clientExpired && !_isReviewed) ...[
+              const SizedBox(height: 8),
+              _statusBanner(
+                context,
+                title: bbCopy(
+                  context,
+                  'انتهت صلاحية عرض السعر',
+                  'Quote expired',
+                ),
+                body: bbCopy(
+                  context,
+                  'انتهت صلاحية عرض السعر. حدّث العرض للاطلاع على أحدث إجمالي.',
+                  'Quote expired. Refresh to see the latest total.',
+                ),
               ),
             ] else if (_noticeReasons.isNotEmpty && quote != null) ...[
               const SizedBox(height: 8),
@@ -529,7 +645,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
             Text(modeLabel, style: bbText(16, colors.brandText, weight: 800)),
@@ -540,27 +656,40 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
               if (raw is Map<String, dynamic>)
                 _lineItem(context, colors, raw, currency),
             const Divider(),
-            Text(
-              '${bbCopy(context, 'المجموع الفرعي', 'Subtotal')} $subtotal $currency',
-              style: bbText(15, colors.text),
+            _amountRow(
+              bbCopy(context, 'المجموع الفرعي', 'Subtotal'),
+              '$subtotal $currency',
+              bbText(15, colors.text),
             ),
-            Text(
-              '${bbCopy(context, 'رسوم التوصيل', 'Delivery fee')} $fee $currency',
-              style: bbText(15, colors.text),
+            _amountRow(
+              bbCopy(context, 'رسوم التوصيل', 'Delivery fee'),
+              '$fee $currency',
+              bbText(15, colors.text),
             ),
-            Text(
-              '${bbCopy(context, 'الخصم', 'Discount')} $discount $currency',
-              style: bbText(15, colors.text),
+            _amountRow(
+              bbCopy(context, 'الخصم', 'Discount'),
+              '$discount $currency',
+              bbText(15, colors.text),
             ),
-            Text(
-              '${bbCopy(context, 'الإجمالي', 'Total')} $total $currency',
-              style: bbText(18, colors.text, weight: 800),
+            _amountRow(
+              bbCopy(context, 'الإجمالي', 'Total'),
+              '$total $currency',
+              bbText(18, colors.text, weight: 800),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _amountRow(String label, String amount, TextStyle style) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: 8,
+    children: [
+      Text(label, style: style),
+      Text(amount, textDirection: TextDirection.ltr, style: style),
+    ],
+  );
 
   Widget _lineItem(
     BuildContext context,

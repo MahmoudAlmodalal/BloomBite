@@ -39,7 +39,11 @@ export function Auth({ initial, en, destination }: { initial: Scene; en: boolean
     void run(async () => {
       if (login) {
         const user = await api<Session>("auth/login", { email, password });
-        replaceSession(appRoot(user.language, user.theme) + destination, destination.startsWith("/checkout") || destination === "/cart");
+        replaceSession(
+          appRoot(user.language, user.theme) + destination,
+          destination.startsWith("/checkout") || destination === "/cart",
+          true,
+        );
       } else if (scene === "register" || scene === "forgot-password") {
         if (scene === "register") {
           await api("auth/register", { email, password });

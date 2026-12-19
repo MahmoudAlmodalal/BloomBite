@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -239,16 +241,32 @@ class LiveCart extends ChangeNotifier {
         a.first.price.currency == b.first.price.currency;
   }
 
-  String _nextMutationId() =>
-      'm_${++_mutationCounter}_${DateTime.now().microsecondsSinceEpoch}';
+  static final Random _random = Random.secure();
+
+  String _nextMutationId() {
+    final bytes = List<int>.generate(12, (_) => _random.nextInt(256));
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return 'm_${++_mutationCounter}_${DateTime.now().microsecondsSinceEpoch}_$hex';
+  }
+
+  bool _matchesPending(_MutationKind kind, List<Map<String, dynamic>> lines) {
+    final pending = _pendingMutation;
+    return pending != null &&
+        pending.kind == kind &&
+        pending.revision == _revision &&
+        jsonEncode(pending.lines) == jsonEncode(lines);
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
   }
 
-  void _clearPrivateState() {
+  void _clearPrivateState({bool clearGuest = false}) {
     _sessionEpoch++;
     _serverLines = [];
+    if (clearGuest) {
+      _guestLines = [];
+    }
     _revision = 0;
     _loaded = false;
     _loading = false;
@@ -266,14 +284,15 @@ class LiveCart extends ChangeNotifier {
     final nowUserId = session?.user?.id;
     final switchedUser = _lastUserId != null && nowUserId != _lastUserId;
     if (!nowCustomer || switchedUser) {
-      _clearPrivateState();
+      final wasSignedIn = _wasCustomer || _lastUserId != null;
+      _clearPrivateState(clearGuest: wasSignedIn);
       _notify();
     }
     final becameCustomer = nowCustomer && (!_wasCustomer || switchedUser);
     _lastUserId = nowUserId;
     _wasCustomer = nowCustomer;
     if (becameCustomer) {
-      // Preserve _guestLines until server reconciliation finishes.
+      // Preserve _guestLines until server reconciliation finishes (guest -> customer sign-in).
       unawaited(loadServer().catchError((Object _) {}));
     }
   }
@@ -624,6 +643,8 @@ class LiveCart extends ChangeNotifier {
 
   Future<void> updateQuantity(CartLine target, int nextQuantity) async {
     if (nextQuantity < 1 || nextQuantity > 99) {
+      _errorCode = 'quantity_limit';
+      _notify();
       throw const CartQuantityBoundException();
     }
     final signedIn = isSignedIn;
@@ -631,17 +652,30 @@ class LiveCart extends ChangeNotifier {
     final before = signedIn ? _serverLines : _guestLines;
     final index = before.indexWhere((line) => line.key == target.key);
     if (index < 0) throw const FormatException();
-    final total = await repository.calculate(
-      target.restaurantId,
-      target.itemId,
-      nextQuantity,
-      target.selections,
-    );
+    final Price total;
+    try {
+      total = await repository.calculate(
+        target.restaurantId,
+        target.itemId,
+        nextQuantity,
+        target.selections,
+      );
+    } on Exception {
+      if (!_disposed && epoch == _sessionEpoch) {
+        _errorCode = 'calculate_failed';
+        _notify();
+      }
+      rethrow;
+    }
     if (_disposed ||
         epoch != _sessionEpoch ||
         signedIn != isSignedIn ||
         !identical(before, signedIn ? _serverLines : _guestLines) ||
         total.currency != target.price.currency) {
+      if (!_disposed && epoch == _sessionEpoch) {
+        _errorCode = 'calculate_failed';
+        _notify();
+      }
       throw const FormatException();
     }
     final next = [...before];
@@ -667,6 +701,7 @@ class LiveCart extends ChangeNotifier {
       );
     } else {
       _guestLines = next;
+      _errorCode = null;
       _notify();
     }
   }
@@ -798,20 +833,25 @@ class LiveCart extends ChangeNotifier {
       final existing = merged[line.key];
       if (existing != null) {
         final combined = (existing['quantity'] as int) + line.quantity;
-        if (combined > 99) throw const CartQuantityBoundException();
+        if (combined > 99) {
+          _errorCode = 'quantity_limit';
+          _notify();
+          throw const CartQuantityBoundException();
+        }
         existing['quantity'] = combined;
       } else {
         merged[line.key] = line.toPayload();
       }
     }
-    final reuseId = _pendingMutation?.kind == _MutationKind.mergeGuest
+    final mergedPayload = merged.values.toList();
+    final reuseId = _matchesPending(_MutationKind.mergeGuest, mergedPayload)
         ? _pendingMutation!.mutationId
         : _nextMutationId();
     await _sendMutation(
       _PendingMutation(
         revision: _revision,
         mutationId: reuseId,
-        lines: merged.values.toList(),
+        lines: mergedPayload,
         kind: _MutationKind.mergeGuest,
       ),
       epoch: _sessionEpoch,
@@ -830,14 +870,18 @@ class LiveCart extends ChangeNotifier {
 
   Future<void> replaceWithGuestCart() async {
     if (!isSignedIn || _guestLines.isEmpty) return;
-    final reuseId = _pendingMutation?.kind == _MutationKind.replaceWithGuest
+    final guestPayload = _guestLines.map((l) => l.toPayload()).toList();
+    final reuseId = _matchesPending(
+      _MutationKind.replaceWithGuest,
+      guestPayload,
+    )
         ? _pendingMutation!.mutationId
         : _nextMutationId();
     await _sendMutation(
       _PendingMutation(
         revision: _revision,
         mutationId: reuseId,
-        lines: _guestLines.map((l) => l.toPayload()).toList(),
+        lines: guestPayload,
         kind: _MutationKind.replaceWithGuest,
       ),
       epoch: _sessionEpoch,

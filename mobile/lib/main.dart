@@ -96,8 +96,8 @@ class _BloomBiteAppState extends State<BloomBiteApp>
       MaterialPageRoute<void>(
         builder: (_) => CheckoutQuoteScreen(
           session: widget.session!,
-          restaurantId: _live!.lines.first.restaurantId,
-          revision: _live!.revision,
+          restaurantId: _live.lines.first.restaurantId,
+          revision: _live.revision,
         ),
       ),
     ),
@@ -171,8 +171,9 @@ class _BloomBiteAppState extends State<BloomBiteApp>
     final repository = widget.repository;
     final path = Uri.tryParse(settings.name ?? '')?.pathSegments;
     if (repository == null || path == null) return null;
-    if (settings.name == '/cart')
+    if (settings.name == '/cart') {
       return MaterialPageRoute<void>(settings: settings, builder: _liveCart);
+    }
     if (path.length == 3 && path.first == 'products') {
       return MaterialPageRoute<void>(
         settings: settings,

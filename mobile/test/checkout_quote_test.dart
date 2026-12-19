@@ -43,9 +43,11 @@ AccountData quote({
   bool changed = false,
   List<String> reasons = const [],
   bool reviewed = false,
+  DateTime? expiresAt,
 }) => {
   'quote_id': quoteId,
-  'expires_at': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String(),
+  'expires_at': (expiresAt ?? DateTime.now().toUtc().add(const Duration(minutes: 5)))
+      .toIso8601String(),
   'revision': 3,
   'address_id': addressId,
   'address_revision': addressRevision,
@@ -75,6 +77,7 @@ Future<void> openCheckout(
   WidgetTester tester,
   Future<http.Response> Function(http.Request) serve, {
   List<AccountData>? addresses,
+  Locale locale = const Locale('en'),
 }) async {
   final session = CustomerSession(client: MockClient((request) async {
     if (request.url.path.endsWith('/native-login')) return reply({...account, 'token':'device'});
@@ -83,7 +86,18 @@ Future<void> openCheckout(
   }));
   addTearDown(session.dispose);
   await session.login('ada@example.org','pass');
-  await tester.pumpWidget(MaterialApp(home: CheckoutQuoteScreen(session:session, restaurantId:'samboro',revision:3)));
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: locale,
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: CheckoutQuoteScreen(
+        session: session,
+        restaurantId: 'samboro',
+        revision: 3,
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -99,9 +113,13 @@ void main(){
     });
     expect(requests.single.url.path,'/api/v1/account/quote');
     expect(jsonDecode(requests.single.body),{'revision':3,'address_id':7,'address_revision':1});
-    for (final label in ['2 × Chicken Ramen','Egg','Subtotal 102.50 ILS','Delivery fee 5.00 ILS','Discount 0.00 ILS','Total 107.50 ILS','Platform delivery']) {
+    for (final label in ['2 × Chicken Ramen','Egg','Subtotal','Delivery fee','5.00 ILS','Discount','0.00 ILS','Total','107.50 ILS','Platform delivery']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(find.text('102.50 ILS'), findsNWidgets(2));
+    expect(tester.widget<Text>(find.text('107.50 ILS')).textDirection, TextDirection.ltr);
+    expect(tester.widget<Text>(find.text('5.00 ILS')).textDirection, TextDirection.ltr);
+    expect(tester.widget<Text>(find.text('0.00 ILS')).textDirection, TextDirection.ltr);
     expect(find.textContaining('Expires'),findsOneWidget);
   });
 
@@ -177,8 +195,10 @@ void main(){
       'previous_quote_id': 'quote-home',
     });
     expect(find.text('Merchant delivery'), findsOneWidget);
-    expect(find.text('Delivery fee 12.00 ILS'), findsOneWidget);
-    expect(find.text('Total 114.50 ILS'), findsOneWidget);
+    expect(find.text('Delivery fee'), findsOneWidget);
+    expect(find.text('12.00 ILS'), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('114.50 ILS'), findsOneWidget);
   });
 
   testWidgets('expired quote rejection shows reason and allows refresh', (tester) async {
@@ -254,7 +274,7 @@ void main(){
     expect(find.textContaining('Stock changed.'), findsOneWidget);
     expect(find.textContaining('Coverage lost or changed.'), findsOneWidget);
     expect(find.textContaining('Cart changed.'), findsOneWidget);
-    expect(find.text('Total 110.50 ILS'), findsOneWidget);
+    expect(find.text('110.50 ILS'), findsOneWidget);
     expect(find.text('Quote reviewed'), findsNothing);
     expect(
       tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Place order')).onPressed,
@@ -306,6 +326,129 @@ void main(){
 
     expect(requestedAddresses, [7, 9, 9]);
     expect(find.text('Connection error'), findsNothing);
-    expect(find.text('Total 107.50 ILS'), findsOneWidget);
+    expect(find.text('107.50 ILS'), findsOneWidget);
+  });
+
+  testWidgets('stale_cart preserves prior quote, reloads account/cart revision, and recovers', (tester) async {
+    final quoteRevisions = <int>[];
+    var cartCalls = 0;
+    await openCheckout(
+      tester,
+      (request) async {
+        if (request.url.path.endsWith('/account/cart')) {
+          cartCalls += 1;
+          return reply({'revision': 5, 'lines': []});
+        }
+        final body = jsonDecode(request.body) as AccountData;
+        final rev = body['revision'] as int;
+        quoteRevisions.add(rev);
+        if (rev == 3 && quoteRevisions.length == 2) {
+          return reply({'error': 'stale_cart'}, 409);
+        }
+        if (rev == 5) {
+          return reply(quote(quoteId: 'fresh-quote', total: '120.00'));
+        }
+        return reply(quote(quoteId: 'initial-quote', total: '107.50'));
+      },
+      addresses: [home, work],
+    );
+
+    expect(find.text('107.50 ILS'), findsOneWidget);
+
+    await tester.tap(find.text('Work'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cart changed'), findsOneWidget);
+    // Prior quote is retained on stale_cart (not wiped to null).
+    expect(find.text('107.50 ILS'), findsOneWidget);
+
+    final retryBtn = find.widgetWithText(OutlinedButton, 'Retry');
+    await tester.ensureVisible(retryBtn);
+    await tester.tap(retryBtn);
+    await tester.pumpAndSettle();
+
+    expect(cartCalls, 1);
+    expect(quoteRevisions, [3, 3, 5]);
+    expect(find.text('Cart changed'), findsNothing);
+    expect(find.text('120.00 ILS'), findsOneWidget);
+  });
+
+  testWidgets('client-side expiry disables Review quote, shows notice, and allows Refresh quote', (tester) async {
+    var quoteCalls = 0;
+    await openCheckout(tester, (request) async {
+      quoteCalls += 1;
+      if (quoteCalls == 1) {
+        return reply(quote(
+          quoteId: 'short-lived',
+          expiresAt: DateTime.now().toUtc().add(const Duration(seconds: 2)),
+        ));
+      }
+      return reply(quote(quoteId: 'renewed-quote', total: '109.00'));
+    });
+
+    expect(
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Review quote')).onPressed,
+      isNotNull,
+    );
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quote expired'), findsOneWidget);
+    expect(find.text('Quote expired. Refresh to see the latest total.'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Review quote')).onPressed,
+      isNull,
+    );
+
+    final refreshBtn = find.widgetWithText(OutlinedButton, 'Refresh quote');
+    await tester.ensureVisible(refreshBtn);
+    await tester.tap(refreshBtn);
+    await tester.pumpAndSettle();
+
+    expect(quoteCalls, 2);
+    expect(find.text('Quote expired'), findsNothing);
+    expect(find.text('109.00 ILS'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Review quote')).onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('renders options_changed, fee_changed, and mode_changed reason labels', (tester) async {
+    await openCheckout(tester, (request) async {
+      return reply(quote(
+        changed: true,
+        reasons: ['options_changed', 'fee_changed', 'mode_changed'],
+      ));
+    });
+
+    expect(find.text('Quote updated'), findsOneWidget);
+    expect(find.text('• Options changed.'), findsOneWidget);
+    expect(find.text('• Delivery fee changed.'), findsOneWidget);
+    expect(find.text('• Delivery mode changed.'), findsOneWidget);
+  });
+
+  testWidgets('Arabic RTL renders localized quote labels with LTR amounts', (tester) async {
+    await openCheckout(
+      tester,
+      (request) async => reply(quote()),
+      locale: const Locale('ar'),
+    );
+
+    expect(find.text('عرض السعر'), findsOneWidget);
+    expect(find.text('2 × رامن الدجاج'), findsOneWidget);
+    expect(find.text('بيض'), findsOneWidget);
+    expect(find.text('التوصيل عبر المنصة'), findsOneWidget);
+    expect(find.text('المجموع الفرعي'), findsOneWidget);
+    expect(find.text('رسوم التوصيل'), findsOneWidget);
+    expect(find.text('الخصم'), findsOneWidget);
+    expect(find.text('الإجمالي'), findsOneWidget);
+    for (final amount in ['5.00 ILS', '0.00 ILS', '107.50 ILS']) {
+      expect(tester.widget<Text>(find.text(amount)).textDirection, TextDirection.ltr);
+    }
+    for (final widget in tester.widgetList<Text>(find.text('102.50 ILS'))) {
+      expect(widget.textDirection, TextDirection.ltr);
+    }
   });
 }

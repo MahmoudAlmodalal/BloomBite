@@ -1067,5 +1067,413 @@ void main() {
       expect(cart.savedLines, hasLength(1));
       expect(cart.canMergeGuest, isTrue);
     });
+
+    test('logout clears unresolved guest lines, pendingImportId, and reconciliationNeeded', () async {
+      var activeUser = 1;
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(activeUser, email: 'u$activeUser@example.com'));
+        }
+        if (req.url.path == '/api/v1/auth/logout') {
+          return _json({'ok': true});
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          if (activeUser == 1) {
+            return _json({'revision': 1, 'lines': [_serverLine(quantity: 1, unitCents: 5000)]});
+          }
+          return _json({'revision': 0, 'lines': []});
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await cart.add(_restA, _product(), {_sizeGroup: {_sizeRegular}}, 2);
+      await _signIn(session);
+      await pumpEventQueue();
+      expect(cart.reconciliationNeeded, isTrue);
+      expect(cart.guestLines, hasLength(1));
+
+      await session.logout();
+      await pumpEventQueue();
+      expect(cart.guestLines, isEmpty);
+      expect(cart.reconciliationNeeded, isFalse);
+      expect(cart.pendingMutationId, isNull);
+
+      activeUser = 2;
+      await _signIn(session);
+      await pumpEventQueue();
+      expect(cart.lines, isEmpty);
+      expect(cart.guestLines, isEmpty);
+      expect(cart.reconciliationNeeded, isFalse);
+    });
+
+    test('mergeGuestCart and replaceWithGuestCart only reuse mutationId when kind, revision, and lines match', () async {
+      final posts = <Map<String, dynamic>>[];
+      var serverRev = 1;
+      var failPost = true;
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(1));
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          return _json({
+            'revision': serverRev,
+            'lines': [_serverLine(quantity: 1, unitCents: 5000)],
+          });
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'POST') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          posts.add(body);
+          if (failPost) {
+            failPost = false;
+            throw http.ClientException('offline');
+          }
+          return _json({'revision': serverRev + 1, 'lines': [_serverLine(quantity: 2, unitCents: 5000)]});
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await cart.add(_restA, _product(), {_sizeGroup: {_sizeRegular}}, 1);
+      await _signIn(session);
+      await pumpEventQueue();
+
+      // First merge fails -> keeps pending mutation.
+      await expectLater(cart.mergeGuestCart(), throwsA(isA<Exception>()));
+      final mergeId1 = posts[0]['mutation_id'] as String;
+      // Expect random hex suffix (> 3 underscore-separated parts).
+      expect(mergeId1.split('_').length, greaterThanOrEqualTo(4));
+
+      // Retrying with identical kind/revision/lines reuses mutation_id.
+      failPost = true;
+      await expectLater(cart.mergeGuestCart(), throwsA(isA<Exception>()));
+      expect(posts[1]['mutation_id'], mergeId1);
+
+      // Switching to replaceWithGuestCart (different kind/lines) gets a fresh mutation_id.
+      failPost = true;
+      await expectLater(cart.replaceWithGuestCart(), throwsA(isA<Exception>()));
+      final replaceId = posts[2]['mutation_id'] as String;
+      expect(replaceId, isNot(mergeId1));
+
+      // If server revision changes on reload, next replace gets a fresh mutation_id.
+      serverRev = 2;
+      await cart.reloadServer();
+      await cart.replaceWithGuestCart();
+      expect(posts[3]['mutation_id'], isNot(replaceId));
+      expect(posts[3]['revision'], 2);
+    });
+
+    test('updateQuantity sets errorCode on calculate failure and notifies listeners', () async {
+      final repo = _FakeCatalogRepo();
+      final cart = LiveCart(repo);
+      addTearDown(cart.dispose);
+      var notifications = 0;
+      cart.addListener(() => notifications++);
+
+      await cart.add(_restA, _product(), {_sizeGroup: {_sizeRegular}}, 1);
+      final before = notifications;
+      repo.failCalculate = true;
+
+      await expectLater(
+        cart.updateQuantity(cart.lines.first, 2),
+        throwsA(isA<FormatException>()),
+      );
+      expect(cart.errorCode, 'calculate_failed');
+      expect(notifications, greaterThan(before));
+    });
+
+    testWidgets('CatalogProduct shows stale-cart recovery and Reload cart on 409 stale_cart', (tester) async {
+      var serverRev = 1;
+      var serverLines = [_serverLine(quantity: 1, unitCents: 5000)];
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(1));
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          return _json({'revision': serverRev, 'lines': serverLines});
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'POST') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          if (body['revision'] != serverRev) {
+            return _json({'error': 'stale_cart'}, 409);
+          }
+          serverRev++;
+          return _json({'revision': serverRev, 'lines': serverLines});
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await _signIn(session);
+
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: CatalogProduct(
+              product: _product(),
+              restaurantId: _restA,
+              cart: cart,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Another device advances revision after initial cart load.
+      serverRev = 2;
+      await tester.tap(find.text('Regular'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Add to cart'));
+      await tester.tap(find.text('Add to cart'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Your cart changed on another device. Reload to continue.'),
+        findsOneWidget,
+      );
+      final reloadBtn = find.widgetWithText(OutlinedButton, 'Reload cart');
+      expect(reloadBtn, findsOneWidget);
+
+      await tester.ensureVisible(reloadBtn);
+      await tester.tap(reloadBtn);
+      await tester.pumpAndSettle();
+      expect(cart.revision, 2);
+      expect(
+        find.text('Your cart changed on another device. Reload to continue.'),
+        findsNothing,
+      );
+
+      // Subsequent add succeeds and navigates to cart.
+      await tester.ensureVisible(find.text('Add to cart'));
+      await tester.tap(find.text('Add to cart'));
+      await tester.pumpAndSettle();
+      expect(find.text('CART_ROUTE'), findsOneWidget);
+    });
+
+    testWidgets('CatalogProduct shows max 99 error on CartQuantityBoundException', (tester) async {
+      final cart = LiveCart(_FakeCatalogRepo());
+      addTearDown(cart.dispose);
+      await cart.add(_restA, _product(), {_sizeGroup: {_sizeRegular}}, 99);
+
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: CatalogProduct(
+              product: _product(),
+              restaurantId: _restA,
+              cart: cart,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Regular'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to cart'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Maximum 99 items allowed.'), findsOneWidget);
+    });
+
+    testWidgets('LiveCartScreen shows Reload cart conflict banner on stale edit and recovers', (tester) async {
+      var serverRev = 1;
+      var serverLines = [_serverLine(quantity: 1, unitCents: 5000)];
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(1));
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          return _json({'revision': serverRev, 'lines': serverLines});
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'POST') {
+          return _json({'error': 'stale_cart'}, 409);
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await _signIn(session);
+      await tester.pumpWidget(_app(LiveCartScreen(cart: cart, session: session)));
+      await tester.pumpAndSettle();
+
+      serverRev = 2;
+      serverLines = [_serverLine(quantity: 3, unitCents: 5000)];
+      await tester.tap(find.bySemanticsLabel('Increase quantity'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Your cart changed on another device. Reload to see the latest version.'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(FilledButton, 'Reload cart'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Proceed to checkout')).onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Reload cart'));
+      await tester.pumpAndSettle();
+      expect(cart.revision, 2);
+      expect(find.text('3 × Chicken Ramen'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Reload cart'), findsNothing);
+    });
+
+    testWidgets('signed-in restaurant replacement dialog supports cancel and confirm', (tester) async {
+      final posts = <Map<String, dynamic>>[];
+      var serverRev = 1;
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(1));
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          return _json({
+            'revision': serverRev,
+            'lines': [_serverLine(restaurantId: _restA, quantity: 1, unitCents: 5000)],
+          });
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'POST') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          posts.add(body);
+          serverRev++;
+          return _json({
+            'revision': serverRev,
+            'lines': [
+              _serverLine(
+                restaurantId: _restB,
+                restaurantSlug: 'burger-spot',
+                itemId: _item2,
+                nameEn: 'Burger',
+                nameAr: 'برجر',
+                quantity: 1,
+                unitCents: 4000,
+              ),
+            ],
+          });
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await _signIn(session);
+      final otherProduct = _product(id: _item2, amount: '40.00', en: 'Burger', ar: 'برجر');
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: CatalogProduct(
+              product: otherProduct,
+              restaurantId: _restB,
+              cart: cart,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Regular'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to cart'));
+      await tester.pumpAndSettle();
+      expect(find.text('Replace current cart?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(posts, isEmpty);
+      expect(cart.lines.first.restaurantId, _restA);
+
+      await tester.tap(find.text('Add to cart'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Replace cart'));
+      await tester.pumpAndSettle();
+      expect(posts, hasLength(1));
+      expect(cart.lines.first.restaurantId, _restB);
+      expect(find.text('CART_ROUTE'), findsOneWidget);
+    });
+
+    testWidgets('LiveCartScreen shows feedback when mergeGuestCart exceeds 99 items', (tester) async {
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(1));
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          return _json({'revision': 1, 'lines': [_serverLine(quantity: 60, unitCents: 5000)]});
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await cart.add(_restA, _product(), {_sizeGroup: {_sizeRegular}}, 50);
+      await _signIn(session);
+      await tester.pumpWidget(_app(LiveCartScreen(cart: cart, session: session)));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Merge carts'));
+      await tester.tap(find.text('Merge carts'));
+      await tester.pumpAndSettle();
+
+      expect(cart.errorCode, 'quantity_limit');
+      await tester.drag(find.byType(ListView), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.text('Maximum quantity is 99 items.'), findsOneWidget);
+      expect(cart.reconciliationNeeded, isTrue);
+    });
+
+    testWidgets('LiveCartScreen shows error banner and Retry when loadServer fails after sign-in', (tester) async {
+      var failLoad = true;
+      final session = _makeSession((req) async {
+        if (req.url.path == '/api/v1/auth/login') {
+          return _json(_accountJson(1));
+        }
+        if (req.url.path == '/api/v1/account/cart' && req.method == 'GET') {
+          if (failLoad) {
+            failLoad = false;
+            throw http.ClientException('network down');
+          }
+          return _json({'revision': 2, 'lines': [_serverLine(quantity: 1, unitCents: 5000)]});
+        }
+        throw StateError('${req.method} ${req.url.path}');
+      });
+      final cart = LiveCart(_FakeCatalogRepo(), session: session);
+      addTearDown(() {
+        cart.dispose();
+        session.dispose();
+      });
+
+      await _signIn(session);
+      await tester.pumpWidget(_app(LiveCartScreen(cart: cart, session: session)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not load your cart. Try again.'), findsOneWidget);
+      expect(find.text('Your cart is empty'), findsNothing);
+      final retryBtn = find.widgetWithText(FilledButton, 'Retry');
+      expect(retryBtn, findsOneWidget);
+
+      await tester.tap(retryBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load your cart. Try again.'), findsNothing);
+      expect(find.text('1 × Chicken Ramen'), findsOneWidget);
+    });
   });
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api, appRoot, RequestError } from "@/components/identity/api";
-import type { CartLine } from "@/lib/live-cart";
+import { readGuestCart, type CartLine } from "@/lib/live-cart";
 import { CheckoutScreen as PreviewCheckout } from "./checkout-screen";
 import menu from "../catalog/catalog-menu.module.css";
 import styles from "./checkout.module.css";
@@ -56,6 +56,8 @@ type Props = {
   locale?: "ar" | "en";
   theme?: "light" | "dark";
 };
+
+const moneyPattern = /^\d+\.\d{2}$/;
 
 const reasonMessages: Record<string, { en: string; ar: string }> = {
   price_changed: {
@@ -186,6 +188,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
   const [quoteError, setQuoteError] = useState<{ title: string; reasons: string[] } | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
+  const loadSeq = useRef(0);
   const requestSeq = useRef(0);
   const lastQuoteId = useRef<string | undefined>(undefined);
 
@@ -291,6 +294,11 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
 
   const loadCheckout = useCallback(
     async (preferredAddressId?: number | null) => {
+      if (readGuestCart().length > 0) {
+        window.location.replace(cartHref);
+        return;
+      }
+      const seq = ++loadSeq.current;
       setLoading(true);
       setLoadError(null);
       try {
@@ -298,6 +306,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
           api<CartResponse>("account/cart"),
           api<AddressesResponse>("account/addresses"),
         ]);
+        if (seq !== loadSeq.current) return;
         setCart(cartData);
         const saved = addressData.addresses ?? [];
         setAddresses(saved);
@@ -314,6 +323,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
         setSelectedAddressId(chosen.id);
         await requestQuote(cartData, chosen, lastQuoteId.current);
       } catch (failure) {
+        if (seq !== loadSeq.current) return;
         if (failure instanceof RequestError && [401, 403].includes(failure.status)) {
           redirectToSignIn();
           return;
@@ -322,21 +332,26 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
           en ? "Unable to load checkout details. Please try again." : "تعذر تحميل تفاصيل الدفع. يُرجى المحاولة مجددًا.",
         );
       } finally {
-        setLoading(false);
+        if (seq === loadSeq.current) setLoading(false);
       }
     },
-    [en, redirectToSignIn, requestQuote],
+    [cartHref, en, redirectToSignIn, requestQuote],
   );
 
   useEffect(() => {
-    let active = true;
+    if (readGuestCart().length > 0) {
+      window.location.replace(cartHref);
+      return;
+    }
+    const seqRef = loadSeq;
+    const seq = ++seqRef.current;
     async function init() {
       try {
         const [cartData, addressData] = await Promise.all([
           api<CartResponse>("account/cart"),
           api<AddressesResponse>("account/addresses"),
         ]);
-        if (!active) return;
+        if (seq !== seqRef.current) return;
         setCart(cartData);
         const saved = addressData.addresses ?? [];
         setAddresses(saved);
@@ -350,7 +365,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
         setSelectedAddressId(chosen.id);
         await requestQuote(cartData, chosen, lastQuoteId.current);
       } catch (failure) {
-        if (!active) return;
+        if (seq !== seqRef.current) return;
         if (failure instanceof RequestError && [401, 403].includes(failure.status)) {
           redirectToSignIn();
           return;
@@ -359,14 +374,14 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
           en ? "Unable to load checkout details. Please try again." : "تعذر تحميل تفاصيل الدفع. يُرجى المحاولة مجددًا.",
         );
       } finally {
-        if (active) setLoading(false);
+        if (seq === seqRef.current) setLoading(false);
       }
     }
     void init();
     return () => {
-      active = false;
+      seqRef.current += 1;
     };
-  }, [en, redirectToSignIn, requestQuote]);
+  }, [cartHref, en, redirectToSignIn, requestQuote]);
 
   useEffect(() => {
     if (!quote) return;
@@ -401,8 +416,15 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
     setReviewing(true);
     setQuoteError(null);
     try {
-      const reviewed = await api<Quote>("account/quote/review", { quote_id: quote.quote_id });
+      const reviewed = asQuote(await api<unknown>("account/quote/review", { quote_id: quote.quote_id }));
       if (seq !== requestSeq.current) return;
+      if (!reviewed) {
+        setQuoteError({
+          title: en ? "Unable to review quote. Please try again." : "تعذر مراجعة عرض السعر. يُرجى المحاولة مجددًا.",
+          reasons: [],
+        });
+        return;
+      }
       setNow(Date.now());
       lastQuoteId.current = reviewed.quote_id;
       setQuote({ ...reviewed, reviewed: true });
@@ -458,7 +480,7 @@ function Checkout({ locale = "ar", theme = "light" }: Props) {
     }
   }
 
-  const hasShortfall = quote != null && Number(quote.shortfall) > 0;
+  const hasShortfall = quote != null && moneyPattern.test(quote.shortfall) && !/^0+\.00$/.test(quote.shortfall);
   const expired = quote != null && !Number.isNaN(Date.parse(quote.expires_at)) && Date.parse(quote.expires_at) <= now;
   const canReview = Boolean(quote && !quoting && !reviewing && !hasShortfall && !expired && !quote.reviewed);
 

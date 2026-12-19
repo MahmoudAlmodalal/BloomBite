@@ -79,24 +79,30 @@ export function markAuthenticated() {
   try { sessionStorage.setItem(signedIn, "1"); } catch { /* Storage disabled. */ }
 }
 
-export function clearDevice(keepGuestCart = false) {
+export const serverCartResetEvent = "bloombite-server-cart-reset";
+
+export function clearDevice(keepGuestCart = false, keepDemoCart = keepGuestCart) {
   try {
     const guest = keepGuestCart && !sessionStorage.getItem(signedIn);
-    const keepLiveGuest = guest;
+    const demo = keepDemoCart && !sessionStorage.getItem(signedIn);
     sessionStorage.removeItem(signedIn);
+    sessionStorage.removeItem("bloombite-guest-import-id");
     for (const key of Object.keys(sessionStorage)) {
-      if (guest && key.startsWith("bloombite-demo-cart")) continue;
-      if (keepLiveGuest && key === "bloombite-guest-cart") continue;
+      if (demo && key.startsWith("bloombite-demo-cart")) continue;
+      if (guest && key === "bloombite-guest-cart") continue;
       if (/^bloombite-demo-(cart|receipt)/.test(key) || key === "bloombite-guest-cart") sessionStorage.removeItem(key);
     }
   } catch { /* Storage may be disabled. */ }
+  try {
+    window.dispatchEvent(new Event(serverCartResetEvent));
+  } catch { /* Non-browser environment. */ }
 }
 
 export const sessionChannel = "bloombite-session";
-export function replaceSession(url: string, resumeCheckout = false) {
-  clearDevice(resumeCheckout);
+export function replaceSession(url: string, resumeCheckout = false, keepGuestCart = resumeCheckout) {
+  clearDevice(keepGuestCart, resumeCheckout);
+  if (keepGuestCart) markAuthenticated();
   if (resumeCheckout) {
-    markAuthenticated();
     // The demo stores separate carts for light and localized dark previews.
     const key = (path: string) => "bloombite-demo-cart" +
       (path.startsWith("/en/dark/") ? "-en-dark" : path.startsWith("/ar/dark/") ? "-ar-dark" : "");

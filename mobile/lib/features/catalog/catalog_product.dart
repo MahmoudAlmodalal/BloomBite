@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
 import '../commerce/live_cart.dart';
+import '../identity/customer_session.dart';
 import 'catalog_menu.dart';
 import 'catalog_repository.dart';
 
@@ -28,7 +29,7 @@ class _CatalogProductState extends State<CatalogProduct> {
   int _quantity = 1;
   final _selected = <String, Set<ProductChoice>>{};
   bool _saving = false;
-  bool _failed = false;
+  String? _errorCode;
 
   @override
   void initState() {
@@ -79,6 +80,31 @@ class _CatalogProductState extends State<CatalogProduct> {
     return result == true;
   }
 
+  void _setError(Object error) {
+    if (error is AccountError &&
+        (error.code == 'stale_cart' || error.code == 'retry')) {
+      _errorCode = error.code;
+    } else if (error is CartQuantityBoundException) {
+      _errorCode = 'quantity_limit';
+    } else {
+      _errorCode = 'generic';
+    }
+  }
+
+  Future<void> _reloadCart() async {
+    final cart = widget.cart;
+    if (cart == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await cart.reloadServer();
+      if (mounted) setState(() => _errorCode = null);
+    } on Exception catch (error) {
+      if (mounted) setState(() => _setError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _add() async {
     final cart = widget.cart!;
     final restaurantId = widget.restaurantId!;
@@ -92,15 +118,15 @@ class _CatalogProductState extends State<CatalogProduct> {
       if (!confirmed || !mounted) return;
       setState(() {
         _saving = true;
-        _failed = false;
+        _errorCode = null;
       });
       try {
         await cart.replaceWith(restaurantId, widget.product, _selected, _quantity);
         if (mounted && ModalRoute.of(context)!.isCurrent) {
           Navigator.pushNamed(context, '/cart');
         }
-      } on Exception {
-        if (mounted) setState(() => _failed = true);
+      } on Exception catch (error) {
+        if (mounted) setState(() => _setError(error));
       } finally {
         if (mounted) setState(() => _saving = false);
       }
@@ -109,7 +135,7 @@ class _CatalogProductState extends State<CatalogProduct> {
 
     setState(() {
       _saving = true;
-      _failed = false;
+      _errorCode = null;
     });
     try {
       if (editing != null) {
@@ -140,20 +166,20 @@ class _CatalogProductState extends State<CatalogProduct> {
       if (!confirmed || !mounted) return;
       setState(() {
         _saving = true;
-        _failed = false;
+        _errorCode = null;
       });
       try {
         await cart.replaceWith(restaurantId, widget.product, _selected, _quantity);
         if (mounted && ModalRoute.of(context)!.isCurrent) {
           Navigator.pushNamed(context, '/cart');
         }
-      } on Exception {
-        if (mounted) setState(() => _failed = true);
+      } on Exception catch (error) {
+        if (mounted) setState(() => _setError(error));
       } finally {
         if (mounted) setState(() => _saving = false);
       }
-    } on Exception {
-      if (mounted) setState(() => _failed = true);
+    } on Exception catch (error) {
+      if (mounted) setState(() => _setError(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -264,16 +290,37 @@ class _CatalogProductState extends State<CatalogProduct> {
                 : bbCopy(context, 'أضف إلى السلة', 'Add to cart'),
           ),
         ),
-        if (_failed)
+        if (_errorCode != null) ...[
           Text(
-            bbCopy(
-              context,
-              'تعذر التحقق من الاختيارات. حاول مجددًا.',
-              'Could not validate your selection. Try again.',
-            ),
+            _errorCode == 'stale_cart' || _errorCode == 'retry'
+                ? bbCopy(
+                    context,
+                    'تغيّرت سلتك على جهاز آخر. أعد التحميل للمتابعة.',
+                    'Your cart changed on another device. Reload to continue.',
+                  )
+                : _errorCode == 'quantity_limit'
+                ? bbCopy(
+                    context,
+                    'الحد الأقصى 99 قطعة لهذا الصنف.',
+                    'Maximum 99 items allowed.',
+                  )
+                : bbCopy(
+                    context,
+                    'تعذر التحقق من الاختيارات. حاول مجددًا.',
+                    'Could not validate your selection. Try again.',
+                  ),
             style: bbText(14, colors.secondary),
             textAlign: TextAlign.center,
           ),
+          if ((_errorCode == 'stale_cart' || _errorCode == 'retry') &&
+              widget.cart != null)
+            OutlinedButton(
+              onPressed: _saving ? null : _reloadCart,
+              child: Text(
+                bbCopy(context, 'إعادة تحميل السلة', 'Reload cart'),
+              ),
+            ),
+        ],
       ],
     );
     return Align(

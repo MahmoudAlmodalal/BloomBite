@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Product } from "./catalog";
-import { api, RequestError, type Session } from "@/components/identity/api";
+import { api, RequestError, serverCartResetEvent, type Session } from "@/components/identity/api";
 
 export type CartSelection = { group_id: string; choice_id: string };
 
@@ -62,12 +62,67 @@ function subscribeServerCount(refresh: () => void) {
   return () => window.removeEventListener(serverCartEvent, refresh);
 }
 
-export function useGuestCart(): CartLine[] {
-  const value = useSyncExternalStore(subscribe, snapshot, () => null);
+const amountPattern = /^\d+\.\d{2}$/;
+const resetListenerKey = "__bloombite_server_cart_reset_bound__";
+
+if (typeof window !== "undefined" && !(window as unknown as Record<string, boolean>)[resetListenerKey]) {
+  (window as unknown as Record<string, boolean>)[resetListenerKey] = true;
+  window.addEventListener(serverCartResetEvent, () => {
+    publishServerCart(null);
+  });
+}
+
+function isLocalizedName(value: unknown): value is Product["name"] {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.en === "string" && typeof candidate.ar === "string";
+}
+
+function isValidCartLine(value: unknown): value is CartLine {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.restaurant_id === "string"
+    && candidate.restaurant_id.length > 0
+    && typeof candidate.restaurant_slug === "string"
+    && typeof candidate.item_id === "string"
+    && candidate.item_id.length > 0
+    && isLocalizedName(candidate.name)
+    && typeof candidate.quantity === "number"
+    && Number.isInteger(candidate.quantity)
+    && candidate.quantity >= 1
+    && candidate.quantity <= 99
+    && Array.isArray(candidate.selections)
+    && candidate.selections.every(
+      sel => Boolean(sel) && typeof sel === "object"
+        && typeof (sel as Record<string, unknown>).group_id === "string"
+        && typeof (sel as Record<string, unknown>).choice_id === "string",
+    )
+    && Array.isArray(candidate.choice_names)
+    && candidate.choice_names.every(isLocalizedName)
+    && typeof candidate.amount === "string"
+    && amountPattern.test(candidate.amount)
+    && typeof candidate.currency === "string"
+    && candidate.currency.length > 0
+  );
+}
+
+function parseGuestCart(value: string | null): CartLine[] {
   try {
     const lines = value && JSON.parse(value);
-    return Array.isArray(lines) ? lines : [];
-  } catch { return []; }
+    return Array.isArray(lines) ? lines.filter(isValidCartLine) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function readGuestCart(): CartLine[] {
+  return parseGuestCart(snapshot());
+}
+
+export function useGuestCart(): CartLine[] {
+  const value = useSyncExternalStore(subscribe, snapshot, () => null);
+  return parseGuestCart(value);
 }
 
 export function useServerCartCount(): number | null {
@@ -280,10 +335,13 @@ async function calculateGuest(line: Pick<CartLine, "restaurant_id" | "item_id" |
 }
 
 export async function addGuestLine(lines: CartLine[], line: CartLine) {
+  if (lines.some(other => other.restaurant_id !== line.restaurant_id || other.currency !== line.currency)) {
+    throw new Error("incompatible");
+  }
   const match = lines.find(existing => lineKey(existing) === lineKey(line));
   const quantity = line.quantity + (match?.quantity ?? 0);
-  if (quantity > 99 || lines.some(other => other.restaurant_id !== line.restaurant_id || other.currency !== line.currency)) {
-    throw new Error("incompatible");
+  if (quantity < 1 || quantity > 99) {
+    throw new Error("limit");
   }
   const amount = await calculateGuest(line, quantity);
   const updated = { ...line, quantity, amount };
@@ -362,6 +420,9 @@ export async function saveServerCart(mutation: Pick<PendingCartMutation, "revisi
 }
 
 export function subtotal(lines: CartLine[]) {
-  const cents = lines.reduce((total, line) => total + BigInt(line.amount.replace(".", "")), BigInt(0));
+  const cents = lines.reduce(
+    (total, line) => amountPattern.test(line.amount) ? total + BigInt(line.amount.replace(".", "")) : total,
+    BigInt(0),
+  );
   return String(cents / BigInt(100)) + "." + String(cents % BigInt(100)).padStart(2, "0");
 }

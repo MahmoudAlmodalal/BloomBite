@@ -3,19 +3,22 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
-from django.core import signing
 from django.test import Client
 from django.utils import timezone
 
-from apps.accounts.models import User
-from apps.accounts.tests.test_addresses import create, post
-from apps.accounts.tests.test_addresses import devices as devices
+from apps.accounts.models import LoginSession, User
+from apps.accounts.tests import test_addresses
+from apps.accounts.tests.test_addresses import BOOK, CONFIRM, ENTRY, create, post
+from apps.cart.models import Cart
 from apps.catalog.models import MenuItem, OrderingPause, ServiceHours, SoldOut
+from apps.catalog.tests import conftest as catalog_conftest
 from apps.catalog.tests.api.helpers import read
 from apps.catalog.tests.api.test_choices import extras
-from apps.catalog.tests.conftest import seeded as seeded
 from apps.delivery.models import DeliveryOption, DeliveryZone
 from apps.delivery.tests.test_coverage import area
+
+devices = test_addresses.devices
+seeded = catalog_conftest.seeded
 
 CART = "/api/v1/account/cart"
 QUOTE = "/api/v1/account/quote"
@@ -27,7 +30,7 @@ def checkout(devices, seeded):
     web, _ = devices
     (home,) = create(web)
     option = area(seeded, fee="5.00")
-    line = dict(item_id=read(web)["sections"][0]["items"][0]["id"], restaurant_id=str(seeded.pk))
+    line = {"item_id": read(web)["sections"][0]["items"][0]["id"], "restaurant_id": str(seeded.pk)}
     group = extras()
     item = MenuItem.objects.get(pk=line["item_id"])
     item.groups = [group]
@@ -35,7 +38,7 @@ def checkout(devices, seeded):
     line["selections"] = [{"group_id": group["id"], "choice_id": group["choices"][0]["id"]}]
     line["quantity"] = 2
     assert post(web, CART, revision=0, mutation_id="two", lines=[line]).status_code == 200
-    return dict(revision=1, address_id=home["id"], address_revision=home["revision"]), item, option
+    return {"revision": 1, "address_id": home["id"], "address_revision": home["revision"]}, item, option
 
 
 def test_quote_for_web_cart_totals_two_configured_dishes_and_delivery_on_phone(devices, checkout):
@@ -79,7 +82,7 @@ def test_quote_rejects_empty_tampered_unauthorized_hidden_and_currency_mismatch(
     assert post(web, QUOTE, revision=0, address_id=reference["address_id"], address_revision=1).status_code == 409
 
     # Unauthorized address belonging to another user
-    creds = dict(email="stranger@example.test", password="private sample")
+    creds = {"email": "stranger@example.test", "password": "private sample"}
     User.objects.create_user(**creds, is_verified=True).grants.create(role="customer")
     stranger = Client()
     assert post(stranger, "/api/v1/auth/login", **creds).status_code == 200
@@ -115,7 +118,7 @@ def test_quote_rejects_empty_tampered_unauthorized_hidden_and_currency_mismatch(
 
 def test_quote_exposes_minimum_shortfall_and_unsupported_destination(devices, checkout):
     web, _ = devices
-    reference, item, option = checkout
+    reference, _item, option = checkout
     DeliveryOption.objects.filter(pk=option.pk).update(minimum_subtotal=Decimal("120.00"))
     resp = post(web, QUOTE, **reference)
     assert resp.status_code == 200
@@ -143,7 +146,7 @@ def test_review_rejects_expired_and_stale_quotes_and_accepts_current(devices, ch
     assert reviewed.json()["reviewed"] is True
 
     # Cross-user token rejected
-    creds = dict(email="eve@example.test", password="private sample")
+    creds = {"email": "eve@example.test", "password": "private sample"}
     User.objects.create_user(**creds, is_verified=True).grants.create(role="customer")
     eve = Client()
     assert post(eve, "/api/v1/auth/login", **creds).status_code == 200
@@ -197,3 +200,190 @@ def test_review_rejects_expired_and_stale_quotes_and_accepts_current(devices, ch
     assert cart_stale.status_code == 409
     assert "cart_changed" in cart_stale.json()["reasons"]
     assert cart_stale.json()["replacement"]["revision"] == 2
+
+
+def test_review_address_edit_and_deletion_mark_quote_stale(devices, checkout):
+    web, _ = devices
+    reference, _, _ = checkout
+    token = post(web, QUOTE, **reference).json()["quote_id"]
+
+    # Address edit bumps revision
+    destination = post(web, CONFIRM, **{**ENTRY, "instructions": "Blue gate"}).json()["destination"]
+    updated = post(
+        web,
+        BOOK,
+        action="update",
+        id=reference["address_id"],
+        revision=reference["address_revision"],
+        name="Home",
+        destination=destination,
+    )
+    assert updated.status_code == 200
+    edited = post(web, REVIEW, quote_id=token)
+    assert edited.status_code == 409
+    assert edited.json() == {"error": "quote_stale", "reasons": ["address_changed"]}
+
+    # Address deletion
+    removed = post(
+        web,
+        BOOK,
+        action="remove",
+        id=reference["address_id"],
+        revision=reference["address_revision"] + 1,
+    )
+    assert removed.status_code == 200
+    deleted = post(web, REVIEW, quote_id=token)
+    assert deleted.status_code == 409
+    assert deleted.json() == {"error": "quote_stale", "reasons": ["address_changed"]}
+
+
+def test_review_options_change_and_cart_selection_change(devices, checkout):
+    web, phone = devices
+    reference, item, _ = checkout
+    token = post(web, QUOTE, **reference).json()["quote_id"]
+
+    # Catalog choice rule change makes existing selection invalid -> options_changed
+    original_groups = item.groups
+    unavailable_groups = [
+        {
+            **original_groups[0],
+            "choices": [{**original_groups[0]["choices"][0], "available": False}],
+        }
+    ]
+    MenuItem.objects.filter(pk=item.pk).update(groups=unavailable_groups)
+    rule_stale = post(web, REVIEW, quote_id=token)
+    assert rule_stale.status_code == 409
+    assert rule_stale.json() == {"error": "quote_stale", "reasons": ["options_changed"]}
+    MenuItem.objects.filter(pk=item.pk).update(groups=original_groups)
+
+    # Cart line selection change without revision bump -> options_changed
+    cart_obj = Cart.objects.get(owner__email="sam@example.test")
+    original_lines = cart_obj.lines
+    Cart.objects.filter(pk=cart_obj.pk).update(
+        lines=[{**original_lines[0], "selections": []}]
+    )
+    sel_stale = post(web, REVIEW, quote_id=token)
+    assert sel_stale.status_code == 409
+    assert sel_stale.json()["reasons"] == ["options_changed"]
+    assert sel_stale.json()["replacement"]["lines"][0]["selections"] == []
+    Cart.objects.filter(pk=cart_obj.pk).update(lines=original_lines)
+
+    # Normal cart selection edit via API bumps revision -> cart_changed with new selections
+    updated_line = {
+        "restaurant_id": original_lines[0]["restaurant_id"],
+        "item_id": original_lines[0]["item_id"],
+        "quantity": 2,
+        "selections": [],
+    }
+    assert post(phone, CART, revision=1, mutation_id="no-extras", lines=[updated_line]).status_code == 200
+    cart_stale = post(web, REVIEW, quote_id=token)
+    assert cart_stale.status_code == 409
+    assert "cart_changed" in cart_stale.json()["reasons"]
+    assert cart_stale.json()["replacement"]["lines"][0]["selections"] == []
+
+
+def test_review_restaurant_pause_and_closed_hours_return_restaurant_unavailable(devices, checkout):
+    web, _ = devices
+    reference, item, _ = checkout
+    token = post(web, QUOTE, **reference).json()["quote_id"]
+
+    paused = OrderingPause.objects.create(restaurant=item.section.restaurant)
+    pause_resp = post(web, REVIEW, quote_id=token)
+    assert pause_resp.status_code == 409
+    assert pause_resp.json() == {"error": "quote_stale", "reasons": ["restaurant_unavailable"]}
+    paused.delete()
+
+    hours = ServiceHours.objects.create(
+        restaurant=item.section.restaurant, timezone="UTC", weekly=[None] * 7
+    )
+    closed_resp = post(web, REVIEW, quote_id=token)
+    assert closed_resp.status_code == 409
+    assert closed_resp.json() == {"error": "quote_stale", "reasons": ["restaurant_unavailable"]}
+    hours.delete()
+
+
+def test_review_mode_and_minimum_subtotal_changes(devices, checkout):
+    web, _ = devices
+    reference, _, option = checkout
+    token = post(web, QUOTE, **reference).json()["quote_id"]
+
+    # Fulfillment mode change
+    DeliveryOption.objects.filter(pk=option.pk).update(mode="platform")
+    DeliveryZone.objects.filter(pk=option.zone_id).update(selected_mode="platform", revision=2)
+    mode_resp = post(web, REVIEW, quote_id=token)
+    assert mode_resp.status_code == 409
+    assert "mode_changed" in mode_resp.json()["reasons"]
+    assert mode_resp.json()["replacement"]["mode"] == "platform"
+    token = mode_resp.json()["replacement"]["quote_id"]
+
+    # minimum_subtotal change
+    DeliveryOption.objects.filter(pk=option.pk).update(minimum_subtotal=Decimal("50.00"))
+    min_resp = post(web, REVIEW, quote_id=token)
+    assert min_resp.status_code == 409
+    assert "minimum_changed" in min_resp.json()["reasons"]
+    assert min_resp.json()["replacement"]["minimum_subtotal"] == "50.00"
+
+
+def test_mid_request_session_revocation_returns_401_on_cart_and_review_quote(devices, checkout):
+    from apps.cart import services as cart_services
+
+    web, _ = devices
+    reference, _, _ = checkout
+    token = post(web, QUOTE, **reference).json()["quote_id"]
+
+    real_check = cart_services.require_active_customer
+
+    def revoke_then_real_check(request):
+        LoginSession.objects.filter(pk=request.login_session.pk).update(revoked_at=timezone.now())
+        return real_check(request)
+
+    # Cart GET revoked mid-request (using real DB revocation before query)
+    with patch("apps.cart.urls.require_active_customer", side_effect=revoke_then_real_check):
+        resp = web.get(CART)
+        assert resp.status_code == 401
+        assert resp.json() == {"error": "unauthorized"}
+
+    LoginSession.objects.update(revoked_at=None)
+
+    # Cart POST revoked mid-request (using real DB revocation before query)
+    with patch("apps.cart.urls.require_active_customer", side_effect=revoke_then_real_check):
+        resp = post(web, CART, revision=1, mutation_id="revoked-post", lines=[])
+        assert resp.status_code == 401
+        assert resp.json() == {"error": "unauthorized"}
+
+    # Restore session for review_quote checks
+    LoginSession.objects.update(revoked_at=None)
+
+    # review_quote revoked mid-request at saved_destination boundary (must NOT become 409)
+    with patch("apps.cart.quotes.saved_destination", side_effect=ValueError("unauthorized")):
+        rev_resp = post(web, REVIEW, quote_id=token)
+        assert rev_resp.status_code == 401
+        assert rev_resp.json() == {"error": "unauthorized"}
+
+    # review_quote revoked mid-request before atomic session re-check
+    with patch("apps.cart.quotes.require_active_customer", side_effect=revoke_then_real_check):
+        rev_resp = post(web, REVIEW, quote_id=token)
+        assert rev_resp.status_code == 401
+        assert rev_resp.json() == {"error": "unauthorized"}
+
+
+def test_non_price_metadata_change_does_not_flag_price_changed(devices, checkout):
+    web, _ = devices
+    reference, item, _ = checkout
+    initial = post(web, QUOTE, **reference).json()
+    assert initial["changed"] is False
+    assert initial["reasons"] == []
+
+    # Rename dish in catalog (non-price metadata)
+    MenuItem.objects.filter(pk=item.pk).update(name_en="Renamed Ramen", name_ar="رامن جديد")
+    renamed_quote = post(web, QUOTE, **reference)
+    assert renamed_quote.status_code == 200
+    body = renamed_quote.json()
+    assert body["changed"] is False
+    assert body["reasons"] == []
+    assert body["lines"][0]["name"] == {"en": "Renamed Ramen", "ar": "رامن جديد"}
+
+    # Previous quote token still passes review without false-positive price_changed
+    reviewed = post(web, REVIEW, quote_id=initial["quote_id"])
+    assert reviewed.status_code == 200
+    assert reviewed.json()["reviewed"] is True

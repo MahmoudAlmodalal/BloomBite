@@ -2,13 +2,16 @@ import pytest
 from django.test import Client
 
 from apps.accounts.models import User
-from apps.accounts.tests.test_addresses import devices as devices
+from apps.accounts.tests import test_addresses
 from apps.accounts.tests.test_addresses import post
 from apps.catalog.models import MenuItem, OrderingPause, ServiceHours, SoldOut
+from apps.catalog.tests import conftest as catalog_conftest
 from apps.catalog.tests.api.helpers import read
 from apps.catalog.tests.api.test_choices import extras
-from apps.catalog.tests.conftest import cafe as cafe
-from apps.catalog.tests.conftest import seeded as seeded
+
+devices = test_addresses.devices
+cafe = catalog_conftest.cafe
+seeded = catalog_conftest.seeded
 
 CART = "/api/v1/account/cart"
 
@@ -23,7 +26,7 @@ def test_cart_starts_empty_and_requires_customer_login(devices):
 
 def dish(client, restaurant):
     item = read(client)["sections"][0]["items"][0]
-    return dict(restaurant_id=str(restaurant.id), item_id=item["id"], quantity=1, selections=[])
+    return {"restaurant_id": str(restaurant.id), "item_id": item["id"], "quantity": 1, "selections": []}
 
 
 def test_web_and_phone_share_normalized_variants_but_other_customers_do_not(devices, seeded):
@@ -51,7 +54,7 @@ def test_web_and_phone_share_normalized_variants_but_other_customers_do_not(devi
     assert combined["currency"] == "ILS"
     assert combined["choice_names"] == [{"en": "Egg", "ar": "بيض"}] * 2
     assert separate["amount"] == "49.00"
-    credentials = dict(email="other@example.test", password="private sample")
+    credentials = {"email": "other@example.test", "password": "private sample"}
     User.objects.create_user(**credentials, is_verified=True).grants.create(role="customer")
     other = Client()
     assert post(other, "/api/v1/auth/login", **credentials).status_code == 200
@@ -61,7 +64,7 @@ def test_web_and_phone_share_normalized_variants_but_other_customers_do_not(devi
 def test_retries_do_not_double_import_or_overwrite_later_edits(devices, seeded):
     web, phone = devices
     line = dish(web, seeded)
-    add = dict(revision=0, mutation_id="guest-import", lines=[line])
+    add = {"revision": 0, "mutation_id": "guest-import", "lines": [line]}
     saved = post(web, CART, **add).json()
     assert post(web, CART, **add).json() == saved
     stale = post(phone, CART, revision=0, mutation_id="phone", lines=[])

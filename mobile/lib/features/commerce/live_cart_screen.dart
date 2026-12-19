@@ -146,6 +146,12 @@ class LiveCartScreen extends StatelessWidget {
 
   Widget _errorBanner(BuildContext context, BloomColors p) {
     final isConflict = cart.hasConflict;
+    final loadFailed =
+        cart.isSignedIn &&
+        cart.lines.isEmpty &&
+        !cart.hasPendingMutation &&
+        cart.errorCode != 'quantity_limit' &&
+        cart.errorCode != 'calculate_failed';
     final message = isConflict
         ? bbCopy(
             context,
@@ -157,6 +163,24 @@ class LiveCartScreen extends StatelessWidget {
             context,
             'بعض العناصر لم تعد متاحة أو غير صالحة. راجع سلتك وحاول مجددًا.',
             'Some items are unavailable or invalid. Review your cart and try again.',
+          )
+        : cart.errorCode == 'quantity_limit'
+        ? bbCopy(
+            context,
+            'الحد الأقصى للكمية هو 99 قطعة.',
+            'Maximum quantity is 99 items.',
+          )
+        : cart.errorCode == 'calculate_failed'
+        ? bbCopy(
+            context,
+            'تعذّر حساب السعر. حاول مجددًا.',
+            'Could not calculate price. Try again.',
+          )
+        : loadFailed
+        ? bbCopy(
+            context,
+            'تعذّر تحميل سلتك. حاول مجددًا.',
+            'Could not load your cart. Try again.',
           )
         : bbCopy(
             context,
@@ -182,13 +206,15 @@ class LiveCartScreen extends StatelessWidget {
               spacing: 10,
               runSpacing: 8,
               children: [
-                if (isConflict)
+                if (isConflict || loadFailed)
                   FilledButton(
                     onPressed: cart.busy || cart.loading
                         ? null
                         : () => _run(cart.reloadServer),
                     child: Text(
-                      bbCopy(context, 'إعادة تحميل السلة', 'Reload cart'),
+                      isConflict
+                          ? bbCopy(context, 'إعادة تحميل السلة', 'Reload cart')
+                          : bbCopy(context, 'إعادة المحاولة', 'Retry'),
                     ),
                   ),
                 if (cart.hasPendingMutation && cart.errorCode != 'stale_cart')
@@ -292,18 +318,20 @@ class LiveCartScreen extends StatelessWidget {
               if (cart.reconciliationNeeded)
                 _reconciliationPanel(context, p)
               else if (lines.isEmpty) ...[
-                Text(
-                  bbCopy(context, 'السلة فارغة', 'Your cart is empty'),
-                  style: bbText(20, p.text, weight: 700),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () =>
-                      Navigator.popUntil(context, (r) => r.isFirst),
-                  child: Text(
-                    bbCopy(context, 'تصفح المطاعم', 'Browse restaurants'),
+                if (!(signedIn && !cart.loaded && cart.errorCode != null)) ...[
+                  Text(
+                    bbCopy(context, 'السلة فارغة', 'Your cart is empty'),
+                    style: bbText(20, p.text, weight: 700),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.popUntil(context, (r) => r.isFirst),
+                    child: Text(
+                      bbCopy(context, 'تصفح المطاعم', 'Browse restaurants'),
+                    ),
+                  ),
+                ],
               ] else ...[
                 for (final line in lines)
                   Card(
@@ -439,9 +467,14 @@ class LiveCartScreen extends StatelessWidget {
                     ),
                   )
                 else
+                  // Server cart remains valid after an invalid_cart mutation rejection;
+                  // only block checkout while busy, conflicted, or awaiting reconciliation.
                   FilledButton(
                     onPressed:
-                        !cart.busy && !cart.hasConflict && onCheckout != null
+                        !cart.busy &&
+                            !cart.hasConflict &&
+                            !cart.reconciliationNeeded &&
+                            onCheckout != null
                         ? onCheckout
                         : null,
                     child: Text(

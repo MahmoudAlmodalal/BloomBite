@@ -9,7 +9,7 @@ from django.urls import path
 from apps.accounts.core import endpoint, error
 
 from .models import CartMutation
-from .services import lock_cart, reprice
+from .services import lock_cart, reprice, require_active_customer
 
 
 def snapshot(current):
@@ -19,6 +19,8 @@ def snapshot(current):
 @endpoint(("GET", "POST"), access="customer")
 @transaction.atomic
 def cart(request):
+    if not require_active_customer(request):
+        return error("unauthorized", 401)
     current = lock_cart(request)
     if request.method == "GET":
         return snapshot(current)

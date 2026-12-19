@@ -3,12 +3,41 @@
 from uuid import UUID
 
 from django.conf import settings
+from django.utils import timezone
 
+from apps.accounts.models import LoginSession
 from apps.catalog.selectors.restaurants import published_items
 from apps.catalog.services.availability import availability
 from apps.catalog.services.choices import calculate
 
 from .models import Cart
+
+
+class RepriceError(ValueError):
+    """Typed repricing failure carrying a machine-readable reason code."""
+
+    def __init__(self, reason="stock_changed"):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def require_active_customer(request):
+    """Re-verify the active customer session in the caller's atomic transaction."""
+    session = request.login_session
+    active = LoginSession.objects.select_for_update().filter(
+        pk=session.pk,
+        user=request.identity,
+        user__is_active=True,
+        user__is_verified=True,
+        user__closed_at=None,
+        revoked_at=None,
+        expires_at__gt=timezone.now(),
+        grant_id=session.grant_id,
+        grant__user=request.identity,
+        grant__active=True,
+        grant__role="customer",
+    )
+    return active.exists()
 
 
 def lock_cart(request):
@@ -37,26 +66,36 @@ def reprice(lines):
         .filter(section__restaurant_id=restaurant_id, pk__in=item_ids)
     }
     if items.keys() != item_ids:
-        raise ValueError
+        raise RepriceError("stock_changed")
     first = items[lines[0]["item_id"]]
     status = availability(first.section.restaurant)
-    if not status["open"] or status["paused"] or item_ids.intersection(status["sold_out"]):
-        raise ValueError
+    if not status["open"] or status["paused"]:
+        raise RepriceError("restaurant_unavailable")
+    if item_ids.intersection(status["sold_out"]):
+        raise RepriceError("stock_changed")
     if first.currency not in settings.CATALOG_CURRENCIES:
-        raise ValueError
+        raise RepriceError("currency_changed")
 
     result = {}
     for line in lines:
         item = items[line["item_id"]]
-        if line.get("restaurant_id") != restaurant_id or item.currency != first.currency:
-            raise ValueError
+        if line.get("restaurant_id") != restaurant_id:
+            raise RepriceError("options_changed")
+        if item.currency != first.currency:
+            raise RepriceError("currency_changed")
         config = {"quantity": line.get("quantity"), "selections": line.get("selections")}
-        amount = calculate(item, config)
+        try:
+            amount = calculate(item, config)
+        except ValueError as exc:
+            raise RepriceError("options_changed") from exc
         picks = sorted((pick["group_id"], pick["choice_id"]) for pick in config["selections"])
         key = (line["item_id"], tuple(picks))
         if key in result:
             config["quantity"] += result[key]["quantity"]
-            amount = calculate(item, config)
+            try:
+                amount = calculate(item, config)
+            except ValueError as exc:
+                raise RepriceError("options_changed") from exc
         names = {(g["id"], c["id"]): c["name"] for g in item.groups for c in g["choices"]}
         result[key] = {
             "restaurant_id": restaurant_id,

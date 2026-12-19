@@ -207,4 +207,81 @@ test.describe("live checkout quote and review", () => {
     expect(cartAfter.lines).toHaveLength(1);
     expect(cartAfter.lines[0].quantity).toBe(2);
   });
+
+  test("cross-device cart edit invalidates quote and requires re-review", async ({ page }) => {
+    await setCart(page, 2);
+    await page.goto("/en/checkout");
+
+    const summary = page.getByRole("region", { name: "Quote summary" });
+    await expect(summary).toContainText("107.50 ILS");
+
+    await setCart(page, 3);
+    await button(page, "Review quote").click();
+
+    await expect(page.locator("main").getByRole("alert")).toContainText(/another tab or device|cart was updated/i);
+    await expect(summary).toContainText("153.75 ILS");
+    await expect(summary).toContainText("158.75 ILS");
+    await expect(summary).not.toContainText("Quote reviewed");
+
+    const reviewAgain = button(page, "Review quote");
+    await expect(reviewAgain).toBeEnabled();
+    await reviewAgain.click();
+    await expect(summary).toContainText("Quote reviewed");
+    await expect(summary).toContainText("158.75 ILS");
+  });
+
+  test("rejects expired quote on review and allows refreshing a fresh quote", async ({ page }) => {
+    await setCart(page, 2);
+    await page.goto("/en/checkout");
+
+    const summary = page.getByRole("region", { name: "Quote summary" });
+    await expect(summary).toContainText("107.50 ILS");
+
+    await page.route("**/api/v1/account/quote/review", async route => {
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "quote_expired", reasons: ["expired"] }),
+      });
+    });
+
+    await button(page, "Review quote").click();
+    await expect(page.locator("main").getByRole("alert")).toContainText("Quote expired");
+    await expect(button(page, "Review quote")).toHaveCount(0);
+    await expect(summary).toContainText("Quote unavailable");
+
+    await page.unroute("**/api/v1/account/quote/review");
+    await button(page, "Refresh quote").click();
+    await expect(summary).toContainText("107.50 ILS");
+    await expect(button(page, "Review quote")).toBeEnabled();
+  });
+
+  test("network failure during review preserves selection and allows safe retry", async ({ page }) => {
+    await setCart(page, 2);
+    await page.goto("/en/checkout");
+
+    const summary = page.getByRole("region", { name: "Quote summary" });
+    await expect(summary).toContainText("107.50 ILS");
+
+    let failOnce = true;
+    await page.route("**/api/v1/account/quote/review", async route => {
+      if (failOnce) {
+        failOnce = false;
+        await route.abort("failed");
+        return;
+      }
+      await route.continue();
+    });
+
+    await button(page, "Review quote").click();
+    await expect(page.locator("main").getByRole("alert")).toContainText("Unable to review quote. Please try again.");
+    await expect(page.getByLabel("Deliver to")).toHaveValue(/.+/);
+    await expect(summary).toContainText("107.50 ILS");
+    await expect(button(page, "Review quote")).toBeEnabled();
+
+    await page.unroute("**/api/v1/account/quote/review");
+    await button(page, "Review quote").click();
+    await expect(summary).toContainText("Quote reviewed");
+    await expect(summary).toContainText("107.50 ILS");
+  });
 });

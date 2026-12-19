@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/catalog";
 import { RequestError, type Session } from "@/components/identity/api";
 import {
@@ -104,6 +104,7 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
   const [sessionState, setSessionState] = useState<"loading" | "guest" | "customer">("loading");
   const [session, setSession] = useState<Session | null>(null);
   const [serverCart, setServerCart] = useState<ServerCart | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
@@ -117,31 +118,79 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
   const en = lang === "en";
   const { amount, currency } = product.price;
 
-  useEffect(() => {
-    let active = true;
-    async function init() {
-      try {
-        const customer = await detectCustomerSession();
-        if (!active) return;
-        if (customer) {
-          const cart = await loadServerCart();
-          if (!active) return;
-          setSession(customer);
-          setServerCart(cart);
-          setSessionState("customer");
-        } else {
-          setSession(null);
-          setServerCart(null);
-          setSessionState("guest");
-        }
-      } catch {
-        if (!active) return;
+  const initSeqRef = useRef(0);
+
+  const loadAccountState = useCallback(async (resetFeedback = true) => {
+    const seq = ++initSeqRef.current;
+    if (resetFeedback) {
+      setError(null);
+      setLoadFailed(false);
+    }
+    let customer: Session | null = null;
+    try {
+      customer = await detectCustomerSession();
+      if (seq !== initSeqRef.current) return;
+      if (customer) {
+        setSession(customer);
+        const cart = await loadServerCart();
+        if (seq !== initSeqRef.current) return;
+        setServerCart(cart);
+        setLoadFailed(false);
+        setSessionState("customer");
+      } else {
+        setSession(null);
+        setServerCart(null);
+        setLoadFailed(false);
+        setSessionState("guest");
+      }
+    } catch {
+      if (seq !== initSeqRef.current) return;
+      if (customer) {
+        setSessionState("customer");
+        setLoadFailed(true);
+        setError(en ? "Could not load your account cart. Try again." : "تعذر تحميل سلة حسابك. حاول مرة أخرى.");
+      } else {
         setSessionState("guest");
         setError(en ? "Could not load your account cart. Try reloading." : "تعذر تحميل سلة حسابك. حاول إعادة التحميل.");
       }
     }
+  }, [en]);
+
+  useEffect(() => {
+    const seqRef = initSeqRef;
+    const seq = ++seqRef.current;
+    let customer: Session | null = null;
+    async function init() {
+      try {
+        customer = await detectCustomerSession();
+        if (seq !== seqRef.current) return;
+        if (customer) {
+          setSession(customer);
+          const cart = await loadServerCart();
+          if (seq !== seqRef.current) return;
+          setServerCart(cart);
+          setLoadFailed(false);
+          setSessionState("customer");
+        } else {
+          setSession(null);
+          setServerCart(null);
+          setLoadFailed(false);
+          setSessionState("guest");
+        }
+      } catch {
+        if (seq !== seqRef.current) return;
+        if (customer) {
+          setSessionState("customer");
+          setLoadFailed(true);
+          setError(en ? "Could not load your account cart. Try again." : "تعذر تحميل سلة حسابك. حاول مرة أخرى.");
+        } else {
+          setSessionState("guest");
+          setError(en ? "Could not load your account cart. Try reloading." : "تعذر تحميل سلة حسابك. حاول إعادة التحميل.");
+        }
+      }
+    }
     void init();
-    return () => { active = false; };
+    return () => { seqRef.current += 1; };
   }, [en]);
 
   const activeCart = sessionState === "customer" ? (serverCart?.lines ?? []) : guestCart;
@@ -218,7 +267,7 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
     }
     const message = cause instanceof Error ? cause.message : "";
     if (message === "limit") {
-      setError(en ? "A line cannot exceed 99 items." : "لا يمكن أن تتجاوز كمية الصنف 99.");
+      setError(en ? "Maximum quantity is 99." : "الحد الأقصى للكمية هو 99.");
       return;
     }
     if (message === "incompatible") {
@@ -236,7 +285,12 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
     setStaleConflict(false);
     try {
       const line = configuredLine(product, slug, selected, quantity, total);
-      if (sessionState === "customer" && session && serverCart) {
+      if (sessionState === "customer") {
+        if (!session || !serverCart) {
+          setLoadFailed(true);
+          setError(en ? "Could not load your account cart. Try again." : "تعذر تحميل سلة حسابك. حاول مرة أخرى.");
+          return;
+        }
         let nextLines: CartInput[];
         if (mode === "replace") {
           nextLines = toCartInputs([line]);
@@ -322,7 +376,7 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
             <strong>{en ? "Total" : "المجموع"}</strong>
             <output dir="ltr" aria-label={en ? "Total" : "المجموع"}>{total} {currency}</output>
           </div>
-          <button className={styles.buy} type="button" disabled={!ready || saving || sessionState === "loading"} onClick={onSubmit}>
+          <button className={styles.buy} type="button" disabled={!ready || saving || sessionState === "loading" || loadFailed || (sessionState === "customer" && !serverCart)} onClick={onSubmit}>
             {editingLine
               ? (en ? "Update cart" : "تحديث السلة")
               : (en ? "Add to cart" : "أضف إلى السلة")}
@@ -394,6 +448,11 @@ export function CatalogProduct({ product, lang, root, slug, back, alternate, res
               {staleConflict && (
                 <button className={styles.retry} type="button" disabled={saving} onClick={() => void reloadServerCart()}>
                   {en ? "Reload cart" : "تحديث السلة"}
+                </button>
+              )}
+              {loadFailed && !staleConflict && (
+                <button className={styles.retry} type="button" disabled={saving} onClick={() => void loadAccountState()}>
+                  {en ? "Retry" : "إعادة المحاولة"}
                 </button>
               )}
             </div>
