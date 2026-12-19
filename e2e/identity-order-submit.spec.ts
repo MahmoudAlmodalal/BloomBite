@@ -1,52 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { LiveOrder } from "../src/lib/live-orders";
 import { button } from "./identity-helpers";
-import { fixture, prepareOrder } from "./order-helpers";
+import { csrfPost, fetchCart, fetchOrdersList, fixture, prepareOrder } from "./order-helpers";
 import { openKitchen } from "./order-kitchen";
-
-type OrderResponse = {
-  id: string;
-  reference: string;
-  order_status: string;
-  delivery_status: string;
-  payment_status: string;
-  payment_method: string;
-  notes: string;
-  total: string;
-  currency: string;
-  replayed?: boolean;
-  timeline?: Array<{ event_type: string; to_status: string }>;
-};
-
-type CartResponse = {
-  revision: number;
-  lines: Array<{ item_id: string; quantity: number }>;
-};
 
 function uniqueTag(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-async function fetchOrdersList(page: Page): Promise<OrderResponse[]> {
-  const res = await page.request.get("/api/v1/account/orders?scope=all");
-  expect(res.ok(), `GET /api/v1/account/orders failed with ${res.status()}`).toBe(true);
-  const body = (await res.json()) as { orders: OrderResponse[] };
-  return body.orders;
-}
-
-async function fetchCart(page: Page): Promise<CartResponse> {
-  const res = await page.request.get("/api/v1/account/cart");
-  expect(res.ok(), `GET /api/v1/account/cart failed with ${res.status()}`).toBe(true);
-  return (await res.json()) as CartResponse;
-}
-
-async function postJson(page: Page, path: string, data: object) {
-  const csrfRes = await page.request.get("/api/v1/auth/csrf");
-  expect(csrfRes.ok()).toBe(true);
-  const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
-  return page.request.post(`/api/v1/${path}`, {
-    headers: { "X-CSRFToken": csrfToken },
-    data,
-  });
 }
 
 test.describe("order submission, idempotent recovery, and stale quote rejection", () => {
@@ -69,7 +28,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
 
     const orderRes = await orderResPromise;
     expect(orderRes.status()).toBe(201);
-    const created = (await orderRes.json()) as OrderResponse;
+    const created = (await orderRes.json()) as LiveOrder;
     expect(created.replayed).toBe(false);
     expect(created.order_status).toBe("awaiting_acceptance");
     expect(created.delivery_status).toBe("pending");
@@ -109,10 +68,10 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
     const noteText = `Drop recovery ${uniqueTag("drop")}`;
     await page.getByLabel("Order / kitchen notes (optional)").fill(noteText);
 
-    let committedOrder: OrderResponse | null = null;
+    let committedOrder: LiveOrder | null = null;
     let firstSubmissionKey: string | null = null;
     let retrySubmissionKey: string | null = null;
-    let retryResponseBody: OrderResponse | null = null;
+    let retryResponseBody: LiveOrder | null = null;
     let droppedOnce = false;
 
     await page.route("**/api/v1/account/orders", async route => {
@@ -127,7 +86,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
         firstSubmissionKey = payload.submission_key;
         const realResponse = await route.fetch();
         expect(realResponse.status()).toBe(201);
-        committedOrder = (await realResponse.json()) as OrderResponse;
+        committedOrder = (await realResponse.json()) as LiveOrder;
         // Simulate a real network drop after the backend already committed the order.
         await route.abort("failed");
         return;
@@ -135,7 +94,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
       retrySubmissionKey = payload.submission_key;
       const replayResponse = await route.fetch();
       expect(replayResponse.ok()).toBe(true);
-      retryResponseBody = (await replayResponse.json()) as OrderResponse;
+      retryResponseBody = (await replayResponse.json()) as LiveOrder;
       await route.fulfill({ response: replayResponse });
     });
 
@@ -172,7 +131,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
     await page.getByLabel("Order / kitchen notes (optional)").fill(noteText);
 
     const seenKeys: string[] = [];
-    const responses: Array<{ status: number; body: OrderResponse }> = [];
+    const responses: Array<{ status: number; body: LiveOrder }> = [];
 
     await page.route("**/api/v1/account/orders", async route => {
       const req = route.request();
@@ -185,7 +144,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
       // Slight delay gives a second rapid click time to race the first request.
       await new Promise(resolve => setTimeout(resolve, 150));
       const res = await route.fetch();
-      responses.push({ status: res.status(), body: (await res.json()) as OrderResponse });
+      responses.push({ status: res.status(), body: (await res.json()) as LiveOrder });
       await route.fulfill({ response: res });
     });
 
@@ -303,7 +262,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
 
     const res = await orderResPromise;
     expect(res.status()).toBe(201);
-    const created = (await res.json()) as OrderResponse;
+    const created = (await res.json()) as LiveOrder;
     expect(created.order_status).toBe("awaiting_payment");
     expect(created.payment_status).toBe("pending_payment");
 
@@ -319,7 +278,7 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
       const { grant_id } = await (await kitchenPage.request.get("/api/v1/auth/session")).json();
       const kitchenRes = await kitchenPage.request.get(`/api/v1/workspace/orders?grant_id=${grant_id}&scope=all`);
       expect(kitchenRes.ok(), `Kitchen orders failed with ${kitchenRes.status()}`).toBe(true);
-      const kitchenBody = (await kitchenRes.json()) as { orders: OrderResponse[] };
+      const kitchenBody = (await kitchenRes.json()) as { orders: LiveOrder[] };
       expect(kitchenBody.orders.some(row => row.id === created.id || row.reference === created.reference)).toBe(false);
     } finally {
       await kitchenContext.close();
@@ -347,19 +306,19 @@ test.describe("order submission, idempotent recovery, and stale quote rejection"
       notes: `original-${submissionKey}`,
     };
 
-    const firstRes = await postJson(page, "account/orders", firstPayload);
+    const firstRes = await csrfPost(page, "account/orders", firstPayload);
     expect(firstRes.status()).toBe(201);
-    const firstOrder = (await firstRes.json()) as OrderResponse;
+    const firstOrder = (await firstRes.json()) as LiveOrder;
     expect(firstOrder.replayed).toBe(false);
 
-    const replayRes = await postJson(page, "account/orders", firstPayload);
+    const replayRes = await csrfPost(page, "account/orders", firstPayload);
     expect(replayRes.status()).toBe(200);
-    const replayedOrder = (await replayRes.json()) as OrderResponse;
+    const replayedOrder = (await replayRes.json()) as LiveOrder;
     expect(replayedOrder.replayed).toBe(true);
     expect(replayedOrder.id).toBe(firstOrder.id);
     expect(replayedOrder.reference).toBe(firstOrder.reference);
 
-    const conflictRes = await postJson(page, "account/orders", {
+    const conflictRes = await csrfPost(page, "account/orders", {
       ...firstPayload,
       notes: `changed-${submissionKey}`,
     });

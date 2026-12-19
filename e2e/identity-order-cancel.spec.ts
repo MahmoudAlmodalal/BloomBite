@@ -1,47 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { LiveOrder } from "../src/lib/live-orders";
 import { authenticator, button, signIn } from "./identity-helpers";
-import { fixture, placeOrder, prepareOrder } from "./order-helpers";
+import { csrfPost, fetchOrdersList, fixture, placeOrder, prepareOrder } from "./order-helpers";
 import { acceptOrder, openKitchen } from "./order-kitchen";
 
-type OrderRecord = {
-  id: string;
-  reference: string;
-  order_status: string;
-  delivery_status: string;
-  payment_status: string;
-  cancellation_reason: string;
-  cancellation_requested_at: string | null;
-  cancellation_request_reason: string;
-  timeline?: Array<{
-    event_type: string;
-    from_status: string;
-    to_status: string;
-    actor_role: string;
-    reason: string;
-  }>;
-};
-
-async function csrfPost(page: Page, path: string, data: object) {
-  const csrf = await (await page.request.get("/api/v1/auth/csrf")).json();
-  return page.request.post(`/api/v1/${path}`, {
-    headers: { "X-CSRFToken": csrf.csrfToken },
-    data,
-  });
-}
-
-async function fetchOrderByReference(page: Page, reference: string): Promise<OrderRecord> {
-  const listRes = await page.request.get("/api/v1/account/orders?scope=all");
-  expect(listRes.ok()).toBe(true);
-  const { orders } = (await listRes.json()) as { orders: OrderRecord[] };
+async function fetchOrderByReference(page: Page, reference: string): Promise<LiveOrder> {
+  const orders = await fetchOrdersList(page);
   const match = orders.find(order => order.reference === reference);
   expect(match, `Order ${reference} should exist`).toBeTruthy();
 
   const detailRes = await page.request.get(`/api/v1/account/orders/${encodeURIComponent(match!.id)}`);
   expect(detailRes.ok()).toBe(true);
-  return (await detailRes.json()) as OrderRecord;
+  return (await detailRes.json()) as LiveOrder;
 }
 
-async function openCustomerOrderDetail(page: Page, reference: string): Promise<OrderRecord> {
+async function openCustomerOrderDetail(page: Page, reference: string): Promise<LiveOrder> {
   const order = await fetchOrderByReference(page, reference);
   await page.goto(`/en/orders/${encodeURIComponent(order.id)}`);
   await expect(page.getByText(reference, { exact: true })).toBeVisible();

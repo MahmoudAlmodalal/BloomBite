@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { button, signIn } from "./identity-helpers";
-import { fixture, placeOrder, prepareOrder, receiptId } from "./order-helpers";
+import { fixture, fetchOrdersList, placeOrder, prepareOrder, receiptId } from "./order-helpers";
 import { openKitchen, acceptOrder } from "./order-kitchen";
 
 test.describe("customer order history and detail", () => {
@@ -23,28 +23,33 @@ test.describe("customer order history and detail", () => {
 
     await page.goto("/en/orders");
     const filters = page.getByRole("group", { name: "Order filters" });
+    async function selectScope(name: "Current" | "Past" | "All") {
+      await filters.getByRole("button", { name, exact: true }).click();
+      await expect(button(page, "Refresh")).toBeEnabled();
+    }
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toBeVisible();
 
-    await filters.getByRole("button", { name: "Current", exact: true }).click();
+    await selectScope("Current");
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toBeVisible();
 
-    await filters.getByRole("button", { name: "Past", exact: true }).click();
+    await selectScope("Past");
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toHaveCount(0);
 
-    await filters.getByRole("button", { name: "All", exact: true }).click();
+    await selectScope("All");
     await page.getByRole("link").filter({ hasText: ref }).click();
     await expect(page).toHaveURL(/\/en\/orders\/[0-9a-f-]+$/);
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toBeVisible();
 
     await page.getByLabel("Reason (optional)").fill("Changed mind");
     await button(page, "Cancel order").click();
-    await expect(page.getByText("Changed mind", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Timeline" })).toContainText("Changed mind");
+    await expect(page.getByRole("region", { name: "Status" })).toContainText("Cancelled");
 
     await page.goto("/en/orders");
-    await filters.getByRole("button", { name: "Current", exact: true }).click();
+    await selectScope("Current");
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toHaveCount(0);
 
-    await filters.getByRole("button", { name: "Past", exact: true }).click();
+    await selectScope("Past");
     await expect(page.getByRole("main").getByText(ref, { exact: true })).toBeVisible();
   });
 
@@ -111,10 +116,8 @@ test.describe("customer order history and detail", () => {
       const otherPage = await otherContext.newPage();
       await signIn(otherPage, "second@example.test");
 
-      const listRes = await otherPage.request.get("/api/v1/account/orders?scope=all");
-      expect(listRes.status()).toBe(200);
-      const listBody = (await listRes.json()) as { orders: {id: string; reference: string}[] };
-      expect(listBody.orders.some(row => row.id === id || row.reference === ref)).toBe(false);
+      const orders = await fetchOrdersList(otherPage);
+      expect(orders.some(row => row.id === id || row.reference === ref)).toBe(false);
 
       const detailRes = await otherPage.request.get(`/api/v1/account/orders/${id}`);
       expect(detailRes.status()).toBe(404);

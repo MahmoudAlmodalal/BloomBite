@@ -1,28 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { LiveOrder } from "../src/lib/live-orders";
 import { button, signIn } from "./identity-helpers";
-import { fixture, placeOrder, prepareOrder } from "./order-helpers";
+import { csrfPost, fixture, placeOrder, prepareOrder } from "./order-helpers";
 import {
   acceptOrder,
   kitchenOrderCard,
   kitchenQueue,
   openKitchen,
 } from "./order-kitchen";
-
-type KitchenOrderPayload = {
-  id: string;
-  reference: string;
-  order_status: string;
-  delivery_status: string;
-  payment_status: string;
-};
-
-async function postWorkspace(page: Page, path: string, data: object) {
-  const csrf = await (await page.request.get("/api/v1/auth/csrf")).json();
-  return page.request.post(`/api/v1/${path}`, {
-    headers: { "X-CSRFToken": csrf.csrfToken },
-    data,
-  });
-}
 
 async function activeGrantId(page: Page): Promise<number> {
   const response = await page.request.get("/api/v1/auth/session");
@@ -34,10 +19,10 @@ async function activeGrantId(page: Page): Promise<number> {
   return grantId;
 }
 
-async function findOrderByReference(page: Page, grantId: number, reference: string): Promise<KitchenOrderPayload | undefined> {
+async function findOrderByReference(page: Page, grantId: number, reference: string): Promise<LiveOrder | undefined> {
   const response = await page.request.get(`/api/v1/workspace/orders?grant_id=${grantId}&scope=all`);
   expect(response.status()).toBe(200);
-  const body = (await response.json()) as { orders: KitchenOrderPayload[] };
+  const body = (await response.json()) as { orders: LiveOrder[] };
   return body.orders.find(order => order.reference === reference);
 }
 
@@ -93,7 +78,7 @@ test.describe("kitchen order queue and customer visibility", () => {
       const order = await findOrderByReference(kitchen, grantId, reference);
       expect(order).toBeTruthy();
 
-      const skipResp = await postWorkspace(kitchen, `workspace/orders/${order!.id}/stage`, {
+      const skipResp = await csrfPost(kitchen, `workspace/orders/${order!.id}/stage`, {
         grant_id: grantId,
         status: "ready",
       });
@@ -110,7 +95,7 @@ test.describe("kitchen order queue and customer visibility", () => {
       await expect(card).toContainText("Cash due");
 
       for (const forbidden of ["out_for_delivery", "delivered"]) {
-        const res = await postWorkspace(kitchen, `workspace/orders/${order!.id}/stage`, {
+        const res = await csrfPost(kitchen, `workspace/orders/${order!.id}/stage`, {
           grant_id: grantId,
           status: forbidden,
         });
@@ -118,7 +103,7 @@ test.describe("kitchen order queue and customer visibility", () => {
         expect((await res.json()).error).toBe("invalid_stage");
       }
 
-      const backResp = await postWorkspace(kitchen, `workspace/orders/${order!.id}/stage`, {
+      const backResp = await csrfPost(kitchen, `workspace/orders/${order!.id}/stage`, {
         grant_id: grantId,
         status: "preparing",
       });
@@ -164,7 +149,7 @@ test.describe("kitchen order queue and customer visibility", () => {
       expect(order?.order_status).toBe("rejected");
       expect(order?.payment_status).toBe("cash_due");
 
-      const acceptTerminal = await postWorkspace(kitchen, `workspace/orders/${order!.id}/accept`, {
+      const acceptTerminal = await csrfPost(kitchen, `workspace/orders/${order!.id}/accept`, {
         grant_id: grantId,
         prep_time_minutes: 20,
       });
@@ -222,7 +207,7 @@ test.describe("kitchen order queue and customer visibility", () => {
         [`workspace/orders/${order!.id}/decline`, { grant_id: otherGrantId, reason: "Wrong store" }],
         [`workspace/orders/${order!.id}/stage`, { grant_id: otherGrantId, status: "preparing" }],
       ] as const) {
-        const res = await postWorkspace(other, path, body);
+        const res = await csrfPost(other, path, body);
         expect(res.status()).toBe(404);
       }
 

@@ -1,7 +1,9 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type APIResponse, type Page } from "@playwright/test";
+import type { ServerCart } from "../src/lib/live-cart";
+import type { LiveOrder } from "../src/lib/live-orders";
 import { button, signIn } from "./identity-helpers";
 
-const BACKEND = "http://127.0.0.1:3211";
+export const BACKEND = "http://127.0.0.1:3211";
 export const QUOTE_EMAIL = "quote@example.test";
 
 export async function fixture(page: Page, action: "quote-price" | "quote-sold-out" | "quote-coverage" | "quote-reset") {
@@ -11,14 +13,33 @@ export async function fixture(page: Page, action: "quote-price" | "quote-sold-ou
   expect(response.status()).toBe(204);
 }
 
-async function post(page: Page, path: string, data: object) {
-  const { csrfToken } = await (await page.request.get("/api/v1/auth/csrf")).json();
-  const response = await page.request.post("/api/v1/" + path, {
+export async function csrfPost(page: Page, path: string, data: object): Promise<APIResponse> {
+  const csrfRes = await page.request.get("/api/v1/auth/csrf");
+  expect(csrfRes.ok()).toBe(true);
+  const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
+  return page.request.post(`/api/v1/${path}`, {
     headers: { "X-CSRFToken": csrfToken },
     data,
   });
+}
+
+async function post(page: Page, path: string, data: object) {
+  const response = await csrfPost(page, path, data);
   expect(response.ok(), `${path} failed with ${response.status()}: ${await response.text()}`).toBe(true);
   return response.json();
+}
+
+export async function fetchCart(page: Page): Promise<ServerCart> {
+  const res = await page.request.get("/api/v1/account/cart");
+  expect(res.ok(), `GET /api/v1/account/cart failed with ${res.status()}`).toBe(true);
+  return (await res.json()) as ServerCart;
+}
+
+export async function fetchOrdersList(page: Page): Promise<LiveOrder[]> {
+  const res = await page.request.get("/api/v1/account/orders?scope=all");
+  expect(res.ok(), `GET /api/v1/account/orders failed with ${res.status()}`).toBe(true);
+  const body = (await res.json()) as { orders: LiveOrder[] };
+  return body.orders;
 }
 
 async function getQuoteCafeIds(page: Page) {
@@ -35,7 +56,7 @@ async function getQuoteCafeIds(page: Page) {
 
 export async function setCart(page: Page, quantity: number) {
   const { restaurantId, itemId } = await getQuoteCafeIds(page);
-  const current = await (await page.request.get("/api/v1/account/cart")).json();
+  const current = await fetchCart(page);
   const lines =
     quantity === 0
       ? []

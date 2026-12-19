@@ -1,41 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { button, signIn } from "./identity-helpers";
-import { fixture, placeOrder, prepareOrder, receiptId } from "./order-helpers";
+import { BACKEND, csrfPost, fetchCart, fixture, placeOrder, prepareOrder, receiptId } from "./order-helpers";
 
-const BACKEND = "http://127.0.0.1:3211";
 const OTHER_CUSTOMER_EMAIL = "second@example.test";
-
-type CartPayload = {
-  revision: number;
-  lines: {
-    restaurant_id: string;
-    item_id: string;
-    quantity: number;
-    amount?: string;
-  }[];
-};
-
-async function getCart(page: Page): Promise<CartPayload> {
-  const res = await page.request.get("/api/v1/account/cart");
-  expect(res.status()).toBe(200);
-  return (await res.json()) as CartPayload;
-}
 
 async function setCartLines(
   page: Page,
   lines: { restaurant_id: string; item_id: string; quantity: number; selections: never[] }[],
 ) {
-  const current = await getCart(page);
-  const { csrfToken } = (await (await page.request.get("/api/v1/auth/csrf")).json()) as {
-    csrfToken: string;
-  };
-  const res = await page.request.post("/api/v1/account/cart", {
-    headers: { "X-CSRFToken": csrfToken },
-    data: {
-      revision: current.revision,
-      mutation_id: `reorder-test-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      lines,
-    },
+  const current = await fetchCart(page);
+  const res = await csrfPost(page, "account/cart", {
+    revision: current.revision,
+    mutation_id: `reorder-test-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    lines,
   });
   expect(res.status(), `setCartLines failed: ${await res.text()}`).toBe(200);
 }
@@ -102,7 +79,7 @@ test.describe("customer order reorder", () => {
     expect(placedRequests).toEqual([]);
 
     await setCartLines(page, []);
-    expect((await getCart(page)).lines).toEqual([]);
+    expect((await fetchCart(page)).lines).toEqual([]);
     expect(order.id).toBeTruthy();
   });
 
@@ -118,7 +95,7 @@ test.describe("customer order reorder", () => {
     await expect(alert).toContainText("Lentil Soup");
     await expect(alert).toContainText("Sold out");
 
-    expect((await getCart(page)).lines).toEqual([]);
+    expect((await fetchCart(page)).lines).toEqual([]);
   });
 
   test("protects existing cart from another restaurant until replacement is confirmed", async ({
@@ -138,7 +115,7 @@ test.describe("customer order reorder", () => {
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).toHaveCount(0);
 
-    const preserved = await getCart(page);
+    const preserved = await fetchCart(page);
     expect(preserved.lines).toHaveLength(1);
     expect(preserved.lines[0].restaurant_id).toBe(otherLine.restaurant_id);
 
@@ -146,7 +123,7 @@ test.describe("customer order reorder", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Confirm Replace", exact: true }).click();
     await expect(page).toHaveURL(/\/en\/cart$/);
 
-    const replaced = await getCart(page);
+    const replaced = await fetchCart(page);
     expect(replaced.lines).toHaveLength(1);
     expect(replaced.lines[0].restaurant_id).not.toBe(otherLine.restaurant_id);
 
@@ -162,22 +139,14 @@ test.describe("customer order reorder", () => {
     const anonContext = await browser.newContext();
     try {
       const anonPage = await anonContext.newPage();
-      const { csrfToken: anonCsrf } = (await (
-        await anonPage.request.get("/api/v1/auth/csrf")
-      ).json()) as { csrfToken: string };
-      const anonRes = await anonPage.request.post(`/api/v1/account/orders/${order.id}/reorder`, {
-        headers: { "X-CSRFToken": anonCsrf },
-        data: { replace_cart: false },
+      const anonRes = await csrfPost(anonPage, `account/orders/${order.id}/reorder`, {
+        replace_cart: false,
       });
       expect(anonRes.status()).toBe(401);
 
       await signIn(anonPage, OTHER_CUSTOMER_EMAIL);
-      const { csrfToken: otherCsrf } = (await (
-        await anonPage.request.get("/api/v1/auth/csrf")
-      ).json()) as { csrfToken: string };
-      const otherRes = await anonPage.request.post(`/api/v1/account/orders/${order.id}/reorder`, {
-        headers: { "X-CSRFToken": otherCsrf },
-        data: { replace_cart: false },
+      const otherRes = await csrfPost(anonPage, `account/orders/${order.id}/reorder`, {
+        replace_cart: false,
       });
       expect(otherRes.status()).toBe(404);
     } finally {
