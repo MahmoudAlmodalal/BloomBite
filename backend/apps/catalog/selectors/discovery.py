@@ -62,6 +62,8 @@ def _score(query, tokens, names):
             score = 1
         elif all(any(word.startswith(token) for word in words) for token in tokens):
             score = 2
+        elif all(token in normalized for token in tokens):
+            score = 3
         else:
             continue
         if best is None or score < best:

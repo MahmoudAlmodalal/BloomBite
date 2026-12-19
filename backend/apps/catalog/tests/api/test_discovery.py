@@ -87,6 +87,9 @@ def test_bilingual_partial_queries_and_common_arabic_spelling_variants(client):
         ("شاورمة", [("product", str(shawarma.pk))]),
         ("مقهي", [("restaurant", str(restaurant.pk))]),
         ("مِقْهَى", [("restaurant", str(restaurant.pk))]),
+        ("زيتون", [("restaurant", str(restaurant.pk))]),
+        ("دجاج", [("product", str(shawarma.pk))]),
+        ("izza", [("product", str(pizza.pk))]),
     ]:
         payload = read(client, DISCOVERY, params={"q": query})
         assert [(item["type"], item["id"]) for item in payload["items"]] == expected, query
