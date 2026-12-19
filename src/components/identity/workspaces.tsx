@@ -21,6 +21,7 @@ export function Workspaces({ user }: { user: Session }) {
   const [factor, setFactor] = useState<number>();
   const [secret, setSecret] = useState("");
   const [members, setMembers] = useState<number>();
+  const [publishedRevision, setPublishedRevision] = useState(0);
   const active = user.grants.find(g => g.id === user.grant_id);
 
   useEffect(() => {
@@ -92,10 +93,11 @@ export function Workspaces({ user }: { user: Session }) {
     </fieldset>
     {active?.role === "restaurant" && (active.member_role === "owner" || active.member_role === "manager") &&
       <>
-        <MenuEditor key={`menu-${active.id}`} user={user} grant={active} />
+        <MenuEditor key={`menu-${active.id}`} user={user} grant={active} onPublished={setPublishedRevision} />
         <RestaurantWorkspace key={active.id} user={user} grant={active} />
       </>}
-    {active?.role === "restaurant" && <Operations key={`stock-${active.id}`} user={user} grant={active} />}
+    {active?.role === "restaurant" &&
+      <Operations key={active.id} user={user} grant={active} publishedRevision={publishedRevision} />}
     {active?.role === "platform" && user.mfa_verified && <>
       {(active.can_manage || active.operations || active.support) ?
         <a href={active.can_manage || active.operations ? "/api/v1/staff/console" : "/api/v1/staff/console/support"}>

@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import { useState } from "react";
 import type { Dish } from "@/lib/catalog";
@@ -97,7 +95,9 @@ function DishFields({ dish, en, update }: {
   </div>;
 }
 
-export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
+export function MenuEditor({ user, grant, onPublished }: {
+  user: Session; grant: Grant; onPublished: (revision: number) => void;
+}) {
   const en = user.language === "en";
   const { run, busy, feedback, reset, setNotice } = useAction(en, true);
   const [draft, setDraft] = useState<MenuDraft>();
@@ -130,6 +130,7 @@ export function MenuEditor({ user, grant }: { user: Session; grant: Grant }) {
         await api<MenuDraft>("workspace/menu", { ...scope, ...current }, user.id);
       setDraft(saved);
       setDirty(false);
+      if (publish) onPublished(saved.revision);
       setNotice(publish ? (en ? "Menu published." : "تم نشر القائمة.") :
         (en ? "Menu draft saved." : "تم حفظ مسودة القائمة."));
     }, publish ?
