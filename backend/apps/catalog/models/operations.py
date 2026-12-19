@@ -19,3 +19,10 @@ class ServiceHours(models.Model):
 
     def __str__(self):
         return f"Hours for {self.restaurant_id} in {self.timezone}"
+
+
+class OrderingPause(models.Model):
+    restaurant = models.OneToOneField("Restaurant", on_delete=models.CASCADE, primary_key=True)
+
+    def __str__(self):
+        return f"Paused: {self.restaurant_id}"

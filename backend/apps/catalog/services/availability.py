@@ -69,6 +69,6 @@ def availability(restaurant):
     held = visible_items(restaurant).filter(soldout__isnull=False)
     return {
         "open": is_open(restaurant),
-        "paused": False,
+        "paused": hasattr(restaurant, "orderingpause"),
         "sold_out": [str(pk) for pk in held.values_list("pk", flat=True)],
     }

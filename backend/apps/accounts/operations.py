@@ -6,7 +6,7 @@ from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.urls import path
 
-from apps.catalog.models import ServiceHours, SoldOut
+from apps.catalog.models import OrderingPause, ServiceHours, SoldOut
 from apps.catalog.services.availability import valid_hours, visible_items
 
 from .audit import record
@@ -109,4 +109,37 @@ def hours(request):
     )
 
 
-urlpatterns = [path("workspace/stock", stock), path("workspace/hours", hours)]
+@endpoint(method=("GET", "POST"), access="restaurant")
+@transaction.atomic
+def pause(request):
+    denied = require_scope(request, "owner")
+    if denied is not None:
+        return denied
+    restaurant_id = request.login_session.grant.restaurant_id
+    pauses = OrderingPause.objects.filter(restaurant_id=restaurant_id)
+    if request.method == "POST":
+        data = request.data
+        if (
+            request.GET
+            or set(data) != {"grant_id", "paused"}
+            or not isinstance(data["paused"], bool)
+        ):
+            return error("invalid")
+        if data["paused"]:
+            try:
+                OrderingPause.objects.get_or_create(restaurant_id=restaurant_id)
+            except IntegrityError:
+                return error("retry", 409)
+        else:
+            pauses.delete()
+        record(request, "pause" if data["paused"] else "resume", restaurant_id=restaurant_id)
+    elif set(request.GET) != {"grant_id"}:
+        return error("invalid")
+    return JsonResponse({"paused": pauses.exists()})
+
+
+urlpatterns = [
+    path("workspace/stock", stock),
+    path("workspace/hours", hours),
+    path("workspace/pause", pause),
+]
