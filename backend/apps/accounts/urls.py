@@ -10,4 +10,5 @@ urlpatterns = [
     path("", include("apps.accounts.onboarding")),
     path("", include("apps.accounts.console")),
     path("", include("apps.accounts.platform")),
+    path("", include("apps.accounts.destinations")),
 ]
