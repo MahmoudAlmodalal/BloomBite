@@ -51,6 +51,9 @@ def _record(order, refund):
         attempt.events.filter(refund=refund).update(needs_review=False)
     # Invalidate concurrent REPEATABLE READ snapshots even when only pending.
     order.save(update_fields=["payment_status", "updated_at"])
+    from apps.finance.adjustments import record_electronic_refund
+
+    record_electronic_refund(order, refund)
 
 
 def _send(order, refund):

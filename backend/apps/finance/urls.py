@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import ledger_views, views
 
@@ -13,4 +13,5 @@ urlpatterns = [
     path("staff/console/terms/approve", views.terms_approve),
     path("staff/console/terms/orders", views.terms_orders),
     path("staff/console/terms/settlement-check", views.terms_settlement_check),
+    path("", include("apps.finance.adjustments")),
 ]

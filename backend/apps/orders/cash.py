@@ -83,10 +83,20 @@ def submit_cash_action(data, actor):
     item = CashReimbursement.objects.select_for_update().filter(claim=claim).first()
     if not item or item.status != previous or str(item.revision) != str(data.get("revision")):
         return 409
+    order = (
+        Order.objects.select_for_update().get(pk=item.order_id) if outcome == "completed" else None
+    )
     item.status = outcome
     item.revision += 1
     item.save(update_fields=["status", "revision"])
-    item.events.create(actor=actor, status=outcome, evidence=evidence)
+    event = item.events.create(actor=actor, status=outcome, evidence=evidence)
+    if outcome == "completed":
+        from apps.finance.adjustments import record_cash_reimbursement
+
+        record_cash_reimbursement(
+            order, item, actor=actor, evidence=evidence, posted_at=event.created_at
+        )
+        order.save(update_fields=["updated_at"])
     return 200
 
 

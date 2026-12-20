@@ -173,6 +173,10 @@ def payout_eligibility(order, *, clearance=_UNSET, sale_entry=_UNSET):
         return False, "clearance_missing"
     if clearance.disputed:
         return False, "disputed"
+    from .adjustments import unresolved_refund
+
+    if unresolved_refund(order):
+        return False, "unresolved_refund"
     if order.payment_method == "cash_on_delivery":
         if not clearance.cash_verified:
             return False, "cash_unverified"
@@ -237,6 +241,17 @@ def record_delivery(order, *, proof, driver, actor, posted_at=None):
             "evidence": f"delivery_proof:{proof.pk}",
         },
     )
+    # Refunds confirmed before delivery had no sale to reverse at the time.
+    if processor:
+        from apps.orders.refund_models import Refund
+
+        from .adjustments import record_electronic_refund
+
+        confirmed = Refund.objects.filter(
+            attempt__order=order, attempt__status="paid", status="completed"
+        ).select_related("actor", "attempt")
+        for refund in confirmed.order_by("updated_at", "pk"):
+            record_electronic_refund(order, refund)
     return entry
 
 
