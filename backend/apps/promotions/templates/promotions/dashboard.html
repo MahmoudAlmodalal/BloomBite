@@ -1,0 +1,491 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+  <div class="row split">
+    <div>
+      <h1>
+        {% if mode == "owner" %}
+          {% if en %}Promotions{% else %}العروض الترويجية{% endif %}
+        {% else %}
+          {% if en %}Promotion reviews{% else %}مراجعة العروض الترويجية{% endif %}
+        {% endif %}
+      </h1>
+      <p class="muted">
+        {% if mode == "owner" %}
+          {% if en %}Draft and submit bilingual offers for restaurants you manage. Approved terms remain locked; edits go through a new review cycle.{% else %}أنشئ وأرسل عروضًا ثنائية اللغة للمطاعم التي تديرها. تبقى الشروط المعتمدة مقفلة وأي تعديل يمر بمراجعة جديدة.{% endif %}
+        {% else %}
+          {% if en %}Review submitted offers, confirm explicit platform and restaurant funding shares, and approve, reject, pause, or resume campaigns.{% else %}راجع العروض المرسلة وتحقق من نسب تمويل المنصة والمطعم ثم اعتمد أو ارفض أو أوقف مؤقتًا أو استأنف الحملات.{% endif %}
+        {% endif %}
+      </p>
+    </div>
+    {% if selected %}
+      <a href="{{ base_url }}?grant_id={{ grant.id }}">{% if en %}Back to queue{% else %}العودة إلى القائمة{% endif %}</a>
+    {% endif %}
+  </div>
+
+  {% if promotions_enabled %}
+    <p role="status" class="success">{% if en %}Live promotions are enabled. Only approved, active, non-paused versions qualify.{% else %}العروض المباشرة مفعّلة. فقط النسخ المعتمدة والنشطة وغير الموقوفة مؤهلة.{% endif %}</p>
+  {% else %}
+    <p role="status" class="badge">{% if en %}Live promotions are disabled by default until finance reconciliation passes.{% else %}العروض المباشرة معطّلة افتراضيًا حتى تكتمل التسوية المالية.{% endif %}</p>
+  {% endif %}
+
+  {% if error_msg %}<p role="alert" class="error">{{ error_msg }}</p>{% endif %}
+  {% if completed_msg %}<p role="status" class="success">{{ completed_msg }}</p>{% endif %}
+
+  {% if selected %}
+    <section class="panel">
+      <div class="row split">
+        <div class="row">
+          <h2><bdi dir="ltr">{{ selected.code }}</bdi></h2>
+          <span class="badge">{{ selected.status_label }}</span>
+          {% if selected.is_expired %}
+            <span class="badge error">{% if en %}Expired{% else %}منتهي الصلاحية{% endif %}</span>
+          {% endif %}
+        </div>
+        <span class="muted">
+          {{ selected.restaurant_title }} · {% if en %}Revision{% else %}المراجعة{% endif %} {{ selected.revision }}
+        </span>
+      </div>
+
+      {% if selected.decision_reason %}
+        <p class="muted"><strong>{% if en %}Latest decision reason:{% else %}سبب آخر قرار:{% endif %}</strong> {{ selected.decision_reason }}</p>
+      {% endif %}
+
+      {% if selected.latest_version %}
+        {% with v=selected.latest_version %}
+          <div class="grid">
+            <div>
+              <h3>{% if en %}English offer{% else %}العرض بالإنجليزية{% endif %}</h3>
+              <p><strong>{{ v.title_en }}</strong></p>
+              <p class="muted">{{ v.terms_en }}</p>
+            </div>
+            <div>
+              <h3>{% if en %}Arabic offer{% else %}العرض بالعربية{% endif %}</h3>
+              <p dir="rtl"><strong>{{ v.title_ar }}</strong></p>
+              <p class="muted" dir="rtl">{{ v.terms_ar }}</p>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <tbody>
+                <tr>
+                  <th>{% if en %}Version{% else %}النسخة{% endif %}</th>
+                  <td>v{{ v.number }} ({{ v.status_label }})</td>
+                  <th>{% if en %}Active window{% else %}فترة التفعيل{% endif %}</th>
+                  <td><bdi dir="ltr">{{ v.active_from|date:"Y-m-d H:i" }} – {{ v.active_until|date:"Y-m-d H:i" }} UTC</bdi></td>
+                </tr>
+                <tr>
+                  <th>{% if en %}Benefit{% else %}الخصم{% endif %}</th>
+                  <td>
+                    {% if v.benefit_type == "fixed" %}
+                      {{ v.benefit_value }} {{ v.currency }} ({% if en %}Fixed{% else %}ثابت{% endif %})
+                    {% else %}
+                      {{ v.benefit_value }}% ({% if en %}Cap{% else %}الحد الأقصى{% endif %}: {{ v.benefit_cap }} {{ v.currency }})
+                    {% endif %}
+                  </td>
+                  <th>{% if en %}Minimum spend{% else %}الحد الأدنى للطلب{% endif %}</th>
+                  <td>{{ v.min_spend }} {{ v.currency }}</td>
+                </tr>
+                <tr>
+                  <th>{% if en %}Budget{% else %}الميزانية{% endif %}</th>
+                  <td>{{ v.budget }} {{ v.currency }}</td>
+                  <th>{% if en %}Funding split{% else %}توزيع التمويل{% endif %}</th>
+                  <td>
+                    {% if en %}Platform{% else %}المنصة{% endif %}: {{ v.platform_funding_percent }}% ·
+                    {% if en %}Restaurant{% else %}المطعم{% endif %}: {{ v.restaurant_funding_percent }}%
+                  </td>
+                </tr>
+                <tr>
+                  <th>{% if en %}Total usage limit{% else %}حد الاستخدام الكلي{% endif %}</th>
+                  <td>{% if v.max_uses %}{{ v.max_uses }}{% else %}{% if en %}Unlimited{% else %}غير محدود{% endif %}{% endif %}</td>
+                  <th>{% if en %}Per-account limit{% else %}حد الحساب الواحد{% endif %}</th>
+                  <td>{% if v.per_account_limit %}{{ v.per_account_limit }}{% else %}{% if en %}Unlimited{% else %}غير محدود{% endif %}{% endif %}</td>
+                </tr>
+                <tr>
+                  <th>{% if en %}Eligible restaurants{% else %}المطاعم المؤهلة{% endif %}</th>
+                  <td>{{ v.restaurant_names|join:", " }}</td>
+                  <th>{% if en %}Eligible items{% else %}الأصناف المؤهلة{% endif %}</th>
+                  <td>{% if v.item_names %}{{ v.item_names|join:", " }}{% else %}{% if en %}All items{% else %}جميع الأصناف{% endif %}{% endif %}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        {% endwith %}
+      {% endif %}
+
+      {% if mode == "reviewer" %}
+        <div class="grid">
+          {% if selected.status == "submitted" %}
+            <form method="post" class="panel" action="{{ base_url }}?grant_id={{ grant.id }}">
+              {% csrf_token %}
+              <input type="hidden" name="grant_id" value="{{ grant.id }}">
+              <input type="hidden" name="campaign_id" value="{{ selected.id }}">
+              <input type="hidden" name="revision" value="{{ selected.revision }}">
+              <h3>{% if en %}Approve offer{% else %}اعتماد العرض{% endif %}</h3>
+              <label>{% if en %}Decision note (optional){% else %}ملاحظة القرار (اختياري){% endif %}
+                <textarea name="reason" maxlength="500" rows="2"></textarea>
+              </label>
+              <button name="action" value="approve">{% if en %}Approve{% else %}اعتماد{% endif %}</button>
+            </form>
+
+            <form method="post" class="panel" action="{{ base_url }}?grant_id={{ grant.id }}">
+              {% csrf_token %}
+              <input type="hidden" name="grant_id" value="{{ grant.id }}">
+              <input type="hidden" name="campaign_id" value="{{ selected.id }}">
+              <input type="hidden" name="revision" value="{{ selected.revision }}">
+              <h3>{% if en %}Reject offer{% else %}رفض العرض{% endif %}</h3>
+              <label>{% if en %}Reason (required){% else %}السبب (مطلوب){% endif %}
+                <textarea name="reason" maxlength="500" rows="2" required></textarea>
+              </label>
+              <button class="secondary" name="action" value="reject">{% if en %}Reject{% else %}رفض{% endif %}</button>
+            </form>
+          {% elif selected.status == "approved" and selected.active_version %}
+            <form method="post" class="panel" action="{{ base_url }}?grant_id={{ grant.id }}">
+              {% csrf_token %}
+              <input type="hidden" name="grant_id" value="{{ grant.id }}">
+              <input type="hidden" name="campaign_id" value="{{ selected.id }}">
+              <input type="hidden" name="revision" value="{{ selected.revision }}">
+              <h3>{% if en %}Pause active offer{% else %}إيقاف العرض النشط مؤقتًا{% endif %}</h3>
+              <label>{% if en %}Reason (optional){% else %}السبب (اختياري){% endif %}
+                <textarea name="reason" maxlength="500" rows="2"></textarea>
+              </label>
+              <button class="secondary" name="action" value="pause">{% if en %}Pause{% else %}إيقاف مؤقت{% endif %}</button>
+            </form>
+          {% elif selected.can_resume %}
+            <form method="post" class="panel" action="{{ base_url }}?grant_id={{ grant.id }}">
+              {% csrf_token %}
+              <input type="hidden" name="grant_id" value="{{ grant.id }}">
+              <input type="hidden" name="campaign_id" value="{{ selected.id }}">
+              <input type="hidden" name="revision" value="{{ selected.revision }}">
+              <h3>{% if en %}Resume paused offer{% else %}استئناف العرض المتوقف{% endif %}</h3>
+              <label>{% if en %}Note (optional){% else %}ملاحظة (اختياري){% endif %}
+                <textarea name="reason" maxlength="500" rows="2"></textarea>
+              </label>
+              <button name="action" value="resume">{% if en %}Resume{% else %}استئناف{% endif %}</button>
+            </form>
+          {% elif selected.status == "paused" and selected.active_version_annotated.is_expired %}
+            <p class="muted">{% if en %}This paused offer has expired and cannot be resumed.{% else %}انتهت صلاحية هذا العرض المتوقف ولا يمكن استئنافه.{% endif %}</p>
+          {% endif %}
+        </div>
+      {% elif mode == "owner" and selected.status != "submitted" %}
+        {% if selected.latest_version and selected.latest_version.status == "draft" %}
+          <form method="post" class="row" action="{{ base_url }}?grant_id={{ grant.id }}">
+            {% csrf_token %}
+            <input type="hidden" name="grant_id" value="{{ grant.id }}">
+            <input type="hidden" name="campaign_id" value="{{ selected.id }}">
+            <input type="hidden" name="revision" value="{{ selected.revision }}">
+            <button name="action" value="submit">{% if en %}Submit draft for review{% else %}إرسال المسودة للمراجعة{% endif %}</button>
+          </form>
+        {% endif %}
+        <form method="post" class="panel" action="{{ base_url }}?grant_id={{ grant.id }}">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.id }}">
+          <input type="hidden" name="campaign_id" value="{{ selected.id }}">
+          <input type="hidden" name="revision" value="{{ selected.revision }}">
+          <input type="hidden" name="code" value="{{ selected.code }}">
+          <h3>{% if en %}Save new draft revision{% else %}حفظ مسودة تعديل جديدة{% endif %}</h3>
+          <div class="grid">
+            <label>{% if en %}Title (EN){% else %}العنوان (إنجليزي){% endif %}
+              <input name="title_en" maxlength="120" required value="{{ form_values.title_en }}">
+            </label>
+            <label>{% if en %}Title (AR){% else %}العنوان (عربي){% endif %}
+              <input name="title_ar" maxlength="120" required dir="rtl" value="{{ form_values.title_ar }}">
+            </label>
+            <label>{% if en %}Terms (EN){% else %}الشروط (إنجليزي){% endif %}
+              <textarea name="terms_en" maxlength="2000" rows="2" required>{{ form_values.terms_en }}</textarea>
+            </label>
+            <label>{% if en %}Terms (AR){% else %}الشروط (عربي){% endif %}
+              <textarea name="terms_ar" maxlength="2000" rows="2" required dir="rtl">{{ form_values.terms_ar }}</textarea>
+            </label>
+            <label>{% if en %}Active from (ISO-8601 UTC){% else %}يبدأ في (ISO-8601 UTC){% endif %}
+              <input name="active_from" maxlength="40" required dir="ltr" value="{{ form_values.active_from }}" placeholder="2026-12-20T12:00:00+00:00">
+            </label>
+            <label>{% if en %}Active until (ISO-8601 UTC){% else %}ينتهي في (ISO-8601 UTC){% endif %}
+              <input name="active_until" maxlength="40" required dir="ltr" value="{{ form_values.active_until }}" placeholder="2026-12-27T12:00:00+00:00">
+            </label>
+            <label>{% if en %}Minimum spend{% else %}الحد الأدنى للطلب{% endif %}
+              <input name="min_spend" required dir="ltr" value="{{ form_values.min_spend }}">
+            </label>
+            <label>{% if en %}Currency{% else %}العملة{% endif %}
+              <input name="currency" maxlength="3" required dir="ltr" value="{{ form_values.currency }}">
+            </label>
+            <label>{% if en %}Benefit type{% else %}نوع الخصم{% endif %}
+              <select name="benefit_type">
+                <option value="fixed"{% if form_values.benefit_type == "fixed" %} selected{% endif %}>{% if en %}Fixed amount{% else %}مبلغ ثابت{% endif %}</option>
+                <option value="percentage"{% if form_values.benefit_type == "percentage" %} selected{% endif %}>{% if en %}Percentage{% else %}نسبة مئوية{% endif %}</option>
+              </select>
+            </label>
+            <label>{% if en %}Benefit value{% else %}قيمة الخصم{% endif %}
+              <input name="benefit_value" required dir="ltr" value="{{ form_values.benefit_value }}">
+            </label>
+            <label>{% if en %}Benefit cap (required for %){% else %}الحد الأقصى للخصم (مطلوب للنسبة){% endif %}
+              <input name="benefit_cap" dir="ltr" value="{{ form_values.benefit_cap }}">
+            </label>
+            <label>{% if en %}Budget{% else %}الميزانية{% endif %}
+              <input name="budget" required dir="ltr" value="{{ form_values.budget }}">
+            </label>
+            <label>{% if en %}Max total uses{% else %}الحد الأقصى للاستخدام{% endif %}
+              <input name="max_uses" dir="ltr" value="{{ form_values.max_uses }}">
+            </label>
+            <label>{% if en %}Per-account limit{% else %}حد الحساب الواحد{% endif %}
+              <input name="per_account_limit" dir="ltr" value="{{ form_values.per_account_limit }}">
+            </label>
+            <label>{% if en %}Platform funding (%){% else %}تمويل المنصة (%){% endif %}
+              <input name="platform_funding_percent" required dir="ltr" value="{{ form_values.platform_funding_percent }}">
+            </label>
+            <label>{% if en %}Restaurant funding (%){% else %}تمويل المطعم (%){% endif %}
+              <input name="restaurant_funding_percent" required dir="ltr" value="{{ form_values.restaurant_funding_percent }}">
+            </label>
+          </div>
+          <fieldset class="stack">
+            <legend>{% if en %}Eligible restaurants{% else %}المطاعم المؤهلة{% endif %}</legend>
+            <div class="row">
+              {% for rest in managed_restaurants %}
+                <label class="row">
+                  <input type="checkbox" name="eligible_restaurant_ids" value="{{ rest.pk }}"{% if rest.pk|stringformat:"s" in form_values.eligible_restaurant_ids %} checked{% endif %}>
+                  {{ rest.title }}
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% if managed_items %}
+            <fieldset class="stack">
+              <legend>{% if en %}Eligible items (optional){% else %}الأصناف المؤهلة (اختياري){% endif %}</legend>
+              <div class="row">
+                {% for item in managed_items %}
+                  <label class="row">
+                    <input type="checkbox" name="eligible_item_ids" value="{{ item.pk }}"{% if item.pk|stringformat:"s" in form_values.eligible_item_ids %} checked{% endif %}>
+                    {{ item.title }} ({{ item.restaurant_title }})
+                  </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+          {% endif %}
+          <div><button name="action" value="save">{% if en %}Save draft{% else %}حفظ المسودة{% endif %}</button></div>
+        </form>
+      {% elif mode == "owner" and selected.status == "submitted" %}
+        <p class="muted">{% if en %}This offer is under review and cannot be edited until a reviewer decides.{% else %}هذا العرض قيد المراجعة ولا يمكن تعديله حتى يتخذ المراجع قرارًا.{% endif %}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>{% if en %}Version history{% else %}سجل النسخ{% endif %}</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{% if en %}Version{% else %}النسخة{% endif %}</th>
+              <th>{% if en %}Status{% else %}الحالة{% endif %}</th>
+              <th>{% if en %}Terms{% else %}الشروط{% endif %}</th>
+              <th>{% if en %}Funding{% else %}التمويل{% endif %}</th>
+              <th>{% if en %}Window{% else %}الفترة{% endif %}</th>
+              <th>{% if en %}Decision reason{% else %}سبب القرار{% endif %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in selected.version_history %}
+              <tr>
+                <td>v{{ v.number }}</td>
+                <td>
+                  <span class="badge">{{ v.status_label }}</span>
+                  {% if selected.active_version_id == v.id %}
+                    <span class="badge success">{% if en %}Active{% else %}نشط{% endif %}</span>
+                  {% endif %}
+                </td>
+                <td>{% if en %}{{ v.terms_en }}{% else %}{{ v.terms_ar }}{% endif %}</td>
+                <td>{{ v.platform_funding_percent }}% / {{ v.restaurant_funding_percent }}%</td>
+                <td><bdi dir="ltr">{{ v.active_from|date:"Y-m-d H:i" }} – {{ v.active_until|date:"Y-m-d H:i" }}</bdi></td>
+                <td>{{ v.decision_reason|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>{% if en %}Audit trail{% else %}سجل التدقيق{% endif %}</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{% if en %}Time{% else %}الوقت{% endif %}</th>
+              <th>{% if en %}Action{% else %}الإجراء{% endif %}</th>
+              <th>{% if en %}Transition{% else %}الانتقال{% endif %}</th>
+              <th>{% if en %}Reason{% else %}السبب{% endif %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in selected.event_history %}
+              <tr>
+                <td><bdi dir="ltr">{{ ev.created_at|date:"Y-m-d H:i" }} UTC</bdi></td>
+                <td>{{ ev.action_label }}</td>
+                <td>{% if ev.from_label %}{{ ev.from_label }} → {% endif %}{{ ev.to_label }}</td>
+                <td>{{ ev.reason|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted">{% if en %}No events recorded.{% else %}لا توجد أحداث مسجلة.{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    {% if mode == "owner" %}
+      <section class="panel">
+        <h2>{% if en %}Create offer draft{% else %}إنشاء مسودة عرض{% endif %}</h2>
+        <form method="post" action="{{ base_url }}?grant_id={{ grant.id }}">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.id }}">
+          <div class="grid">
+            <label>{% if en %}Offer code{% else %}رمز العرض{% endif %}
+              <input name="code" maxlength="40" required dir="ltr" placeholder="WELCOME10" value="{{ form_values.code }}">
+            </label>
+            <label>{% if en %}Currency{% else %}العملة{% endif %}
+              <input name="currency" maxlength="3" required dir="ltr" value="{{ form_values.currency }}">
+            </label>
+            <label>{% if en %}Title (EN){% else %}العنوان (إنجليزي){% endif %}
+              <input name="title_en" maxlength="120" required value="{{ form_values.title_en }}">
+            </label>
+            <label>{% if en %}Title (AR){% else %}العنوان (عربي){% endif %}
+              <input name="title_ar" maxlength="120" required dir="rtl" value="{{ form_values.title_ar }}">
+            </label>
+            <label>{% if en %}Terms (EN){% else %}الشروط (إنجليزي){% endif %}
+              <textarea name="terms_en" maxlength="2000" rows="2" required>{{ form_values.terms_en }}</textarea>
+            </label>
+            <label>{% if en %}Terms (AR){% else %}الشروط (عربي){% endif %}
+              <textarea name="terms_ar" maxlength="2000" rows="2" required dir="rtl">{{ form_values.terms_ar }}</textarea>
+            </label>
+            <label>{% if en %}Active from (ISO-8601 UTC){% else %}يبدأ في (ISO-8601 UTC){% endif %}
+              <input name="active_from" maxlength="40" required dir="ltr" value="{{ form_values.active_from }}" placeholder="2026-12-20T12:00:00+00:00">
+            </label>
+            <label>{% if en %}Active until (ISO-8601 UTC){% else %}ينتهي في (ISO-8601 UTC){% endif %}
+              <input name="active_until" maxlength="40" required dir="ltr" value="{{ form_values.active_until }}" placeholder="2026-12-27T12:00:00+00:00">
+            </label>
+            <label>{% if en %}Minimum spend{% else %}الحد الأدنى للطلب{% endif %}
+              <input name="min_spend" required dir="ltr" value="{{ form_values.min_spend }}">
+            </label>
+            <label>{% if en %}Benefit type{% else %}نوع الخصم{% endif %}
+              <select name="benefit_type">
+                <option value="fixed"{% if form_values.benefit_type == "fixed" %} selected{% endif %}>{% if en %}Fixed amount{% else %}مبلغ ثابت{% endif %}</option>
+                <option value="percentage"{% if form_values.benefit_type == "percentage" %} selected{% endif %}>{% if en %}Percentage{% else %}نسبة مئوية{% endif %}</option>
+              </select>
+            </label>
+            <label>{% if en %}Benefit value{% else %}قيمة الخصم{% endif %}
+              <input name="benefit_value" required dir="ltr" value="{{ form_values.benefit_value }}">
+            </label>
+            <label>{% if en %}Benefit cap (required for %){% else %}الحد الأقصى للخصم (مطلوب للنسبة){% endif %}
+              <input name="benefit_cap" dir="ltr" value="{{ form_values.benefit_cap }}">
+            </label>
+            <label>{% if en %}Budget{% else %}الميزانية{% endif %}
+              <input name="budget" required dir="ltr" value="{{ form_values.budget }}">
+            </label>
+            <label>{% if en %}Max total uses{% else %}الحد الأقصى للاستخدام{% endif %}
+              <input name="max_uses" dir="ltr" value="{{ form_values.max_uses }}">
+            </label>
+            <label>{% if en %}Per-account limit{% else %}حد الحساب الواحد{% endif %}
+              <input name="per_account_limit" dir="ltr" value="{{ form_values.per_account_limit }}">
+            </label>
+            <label>{% if en %}Platform funding (%){% else %}تمويل المنصة (%){% endif %}
+              <input name="platform_funding_percent" required dir="ltr" value="{{ form_values.platform_funding_percent }}">
+            </label>
+            <label>{% if en %}Restaurant funding (%){% else %}تمويل المطعم (%){% endif %}
+              <input name="restaurant_funding_percent" required dir="ltr" value="{{ form_values.restaurant_funding_percent }}">
+            </label>
+          </div>
+          <fieldset class="stack">
+            <legend>{% if en %}Eligible restaurants{% else %}المطاعم المؤهلة{% endif %}</legend>
+            <div class="row">
+              {% for rest in managed_restaurants %}
+                <label class="row">
+                  <input type="checkbox" name="eligible_restaurant_ids" value="{{ rest.pk }}"{% if rest.pk|stringformat:"s" in form_values.eligible_restaurant_ids %} checked{% endif %}>
+                  {{ rest.title }}
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% if managed_items %}
+            <fieldset class="stack">
+              <legend>{% if en %}Eligible items (optional){% else %}الأصناف المؤهلة (اختياري){% endif %}</legend>
+              <div class="row">
+                {% for item in managed_items %}
+                  <label class="row">
+                    <input type="checkbox" name="eligible_item_ids" value="{{ item.pk }}"{% if item.pk|stringformat:"s" in form_values.eligible_item_ids %} checked{% endif %}>
+                    {{ item.title }} ({{ item.restaurant_title }})
+                  </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+          {% endif %}
+          <div><button name="action" value="create">{% if en %}Create draft{% else %}إنشاء مسودة{% endif %}</button></div>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="row split">
+        <h2>{% if en %}Offers queue{% else %}قائمة العروض{% endif %}</h2>
+        <form class="row" method="get" action="{{ base_url }}">
+          <input type="hidden" name="grant_id" value="{{ grant.id }}">
+          <label>{% if en %}Status{% else %}الحالة{% endif %}
+            <select name="status">
+              <option value="">{% if en %}All{% else %}الكل{% endif %}</option>
+              {% for value, label in status_choices %}
+                <option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="secondary">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+        </form>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{% if en %}Code{% else %}الرمز{% endif %}</th>
+              <th>{% if en %}Restaurant{% else %}المطعم{% endif %}</th>
+              <th>{% if en %}Status{% else %}الحالة{% endif %}</th>
+              <th>{% if en %}Funding (P / R){% else %}التمويل (منصة / مطعم){% endif %}</th>
+              <th>{% if en %}Updated{% else %}التحديث{% endif %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for campaign in page %}
+              <tr>
+                <td><a href="{{ base_url }}?grant_id={{ grant.id }}&amp;campaign_id={{ campaign.id }}"><bdi dir="ltr">{{ campaign.code }}</bdi></a></td>
+                <td>{{ campaign.restaurant_title }}</td>
+                <td>
+                  <span class="badge">{{ campaign.status_label }}</span>
+                  {% if campaign.is_expired %}
+                    <span class="badge error">{% if en %}Expired{% else %}منتهي الصلاحية{% endif %}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if campaign.latest_version %}
+                    {{ campaign.latest_version.platform_funding_percent }}% / {{ campaign.latest_version.restaurant_funding_percent }}%
+                  {% else %}—{% endif %}
+                </td>
+                <td class="muted"><bdi dir="ltr">{{ campaign.updated_at|date:"Y-m-d H:i" }} UTC</bdi></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted">{% if en %}No offers found.{% else %}لا توجد عروض.{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page.has_other_pages %}
+        <nav class="row">
+          {% if page.has_previous %}
+            <a href="{{ base_url }}?grant_id={{ grant.id }}&amp;status={{ status_filter|urlencode }}&amp;page={{ page.previous_page_number }}">{% if en %}Previous{% else %}السابق{% endif %}</a>
+          {% endif %}
+          {{ page.number }} / {{ page.paginator.num_pages }}
+          {% if page.has_next %}
+            <a href="{{ base_url }}?grant_id={{ grant.id }}&amp;status={{ status_filter|urlencode }}&amp;page={{ page.next_page_number }}">{% if en %}Next{% else %}التالي{% endif %}</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

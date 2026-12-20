@@ -31,6 +31,7 @@ ORDER_ACCEPTANCE_TIMEOUT_SECONDS = env.int("ORDER_ACCEPTANCE_TIMEOUT_SECONDS", d
 CASH_ON_DELIVERY_ENABLED = env.bool(
     "CASH_ON_DELIVERY_ENABLED", default=DJANGO_ENV in ("development", "test")
 )
+PROMOTIONS_ENABLED = env.bool("PROMOTIONS_ENABLED", default=False)
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="")
 PAYMENT_CURRENCY = env("PAYMENT_CURRENCY", default="")
 PAYMENT_CREDENTIALS = env("PAYMENT_CREDENTIALS", default="")
@@ -55,6 +56,7 @@ INSTALLED_APPS = [
     "apps.push",
     "apps.replies",
     "apps.reports",
+    "apps.promotions",
 ]
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 AUTH_USER_MODEL = "accounts.User"
