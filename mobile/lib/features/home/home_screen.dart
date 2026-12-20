@@ -20,6 +20,7 @@ class HomeScreen extends StatelessWidget {
     this.onPasta,
     this.onRestaurant,
     this.catalog,
+    this.banners,
     this.featured,
     this.onCartAdd,
     this.onCoupons,
@@ -34,6 +35,7 @@ class HomeScreen extends StatelessWidget {
   final bool liveDelivery;
   final int count;
   final Widget? catalog;
+  final Widget? banners;
   final Widget? featured;
   final VoidCallback? onSearch,
       onCategories,
@@ -116,10 +118,11 @@ class HomeScreen extends StatelessWidget {
                           ),
                           children: [
                             if (!preview) ...[
+                              if (banners != null) ...[banners!, gap],
                               if (catalog != null) ...[catalog!, gap],
                               if (featured != null) ...[featured!, gap],
                               if (onCategories != null)
-                                if (featured != null || catalog != null)
+                                if (featured != null || catalog != null || banners != null)
                                   _BrowseCategoriesButton(onTap: onCategories!)
                                 else
                                   HomeCategories(onSeeAll: onCategories),

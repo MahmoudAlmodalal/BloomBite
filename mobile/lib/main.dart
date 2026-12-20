@@ -38,6 +38,8 @@ import 'features/favorites/live_favorites_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/curated_picks.dart';
 import 'features/home/featured_repository.dart';
+import 'features/promotions/promotion_banners.dart';
+import 'features/promotions/promotions_repository.dart';
 import 'features/onboarding/onboarding.dart';
 import 'features/onboarding/demo_auth_screen.dart';
 import 'features/onboarding/home_loading.dart';
@@ -314,7 +316,13 @@ class _BloomBiteAppState extends State<BloomBiteApp>
     final p = BloomColors(dark);
     Widget homeBuilder(BuildContext context) {
           late final WidgetBuilder product, restaurant, cancelled, tracking;
-          Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
+          final promotionsRepo = preview || widget.repository == null
+              ? null
+              : const HttpPromotionsRepository();
+          Widget coupons(BuildContext _) => CouponsScreen(
+            preview: preview,
+            repository: promotionsRepo,
+          );
           Widget payments(BuildContext _) =>
               PaymentMethodsScreen(preview: preview);
           Widget addresses(BuildContext _) => session == null
@@ -711,6 +719,19 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             builder: (context, _) => HomeScreen(
               preview: preview,
               liveDelivery: session != null,
+              banners: promotionsRepo == null
+                  ? null
+                  : PromotionBanners(
+                      repository: promotionsRepo,
+                      onOpenRestaurant: (slug) => Navigator.pushNamed(
+                        context,
+                        '/restaurants/$slug',
+                      ),
+                      onOpenProduct: (restaurantId, itemId) => Navigator.pushNamed(
+                        context,
+                        '/products/$restaurantId/$itemId',
+                      ),
+                    ),
               featured: widget.repository == null || preview || session == null
                   ? null
                   : ValueListenableBuilder(
