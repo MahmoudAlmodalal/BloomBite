@@ -8,10 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "test:catalog": "node --experimental-strip-types --test tests/*.test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "api:generate": "openapi-typescript docs/backend/openapi.yaml -o src/lib/api.generated.d.ts",
+    "api:check": "npm run api:generate -- --check"
   },
   "dependencies": {
     "next": "16.5.1",
+    "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -23,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "openapi-typescript": "7.13.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

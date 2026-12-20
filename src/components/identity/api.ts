@@ -1,35 +1,15 @@
-export type MemberRole = "owner" | "manager" | "kitchen";
+import createClient from "openapi-fetch";
+import type { components, paths } from "@/lib/api.generated";
 
-export type Grant = {
-  id: number;
-  role: "customer" | "restaurant" | "driver" | "platform";
-  restaurant_name: string | null;
-  restaurant_id: string | null;
-  can_manage: boolean;
-  member_role: MemberRole | "";
-  operations: boolean;
-  support: boolean;
-  finance: boolean;
-  cashier: boolean;
-  provider_reconcile: boolean;
-  settlement_prepare: boolean;
-  settlement_review: boolean;
-  payout_record: boolean;
-  payout_reconcile: boolean;
-};
+export type Grant = components["schemas"]["Grant"];
+export type MemberRole = Exclude<Grant["member_role"], "">;
+export type Session = components["schemas"]["Session"];
 
-export type Session = {
-  id: number;
-  email: string;
-  name: string;
-  phone: string;
-  has_photo: boolean;
-  language: "en" | "ar";
-  theme: "light" | "dark";
-  grant_id: number | null;
-  grants: Grant[];
-  mfa_verified: boolean;
-};
+const client = createClient<paths>({
+  baseUrl: "/api/v1",
+  credentials: "same-origin",
+  cache: "no-store",
+});
 
 export function appRoot(language: Session["language"], theme: Session["theme"]) {
   if (theme === "dark") return "/" + language + "/dark";
@@ -40,6 +20,16 @@ export class RequestError extends Error {
   constructor(readonly status: number, code: string, readonly data?: Record<string, unknown>) {
     super(code);
   }
+}
+
+export async function readSession(): Promise<Session> {
+  const { data, error, response } = await client.GET("/auth/session");
+  if (!response.ok) {
+    const details = error && typeof error === "object" ? error : undefined;
+    throw new RequestError(response.status, details?.error ?? "failed", details);
+  }
+  if (!data) throw new Error("Unexpected response");
+  return data;
 }
 
 async function request(path: string, data?: FormData | object, userId?: number, method = data ? "POST" : "GET") {

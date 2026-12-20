@@ -1,0 +1,46 @@
+name: API contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: Generated TypeScript client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run api:check
+      - run: npx tsc --noEmit
+
+  django:
+    name: Django HTTP contracts
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_ENV: test
+      DJANGO_SECRET_KEY: isolated-contract-tests
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run --locked pytest -q apps/catalog/tests/api apps/accounts/tests/test_session_contract.py

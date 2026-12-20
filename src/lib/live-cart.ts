@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Product } from "./catalog";
-import { api, RequestError, serverCartResetEvent, type Session } from "@/components/identity/api";
+import { api, readSession, RequestError, serverCartResetEvent, type Session } from "@/components/identity/api";
 
 export type CartSelection = { group_id: string; choice_id: string };
 
@@ -199,7 +199,7 @@ function hasSessionHint(): boolean {
 
 export async function detectCustomerSession(): Promise<Session | null> {
   try {
-    const session = await api<Session>("auth/session");
+    const session = await readSession();
     return isCustomerSession(session) ? session : null;
   } catch (error) {
     if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return null;

@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
+  readSession,
   RequestError,
   serverCartResetEvent,
   sessionChannel,
-  type Session,
 } from "@/components/identity/api";
 import type { Point } from "@/lib/discovery";
 import {
@@ -56,7 +56,7 @@ export function useFavorites(point?: Point) {
     setLoading(true);
     setError(null);
     try {
-      const session = await api<Session>("auth/session");
+      const session = await readSession();
       if (generation !== generationRef.current) return;
       const isCustomer = session.grants.some(
         (grant) => grant.id === session.grant_id && grant.role === "customer",

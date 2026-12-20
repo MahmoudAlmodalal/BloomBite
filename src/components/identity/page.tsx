@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { api, appRoot, clearDevice, markAuthenticated, replaceSession, RequestError, type Session } from "./api";
+import { api, appRoot, clearDevice, markAuthenticated, readSession, replaceSession, RequestError, type Session } from "./api";
 import { Auth, type Scene } from "./auth";
 import { Profile } from "./profile";
 import { SavedPaymentMethods } from "@/components/account/saved-payment-methods";
@@ -70,7 +70,7 @@ function Identity({ children }: { children?: ReactNode }) {
 
     async function load() {
       try {
-        const session = await api<Session>("auth/session");
+        const session = await readSession();
         if (!current) return;
         markAuthenticated();
         const preferred = appRoot(session.language, session.theme);

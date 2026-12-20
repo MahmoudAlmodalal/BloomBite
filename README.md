@@ -27,6 +27,14 @@ Open `http://localhost:3000`. Entry points:
 
 Append `/restaurants/samboro-ramen` to any entry point (for example `/en/dark/restaurants/samboro-ramen`). A refresh reads the current data. Section filters work locally. An unreachable or unconfigured service shows a retry action. Set the same origin for `npm start` in production.
 
+## API contracts
+
+After changing [OpenAPI](docs/backend/openapi.yaml), run `npm run api:generate` at the repository root and commit `src/lib/api.generated.d.ts`. The web session client uses these types with `openapi-fetch` through the same-origin proxy. Run `npm run api:check` to detect stale output.
+
+With PostgreSQL configured, run `uv run --locked pytest -q apps/catalog/tests/api apps/accounts/tests/test_session_contract.py` in `backend/`. This CI job tests Django directly, including native bearer sessions, without Next.js or a browser.
+
+## Web checks
+
 Run the web checks from the repository root. The browser tests start their own production server and controlled upstream on ports 3110 and 3111. For real PostgreSQL edits, use the [backend walkthrough](backend/README.md) and point both clients at its origin.
 
 ```sh

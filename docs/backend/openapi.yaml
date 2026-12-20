@@ -1,12 +1,50 @@
 openapi: 3.1.0
 info:
-  title: BloomBite Catalog API
-  version: 1.2.0
-  description: Public bilingual catalog, product availability, selection pricing and discovery.
+  title: BloomBite API
+  version: 1.3.0
+  description: Public bilingual catalog, product availability, selection pricing, discovery and authenticated sessions.
 security: []
 servers:
   - url: /api/v1
 paths:
+  /auth/session:
+    get:
+      operationId: readSession
+      summary: Read the signed-in identity and active workspace grants
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Private session, never cached
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401':
+          description: Missing, invalid or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Platform session without verified MFA
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
   /discovery/search:
     get:
       operationId: searchDiscovery
@@ -254,6 +292,9 @@ paths:
         '503':
           $ref: '#/components/responses/CatalogUnavailable'
 components:
+  securitySchemes:
+    webSession: {type: apiKey, in: cookie, name: bb_session}
+    nativeSession: {type: http, scheme: bearer, description: Direct Django requests only}
   parameters:
     RestaurantId:
       name: restaurant_id
@@ -357,6 +398,45 @@ components:
                         const: catalog_unavailable
           example: {error: {code: catalog_unavailable, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
   schemas:
+    Session:
+      type: object
+      additionalProperties: false
+      required: [id, email, name, phone, language, theme, has_photo, grant_id, grants, mfa_verified]
+      properties:
+        id: {type: integer}
+        email: {type: string, format: email}
+        name: {type: string}
+        phone: {type: string}
+        language: {type: string, enum: [ar, en]}
+        theme: {type: string, enum: [light, dark]}
+        has_photo: {type: boolean}
+        grant_id: {type: [integer, 'null']}
+        grants:
+          type: array
+          items: {$ref: '#/components/schemas/Grant'}
+        mfa_verified: {type: boolean}
+    Grant:
+      type: object
+      additionalProperties: false
+      required: [id, role, restaurant_id, restaurant_name, member_role, can_manage, operations,
+                 support, finance, cashier, provider_reconcile, settlement_prepare,
+                 settlement_review, payout_record, payout_reconcile]
+      properties:
+        id: {type: integer}
+        role: {type: string, enum: [customer, restaurant, platform, driver]}
+        restaurant_id: {type: [string, 'null'], format: uuid}
+        restaurant_name: {type: [string, 'null']}
+        member_role: {type: string, enum: ['', owner, manager, kitchen]}
+        can_manage: {type: boolean}
+        operations: {type: boolean}
+        support: {type: boolean}
+        finance: {type: boolean}
+        cashier: {type: boolean}
+        provider_reconcile: {type: boolean}
+        settlement_prepare: {type: boolean}
+        settlement_review: {type: boolean}
+        payout_record: {type: boolean}
+        payout_reconcile: {type: boolean}
     ID:
       type: string
       format: uuid

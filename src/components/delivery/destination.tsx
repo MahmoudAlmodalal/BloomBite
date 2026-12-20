@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, replaceSession, RequestError, type Session } from "@/components/identity/api";
+import { api, readSession, replaceSession, RequestError, type Session } from "@/components/identity/api";
 
 export type Point = { latitude: string; longitude: string };
 export type Entry = Point & { address: string; instructions: string };
@@ -37,7 +37,7 @@ function DestinationLoader({ refresh }: Pick<Selection, "refresh">) {
 async function loadBook(): Promise<Book> {
   let session: Session;
   try {
-    session = await api<Session>("auth/session");
+    session = await readSession();
   } catch (failure) {
     if (failure instanceof RequestError && [401, 403].includes(failure.status)) return { addresses: [] };
     throw failure;

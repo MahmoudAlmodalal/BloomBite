@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { api, appRoot, RequestError, sessionChannel, type Session } from "@/components/identity/api";
+import { appRoot, readSession, RequestError, sessionChannel } from "@/components/identity/api";
 import { isCustomerSession, loadServerCart, publishServerCart, useGuestCart, useServerCartCount } from "@/lib/live-cart";
 import { HomeNav } from "./home-nav";
 
@@ -13,7 +13,7 @@ export function CartAwareHomeNav({ homeHref, cartHref = "/cart", locale = "ar", 
     // Restore the signed-in home variant and server cart badge without blocking guest browsing.
     try { if (!localStorage.getItem(sessionChannel)) return; } catch { return; }
     let current = true;
-    api<Session>("auth/session").then(async session => {
+    readSession().then(async session => {
       if (!current) return;
       const preferred = appRoot(session.language, session.theme);
       if (window.location.pathname === (root || "/") && preferred !== root) {
