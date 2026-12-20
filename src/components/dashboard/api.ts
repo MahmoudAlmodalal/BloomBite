@@ -7,6 +7,12 @@ export type DashboardGrant = components["schemas"]["Grant"];
 export type AdminOverview = components["schemas"]["AdminOverview"];
 export type AdminCapabilities = components["schemas"]["AdminCapabilities"];
 export type AdminSection = components["schemas"]["AdminSection"];
+export type StaffRestaurantState = components["schemas"]["StaffRestaurantState"];
+export type StaffRestaurantQueueItem = components["schemas"]["StaffRestaurantQueueItem"];
+export type StaffRestaurantQueue = components["schemas"]["StaffRestaurantQueue"];
+export type StaffRestaurantDetail = components["schemas"]["StaffRestaurantDetail"];
+export type StaffRestaurantWarning = components["schemas"]["StaffRestaurantWarning"];
+export type StaffRestaurantOwner = components["schemas"]["StaffRestaurantOwner"];
 export type DashboardWorkspaceScope = DashboardGrant & { member_count?: number };
 
 const client = createClient<paths>({
@@ -43,6 +49,49 @@ export async function readAdminOverview(
   signal?: AbortSignal,
 ): Promise<AdminOverview> {
   const { data, error, response } = await client.GET("/staff/overview", {
+    headers: { "X-Identity-ID": String(userId) },
+    signal,
+  });
+  if (!response.ok) {
+    const details = error && typeof error === "object" ? error : undefined;
+    throw new RequestError(response.status, errorCodeFromBody(details), details);
+  }
+  if (!data) throw new Error("Unexpected response");
+  return data;
+}
+
+export async function readStaffRestaurants(
+  query: { state?: string; page?: string; page_size?: string },
+  userId: number,
+  signal?: AbortSignal,
+): Promise<StaffRestaurantQueue> {
+  const params: Record<string, string> = {};
+  if (query.state) params.state = query.state;
+  if (query.page) params.page = query.page;
+  if (query.page_size) params.page_size = query.page_size;
+
+  const { data, error, response } = await client.GET("/staff/restaurants", {
+    params: {
+      query: params as paths["/staff/restaurants"]["get"]["parameters"]["query"],
+    },
+    headers: { "X-Identity-ID": String(userId) },
+    signal,
+  });
+  if (!response.ok) {
+    const details = error && typeof error === "object" ? error : undefined;
+    throw new RequestError(response.status, errorCodeFromBody(details), details);
+  }
+  if (!data) throw new Error("Unexpected response");
+  return data;
+}
+
+export async function readStaffRestaurant(
+  restaurantId: string,
+  userId: number,
+  signal?: AbortSignal,
+): Promise<StaffRestaurantDetail> {
+  const { data, error, response } = await client.GET("/staff/restaurants/{restaurant_id}", {
+    params: { path: { restaurant_id: restaurantId } },
     headers: { "X-Identity-ID": String(userId) },
     signal,
   });

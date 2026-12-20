@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 
 const orderId = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
 const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${orderId}$`);
+const staffRestaurantDetail = new RegExp(`^/api/v1/staff/restaurants/${orderId}$`);
 const orderRoutes = [
   new RegExp(`^/api/v1/payments/simulator/${orderId}$`),
   new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder|payment))?$`),
@@ -13,12 +14,16 @@ const orderRoutes = [
 // intact without exposing native login or forwarding arbitrary proxy headers.
 async function forward(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isStaffRestaurantsRead =
+    pathname === "/api/v1/staff/restaurants" || staffRestaurantDetail.test(pathname);
   const namedRoute = /^\/api\/v1\/(auth|account|workspace|staff|delivery)(\/[a-z-]+)*$/.test(pathname);
-  const allowed = request.method === "DELETE"
-    ? savedMethod.test(pathname)
-    : namedRoute || orderRoutes.some(route => route.test(pathname));
+  const allowed = isStaffRestaurantsRead
+    ? request.method === "GET"
+    : request.method === "DELETE"
+      ? savedMethod.test(pathname)
+      : namedRoute || orderRoutes.some(route => route.test(pathname));
   if (!allowed || pathname === "/api/v1/auth/native-login") {
-    return new Response(null, { status: 404 });
+    return new Response(null, { status: isStaffRestaurantsRead ? 405 : 404 });
   }
 
   const headers = new Headers();

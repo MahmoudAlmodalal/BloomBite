@@ -70,6 +70,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     () => dashboardPathFromLocation(pathname, searchString, "/admin"),
     [pathname, searchString],
   );
+  const currentPathRef = useRef(currentPath);
+  useEffect(() => {
+    currentPathRef.current = currentPath;
+  }, [currentPath]);
 
   const [phase, setPhase] = useState<AdminPhase>("loading");
   const [session, setSession] = useState<DashboardSession | null>(null);
@@ -100,8 +104,8 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   const redirectToSignIn = useCallback(() => {
     abortAndClear("loading");
     clearDevice();
-    window.location.replace(`/sign-in?returnTo=${encodeURIComponent(currentPath)}`);
-  }, [abortAndClear, currentPath]);
+    window.location.replace(`/sign-in?returnTo=${encodeURIComponent(currentPathRef.current)}`);
+  }, [abortAndClear]);
 
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -168,7 +172,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         if (error instanceof RequestError && error.status === 401) {
           abortAndClear("loading");
           clearDevice();
-          window.location.replace(`/sign-in?returnTo=${encodeURIComponent(currentPath)}`);
+          window.location.replace(`/sign-in?returnTo=${encodeURIComponent(currentPathRef.current)}`);
           return;
         }
         if (error instanceof RequestError && error.status === 403) {
@@ -188,7 +192,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       controller.abort();
       epochRef.current += 1;
     };
-  }, [refreshTick, currentPath, abortAndClear]);
+  }, [refreshTick, abortAndClear]);
 
   useEffect(() => {
     function handleStorage(event: StorageEvent) {

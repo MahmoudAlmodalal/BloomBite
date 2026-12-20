@@ -274,6 +274,74 @@
   gap: var(--spacing-bb-8);
 }
 
+.paginationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-16);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  min-inline-size: 0;
+}
+
+.paginationInfo {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--bb-size-touchtarget);
+  color: var(--bb-text-brand);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .tableLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.detailList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing-bb-8);
+}
+
+.detailListItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-8);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-background-secondary);
+}
+
 @media (min-width: 768px) {
   .switcherBar {
     padding-block: var(--spacing-bb-16);

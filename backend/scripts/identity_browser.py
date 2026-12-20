@@ -59,6 +59,55 @@ def change_fixture(request, action):
         Grant.objects.filter(user__email="admin-revoked@example.test", role="platform").update(
             active=False
         )
+    elif action == "seed-onboarding-queue":
+        from apps.catalog.models import Restaurant, RestaurantApplication
+
+        for idx in range(30):
+            slug = f"queue-draft-{idx:02d}"
+            rest, created = Restaurant.objects.get_or_create(
+                slug=slug,
+                defaults={
+                    "name_en": f"Queue Draft {idx:02d}",
+                    "name_ar": f"مسودة قائمة {idx:02d}",
+                    "description_en": f"Draft listing {idx:02d}",
+                    "description_ar": f"وصف مسودة {idx:02d}",
+                    "is_visible": False,
+                },
+            )
+            if created:
+                RestaurantApplication.objects.create(
+                    restaurant=rest,
+                    state="draft",
+                    name_en=f"Queue Draft {idx:02d}",
+                    name_ar=f"مسودة قائمة {idx:02d}",
+                    description_en=f"Draft listing {idx:02d}",
+                    description_ar=f"وصف مسودة {idx:02d}",
+                    email=f"draft-{idx:02d}@example.test",
+                    phone="+970599100001",
+                )
+        for idx in range(2):
+            slug = f"queue-submitted-{idx:02d}"
+            rest, created = Restaurant.objects.get_or_create(
+                slug=slug,
+                defaults={
+                    "name_en": f"Queue Submitted {idx:02d}",
+                    "name_ar": f"طلب مرسل {idx:02d}",
+                    "description_en": f"Submitted listing {idx:02d}",
+                    "description_ar": f"وصف طلب {idx:02d}",
+                    "is_visible": False,
+                },
+            )
+            if created:
+                RestaurantApplication.objects.create(
+                    restaurant=rest,
+                    state="submitted",
+                    name_en=f"Queue Submitted {idx:02d}",
+                    name_ar=f"طلب مرسل {idx:02d}",
+                    description_en=f"Submitted listing {idx:02d}",
+                    description_ar=f"وصف طلب {idx:02d}",
+                    email=f"submitted-{idx:02d}@example.test",
+                    phone="+970599200002",
+                )
     elif action == "disable-delivery":
         from apps.delivery.models import DeliveryZone
 
@@ -312,6 +361,33 @@ def main():
         )
         admin_revoked.grants.create(role="platform", can_manage=True)
         admin_revoked.grants.create(role="customer")
+        queue_reviewer = User.objects.create_user(
+            "queue-reviewer@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="en",
+            theme="light",
+        )
+        queue_reviewer.grants.create(role="platform", operations=True)
+        queue_reviewer.grants.create(role="customer")
+        queue_ar = User.objects.create_user(
+            "queue-ar@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="ar",
+            theme="dark",
+        )
+        queue_ar.grants.create(role="platform", operations=True)
+        queue_ar.grants.create(role="customer")
+        queue_support = User.objects.create_user(
+            "queue-support@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="en",
+            theme="light",
+        )
+        queue_support.grants.create(role="platform", support=True)
+        queue_support.grants.create(role="customer")
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)

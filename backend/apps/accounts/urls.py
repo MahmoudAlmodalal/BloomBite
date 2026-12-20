@@ -10,6 +10,7 @@ urlpatterns = [
     path("", include("apps.accounts.onboarding")),
     path("", include("apps.accounts.console")),
     path("", include("apps.accounts.overview")),
+    path("", include("apps.accounts.restaurants_api")),
     path("", include("apps.accounts.platform")),
     path("", include("apps.accounts.destinations")),
     path("", include("apps.accounts.geocoding")),

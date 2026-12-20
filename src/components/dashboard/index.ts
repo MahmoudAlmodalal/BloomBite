@@ -95,6 +95,8 @@ export {
   readAdminOverview,
   readDashboardSession,
   readDashboardWorkspace,
+  readStaffRestaurant,
+  readStaffRestaurants,
   selectDashboardWorkspace,
   verifyDashboardMfa,
   type AdminCapabilities,
@@ -103,4 +105,13 @@ export {
   type DashboardGrant,
   type DashboardSession,
   type DashboardWorkspaceScope,
+  type StaffRestaurantDetail,
+  type StaffRestaurantOwner,
+  type StaffRestaurantQueue,
+  type StaffRestaurantQueueItem,
+  type StaffRestaurantState,
+  type StaffRestaurantWarning,
 } from "./api";
+
+export { RestaurantsQueue } from "./restaurants-queue";
+export { RestaurantDetail } from "./restaurant-detail";
