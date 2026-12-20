@@ -62,3 +62,29 @@ for (const [outcome, label] of [
     expect(reads).toBe(finalReads);
   });
 }
+
+test("expires stale GPS, hides it on disconnect, and clears the order if access is lost", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-06-14T14:05:10Z") });
+  let recorded_at = "2026-06-14T14:04:20Z";
+  let denied = false;
+  await page.route(api, route => route.fulfill(denied
+    ? { status: 404, json: { error: "order_not_found" } }
+    : { json: { ...order, driver_location: { latitude: 31.5, longitude: 34.45, recorded_at } } }));
+  await page.goto(detail);
+  const position = page.getByText("31.5, 34.45");
+  await expect(position).toBeVisible();
+  await expect(page.getByText(/^Updated /).locator("time")).toHaveAttribute("datetime", recorded_at);
+  await page.clock.fastForward(11_000);
+  await expect(position).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Timeline" })).toContainText("Picked up");
+  recorded_at = "2026-06-14T14:05:20Z";
+  await page.clock.fastForward(5_000);
+  await expect(position).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(position).toHaveCount(0);
+  denied = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByRole("heading", { name: "Order not found" })).toBeVisible();
+  await expect(position).toHaveCount(0);
+  await expect(page.getByText(order.reference)).toHaveCount(0);
+});

@@ -63,6 +63,13 @@ test("kitchen handoff updates the customer's order in a separate session", async
     const deliveryCode = receipt.getByText(/^\d{6}$/);
     await expect(deliveryCode).toBeVisible();
     const { cash_due, currency, attempt } = await driverTrip();
+    const position = {
+      ...assignment, attempt, latitude: 31.52, longitude: 34.45,
+      recorded_at: new Date().toISOString(),
+    };
+    expect((await csrfPost(driver, "delivery/location", position)).status()).toBe(200);
+    await button(page, "Refresh").click();
+    await expect(receipt).toContainText("31.52, 34.45");
     expect(currency).toBe("ILS");
     expect(cash_due).toMatch(/^\d+\.\d{2}$/);
     const proof = { ...assignment, code: await deliveryCode.innerText(), cash_collected: cash_due };
@@ -78,6 +85,7 @@ test("kitchen handoff updates the customer's order in a separate session", async
     await button(page, "Refresh").click();
     const status = page.getByRole("region", { name: "Status" });
     await expect(status).toContainText("Delivery under review");
+    await expect(receipt).not.toContainText("31.52, 34.45");
     await expect(deliveryCode).toHaveCount(0);
     await expect(receipt).not.toContainText(report.details);
 
@@ -97,6 +105,8 @@ test("kitchen handoff updates the customer's order in a separate session", async
     await expect(row).toHaveCount(0);
     await button(page, "Refresh").click();
     await expect(status).toContainText("Approved cash amount 12.50 ILS");
+    await expect(receipt).not.toContainText("31.52, 34.45");
+    expect((await csrfPost(driver, "delivery/location", position)).status()).toBe(409);
     await expect(receipt).not.toContainText("Service credit");
     await expect(deliveryCode).toBeVisible();
     expect((await driverTrip()).cash_due).toBe(report.cash_offered);
@@ -109,6 +119,7 @@ test("kitchen handoff updates the customer's order in a separate session", async
     await button(page, "Refresh").click();
     await expect(receipt).toContainText("Delivered");
     await expect(receipt).toContainText("Paid");
+    await expect(receipt).not.toContainText("Driver location");
     await expect(deliveryCode).toHaveCount(0);
   } finally {
     await Promise.all([ops.close(), driver.close(), manager.close(), kitchen.close(), fixture(page, "quote-reset")]);

@@ -151,3 +151,15 @@ class Driver(models.Model):
     @property
     def mode(self):
         return "merchant" if self.restaurant_id else "platform"
+
+
+class DriverLocation(models.Model):
+    """Only the latest confirmed fix, removed when the handoff ends."""
+
+    offer = models.OneToOneField("orders.TripOffer", on_delete=models.CASCADE, primary_key=True)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    recorded_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"DriverLocation({self.offer_id})"

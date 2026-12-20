@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from apps.accounts import audit, core
+from apps.delivery.models import DriverLocation
 
 from .delivery import parse_cash
 from .handoff import lock_driver_offer
@@ -75,6 +76,7 @@ def report_case(request):
     )
     # The order lock and status change also serialize against completion and cancellation.
     order.order_status = "delivery_review"
+    DriverLocation.objects.filter(offer=offer).delete()
     order.save(update_fields=["order_status", "updated_at"])
     order.events.create(
         event_type="delivery_reported",

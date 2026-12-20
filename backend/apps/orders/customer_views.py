@@ -11,6 +11,7 @@ from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
 
 from .delivery import delivery_code
+from .location import latest_location
 from .models import CashException, Order, TripOffer
 from .serializers import CURRENT_STATUSES, PAST_STATUSES, serialize_order
 
@@ -87,6 +88,9 @@ def _order_detail_endpoint(request):
             ).first()
             if assignment:
                 payload["delivery_code"] = delivery_code(order.pk, assignment.delivery_attempt)
+                location = latest_location(order, assignment)
+                if location:
+                    payload["driver_location"] = location
         if (
             order.order_status in ("out_for_delivery", "delivered")
             and order.payment_method == "cash_on_delivery"

@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from apps.accounts import core
+from apps.delivery.models import DriverLocation
 
 from .handoff import lock_assignment
 from .models import DeliveryProof, Trip, TripOffer
@@ -84,6 +85,7 @@ def complete_delivery(request):
         trip=trip, offer=offer, code_digest=digest, cash_collected=cash, currency=order.currency
     )
     offer.status = TripOffer.Status.COMPLETED
+    DriverLocation.objects.filter(offer=offer).delete()
     offer.ended_at = now
     offer.save(update_fields=["status", "ended_at"])
     trip.status = Trip.Status.DELIVERED

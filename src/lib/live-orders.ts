@@ -67,6 +67,7 @@ export type LiveOrder = {
   payment_method: PaymentMethod;
   order_status: OrderStatus;
   delivery_status: DeliveryStatus;
+  driver_location?: { latitude: number; longitude: number; recorded_at: string };
   delivery_code?: string;
   approved_cash?: string;
   payment_status: PaymentStatus;

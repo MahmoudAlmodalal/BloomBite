@@ -50,6 +50,42 @@ function renderSlot(slot: SlotRenderer | undefined, order: LiveOrder, refresh: (
   return typeof slot === "function" ? slot(order, refresh) : slot;
 }
 
+function DriverLocation({
+  position,
+  locale,
+}: {
+  position: NonNullable<LiveOrder["driver_location"]>;
+  locale: "ar" | "en";
+}) {
+  const { latitude, longitude, recorded_at } = position;
+  const recorded = Date.parse(recorded_at);
+  const [fresh, setFresh] = useState(() => {
+    const age = Date.now() - recorded;
+    return age >= 0 && age < 60_000;
+  });
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = window.setTimeout(() => setFresh(false), recorded + 60_000 - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [recorded, fresh]);
+
+  if (!fresh || !Number.isFinite(latitude) || !Number.isFinite(longitude)
+    || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  const en = locale === "en";
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.sectionTitle}>{en ? "Driver location" : "موقع السائق"}</h2>
+      <bdi dir="ltr">{latitude}, {longitude}</bdi>
+      <p className={styles.meta}>
+        {en ? "Updated" : "آخر تحديث"}{" "}
+        <time dateTime={recorded_at}>
+          {new Date(recorded).toLocaleTimeString(en ? "en-US" : "ar-EG")}
+        </time>
+      </p>
+    </section>
+  );
+}
+
 export function LiveOrderDetail({
   orderId,
   locale = "ar",
@@ -268,6 +304,15 @@ export function LiveOrderDetail({
                   </p>
                 </section>
               )}
+
+              {!errorCode && order.order_status === "out_for_delivery" &&
+                order.delivery_status === "picked_up" && order.driver_location && (
+                  <DriverLocation
+                    key={order.driver_location.recorded_at}
+                    position={order.driver_location}
+                    locale={locale}
+                  />
+                )}
 
               {timeline.length > 0 && (
                 <section className={styles.card} aria-labelledby="detail-timeline-title">

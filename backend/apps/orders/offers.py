@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from apps.accounts import core
-from apps.delivery.models import Driver, fleet_enabled
+from apps.delivery.models import Driver, DriverLocation, fleet_enabled
 
 from .models import Order, Trip, TripOffer
 
@@ -44,6 +44,7 @@ def end_trip(order):
     trip = Trip.objects.filter(order=order).first()
     if trip:
         now = timezone.now()
+        DriverLocation.objects.filter(offer__trip=trip).delete()
         expire_offers(trip.offers, now)
         trip.offers.filter(status__in=(Status.OFFERED, Status.ASSIGNED)).update(
             status=Status.RELEASED if order.order_status == "failed" else Status.CANCELLED,
@@ -176,6 +177,7 @@ def driver_trips(driver, language):
             "trip__order__currency",
             "trip__order__total",
             "trip__order__reference",
+            "trip__order__destination",
             "trip__order__restaurant_name",
             "trip__order__restaurant_slug",
             "trip__order__order_status",
@@ -198,6 +200,10 @@ def driver_trips(driver, language):
             offer.trip.status == Trip.Status.PICKED_UP and order.order_status == "out_for_delivery"
         ):
             row["attempt"] = offer.delivery_attempt
+            row["destination"] = {
+                key: order.destination.get(key)
+                for key in ("address", "instructions", "latitude", "longitude")
+            }
             due = offer.trip.cash_due
             if due is not None:
                 row.update(cash_due=format(due, ".2f"), currency=order.currency)
