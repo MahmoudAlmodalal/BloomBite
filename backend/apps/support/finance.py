@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 from hashlib import sha256
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from django.core.paginator import Paginator
 from django.db import IntegrityError, OperationalError, transaction
@@ -14,7 +14,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
 from apps.cart.services import require_active_customer
 from apps.notifications.registry import register_kind
 from apps.notifications.services import enqueue_event
@@ -37,100 +37,6 @@ _ORDER_REF_RE = re.compile(r"^BB-[A-F0-9]{8}$")
 _VALID_STATUSES = set(SupportRefundRequest.Status.values)
 _VALID_ACTIONS = {"approve", "reject", "retry", "complete", "fail", "reconcile"}
 _NOTIFICATIONS_REGISTERED = False
-
-_STATUS_LABELS = {
-    SupportRefundRequest.Status.REQUESTED: ("Awaiting finance review", "بانتظار مراجعة المالية"),
-    SupportRefundRequest.Status.PENDING: ("Pending payout", "بانتظار إتمام الدفع"),
-    SupportRefundRequest.Status.FAILED: ("Failed", "تعذّر الإتمام"),
-    SupportRefundRequest.Status.REJECTED: ("Rejected", "مرفوض"),
-    SupportRefundRequest.Status.COMPLETED: ("Completed", "مكتمل"),
-}
-
-_EVENT_LABELS = {
-    SupportRefundEvent.EventType.REQUESTED: ("Submitted to finance", "تم الإرسال إلى المالية"),
-    SupportRefundEvent.EventType.APPROVED: ("Approved by finance", "تمت الموافقة من المالية"),
-    SupportRefundEvent.EventType.REJECTED: ("Rejected by finance", "تم الرفض من المالية"),
-    SupportRefundEvent.EventType.PENDING: ("Pending confirmation", "بانتظار التأكيد"),
-    SupportRefundEvent.EventType.FAILED: ("Payout failed", "تعذّر الدفع"),
-    SupportRefundEvent.EventType.RETRIED: ("Retry initiated", "تمت إعادة المحاولة"),
-    SupportRefundEvent.EventType.COMPLETED: ("Refund confirmed", "تم تأكيد الاسترداد"),
-    SupportRefundEvent.EventType.RECONCILED: ("Reconciled", "تمت المطابقة"),
-}
-
-_ERRORS = {
-    "conflict": (
-        "This request conflicted with a newer update or existing claim. Refresh and retry.",
-        "تعارض هذا الطلب مع تحديث أحدث أو مطالبة حالية. حدّث الصفحة وحاول مرة أخرى.",
-    ),
-    "active_request_exists": (
-        "This case already has an open refund request awaiting completion or review.",
-        "يوجد بالفعل طلب استرداد مفتوح لهذا الطلب بانتظار المراجعة أو الإتمام.",
-    ),
-    "escalation_already_requested": (
-        "A refund request has already been recorded for this escalation.",
-        "تم تسجيل طلب استرداد مسبقًا لهذا التصعيد.",
-    ),
-    "exceeds_refundable_limit": (
-        "The requested amount exceeds the remaining refundable balance for this order.",
-        "المبلغ المطلوب يتجاوز الرصيد القابل للاسترداد المتبقي لهذا الطلب.",
-    ),
-    "refund_unavailable": (
-        "This order is not eligible for a refund in its current payment state.",
-        "هذا الطلب غير مؤهل للاسترداد في حالة الدفع الحالية.",
-    ),
-    "order_mismatch": (
-        "The order reference does not match the linked support case.",
-        "مرجع الطلب لا يطابق طلب الدعم المرتبط.",
-    ),
-    "case_not_found": (
-        "No support case was found with that reference.",
-        "لم يتم العثور على طلب دعم بهذا المرجع.",
-    ),
-    "invalid_transition": (
-        "That finance action is not available in the current request status.",
-        "هذا الإجراء المالي غير متاح في حالة الطلب الحالية.",
-    ),
-    "invalid_payload": (
-        "Check all required fields and provide a positive amount.",
-        "تحقق من جميع الحقول المطلوبة وأدخل مبلغًا موجبًا.",
-    ),
-    "amount_mismatch": (
-        "The approval amount does not match the requested refund amount.",
-        "مبلغ الموافقة لا يطابق مبلغ الاسترداد المطلوب.",
-    ),
-}
-
-_SUCCESS_MESSAGES = {
-    "submit": (
-        "Refund request recorded for finance review. No money was issued.",
-        "تم تسجيل طلب الاسترداد لمراجعة المالية. لم يتم صرف أي مبلغ.",
-    ),
-    "approve": (
-        "Finance approval processed through the existing refund workflow.",
-        "تمت معالجة موافقة المالية عبر مسار الاسترداد المعتمد.",
-    ),
-    "reject": (
-        "Refund request rejected. No money was issued.",
-        "تم رفض طلب الاسترداد. لم يتم صرف أي مبلغ.",
-    ),
-    "retry": (
-        "Refund retry recorded under the original claim.",
-        "تم تسجيل إعادة المحاولة تحت المطالبة الأصلية.",
-    ),
-    "complete": (
-        "Cash reimbursement marked completed.",
-        "تم تأكيد إتمام التعويض النقدي.",
-    ),
-    "fail": (
-        "Cash reimbursement marked failed. Balance remains reserved for retry.",
-        "تم تسجيل تعذّر التعويض النقدي. يبقى الرصيد محجوزًا لإعادة المحاولة.",
-    ),
-    "reconcile": (
-        "Request status reconciled with the order payment ledger.",
-        "تمت مطابقة حالة الطلب مع سجل مدفوعات الطلب.",
-    ),
-}
-
 
 @dataclass(frozen=True)
 class RefundableState:
@@ -796,12 +702,21 @@ def _submit_refund_request(request) -> FinanceResult:
                 return FinanceResult(None, 409, "exceeds_refundable_limit")
 
             latest_escalation = (
-                SupportCaseEvent.objects.filter(
-                    case=case, event_type=SupportCaseEvent.EventType.ESCALATED
+                case.events.filter(
+                    event_type=SupportCaseEvent.EventType.ESCALATED,
+                    escalated_to=SupportCase.EscalationTarget.FINANCE,
                 )
                 .order_by("-created_at", "-id")
                 .first()
             )
+            # New form submissions for a recorded escalation share one database key.
+            escalation_key = (
+                f"event:{latest_escalation.pk}" if latest_escalation else payload["escalation_key"]
+            )
+            if latest_escalation and latest_escalation.refund_requests.exclude(
+                status=SupportRefundRequest.Status.REJECTED
+            ).exists():
+                return FinanceResult(None, 409, "escalation_already_requested")
             req = SupportRefundRequest.objects.create(
                 case=case,
                 order=order,
@@ -815,7 +730,7 @@ def _submit_refund_request(request) -> FinanceResult:
                 order_reason=_build_order_reason(case, payload["rationale"]),
                 status=SupportRefundRequest.Status.REQUESTED,
                 submission_key=payload["submission_key"],
-                escalation_key=payload["escalation_key"],
+                escalation_key=escalation_key,
                 request_fingerprint=payload["fingerprint"],
             )
             SupportRefundEvent.objects.create(
@@ -1266,13 +1181,12 @@ def _filtered_requests(request):
     return qs, None
 
 
-def _decorate_request(req: SupportRefundRequest, idx: int):
-    req.status_label = _STATUS_LABELS.get(req.status, (req.status, req.status))[idx]
-    req.state = refundable_state(req.order)
-    req.event_rows = list(req.events.select_related("actor").order_by("created_at", "id"))
-    for event in req.event_rows:
-        event.label = _EVENT_LABELS.get(event.event_type, (event.event_type, event.event_type))[idx]
-    return req
+def _request_page(qs, request):
+    page = Paginator(qs, 25).get_page(request.GET.get("page"))
+    ids = list(page.object_list.values_list("pk", flat=True))
+    _sync_if_drifted(ids)
+    page.object_list = list(qs.filter(pk__in=ids))
+    return page
 
 
 @core.endpoint(method="GET", access="customer")
@@ -1334,16 +1248,9 @@ def staff_refunds(request):
     qs, err = _filtered_requests(request)
     if err is not None:
         return core.error(err, 400)
-    rows = list(qs[:100])
-    _sync_if_drifted([row.pk for row in rows])
-    refreshed = list(
-        SupportRefundRequest.objects.select_related(
-            "case", "order", "requested_by", "decided_by", "refund", "cash_reimbursement"
-        )
-        .filter(pk__in=[row.pk for row in rows])
-        .order_by("-updated_at", "-created_at", "-id")
-    )
-    return JsonResponse({"requests": [serialize_staff_request(row) for row in refreshed]})
+    page = _request_page(qs, request)
+
+    return JsonResponse({"requests": [serialize_staff_request(row) for row in page]})
 
 
 @core.endpoint(method="POST", access="platform")
@@ -1366,149 +1273,4 @@ def staff_refund_decision(request):
     return JsonResponse(
         serialize_staff_request(result.request_obj, replayed=result.replayed),
         status=result.status_code,
-    )
-
-
-@core.endpoint(method=("GET", "POST"), access="platform")
-def support_refunds_console(request):
-    """Staff HTML console for support agents to submit and track finance refund requests."""
-    idx = 0 if request.identity.language == "en" else 1
-    status = 200
-    message = None
-    error_message = None
-
-    if request.method == "POST":
-        try:
-            with transaction.atomic():
-                denial = console_denial(request, "support")
-                if denial is not None:
-                    return denial
-                result = _submit_refund_request(request)
-        except IntegrityError:
-            status = 409
-            error_message = _ERRORS["conflict"][idx]
-        except OperationalError as exc:
-            if getattr(exc.__cause__, "sqlstate", None) not in ("40001", "40P01"):
-                raise
-            status = 409
-            error_message = _ERRORS["conflict"][idx]
-        else:
-            status = result.status_code
-            if result.error_code is not None:
-                error_message = _ERRORS.get(result.error_code, _ERRORS["invalid_payload"])[idx]
-            else:
-                message = _SUCCESS_MESSAGES["submit"][idx]
-    else:
-        denial = console_denial(request, "support")
-        if denial is not None:
-            return denial
-
-    selected_ref = parse_case_reference(
-        (request.data.get("reference") if request.method == "POST" else None)
-        or request.GET.get("reference", "")
-    )
-    qs, _ = _filtered_requests(request)
-    if qs is None:
-        qs = SupportRefundRequest.objects.none()
-    if selected_ref:
-        qs = qs.filter(case__reference=selected_ref)
-    rows = list(qs[:100])
-    _sync_if_drifted([row.pk for row in rows])
-    refreshed = list(
-        SupportRefundRequest.objects.select_related(
-            "case", "order", "requested_by", "decided_by", "refund", "cash_reimbursement"
-        )
-        .filter(pk__in=[row.pk for row in rows])
-        .order_by("-updated_at", "-created_at", "-id")
-    )
-    page = Paginator(refreshed, 25).get_page(request.GET.get("page"))
-    for row in page:
-        _decorate_request(row, idx)
-
-    cases = list(
-        SupportCase.objects.select_related("order").order_by("-updated_at", "-id")[:50]
-    )
-    for case in cases:
-        case.refund_state = refundable_state(case.order)
-
-    return render_console(
-        request,
-        "support/finance_requests.html",
-        {
-            "page": page,
-            "cases": cases,
-            "selected_reference": selected_ref or "",
-            "submission_key": f"supref-{uuid4().hex}",
-            "message": message,
-            "error_message": error_message,
-        },
-        status=status,
-    )
-
-
-@core.endpoint(method=("GET", "POST"), access="platform")
-def finance_refunds_console(request):
-    """Finance-only HTML console to review, approve, reject, retry, confirm, and reconcile."""
-    idx = 0 if request.identity.language == "en" else 1
-    status = 200
-    message = None
-    error_message = None
-
-    if request.method == "POST":
-        try:
-            with transaction.atomic():
-                denial = console_denial(request, "finance")
-                if denial is not None:
-                    return denial
-                result = _decide_refund_request(request)
-        except IntegrityError:
-            status = 409
-            error_message = _ERRORS["conflict"][idx]
-        except OperationalError as exc:
-            if getattr(exc.__cause__, "sqlstate", None) not in ("40001", "40P01"):
-                raise
-            status = 409
-            error_message = _ERRORS["conflict"][idx]
-        else:
-            status = result.status_code
-            action = str(request.data.get("action") or "")
-            if result.error_code is not None:
-                error_message = _ERRORS.get(result.error_code, _ERRORS["invalid_payload"])[idx]
-            else:
-                message = _SUCCESS_MESSAGES.get(action, _SUCCESS_MESSAGES["reconcile"])[idx]
-    else:
-        denial = console_denial(request, "finance")
-        if denial is not None:
-            return denial
-
-    status_filter = request.GET.get("status", "")
-    qs, _ = _filtered_requests(request)
-    if qs is None:
-        qs = SupportRefundRequest.objects.none()
-        status_filter = ""
-    rows = list(qs[:100])
-    _sync_if_drifted([row.pk for row in rows])
-    refreshed = list(
-        SupportRefundRequest.objects.select_related(
-            "case", "order", "requested_by", "decided_by", "refund", "cash_reimbursement"
-        )
-        .filter(pk__in=[row.pk for row in rows])
-        .order_by("-updated_at", "-created_at", "-id")
-    )
-    page = Paginator(refreshed, 25).get_page(request.GET.get("page"))
-    for row in page:
-        _decorate_request(row, idx)
-        row.action_key = f"finact-{uuid4().hex}"
-
-    return render_console(
-        request,
-        "support/finance_review.html",
-        {
-            "page": page,
-            "status_filter": status_filter,
-            "statuses": [(key, labels[idx]) for key, labels in _STATUS_LABELS.items()],
-            "message": message,
-            "error_message": error_message,
-        },
-        status=status,
     )

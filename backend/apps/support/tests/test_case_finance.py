@@ -1183,6 +1183,7 @@ def test_html_consoles_render_bilingual_with_csp_and_process_forms(
     assert case.reference in sup_html
     assert order["reference"] in sup_html
 
+    case.events.create(actor_role="support", event_type="escalated", escalated_to="finance")
     sup_post = agent_client.post(
         SUPPORT_CONSOLE_URL,
         {
@@ -1224,6 +1225,12 @@ def test_html_consoles_render_bilingual_with_csp_and_process_forms(
     assert "HTML-FIN-EVIDENCE" in fin_post.content.decode()
     req.refresh_from_db()
     assert req.status == "completed"
+    duplicate = agent_client.post(SUPPORT_CONSOLE_URL, {
+        "grant_id": agent_grant.pk, "reference": case.reference, "amount": "15.00",
+        "rationale": "HTML-SUPPORT-RATIONALE", "submission_key": "second-tab",
+        "escalation_key": "different-client-key",
+    })
+    assert duplicate.status_code == 409
 
 
 def test_rolled_back_approval_leaves_no_refund_or_notification(
@@ -1270,3 +1277,23 @@ def test_rolled_back_approval_leaves_no_refund_or_notification(
         ]
         == "requested"
     )
+
+
+def test_finance_reviewer_can_reach_oldest_of_101_pending_requests(electronic_case_setup):
+    from apps.support.finance_models import SupportRefundRequest
+
+    _, _, customer, order, _ = electronic_case_setup
+    agent, _, _ = _platform_client("queue-agent@example.test", support=True)
+    _, _, reviewer = _platform_client("queue-finance@example.test", finance=True)
+    for index in range(101):
+        key = f"queue-{index}"
+        case = _make_case(customer, order["id"], submission_key=key)
+        SupportRefundRequest.objects.create(
+            case=case, order_id=order["id"], requested_by=agent, payment_method="electronic",
+            claim=key.upper(), amount="1.00", currency="ILS", rationale=f"Request number {index}",
+            order_reason="Missing item", submission_key=key, escalation_key=key,
+            request_fingerprint="c" * 64,
+        )
+    page = reviewer.get(FINANCE_CONSOLE_URL, {"status": "requested", "page": 5})
+    assert page.status_code == 200
+    assert "Request number 0" in page.content.decode()

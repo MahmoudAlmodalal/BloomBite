@@ -100,4 +100,8 @@
   <p class="panel muted">{% if en %}No refund requests recorded yet.{% else %}لا توجد طلبات استرداد مسجّلة بعد.{% endif %}</p>
   {% endfor %}
 </section>
+<nav class="row">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;reference={{ selected_reference }}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;reference={{ selected_reference }}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+</nav>
 {% endblock %}

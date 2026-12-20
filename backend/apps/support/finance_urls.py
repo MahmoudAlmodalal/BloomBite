@@ -2,11 +2,10 @@ from django.urls import path
 
 from .finance import (
     customer_case_refunds,
-    finance_refunds_console,
     staff_refund_decision,
     staff_refunds,
-    support_refunds_console,
 )
+from .finance_console import finance_refunds_console, support_refunds_console
 
 urlpatterns = [
     path("account/support/cases/refunds", customer_case_refunds),
