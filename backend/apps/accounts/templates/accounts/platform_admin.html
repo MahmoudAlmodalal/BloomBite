@@ -28,6 +28,12 @@
           <label class="row"><input type="checkbox" name="operations" {% if member.operations %}checked{% endif %}> {% if en %}Restaurant operations{% else %}عمليات المطاعم{% endif %}</label>
           <label class="row"><input type="checkbox" name="support" {% if member.support %}checked{% endif %}> {% if en %}Support{% else %}الدعم{% endif %}</label>
           <label class="row"><input type="checkbox" name="finance" {% if member.finance %}checked{% endif %}> {% if en %}Finance{% else %}الشؤون المالية{% endif %}</label>
+          <label class="row"><input type="checkbox" name="cashier" {% if member.cashier %}checked{% endif %}> {% if en %}Cashier{% else %}أمين الصندوق{% endif %}</label>
+          <label class="row"><input type="checkbox" name="provider_reconcile" {% if member.provider_reconcile %}checked{% endif %}> {% if en %}Provider reconciliation{% else %}مطابقة مزود الدفع{% endif %}</label>
+          <label class="row"><input type="checkbox" name="settlement_prepare" {% if member.settlement_prepare %}checked{% endif %}> {% if en %}Prepare settlements{% else %}إعداد التسويات{% endif %}</label>
+          <label class="row"><input type="checkbox" name="settlement_review" {% if member.settlement_review %}checked{% endif %}> {% if en %}Review settlements{% else %}مراجعة التسويات{% endif %}</label>
+          <label class="row"><input type="checkbox" name="payout_record" {% if member.payout_record %}checked{% endif %}> {% if en %}Record payouts{% else %}تسجيل الدفعات{% endif %}</label>
+          <label class="row"><input type="checkbox" name="payout_reconcile" {% if member.payout_reconcile %}checked{% endif %}> {% if en %}Reconcile payouts{% else %}مطابقة الدفعات{% endif %}</label>
         </fieldset>
         <label>{% if en %}Reason for change{% else %}سبب التغيير{% endif %}
           <input name="reason" maxlength="500" required>

@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 
-from .models.core import LoginSession, User
+from .models.core import FINANCE_PERMISSIONS, LoginSession, User
 
 
 def error(code, status=400):
@@ -114,6 +114,7 @@ def check_permission(session, access):
             "operations": grant.can_manage or grant.operations,
             "support": grant.support,
             "finance": grant.finance,
+            **{flag: getattr(grant, flag) for flag in FINANCE_PERMISSIONS},
         }
     elif grant.role == "driver":
         allowed = {"driver": True}
@@ -203,6 +204,7 @@ def session_data(login_session):
                 "operations": grant.operations or grant.can_manage,
                 "support": grant.support,
                 "finance": grant.finance,
+                **{flag: getattr(grant, flag) for flag in FINANCE_PERMISSIONS},
                 "restaurant_id": grant.restaurant_id,
                 "restaurant_name": (
                     (restaurant.name_ar if user.language == "ar" else restaurant.name_en)

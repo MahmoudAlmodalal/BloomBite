@@ -5,6 +5,7 @@ import re
 from apps.catalog.services.onboarding import PROFILE_FIELDS
 
 from .models import OperatorEvent
+from .models.core import FINANCE_PERMISSIONS
 
 _PRIVATE_TEXT = re.compile(r"\S+@\S+|\+?\d(?:[ ()-]*\d){6,}|[A-Za-z0-9_-]{32,}")
 
@@ -14,6 +15,7 @@ _PUBLIC_KEYS = {
     "operations",
     "finance",
     "support",
+    *FINANCE_PERMISSIONS,
     "member_role",
     "role",
     "state",

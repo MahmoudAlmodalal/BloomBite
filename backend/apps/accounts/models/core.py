@@ -66,6 +66,16 @@ class GrantQuerySet(models.QuerySet):
         )
 
 
+FINANCE_PERMISSIONS = (
+    "cashier",
+    "provider_reconcile",
+    "settlement_prepare",
+    "settlement_review",
+    "payout_record",
+    "payout_reconcile",
+)
+
+
 class Grant(ScopedRole):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="grants")
     role = models.CharField(max_length=16)
@@ -75,6 +85,12 @@ class Grant(ScopedRole):
     operations = models.BooleanField(default=False)
     support = models.BooleanField(default=False)
     finance = models.BooleanField(default=False)
+    cashier = models.BooleanField(default=False)
+    provider_reconcile = models.BooleanField(default=False)
+    settlement_prepare = models.BooleanField(default=False)
+    settlement_review = models.BooleanField(default=False)
+    payout_record = models.BooleanField(default=False)
+    payout_reconcile = models.BooleanField(default=False)
     revision = models.PositiveBigIntegerField(default=1)
     objects = GrantQuerySet.as_manager()
 

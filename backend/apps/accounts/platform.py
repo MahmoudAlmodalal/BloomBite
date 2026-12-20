@@ -9,9 +9,10 @@ from django.utils import timezone
 from . import audit, core
 from .console import console_denial, render_console
 from .models import Grant, Invitation, OperatorEvent, User
+from .models.core import FINANCE_PERMISSIONS
 from .validators import account_email
 
-_PERMISSIONS = ("can_manage", "operations", "support", "finance")
+_PERMISSIONS = ("can_manage", "operations", "support", "finance", *FINANCE_PERMISSIONS)
 
 
 def _identifier(value):

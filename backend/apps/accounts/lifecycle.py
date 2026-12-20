@@ -14,6 +14,7 @@ from apps.catalog.models import Restaurant
 from .audit import record
 from .core import endpoint, error, require_scope, revoke_all
 from .models import Grant, Invitation, LoginSession, OperatorEvent, User
+from .models.core import FINANCE_PERMISSIONS
 from .team import (
     cancel_invitations,
     issue_invitation,
@@ -195,6 +196,8 @@ def _accept(request, *, register):
                 grant.can_manage = False
                 grant.member_role = invitation.member_role
                 grant.operations = grant.support = grant.finance = False
+                for flag in FINANCE_PERMISSIONS:
+                    setattr(grant, flag, False)
                 grant.save(
                     update_fields=[
                         "revision",
@@ -204,6 +207,7 @@ def _accept(request, *, register):
                         "operations",
                         "support",
                         "finance",
+                        *FINANCE_PERMISSIONS,
                     ]
                 )
             if register or reauthenticate:
