@@ -10,6 +10,12 @@ export type Grant = {
   operations: boolean;
   support: boolean;
   finance: boolean;
+  cashier: boolean;
+  provider_reconcile: boolean;
+  settlement_prepare: boolean;
+  settlement_review: boolean;
+  payout_record: boolean;
+  payout_reconcile: boolean;
 };
 
 export type Session = {

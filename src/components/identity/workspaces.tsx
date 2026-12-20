@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, replaceSession, type Grant, type Session } from "./api";
 import { useAction } from "./action";
 import { Operator } from "./operator";
+import { Finance } from "./finance";
 import { Operations } from "./operations";
 import { KitchenQueue } from "./kitchen-queue";
 import { OwnerReviews } from "./owner-reviews";
@@ -94,6 +95,7 @@ export function Workspaces({ user }: { user: Session }) {
         </form>
       </details>
     </fieldset>
+    {active && <Finance key={active.id} grant={active} user={user} />}
     {active?.role === "restaurant" && (active.member_role === "owner" || active.member_role === "manager") &&
       <>
         <DispatchQueue key={`dispatch-${active.id}`} user={user} grant={active} />
