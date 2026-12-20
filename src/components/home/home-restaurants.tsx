@@ -3,6 +3,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogFailure } from "@/components/catalog/catalog-failure";
 import { CatalogImage } from "@/components/catalog/catalog-menu";
+import {
+  RestaurantRatingBadge,
+  RestaurantRatingsProvider,
+} from "@/components/reviews/restaurant-ratings";
 import { getRestaurants } from "@/lib/catalog";
 import { DiscoveryHeading } from "./home-discovery";
 import { DiscoveryGlyph } from "./home-discovery-glyph";
@@ -32,18 +36,23 @@ async function RestaurantList({ root, locale }: Props) {
   if (!result.data.length) {
     return <p role="status">{locale === "en" ? "No restaurants available" : "لا توجد مطاعم متاحة"}</p>;
   }
-  return result.data.map(restaurant => (
-    <article key={restaurant.id} data-restaurant-id={restaurant.id} className={styles.card}>
-      <CatalogImage src={restaurant.cover_url} alt="" className={styles.photo} />
-      <div className={styles.copy}>
-        <h3>
-          <Link className={styles.open} href={`${root}/restaurants/${restaurant.slug}`} prefetch={false}>
-            {restaurant.name[locale]}
-          </Link>
-        </h3>
-        <p>{restaurant.description[locale]}</p>
-        <span className={styles.view}>{locale === "en" ? "View menu" : "عرض القائمة"}</span>
-      </div>
-    </article>
-  ));
+  return (
+    <RestaurantRatingsProvider>
+      {result.data.map(restaurant => (
+        <article key={restaurant.id} data-restaurant-id={restaurant.id} className={styles.card}>
+          <CatalogImage src={restaurant.cover_url} alt="" className={styles.photo} />
+          <div className={styles.copy}>
+            <h3>
+              <Link className={styles.open} href={`${root}/restaurants/${restaurant.slug}`} prefetch={false}>
+                {restaurant.name[locale]}
+              </Link>
+            </h3>
+            <p>{restaurant.description[locale]}</p>
+            <RestaurantRatingBadge restaurantId={restaurant.id} slug={restaurant.slug} locale={locale} />
+            <span className={styles.view}>{locale === "en" ? "View menu" : "عرض القائمة"}</span>
+          </div>
+        </article>
+      ))}
+    </RestaurantRatingsProvider>
+  );
 }

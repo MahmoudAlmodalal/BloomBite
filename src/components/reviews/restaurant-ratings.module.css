@@ -1,0 +1,20 @@
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--bb-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.star {
+  color: var(--bb-text-brand);
+}
+
+.count,
+.empty {
+  color: var(--bb-text-secondary);
+  font-weight: 600;
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Coverage } from "@/components/delivery/coverage";
+import { RestaurantReviews } from "@/components/reviews/restaurant-reviews";
 import type { Menu, MenuAvailability } from "@/lib/catalog";
 import styles from "./catalog-menu.module.css";
 
@@ -54,10 +55,16 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availab
   const en = lang === "en";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const selectedId = useSearchParams().get("section");
+  const searchParams = useSearchParams();
+  const selectedId = searchParams.get("section");
+  const ratingParam = searchParams.get("rating");
   const selected = menu.sections.find(section => section.id === selectedId);
   const sections = selected ? [selected] : menu.sections;
-  const otherHref = `${alternateRoot}/restaurants/${menu.slug}${selected ? `?section=${selected.id}` : ""}`;
+  const query = new URLSearchParams();
+  if (selected) query.set("section", selected.id);
+  if (ratingParam && /^[1-5]$/.test(ratingParam)) query.set("rating", ratingParam);
+  const suffix = query.toString();
+  const otherHref = `${alternateRoot}/restaurants/${menu.slug}${suffix ? `?${suffix}` : ""}`;
 
   // Keep the filter in direct links and across language changes without a server navigation.
   function filter(id?: string) {
@@ -93,6 +100,7 @@ export function CatalogMenu({ menu, lang, homeHref, alternateRoot, dark, availab
         </div>
       </header>
       <Coverage restaurantId={menu.id} en={en} root={homeHref === "/" ? "" : homeHref} />
+      <RestaurantReviews slug={menu.slug} lang={lang} />
       {menu.sections.length === 0 ? (
         <p role="status">{en ? "No menu sections yet" : "لا توجد أقسام في القائمة بعد"}</p>
       ) : (
