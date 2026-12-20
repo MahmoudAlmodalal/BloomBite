@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from .banner_models import Banner  # noqa: F401
 
 
 class Campaign(models.Model):

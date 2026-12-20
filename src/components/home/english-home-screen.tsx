@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CategoryStrip } from "@/components/home/category-strip";
 import { CuratedPicks } from "@/components/home/curated-picks";
+import { HomeBanners } from "@/components/home/home-banners";
 import { HomeDeals } from "@/components/home/home-deals";
 import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
@@ -55,6 +56,7 @@ export function EnglishHomeScreen({
     </div>
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
+        <HomeBanners locale="en" root={root} />
         <HomeRestaurants locale="en" root={root} />
         <CuratedPicks locale="en" root={root} />
         <CategoryStrip locale="en" root={root} />

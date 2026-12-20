@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CategoryStrip } from "@/components/home/category-strip";
 import { CuratedPicks } from "@/components/home/curated-picks";
+import { HomeBanners } from "@/components/home/home-banners";
 import { HomeDeals } from "@/components/home/home-deals";
 import { DecideForMe, HomeKitchens } from "@/components/home/home-discovery";
 import { HomeHeader } from "@/components/home/home-header";
@@ -37,6 +38,7 @@ export default function Home({ searchParams }: { searchParams?: SearchParams }) 
       </div>
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>
+          <HomeBanners locale="ar" root="" />
           <HomeRestaurants />
           <CuratedPicks />
           <CategoryStrip />

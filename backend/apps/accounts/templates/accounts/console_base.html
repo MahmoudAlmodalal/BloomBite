@@ -75,6 +75,8 @@
           <a href="/api/v1/staff/console/cash-reimbursements">{% if en %}Cash reimbursements{% else %}المبالغ النقدية المستردة{% endif %}</a>
         {% endif %}
         {% if grant.can_manage or grant.operations %}
+          <a href="/api/v1/staff/console/promotions">{% if en %}Promotions{% else %}العروض{% endif %}</a>
+          <a href="/api/v1/staff/console/banners?grant_id={{ grant.pk }}">{% if en %}Banners{% else %}اللافتات{% endif %}</a>
           <a href="/api/v1/staff/console">{% if en %}Restaurants{% else %}المطاعم{% endif %}</a>
           <a href="/api/v1/staff/console/orders">{% if en %}Orders{% else %}الطلبات{% endif %}</a>
           <a href="/api/v1/staff/console/drivers">{% if en %}Drivers{% else %}السائقون{% endif %}</a>

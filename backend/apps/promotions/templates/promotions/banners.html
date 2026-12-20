@@ -1,0 +1,136 @@
+{% extends "accounts/console_base.html" %}
+{% block head %}
+  <style nonce="{{ nonce }}">
+    .banner-preview {width:100%; max-height:11rem; object-fit:cover; border-radius:.75rem; border:1px solid var(--line); background:var(--bg)}
+    .preview-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:1rem}
+  </style>
+{% endblock %}
+{% block content %}
+  <h1>{% if en %}Promotional banners{% else %}البنرات الترويجية{% endif %}</h1>
+  <p class="muted">
+    {% if en %}
+      Schedule localized HTTPS media for approved campaigns and link customers to visible, eligible restaurants or items.
+    {% else %}
+      جدول وسائط HTTPS مترجمة للحملات المعتمدة ووجّه العملاء إلى مطاعم أو أصناف ظاهرة ومؤهلة.
+    {% endif %}
+  </p>
+
+  {% if saved %}
+    <p role="status" class="success">
+      {% if en %}Banner changes saved.{% else %}تم حفظ تغييرات البنر.{% endif %}
+    </p>
+  {% endif %}
+  {% if error_message %}
+    <p role="alert" class="error">{{ error_message }}</p>
+  {% endif %}
+
+  <form class="panel" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="action" value="create">
+    <h2>{% if en %}Schedule new banner{% else %}جدولة بنر جديد{% endif %}</h2>
+    <div class="grid">
+      <label>
+        {% if en %}Approved campaign{% else %}الحملة المعتمدة{% endif %}
+        <select name="campaign_id" required>
+          {% for campaign in campaigns %}
+            <option value="{{ campaign.pk }}">{{ campaign.code }} — {% if en %}{{ campaign.active_version.title_en }}{% else %}{{ campaign.active_version.title_ar }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        {% if en %}Destination restaurant{% else %}المطعم المستهدف{% endif %}
+        <select name="restaurant_id" required>
+          {% for restaurant in restaurants %}
+            <option value="{{ restaurant.pk }}">{% if en %}{{ restaurant.name_en }}{% else %}{{ restaurant.name_ar }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        {% if en %}Optional item{% else %}صنف اختياري{% endif %}
+        <select name="item_id">
+          <option value="">{% if en %}Restaurant home{% else %}صفحة المطعم{% endif %}</option>
+          {% for item in items %}
+            <option value="{{ item.pk }}">{% if en %}{{ item.name_en }} ({{ item.section.restaurant.name_en }}){% else %}{{ item.name_ar }} ({{ item.section.restaurant.name_ar }}){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="grid">
+      <label>{% if en %}Title (English){% else %}العنوان (إنجليزي){% endif %} <input name="title_en" maxlength="120" required></label>
+      <label>{% if en %}Title (Arabic){% else %}العنوان (عربي){% endif %} <input name="title_ar" maxlength="120" required></label>
+    </div>
+    <div class="grid">
+      <label>{% if en %}Image URL (English HTTPS){% else %}رابط الصورة (إنجليزي HTTPS){% endif %} <input type="url" name="image_url_en" maxlength="2048" required></label>
+      <label>{% if en %}Image URL (Arabic HTTPS){% else %}رابط الصورة (عربي HTTPS){% endif %} <input type="url" name="image_url_ar" maxlength="2048" required></label>
+    </div>
+    <div class="grid">
+      <label>{% if en %}Starts at (ISO with timezone){% else %}يبدأ في (ISO مع المنطقة الزمنية){% endif %} <input name="starts_at" placeholder="2026-12-20T12:00:00Z" required></label>
+      <label>{% if en %}Ends at (ISO with timezone){% else %}ينتهي في (ISO مع المنطقة الزمنية){% endif %} <input name="ends_at" placeholder="2026-12-27T12:00:00Z" required></label>
+      <label>{% if en %}Sort order{% else %}ترتيب العرض{% endif %} <input type="number" name="sort_order" min="0" value="0"></label>
+    </div>
+    <label class="row"><input type="checkbox" name="is_active" checked> {% if en %}Active{% else %}نشط{% endif %}</label>
+    <div><button>{% if en %}Create banner{% else %}إنشاء بنر{% endif %}</button></div>
+  </form>
+
+  {% for banner in banners %}
+    <section class="panel">
+      <div class="row split">
+        <div>
+          <h2>{% if en %}{{ banner.title_en }}{% else %}{{ banner.title_ar }}{% endif %}</h2>
+          <p class="muted">
+            {{ banner.campaign.code }} ·
+            {% if en %}{{ banner.restaurant.name_en }}{% else %}{{ banner.restaurant.name_ar }}{% endif %}
+            {% if banner.item %}· {% if en %}{{ banner.item.name_en }}{% else %}{{ banner.item.name_ar }}{% endif %}{% endif %}
+          </p>
+        </div>
+        <div class="row">
+          <span class="badge">{% if banner.is_active %}{% if en %}Active{% else %}نشط{% endif %}{% else %}{% if en %}Paused{% else %}موقوف{% endif %}{% endif %}</span>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+            <input type="hidden" name="action" value="toggle">
+            <input type="hidden" name="banner_id" value="{{ banner.pk }}">
+            <button class="secondary">{% if banner.is_active %}{% if en %}Pause{% else %}إيقاف{% endif %}{% else %}{% if en %}Resume{% else %}استئناف{% endif %}{% endif %}</button>
+          </form>
+        </div>
+      </div>
+      <div class="preview-grid">
+        <div class="stack">
+          <span class="muted">{% if en %}English preview{% else %}معاينة الإنجليزية{% endif %}</span>
+          <img class="banner-preview" src="{{ banner.image_url_en }}" alt="{{ banner.title_en }}">
+        </div>
+        <div class="stack">
+          <span class="muted">{% if en %}Arabic preview{% else %}معاينة العربية{% endif %}</span>
+          <img class="banner-preview" src="{{ banner.image_url_ar }}" alt="{{ banner.title_ar }}">
+        </div>
+      </div>
+      <form class="stack" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="banner_id" value="{{ banner.pk }}">
+        <input type="hidden" name="campaign_id" value="{{ banner.campaign_id }}">
+        <input type="hidden" name="restaurant_id" value="{{ banner.restaurant_id }}">
+        <input type="hidden" name="item_id" value="{% if banner.item_id %}{{ banner.item_id }}{% endif %}">
+        <div class="grid">
+          <label>{% if en %}Title (English){% else %}العنوان (إنجليزي){% endif %} <input name="title_en" maxlength="120" value="{{ banner.title_en }}" required></label>
+          <label>{% if en %}Title (Arabic){% else %}العنوان (عربي){% endif %} <input name="title_ar" maxlength="120" value="{{ banner.title_ar }}" required></label>
+        </div>
+        <div class="grid">
+          <label>{% if en %}Image URL (English){% else %}رابط الصورة (إنجليزي){% endif %} <input type="url" name="image_url_en" maxlength="2048" value="{{ banner.image_url_en }}" required></label>
+          <label>{% if en %}Image URL (Arabic){% else %}رابط الصورة (عربي){% endif %} <input type="url" name="image_url_ar" maxlength="2048" value="{{ banner.image_url_ar }}" required></label>
+        </div>
+        <div class="grid">
+          <label>{% if en %}Starts at{% else %}يبدأ في{% endif %} <input name="starts_at" value="{{ banner.starts_at|date:'c' }}" required></label>
+          <label>{% if en %}Ends at{% else %}ينتهي في{% endif %} <input name="ends_at" value="{{ banner.ends_at|date:'c' }}" required></label>
+          <label>{% if en %}Sort order{% else %}ترتيب العرض{% endif %} <input type="number" name="sort_order" min="0" value="{{ banner.sort_order }}"></label>
+        </div>
+        <label class="row"><input type="checkbox" name="is_active"{% if banner.is_active %} checked{% endif %}> {% if en %}Active{% else %}نشط{% endif %}</label>
+        <div><button class="secondary">{% if en %}Save banner{% else %}حفظ البنر{% endif %}</button></div>
+      </form>
+    </section>
+  {% empty %}
+    <p class="panel muted">{% if en %}No banners scheduled yet.{% else %}لا توجد بنرات مجدولة بعد.{% endif %}</p>
+  {% endfor %}
+{% endblock %}

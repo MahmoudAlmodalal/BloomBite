@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CategoryStrip } from "./category-strip";
 import { CuratedPicks } from "./curated-picks";
+import { HomeBanners } from "./home-banners";
 import { HomeDeals } from "./home-deals";
 import { DecideForMe, HomeKitchens } from "./home-discovery";
 import { HomeHeader } from "./home-header";
@@ -58,6 +59,7 @@ export function DarkArHome({
     <div className={styles.blob} aria-hidden="true"/>
     <div className={styles.top}><HomeHeader addressHref={`${root}/account/addresses`} searchHref={`${root}/search`} filtersHref={categories} notificationsHref={notifications}/></div>
     <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}><div className={styles.content}>
+      <HomeBanners locale="ar" root={root}/>
       <HomeRestaurants root={root}/>
       <CuratedPicks root={root}/>
       <CategoryStrip root={root}/>
