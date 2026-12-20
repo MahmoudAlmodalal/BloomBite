@@ -1,5 +1,6 @@
 """Driver roster administration and the signed-in driver's shift controls."""
 
+from datetime import date
 from uuid import UUID
 
 from django.db import transaction
@@ -10,6 +11,7 @@ from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 from apps.accounts.models import Grant, LoginSession
 from apps.catalog.models import Restaurant
+from apps.orders.driver_history import driver_history
 from apps.orders.offers import driver_trips
 
 from .models import Driver, fleet_enabled
@@ -135,6 +137,7 @@ def availability(request):
     )
     if not driver:
         return core.error("driver_not_approved", 403)
+    day = timezone.now().date()
     if request.method == "POST":
         if (
             request.GET
@@ -144,13 +147,21 @@ def availability(request):
             return core.error("invalid")
         driver.available = request.data["available"]
         driver.save(update_fields=["available"])
-    elif set(request.GET) != {"grant_id"}:
+    elif set(request.GET) - {"grant_id", "history_date"}:
         return core.error("invalid")
+    elif "history_date" in request.GET:
+        try:
+            day = date.fromisoformat(request.GET["history_date"])
+        except ValueError:
+            return core.error("invalid")
+        if request.GET.getlist("history_date") != [day.isoformat()]:
+            return core.error("invalid")
     restaurant = driver.restaurant
     return JsonResponse(
         {
             "grant_id": driver.grant_id,
             "trips": driver_trips(driver, request.identity.language),
+            "history": driver_history(driver, day),
             "mode": driver.mode,
             "restaurant_id": driver.restaurant_id,
             "restaurant_name": (
