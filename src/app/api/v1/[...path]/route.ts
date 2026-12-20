@@ -61,8 +61,9 @@ async function forward(request: NextRequest) {
     });
     for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
     responseHeaders.set("Content-Type", result.headers.get("content-type") || "application/json");
+    responseHeaders.set("X-Content-Type-Options", "nosniff");
     if (pathname.startsWith("/api/v1/staff/console") || pathname === "/api/v1/workspace/statements") {
-      for (const name of ["content-security-policy", "x-frame-options", "referrer-policy", "x-content-type-options"]) {
+      for (const name of ["content-security-policy", "x-frame-options", "referrer-policy"]) {
         const value = result.headers.get(name);
         if (value) responseHeaders.set(name, value);
       }
