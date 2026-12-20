@@ -111,14 +111,14 @@ export function Workspaces({ user }: { user: Session }) {
           : active.support ? "/api/v1/staff/console/support" : "/api/v1/staff/console/cash-reimbursements"}>
           {en ? "Staff console" : "لوحة الموظفين"}
         </a>}
-      {active.support && <>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Django serves the console as HTML. */}
-        <a href="/api/v1/staff/console/cases">{en ? "Support cases" : "طلبات الدعم"}</a>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Django serves the console as HTML. */}
-        <a href="/api/v1/staff/console/review-reports">{en ? "Review reports" : "بلاغات التقييمات"}</a>
-      </>}
-      {active.support && <a href={"/api/v1/staff/console/" + "support-refunds"}>{en ? "Request a refund" : "طلب استرداد"}</a>}
-      {active.finance && <a href={"/api/v1/staff/console/" + "finance-refunds"}>{en ? "Review refund requests" : "مراجعة طلبات الاسترداد"}</a>}
+      {[
+        { allowed: active.support, path: "cases", label: en ? "Support cases" : "طلبات الدعم" },
+        { allowed: active.support, path: "review-reports", label: en ? "Review reports" : "بلاغات التقييمات" },
+        { allowed: active.support, path: "support-refunds", label: en ? "Request a refund" : "طلب استرداد" },
+        { allowed: active.finance, path: "finance-refunds", label: en ? "Review refund requests" : "مراجعة طلبات الاسترداد" },
+      ].map(({ allowed, path, label }) =>
+        allowed && <a key={path} href={`/api/v1/staff/console/${path}`}>{label}</a>
+      )}
       {active.can_manage && <Operator user={user} />}
     </>}
   </>;

@@ -59,6 +59,47 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
+  testWidgets('case alerts recheck ownership on every open', (tester) async {
+    var allowed = true;
+    final session = await sessionFor(account, (request) async {
+      if (request.url.path.endsWith('/inbox')) {
+        return reply({
+          'entries': [
+            inboxEntryJson(
+              id: 'evt',
+              kind: 'case_updated',
+              orderId: null,
+              caseReference: 'SC-12345678',
+              message: 'New case update',
+            ),
+          ],
+        });
+      }
+      expect(request.url.path, '/api/v1/account/support/cases');
+      expect(request.url.queryParameters['reference'], 'SC-12345678');
+      return allowed
+          ? reply({
+              'reference': 'SC-12345678',
+              'messages': [
+                {'body': 'Replacement arranged'},
+              ],
+            })
+          : reply({'error': 'case_not_found'}, 404);
+    });
+    await tester.pumpWidget(wrap(CustomerInboxScreen(session: session)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View case'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement arranged'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    allowed = false;
+    await tester.tap(find.text('View case'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement arranged'), findsNothing);
+    expect(find.text('Case unavailable'), findsOneWidget);
+  });
+
   test(
     'loads localized inbox, deduplicates entries, and drops delayed responses',
     () async {

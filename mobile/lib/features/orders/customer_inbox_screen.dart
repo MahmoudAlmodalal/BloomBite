@@ -98,6 +98,65 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen>
     );
   }
 
+  void _openCase(String reference) {
+    final session = widget.session;
+    final owner = session.user?.id;
+    final result = session
+        .customerRequest(
+          'account/support/cases?reference=${Uri.encodeQueryComponent(reference)}',
+        )
+        .onError((Exception _, _) => <String, dynamic>{});
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text(bbCopy(context, 'طلب الدعم', 'Support case')),
+          ),
+          body: FutureBuilder<AccountData>(
+            future: result,
+            builder: (context, snapshot) => ListenableBuilder(
+              listenable: session,
+              builder: (context, _) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final data = snapshot.data;
+                if (!session.hasCustomerAccess ||
+                    session.user?.id != owner ||
+                    data == null ||
+                    data['reference'] != reference) {
+                  return Center(
+                    child: Text(
+                      bbCopy(context, 'طلب الدعم غير متاح', 'Case unavailable'),
+                    ),
+                  );
+                }
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(reference, textDirection: TextDirection.ltr),
+                    for (final message
+                        in (data['messages'] as List).whereType<AccountData>())
+                      ListTile(
+                        title: Text(
+                          message['author_role'] == 'customer'
+                              ? bbCopy(context, 'أنت', 'You')
+                              : bbCopy(context, 'الدعم', 'Support'),
+                        ),
+                        subtitle: Text(message['body'] as String),
+                      ),
+                    if (data['resolution_summary'] case final String summary)
+                      Text(summary),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openOrder(String orderId) {
     if (widget.onOpenOrder != null) {
       widget.onOpenOrder!(orderId);
@@ -316,9 +375,11 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen>
           if (markReadError != null && markReadErrorId != null)
             _StatusBanner(
               colors: colors,
-              message: const {'not_found', 'entry_not_found'}.contains(
-                    markReadError.code,
-                  )
+              message:
+                  const {
+                    'not_found',
+                    'entry_not_found',
+                  }.contains(markReadError.code)
                   ? bbCopy(
                       context,
                       'هذا التحديث لم يعد متاحًا.',
@@ -346,7 +407,11 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen>
                             'لا توجد تحديثات غير مقروءة',
                             'No unread updates',
                           )
-                        : bbCopy(context, 'لا توجد تحديثات بعد', 'No updates yet'),
+                        : bbCopy(
+                            context,
+                            'لا توجد تحديثات بعد',
+                            'No updates yet',
+                          ),
                     style: bbText(17, colors.text, weight: 700),
                     textAlign: TextAlign.center,
                   ),
@@ -371,6 +436,9 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen>
                   colors: colors,
                   isRtl: isRtl,
                   marking: _controller.isMarking(entry.id),
+                  onOpenCase: entry.caseReference == null
+                      ? null
+                      : () => _openCase(entry.caseReference!),
                   onMarkRead: entry.read
                       ? null
                       : () => _controller.markRead(entry.id),
@@ -426,6 +494,7 @@ class _InboxEntryCard extends StatelessWidget {
     required this.isRtl,
     required this.marking,
     this.onMarkRead,
+    this.onOpenCase,
     this.onOpenOrder,
   });
 
@@ -434,6 +503,7 @@ class _InboxEntryCard extends StatelessWidget {
   final bool isRtl;
   final bool marking;
   final VoidCallback? onMarkRead;
+  final VoidCallback? onOpenCase;
   final VoidCallback? onOpenOrder;
 
   @override
@@ -488,7 +558,9 @@ class _InboxEntryCard extends StatelessWidget {
                                   : bbCopy(context, 'غير مقروء', 'Unread'),
                               style: bbText(
                                 11,
-                                entry.read ? colors.secondary : colors.brandText,
+                                entry.read
+                                    ? colors.secondary
+                                    : colors.brandText,
                                 weight: entry.read ? 600 : 800,
                               ),
                             ),
@@ -525,11 +597,18 @@ class _InboxEntryCard extends StatelessWidget {
               textDirection: TextDirection.ltr,
               style: bbText(12, colors.muted),
             ),
-            if (onMarkRead != null || onOpenOrder != null)
+            if (onMarkRead != null || onOpenOrder != null || onOpenCase != null)
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (onOpenCase != null)
+                    FilledButton.tonal(
+                      onPressed: onOpenCase,
+                      child: Text(
+                        bbCopy(context, 'عرض طلب الدعم', 'View case'),
+                      ),
+                    ),
                   if (onOpenOrder != null)
                     FilledButton.tonal(
                       onPressed: onOpenOrder,
