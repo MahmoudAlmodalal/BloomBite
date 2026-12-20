@@ -1,0 +1,101 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Support cases{% else %}طلبات الدعم{% endif %}</h1>
+  <a href="/api/v1/staff/console/cases" class="badge">{% if en %}Reset filters{% else %}إعادة تعيين التصفية{% endif %}</a>
+</div>
+
+<section class="panel">
+  <form method="get" class="row">
+    <label>{% if en %}Case reference{% else %}مرجع الطلب{% endif %}
+      <input name="q" value="{{ query }}" maxlength="24" dir="ltr" placeholder="SC-1A2B3C4D">
+    </label>
+    <label>{% if en %}Status{% else %}الحالة{% endif %}
+      <select name="status">
+        <option value="">{% if en %}All statuses{% else %}جميع الحالات{% endif %}</option>
+        {% for key, label in statuses %}
+          <option value="{{ key }}"{% if status_filter == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% if en %}Assignment{% else %}الإسناد{% endif %}
+      <select name="assignment">
+        <option value="all"{% if assignment == "all" %} selected{% endif %}>{% if en %}All cases{% else %}كل الطلبات{% endif %}</option>
+        <option value="mine"{% if assignment == "mine" %} selected{% endif %}>{% if en %}Assigned to me{% else %}المسندة إليّ{% endif %}</option>
+        <option value="unassigned"{% if assignment == "unassigned" %} selected{% endif %}>{% if en %}Unassigned{% else %}غير مسندة{% endif %}</option>
+      </select>
+    </label>
+    <label>{% if en %}Topic{% else %}الموضوع{% endif %}
+      <select name="topic">
+        <option value="">{% if en %}All topics{% else %}جميع المواضيع{% endif %}</option>
+        {% for key, label in topics %}
+          <option value="{{ key }}"{% if topic_filter == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% if en %}Escalation{% else %}التصعيد{% endif %}
+      <select name="escalated">
+        <option value="">{% if en %}All{% else %}الكل{% endif %}</option>
+        <option value="1"{% if escalated_filter == "1" %} selected{% endif %}>{% if en %}Escalated only{% else %}المصعّدة فقط{% endif %}</option>
+      </select>
+    </label>
+    <button>{% if en %}Filter{% else %}تصفية{% endif %}</button>
+  </form>
+</section>
+
+<section class="panel table-scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>{% if en %}Case{% else %}المرجع{% endif %}</th>
+        <th>{% if en %}Order{% else %}الطلب{% endif %}</th>
+        <th>{% if en %}Topic{% else %}الموضوع{% endif %}</th>
+        <th>{% if en %}Status{% else %}الحالة{% endif %}</th>
+        <th>{% if en %}Escalated{% else %}مصعّد{% endif %}</th>
+        <th>{% if en %}Assignee{% else %}المسؤول{% endif %}</th>
+        <th>{% if en %}Updated{% else %}آخر تحديث{% endif %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for case in page %}
+        <tr>
+          <td>
+            <a href="/api/v1/staff/console/cases/detail?reference={{ case.reference|urlencode }}" dir="ltr">{{ case.reference }}</a>
+          </td>
+          <td dir="ltr">{{ case.order.reference }}</td>
+          <td>{{ case.topic_label }}</td>
+          <td><span class="badge">{{ case.status_label }}</span></td>
+          <td>
+            {% if case.escalated_label %}
+              <span class="badge danger">{{ case.escalated_label }}</span>
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if case.assigned_to %}
+              <bdi dir="ltr">{{ case.assigned_to.email }}</bdi>
+            {% else %}
+              <span class="muted">{% if en %}Unassigned{% else %}غير مسند{% endif %}</span>
+            {% endif %}
+          </td>
+          <td><time datetime="{{ case.updated_at|date:'c' }}">{{ case.updated_at|date:"Y-m-d H:i T" }}</time></td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="7" class="muted">{% if en %}No matching support cases.{% else %}لا توجد طلبات دعم مطابقة.{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<nav class="row">
+  {% if page.has_previous %}
+    <a class="badge" href="?page={{ page.previous_page_number }}{% if status_filter %}&amp;status={{ status_filter|urlencode }}{% endif %}{% if assignment %}&amp;assignment={{ assignment|urlencode }}{% endif %}{% if topic_filter %}&amp;topic={{ topic_filter|urlencode }}{% endif %}{% if escalated_filter %}&amp;escalated={{ escalated_filter|urlencode }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">{% if en %}Previous{% else %}السابق{% endif %}</a>
+  {% endif %}
+  {% if page.has_next %}
+    <a class="badge" href="?page={{ page.next_page_number }}{% if status_filter %}&amp;status={{ status_filter|urlencode }}{% endif %}{% if assignment %}&amp;assignment={{ assignment|urlencode }}{% endif %}{% if topic_filter %}&amp;topic={{ topic_filter|urlencode }}{% endif %}{% if escalated_filter %}&amp;escalated={{ escalated_filter|urlencode }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">{% if en %}Next{% else %}التالي{% endif %}</a>
+  {% endif %}
+</nav>
+{% endblock %}

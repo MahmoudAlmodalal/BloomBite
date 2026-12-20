@@ -1,0 +1,319 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <div class="stack">
+    <h1><bdi dir="ltr">{{ case.reference }}</bdi> · {{ case.status_label }}</h1>
+    <p class="muted">
+      {% if en %}Order{% else %}الطلب{% endif %} <bdi dir="ltr">{{ case.order.reference }}</bdi>
+      · {% if en %}Customer #{{ case.customer_id }}{% else %}العميل رقم {{ case.customer_id }}{% endif %}
+      · {{ case.topic_label }}
+      · {% if en %}Revision {{ case.revision }}{% else %}المراجعة {{ case.revision }}{% endif %}
+    </p>
+  </div>
+  <a class="badge" href="/api/v1/staff/console/cases">{% if en %}Back to cases{% else %}العودة إلى الطلبات{% endif %}</a>
+</div>
+
+{% if completed_msg %}
+  <p class="success" role="status">{{ completed_msg }}</p>
+{% endif %}
+{% if error_msg %}
+  <p class="error" role="alert">{{ error_msg }}</p>
+{% endif %}
+
+<section class="panel">
+  <div class="row">
+    <span class="badge">{{ case.status_label }}</span>
+    <span class="badge">{{ case.topic_label }}</span>
+    {% if case.assigned_to %}
+      <span class="badge">{% if en %}Owner:{% else %}المسؤول:{% endif %} <bdi dir="ltr">{{ case.assigned_to.email }}</bdi></span>
+    {% else %}
+      <span class="badge">{% if en %}Unassigned{% else %}غير مسند{% endif %}</span>
+    {% endif %}
+    {% if case.escalated_label %}
+      <span class="badge danger">{% if en %}Escalated to{% else %}مصعّد إلى{% endif %} {{ case.escalated_label }}</span>
+    {% endif %}
+    {% if case.reopen_count %}
+      <span class="badge">{% if en %}Reopened {{ case.reopen_count }}x{% else %}أُعيد فتحه {{ case.reopen_count }}{% endif %}</span>
+    {% endif %}
+  </div>
+  {% if case.subject %}
+    <p><strong>{{ case.subject }}</strong></p>
+  {% endif %}
+  {% if case.escalated_to and case.escalation_reason %}
+    <div class="error">
+      <strong>{% if en %}Escalation reason (staff only):{% else %}سبب التصعيد (للموظفين فقط):{% endif %}</strong>
+      <span>{{ case.escalation_reason }}</span>
+    </div>
+  {% endif %}
+  {% if case.resolution_outcome %}
+    <div class="success stack">
+      <strong>{% if en %}Outcome:{% else %}النتيجة:{% endif %} {{ case.outcome_label }}</strong>
+      {% if case.resolution_summary %}<p>{{ case.resolution_summary }}</p>{% endif %}
+      {% if case.resolved_by %}
+        <p class="muted">{% if en %}Resolved by{% else %}تم الحل بواسطة{% endif %} <bdi dir="ltr">{{ case.resolved_by.email }}</bdi>
+          {% if case.resolved_at %}· <time datetime="{{ case.resolved_at|date:'c' }}">{{ case.resolved_at|date:"Y-m-d H:i T" }}</time>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<div class="grid">
+  <section class="panel" aria-labelledby="public-thread-title">
+    <h2 id="public-thread-title">{% if en %}Customer-visible conversation{% else %}المحادثة الظاهرة للعميل{% endif %}</h2>
+    <p class="muted">{% if en %}Everything below is visible to the customer.{% else %}كل ما يظهر أدناه مرئي للعميل.{% endif %}</p>
+    <div class="stack">
+      {% for msg in public_messages %}
+        <article class="panel stack">
+          <div class="row split">
+            <strong>
+              {% if msg.author_role == "customer" %}
+                {% if en %}Customer #{{ msg.author_id }}{% else %}العميل رقم {{ msg.author_id }}{% endif %}
+              {% elif msg.author_role == "support" %}
+                {% if en %}Support{% else %}الدعم{% endif %}{% if msg.author %} · <bdi dir="ltr">{{ msg.author.email }}</bdi>{% endif %}
+              {% else %}
+                {% if en %}System{% else %}النظام{% endif %}
+              {% endif %}
+            </strong>
+            <span class="badge">{% if en %}Public{% else %}عام{% endif %}</span>
+          </div>
+          <p>{{ msg.body }}</p>
+          <p class="muted"><time datetime="{{ msg.created_at|date:'c' }}">{{ msg.created_at|date:"Y-m-d H:i:s T" }}</time></p>
+        </article>
+      {% empty %}
+        <p class="muted">{% if en %}No public messages yet.{% else %}لا توجد رسائل عامة بعد.{% endif %}</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="internal-notes-title">
+    <h2 id="internal-notes-title">{% if en %}Internal notes (staff only){% else %}ملاحظات داخلية (للموظفين فقط){% endif %}</h2>
+    <p class="muted">{% if en %}Never shown in customer responses, history, or notifications.{% else %}لا تظهر مطلقًا في ردود العميل أو سجله أو إشعاراته.{% endif %}</p>
+    <div class="stack">
+      {% for note in internal_notes %}
+        <article class="panel stack">
+          <div class="row split">
+            <strong>{% if note.author %}<bdi dir="ltr">{{ note.author.email }}</bdi>{% else %}{% if en %}Support{% else %}الدعم{% endif %}{% endif %}</strong>
+            <span class="badge danger">{% if en %}Internal{% else %}داخلي{% endif %}</span>
+          </div>
+          <p>{{ note.body }}</p>
+          <p class="muted"><time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"Y-m-d H:i:s T" }}</time></p>
+        </article>
+      {% empty %}
+        <p class="muted">{% if en %}No internal notes yet.{% else %}لا توجد ملاحظات داخلية بعد.{% endif %}</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="grid">
+  {% if case.status != "closed" %}
+    <section class="panel">
+      <h2>{% if case.assigned_to %}{% if en %}Reassign case{% else %}إعادة إسناد الطلب{% endif %}{% else %}{% if en %}Assign case{% else %}إسناد الطلب{% endif %}{% endif %}</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="reference" value="{{ case.reference }}">
+        <input type="hidden" name="revision" value="{{ case.revision }}">
+        {% if case.assigned_to %}
+          <input type="hidden" name="action" value="reassign">
+          <input type="hidden" name="submission_key" value="{{ keys.reassign }}">
+        {% else %}
+          <input type="hidden" name="action" value="assign">
+          <input type="hidden" name="submission_key" value="{{ keys.assign }}">
+        {% endif %}
+        <label>{% if en %}Support agent{% else %}موظف الدعم{% endif %}
+          <select name="assignee_id" required>
+            {% for agent in agents %}
+              <option value="{{ agent.pk }}"{% if case.assigned_to_id == agent.pk %} selected{% elif not case.assigned_to_id and agent.pk == current_user_id %} selected{% endif %}>{{ agent.email }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>{% if en %}Internal handoff note (optional){% else %}ملاحظة تسليم داخلية (اختيارية){% endif %}
+          <input name="reason" maxlength="500">
+        </label>
+        <button>{% if case.assigned_to %}{% if en %}Reassign{% else %}إعادة الإسناد{% endif %}{% else %}{% if en %}Assign{% else %}إسناد{% endif %}{% endif %}</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if is_active %}
+    <section class="panel">
+      <h2>{% if en %}Progress &amp; escalation{% else %}التقدم والتصعيد{% endif %}</h2>
+      {% if case.status != "investigating" %}
+        <form method="post" class="stack">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+          <input type="hidden" name="reference" value="{{ case.reference }}">
+          <input type="hidden" name="revision" value="{{ case.revision }}">
+          <input type="hidden" name="action" value="investigate">
+          <input type="hidden" name="submission_key" value="{{ keys.investigate }}">
+          <button>{% if en %}Start investigation{% else %}بدء التحقيق{% endif %}</button>
+        </form>
+      {% endif %}
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="reference" value="{{ case.reference }}">
+        <input type="hidden" name="revision" value="{{ case.revision }}">
+        <input type="hidden" name="action" value="status">
+        <input type="hidden" name="submission_key" value="{{ keys.status }}">
+        <label>{% if en %}Update status{% else %}تحديث الحالة{% endif %}
+          <select name="status">
+            {% for key, label in wait_statuses %}
+              <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="secondary">{% if en %}Update status{% else %}تحديث الحالة{% endif %}</button>
+      </form>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="reference" value="{{ case.reference }}">
+        <input type="hidden" name="revision" value="{{ case.revision }}">
+        <input type="hidden" name="action" value="escalate">
+        <input type="hidden" name="submission_key" value="{{ keys.escalate }}">
+        <label>{% if en %}Escalate to{% else %}تصعيد إلى{% endif %}
+          <select name="escalated_to" required>
+            {% for key, label in escalation_targets %}
+              <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>{% if en %}Internal escalation reason{% else %}سبب التصعيد الداخلي{% endif %}
+          <textarea name="reason" maxlength="500" required></textarea>
+        </label>
+        <button>{% if en %}Escalate case{% else %}تصعيد الطلب{% endif %}</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>{% if en %}Customer-visible reply{% else %}رد ظاهر للعميل{% endif %}</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="reference" value="{{ case.reference }}">
+        <input type="hidden" name="revision" value="{{ case.revision }}">
+        <input type="hidden" name="action" value="reply">
+        <input type="hidden" name="submission_key" value="{{ keys.reply }}">
+        <label>{% if en %}Reply message (visible to customer){% else %}نص الرد (يظهر للعميل){% endif %}
+          <textarea name="body" maxlength="2000" required></textarea>
+        </label>
+        <label>{% if en %}After replying{% else %}بعد الإرسال{% endif %}
+          <select name="next_status">
+            <option value="">{% if en %}Default{% else %}الافتراضي{% endif %}</option>
+            <option value="waiting_customer">{% if en %}Waiting for customer{% else %}بانتظار رد العميل{% endif %}</option>
+            <option value="investigating">{% if en %}Keep investigating{% else %}الاستمرار في التحقيق{% endif %}</option>
+            <option value="keep">{% if en %}Keep current status{% else %}الإبقاء على الحالة الحالية{% endif %}</option>
+          </select>
+        </label>
+        <button>{% if en %}Send public reply{% else %}إرسال الرد العام{% endif %}</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>{% if en %}Resolve case{% else %}حل الطلب{% endif %}</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="reference" value="{{ case.reference }}">
+        <input type="hidden" name="revision" value="{{ case.revision }}">
+        <input type="hidden" name="action" value="resolve">
+        <input type="hidden" name="submission_key" value="{{ keys.resolve }}">
+        <label>{% if en %}Resolution outcome{% else %}نتيجة الحل{% endif %}
+          <select name="outcome" required>
+            {% for key, label in outcomes %}
+              <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>{% if en %}Customer-visible outcome summary{% else %}ملخص النتيجة الظاهر للعميل{% endif %}
+          <textarea name="summary" maxlength="1000" required></textarea>
+        </label>
+        <button>{% if en %}Resolve case{% else %}حل الطلب{% endif %}</button>
+      </form>
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <h2>{% if en %}Add internal note{% else %}إضافة ملاحظة داخلية{% endif %}</h2>
+    <p class="muted">{% if en %}Staff only — never sent to the customer.{% else %}للموظفين فقط — لا تُرسل للعميل مطلقًا.{% endif %}</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+      <input type="hidden" name="reference" value="{{ case.reference }}">
+      <input type="hidden" name="revision" value="{{ case.revision }}">
+      <input type="hidden" name="action" value="note">
+      <input type="hidden" name="submission_key" value="{{ keys.note }}">
+      <label>{% if en %}Internal note body{% else %}نص الملاحظة الداخلية{% endif %}
+        <textarea name="body" maxlength="2000" required></textarea>
+      </label>
+      <button class="secondary">{% if en %}Save internal note{% else %}حفظ الملاحظة الداخلية{% endif %}</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel table-scroll" aria-labelledby="audit-title">
+  <h2 id="audit-title">{% if en %}Audit timeline{% else %}سجل التدقيق الزمني{% endif %}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>{% if en %}Time{% else %}الوقت{% endif %}</th>
+        <th>{% if en %}Visibility{% else %}الخصوصية{% endif %}</th>
+        <th>{% if en %}Event{% else %}الحدث{% endif %}</th>
+        <th>{% if en %}Actor{% else %}المنفذ{% endif %}</th>
+        <th>{% if en %}Details{% else %}التفاصيل{% endif %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in events %}
+        <tr>
+          <td><time datetime="{{ ev.created_at|date:'c' }}">{{ ev.created_at|date:"Y-m-d H:i:s T" }}</time></td>
+          <td>
+            {% if ev.visibility == "internal" %}
+              <span class="badge danger">{% if en %}Internal{% else %}داخلي{% endif %}</span>
+            {% else %}
+              <span class="badge">{% if en %}Public{% else %}عام{% endif %}</span>
+            {% endif %}
+          </td>
+          <td>{{ ev.label }}</td>
+          <td>
+            {% if ev.actor_role == "support" and ev.actor %}
+              <bdi dir="ltr">{{ ev.actor.email }}</bdi>
+            {% elif ev.actor_role == "customer" and ev.actor_id %}
+              {% if en %}Customer #{{ ev.actor_id }}{% else %}العميل رقم {{ ev.actor_id }}{% endif %}
+            {% else %}
+              {{ ev.actor_role }}
+            {% endif %}
+          </td>
+          <td>
+            {% if ev.from_label and ev.to_label and ev.from_status != ev.to_status %}
+              {{ ev.from_label }} → {{ ev.to_label }}
+            {% endif %}
+            {% if ev.previous_assignee %}
+              · <bdi dir="ltr">{{ ev.previous_assignee.email }}</bdi> →
+            {% endif %}
+            {% if ev.assignee %}
+              <bdi dir="ltr">{{ ev.assignee.email }}</bdi>
+            {% endif %}
+            {% if ev.escalated_label %}
+              · {{ ev.escalated_label }}
+            {% endif %}
+            {% if ev.outcome_label %}
+              · {{ ev.outcome_label }}
+            {% endif %}
+            {% if ev.internal_note %}
+              · <span class="muted">{% if en %}Reason:{% else %}السبب:{% endif %} {{ ev.internal_note }}</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" class="muted">{% if en %}No audit events recorded yet.{% else %}لا توجد أحداث مسجلة بعد.{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -209,6 +209,46 @@
   font-weight: 700;
 }
 
+.successText {
+  color: #116346;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.resolutionCard {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #116346;
+  border-radius: 14px;
+  background: var(--bb-background-default);
+}
+
+.messageCardSupport {
+  border-inline-start-color: #116346;
+}
+
+.timelineList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timelineItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--bb-border-default);
+  border-radius: 12px;
+  background: var(--bb-background-default);
+  font-size: 13px;
+}
+
 .stateBox {
   display: grid;
   justify-items: center;

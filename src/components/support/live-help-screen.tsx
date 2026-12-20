@@ -19,7 +19,11 @@ import {
   MAX_MESSAGE_LENGTH,
   MAX_SUBJECT_LENGTH,
   normalizeCaseReference,
+  reopenSupportCase,
+  replySupportCase,
   submissionKeyForDraft,
+  supportEventLabel,
+  supportResolutionOutcomeLabel,
   supportStatusLabel,
   supportTopicLabel,
   type SupportCase,
@@ -94,6 +98,44 @@ function createErrorText(err: unknown, locale: SupportLocale): string {
     : "تعذّر إرسال طلب الدعم حاليًا. يرجى المحاولة مرة أخرى.";
 }
 
+function caseActionErrorText(
+  err: unknown,
+  locale: SupportLocale,
+  mode: "reply" | "reopen",
+): string {
+  const en = locale === "en";
+  if (err instanceof RequestError) {
+    if (err.status === 401 || err.status === 403) {
+      return en
+        ? "Please sign in with your customer account to continue."
+        : "يرجى تسجيل الدخول بحساب العميل للمتابعة.";
+    }
+    if (err.status === 404) {
+      return en
+        ? "We could not find that support case in your account."
+        : "تعذّر العثور على طلب الدعم هذا في حسابك.";
+    }
+    if (err.status === 409) {
+      if (mode === "reply") {
+        return en
+          ? "This case can no longer accept replies. Reopen it if it is resolved, or refresh."
+          : "لا يمكن إرسال رد على هذا الطلب حاليًا. أعد فتحه إذا كان محلولًا أو حدّث الصفحة.";
+      }
+      return en
+        ? "This case cannot be reopened in its current status. Please refresh."
+        : "لا يمكن إعادة فتح هذا الطلب في حالته الحالية. يرجى تحديث الصفحة.";
+    }
+    if (err.status === 400) {
+      return en
+        ? "Check your message and try again."
+        : "تحقّق من رسالتك وحاول مرة أخرى.";
+    }
+  }
+  return en
+    ? "Could not update your support case right now. Please try again."
+    : "تعذّر تحديث طلب الدعم حاليًا. يرجى المحاولة مرة أخرى.";
+}
+
 export function LiveHelpScreen({
   locale = "ar",
   theme = "light",
@@ -138,6 +180,45 @@ export function LiveHelpScreen({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [lookupRef, setLookupRef] = useState(initialCaseReference ?? "");
+
+  const normalizedInitialRef = initialCaseReference
+    ? normalizeCaseReference(initialCaseReference)
+    : "";
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [replyNotice, setReplyNotice] = useState<{
+    ref: string;
+    kind: "error" | "success";
+    text: string;
+  } | null>(null);
+
+  const [reopenDrafts, setReopenDrafts] = useState<Record<string, string>>({});
+  const [reopenBusy, setReopenBusy] = useState(false);
+  const [reopenNotice, setReopenNotice] = useState<{
+    ref: string;
+    kind: "error" | "success";
+    text: string;
+  } | null>(null);
+
+  const replyBody = normalizedInitialRef ? (replyDrafts[normalizedInitialRef] ?? "") : "";
+  const replyError =
+    replyNotice && replyNotice.ref === normalizedInitialRef && replyNotice.kind === "error"
+      ? replyNotice.text
+      : null;
+  const replySuccess =
+    replyNotice !== null &&
+    replyNotice.ref === normalizedInitialRef &&
+    replyNotice.kind === "success";
+
+  const reopenBody = normalizedInitialRef ? (reopenDrafts[normalizedInitialRef] ?? "") : "";
+  const reopenError =
+    reopenNotice && reopenNotice.ref === normalizedInitialRef && reopenNotice.kind === "error"
+      ? reopenNotice.text
+      : null;
+  const reopenSuccess =
+    reopenNotice !== null &&
+    reopenNotice.ref === normalizedInitialRef &&
+    reopenNotice.kind === "success";
 
   useEffect(() => {
     let active = true;
@@ -234,7 +315,10 @@ export function LiveHelpScreen({
       .catch(err => {
         if (!active) return;
         setSelectedCase(null);
-        if (err instanceof RequestError && err.status === 404) {
+        if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
+          setAuthState("unauthorized");
+          setCaseError(null);
+        } else if (err instanceof RequestError && err.status === 404) {
           setCaseError("not_found");
         } else {
           setCaseError("failed");
@@ -340,6 +424,78 @@ export function LiveHelpScreen({
     setCaseLoading(true);
     setCaseError(null);
     router.push(`${helpHref}?case=${encodeURIComponent(normalized)}`);
+  };
+
+  const handleReply = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!currentCase) return;
+    const ref = currentCase.reference;
+    const trimmed = replyBody.trim();
+    if (!trimmed) {
+      setReplyNotice({
+        ref,
+        kind: "error",
+        text: en ? "Please enter your reply." : "يرجى كتابة ردك.",
+      });
+      return;
+    }
+    setReplyBusy(true);
+    setReplyNotice(null);
+    const signature = JSON.stringify({ action: "reply", reference: ref, body: trimmed });
+    const submissionKey = submissionKeyForDraft(signature);
+    try {
+      const updated = await replySupportCase({
+        reference: ref,
+        body: trimmed,
+        submission_key: submissionKey,
+      });
+      clearSubmissionKeyForDraft(signature);
+      setSelectedCase(updated);
+      setCases(prev => prev.map(row => (row.id === updated.id ? updated : row)));
+      setReplyDrafts(prev => ({ ...prev, [ref]: "" }));
+      setReplyNotice({ ref, kind: "success", text: "ok" });
+    } catch (err) {
+      setReplyNotice({ ref, kind: "error", text: caseActionErrorText(err, locale, "reply") });
+    } finally {
+      setReplyBusy(false);
+    }
+  };
+
+  const handleReopen = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!currentCase) return;
+    const ref = currentCase.reference;
+    const trimmed = reopenBody.trim();
+    if (!trimmed) {
+      setReopenNotice({
+        ref,
+        kind: "error",
+        text: en
+          ? "Please explain why this case still needs help."
+          : "يرجى توضيح سبب الحاجة إلى إعادة فتح هذا الطلب.",
+      });
+      return;
+    }
+    setReopenBusy(true);
+    setReopenNotice(null);
+    const signature = JSON.stringify({ action: "reopen", reference: ref, body: trimmed });
+    const submissionKey = submissionKeyForDraft(signature);
+    try {
+      const updated = await reopenSupportCase({
+        reference: ref,
+        body: trimmed,
+        submission_key: submissionKey,
+      });
+      clearSubmissionKeyForDraft(signature);
+      setSelectedCase(updated);
+      setCases(prev => prev.map(row => (row.id === updated.id ? updated : row)));
+      setReopenDrafts(prev => ({ ...prev, [ref]: "" }));
+      setReopenNotice({ ref, kind: "success", text: "ok" });
+    } catch (err) {
+      setReopenNotice({ ref, kind: "error", text: caseActionErrorText(err, locale, "reopen") });
+    } finally {
+      setReopenBusy(false);
+    }
   };
 
   return (
@@ -491,13 +647,35 @@ export function LiveHelpScreen({
                     </div>
                   </div>
 
+                  {currentCase.resolution_outcome && (
+                    <div className={styles.resolutionCard} role="status">
+                      <strong>
+                        {en ? "Outcome:" : "النتيجة:"}{" "}
+                        {supportResolutionOutcomeLabel(currentCase.resolution_outcome, locale)}
+                      </strong>
+                      {currentCase.resolution_summary && (
+                        <p className={styles.messageBody}>{currentCase.resolution_summary}</p>
+                      )}
+                      {currentCase.resolved_at && (
+                        <span className={styles.meta}>
+                          {formatTimestamp(currentCase.resolved_at, locale)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className={styles.field}>
                     <h3 className={styles.label}>
                       {en ? "Messages" : "الرسائل"}
                     </h3>
                     <ul className={styles.messageList}>
                       {currentCase.messages.map(msg => (
-                        <li key={msg.id} className={styles.messageCard}>
+                        <li
+                          key={msg.id}
+                          className={`${styles.messageCard} ${
+                            msg.author_role === "support" ? styles.messageCardSupport : ""
+                          }`}
+                        >
                           <div className={styles.cardHeader}>
                             <strong>
                               {msg.author_role === "customer"
@@ -521,6 +699,140 @@ export function LiveHelpScreen({
                       ))}
                     </ul>
                   </div>
+
+                  {currentCase.events && currentCase.events.length > 0 && (
+                    <div className={styles.field}>
+                      <h3 className={styles.label}>
+                        {en ? "Progress & history" : "التقدم والسجل"}
+                      </h3>
+                      <ul className={styles.timelineList}>
+                        {currentCase.events.map(ev => (
+                          <li key={ev.id} className={styles.timelineItem}>
+                            <span>
+                              <strong>{supportEventLabel(ev.event_type, locale)}</strong>
+                              {ev.from_status && ev.to_status && ev.from_status !== ev.to_status && (
+                                <>
+                                  {" · "}
+                                  {supportStatusLabel(ev.from_status, locale)} →{" "}
+                                  {supportStatusLabel(ev.to_status, locale)}
+                                </>
+                              )}
+                            </span>
+                            <span className={styles.meta}>
+                              {formatTimestamp(ev.created_at, locale)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {(currentCase.can_reply ??
+                    (currentCase.status !== "resolved" && currentCase.status !== "closed")) && (
+                    <form className={styles.form} onSubmit={handleReply}>
+                      <div className={styles.field}>
+                        <label className={styles.label} htmlFor="support-reply-body">
+                          {en ? "Reply privately" : "إرسال رد خاص"}
+                        </label>
+                        <textarea
+                          id="support-reply-body"
+                          className={styles.textarea}
+                          maxLength={MAX_MESSAGE_LENGTH}
+                          disabled={replyBusy}
+                          required
+                          value={replyBody}
+                          onChange={event => {
+                            const value = event.target.value;
+                            setReplyDrafts(prev => ({ ...prev, [currentCase.reference]: value }));
+                            if (replyNotice?.ref === currentCase.reference) setReplyNotice(null);
+                          }}
+                          placeholder={
+                            en
+                              ? "Add a private follow-up for the support team…"
+                              : "أضف متابعة خاصة لفريق الدعم…"
+                          }
+                        />
+                      </div>
+                      {replyError && (
+                        <p className={styles.errorText} role="alert">
+                          {replyError}
+                        </p>
+                      )}
+                      {replySuccess && (
+                        <p className={styles.successText} role="status">
+                          {en ? "Reply sent privately." : "تم إرسال ردك الخاص."}
+                        </p>
+                      )}
+                      <div className={styles.actionsRow}>
+                        <button className={styles.primaryAction} type="submit" disabled={replyBusy}>
+                          {replyBusy
+                            ? en
+                              ? "Sending…"
+                              : "جارٍ الإرسال…"
+                            : en
+                              ? "Send reply"
+                              : "إرسال الرد"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {reopenSuccess && (
+                    <p className={styles.successText} role="status">
+                      {en ? "Case reopened." : "تمت إعادة فتح الطلب."}
+                    </p>
+                  )}
+                  {(currentCase.can_reopen ?? currentCase.status === "resolved") && (
+                    <form className={styles.form} onSubmit={handleReopen}>
+                      <div className={styles.field}>
+                        <label className={styles.label} htmlFor="support-reopen-body">
+                          {en ? "Still unresolved? Reopen this case" : "لم تُحل المشكلة؟ أعد فتح الطلب"}
+                        </label>
+                        <textarea
+                          id="support-reopen-body"
+                          className={styles.textarea}
+                          maxLength={MAX_MESSAGE_LENGTH}
+                          disabled={reopenBusy}
+                          required
+                          value={reopenBody}
+                          onChange={event => {
+                            const value = event.target.value;
+                            setReopenDrafts(prev => ({ ...prev, [currentCase.reference]: value }));
+                            if (reopenNotice?.ref === currentCase.reference) setReopenNotice(null);
+                          }}
+                          placeholder={
+                            en
+                              ? "Tell us what still needs attention. Your conversation history will be kept."
+                              : "أخبرنا بما لا يزال يحتاج للمراجعة. سيُحفظ سجل المحادثة كاملًا."
+                          }
+                        />
+                      </div>
+                      {reopenError && (
+                        <p className={styles.errorText} role="alert">
+                          {reopenError}
+                        </p>
+                      )}
+                      <div className={styles.actionsRow}>
+                        <button className={styles.primaryAction} type="submit" disabled={reopenBusy}>
+                          {reopenBusy
+                            ? en
+                              ? "Reopening…"
+                              : "جارٍ إعادة الفتح…"
+                            : en
+                              ? "Reopen case"
+                              : "إعادة فتح الطلب"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {currentCase.status === "closed" && (
+                    <p className={styles.privacyNote}>
+                      {en
+                        ? "This case is closed and can no longer receive replies or be reopened."
+                        : "هذا الطلب مغلق ولا يمكن إرسال ردود إليه أو إعادة فتحه."}
+                    </p>
+                  )}
                 </>
               )}
             </section>

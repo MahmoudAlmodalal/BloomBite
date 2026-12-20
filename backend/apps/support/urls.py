@@ -1,8 +1,22 @@
 from django.urls import path
 
-from .views import cases_collection, faqs
+from .console import case_detail_console, case_queue_console
+from .views import (
+    case_reopen,
+    case_reply,
+    cases_collection,
+    faqs,
+    staff_case_action,
+    staff_cases_list,
+)
 
 urlpatterns = [
     path("account/support/faqs", faqs),
     path("account/support/cases", cases_collection),
+    path("account/support/cases/reply", case_reply),
+    path("account/support/cases/reopen", case_reopen),
+    path("staff/support/cases", staff_cases_list),
+    path("staff/support/cases/action", staff_case_action),
+    path("staff/console/cases", case_queue_console),
+    path("staff/console/cases/detail", case_detail_console),
 ]
