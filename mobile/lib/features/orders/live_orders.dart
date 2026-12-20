@@ -175,6 +175,7 @@ class LiveOrder {
     required this.subtotal,
     required this.fee,
     required this.discount,
+    this.promotionCode,
     required this.total,
     required this.minimumSubtotal,
     required this.currency,
@@ -234,6 +235,10 @@ class LiveOrder {
       subtotal: (json['subtotal'] as String?) ?? '0.00',
       fee: (json['fee'] as String?) ?? '0.00',
       discount: (json['discount'] as String?) ?? '0.00',
+      promotionCode: switch (json['promotion_code']) {
+        final String code when code.isNotEmpty => code,
+        _ => null,
+      },
       total: (json['total'] as String?) ?? '0.00',
       minimumSubtotal: (json['minimum_subtotal'] as String?) ?? '0.00',
       currency: currency,
@@ -287,6 +292,7 @@ class LiveOrder {
   final String subtotal;
   final String fee;
   final String discount;
+  final String? promotionCode;
   final String total;
   final String minimumSubtotal;
   final String currency;

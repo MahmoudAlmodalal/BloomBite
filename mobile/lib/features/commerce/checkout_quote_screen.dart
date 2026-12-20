@@ -8,6 +8,7 @@ import '../identity/customer_session.dart';
 import '../orders/live_orders.dart';
 import '../orders/live_receipt_screen.dart';
 import '../orders/payment_controls.dart';
+import '../promotions/coupon_copy.dart';
 
 enum _PaymentMethod {
   cash('cash_on_delivery', 'الدفع نقدًا عند الاستلام', 'Cash on delivery'),
@@ -58,6 +59,8 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   String? _savedId;
   bool _save = false;
   final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _couponController = TextEditingController();
+  String? _appliedCoupon;
   late LiveOrdersRepository _ordersRepository;
   int _requestSeq = 0;
   late int _cartRevision;
@@ -90,6 +93,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   void dispose() {
     _expiryTimer?.cancel();
     _notesController.dispose();
+    _couponController.dispose();
     super.dispose();
   }
 
@@ -196,6 +200,10 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
     if (previousQuoteId != null && previousQuoteId.isNotEmpty) {
       payload['previous_quote_id'] = previousQuoteId;
     }
+    final couponCode = _appliedCoupon;
+    if (couponCode != null && couponCode.isNotEmpty) {
+      payload['coupon_code'] = couponCode;
+    }
 
     try {
       final data = await widget.session.customerRequest(
@@ -229,6 +237,25 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _applyCoupon() async {
+    final address = _selectedAddress;
+    if (address == null || _loading || _reviewing || _placing) return;
+    final trimmed = _couponController.text.trim();
+    _appliedCoupon = trimmed.isEmpty ? null : trimmed;
+    await _fetchQuote(address, includePrevious: _quote != null);
+  }
+
+  Future<void> _removeCoupon() async {
+    final address = _selectedAddress;
+    _couponController.clear();
+    _appliedCoupon = null;
+    if (address == null || _loading || _reviewing || _placing) {
+      setState(() {});
+      return;
+    }
+    await _fetchQuote(address, includePrevious: _quote != null);
   }
 
   Future<void> _refresh() async {
@@ -465,8 +492,15 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
         _noticeReasons = reasons.isNotEmpty
             ? reasons
             : (error.code == 'quote_expired' ? const ['expired'] : const []);
-        if (const {
-              'quote_stale',
+        if (error.code == 'quote_stale') {
+          final replacement = details?['replacement'];
+          if (replacement is Map<String, dynamic>) {
+            _quote = {...replacement, 'reviewed': false};
+          } else if (_quote != null) {
+            _quote = {..._quote!, 'reviewed': false};
+          }
+          _scheduleExpiryTimer(_quote);
+        } else if (const {
               'cash_unavailable',
               'payment_unavailable',
             }.contains(error.code) &&
@@ -655,6 +689,8 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
               ),
             ],
             if (quote != null) ...[
+              const SizedBox(height: 12),
+              _couponCard(context, colors, quote),
               const SizedBox(height: 12),
               _quoteSummaryCard(context, colors, quote, currency),
             ],
@@ -866,6 +902,10 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
     final fee = (quote['fee'] as String?) ?? '0.00';
     final discount = (quote['discount'] as String?) ?? '0.00';
     final total = (quote['total'] as String?) ?? '0.00';
+    final promoCode = switch (quote['coupon_error'] == null ? quote['coupon_code'] : null) {
+      final String code when code.isNotEmpty => code,
+      _ => null,
+    };
 
     return Card.outlined(
       child: Padding(
@@ -892,6 +932,12 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
               '$fee $currency',
               bbText(15, colors.text),
             ),
+            if (promoCode != null)
+              _amountRow(
+                bbCopy(context, 'رمز العرض', 'Promotion code'),
+                promoCode,
+                bbText(15, colors.brandText, weight: 700),
+              ),
             _amountRow(
               bbCopy(context, 'الخصم', 'Discount'),
               '$discount $currency',
@@ -902,6 +948,84 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
               '$total $currency',
               bbText(18, colors.text, weight: 800),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _couponCard(
+    BuildContext context,
+    BloomColors colors,
+    AccountData quote,
+  ) {
+    final couponError = switch (quote['coupon_error']) {
+      final String code when code.isNotEmpty => code,
+      _ => null,
+    };
+    final promoCode = switch (quote['coupon_error'] == null ? quote['coupon_code'] : null) {
+      final String code when code.isNotEmpty => code,
+      _ => null,
+    };
+    final hasCode =
+        (_appliedCoupon != null && _appliedCoupon!.isNotEmpty) ||
+        promoCode != null ||
+        quote['coupon_code'] is String;
+    final busy = _loading || _reviewing || _placing;
+    return Card.outlined(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Text(
+              bbCopy(context, 'رمز الكوبون', 'Coupon code'),
+              style: bbText(16, colors.text, weight: 700),
+            ),
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('coupon-code-field'),
+                    controller: _couponController,
+                    enabled: !busy,
+                    textDirection: TextDirection.ltr,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _applyCoupon(),
+                    decoration: InputDecoration(
+                      hintText: bbCopy(
+                        context,
+                        'أدخل رمزًا واحدًا',
+                        'Enter one code',
+                      ),
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                FilledButton(
+                  key: const ValueKey('coupon-apply-button'),
+                  onPressed: busy ? null : _applyCoupon,
+                  child: Text(bbCopy(context, 'تطبيق', 'Apply')),
+                ),
+              ],
+            ),
+            if (couponError != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  couponErrorLabel(context, couponError),
+                  style: bbText(13, colors.brandText, weight: 700),
+                ),
+              ),
+            if (hasCode)
+              TextButton(
+                key: const ValueKey('coupon-remove-button'),
+                onPressed: busy ? null : _removeCoupon,
+                child: Text(bbCopy(context, 'إزالة الكوبون', 'Remove coupon')),
+              ),
           ],
         ),
       ),
@@ -1193,6 +1317,11 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       context,
       'المطعم مغلق أو متوقف حاليًا.',
       'Restaurant is currently unavailable.',
+    ),
+    'promotion_changed' => bbCopy(
+      context,
+      'تغيّر العرض الترويجي أو انتهت صلاحيته.',
+      'Promotion changed or expired.',
     ),
     _ => bbCopy(
       context,

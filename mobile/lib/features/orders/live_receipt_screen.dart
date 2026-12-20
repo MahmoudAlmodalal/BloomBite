@@ -163,6 +163,12 @@ class _LiveReceiptScreenState extends State<LiveReceiptScreen> {
                         '${order.fee} ${order.currency}',
                         bbText(15, colors.text),
                       ),
+                      if (order.promotionCode case final code?)
+                        _amountRow(
+                          bbCopy(context, 'رمز العرض', 'Promotion code'),
+                          code,
+                          bbText(15, colors.brandText, weight: 700),
+                        ),
                       _amountRow(
                         bbCopy(context, 'الخصم', 'Discount'),
                         '${order.discount} ${order.currency}',
