@@ -90,13 +90,37 @@ test("decline allows one cash replacement without losing the order or notes", as
   const id = receiptId(page);
   await hosted(page, "Decline");
   await expect(page.getByText("Payment failed", { exact: true })).toBeVisible();
-  await button(page, "Cash on delivery").dblclick();
+  const second = await page.context().newPage();
+  await second.goto(page.url());
+  await expect(button(second, "Cash on delivery")).toBeVisible();
+  await Promise.all([page, second].map(tab => button(tab, "Cash on delivery").click()));
+  await expect.poll(async () => (await fetchOrdersList(page)).find(row => row.id === id)?.payment_status).toBe("cash_due");
+  await second.close();
+  await page.reload();
   await expect(page.getByText("Cash due on delivery")).toBeVisible();
   await expect(page.getByRole("main").getByText("Ring twice", { exact: true })).toBeVisible();
   expect(receiptId(page)).toBe(id);
   expect((await fetchOrdersList(page)).filter(order => order.id === id)).toMatchObject([
     { payment_status: "cash_due", order_status: "awaiting_acceptance" },
   ]);
+});
+
+test("a delayed capture can be checked and refunded after cancellation", async ({ page }) => {
+  await electronicCheckout(page);
+  await button(page, "Place order").click();
+  const link = page.getByRole("link", { name: "Continue payment" });
+  await expect(link).toBeVisible();
+  const id = receiptId(page);
+  const provider = await page.request.post((await link.getAttribute("href"))!, { form: { action: "delay" } });
+  expect(provider.ok()).toBeTruthy();
+  await page.goto(`/en/orders/${id}`);
+  await expect(button(page, "Cancel order")).toBeVisible();
+  await button(page, "Cancel order").click();
+  await expect(link).toHaveCount(0);
+  await page.reload();
+  await button(page, "Check payment status").click();
+  await expect(page.getByText(/Electronic refund.*Completed/)).toBeVisible();
+  await expect(link).toHaveCount(0);
 });
 
 test("timeout and delayed confirmation resume the same hosted session", async ({ page }) => {

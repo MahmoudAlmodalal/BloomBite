@@ -160,6 +160,52 @@ void main() {
     expect(find.text('Switch to cash'), findsNothing);
   });
 
+  testWidgets(
+    'cancelled order can resolve a late capture without authorizing again',
+    (tester) async {
+      final session = await signedInSession((request) async {
+        final pending = orderJson(
+          paymentMethod: 'electronic',
+          orderStatus: 'cancelled',
+          paymentStatus: 'pending_payment',
+        );
+        if (request.method == 'GET') return reply(pending);
+        expect(jsonDecode(request.body), isEmpty);
+        return reply({
+          'order': {
+            ...pending,
+            'payment_status': 'refunded',
+            'returns': [
+              {
+                'kind': 'electronic',
+                'amount': '10.00',
+                'currency': 'ILS',
+                'status': 'completed',
+              },
+            ],
+          },
+        });
+      });
+      addTearDown(session.dispose);
+      await tester.pumpWidget(
+        wrap(
+          LiveOrderDetailScreen(
+            session: session,
+            orderId: orderJson()['id'] as String,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Continue payment'), findsNothing);
+      await tester.tap(find.text('Check payment'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Electronic refund · Completed · 10.00 ILS'),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('reopen an abandoned payment and verify delayed success', (
     tester,
   ) async {

@@ -20,7 +20,10 @@ export function PaymentControls({ order, locale, onUpdated }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [collection, setCollection] = useState<CollectionOptions>({});
-  if (order.order_status !== "awaiting_payment") return <ReturnProgress order={order} locale={locale} />;
+  const awaiting = order.order_status === "awaiting_payment";
+  if (!awaiting && order.payment_status !== "pending_payment") {
+    return <ReturnProgress order={order} locale={locale} />;
+  }
 
   const retries = order.payment_status === "failed"
     ? order.payment_methods?.filter(method => method !== "apple_pay" || supportsApplePay())
@@ -57,7 +60,7 @@ export function PaymentControls({ order, locale, onUpdated }: Props) {
 
   return (
     <section className={styles.card}>
-      {order.payment_url && /^\/api\/v1\/payments\/simulator\/[0-9a-f-]{36}$/.test(order.payment_url) && (
+      {awaiting && order.payment_url && /^\/api\/v1\/payments\/simulator\/[0-9a-f-]{36}$/.test(order.payment_url) && (
         <a className={styles.primaryAction} href={order.payment_url} target="_blank" rel="noopener noreferrer">
           {en ? "Continue payment" : "متابعة الدفع"}
         </a>

@@ -89,7 +89,8 @@ export function OrderCancelControls({
     setErrorMessage(null);
   }
 
-  const canCancelDirectly = order.order_status === "awaiting_acceptance";
+  const canCancelDirectly = order.order_status === "awaiting_acceptance" ||
+    order.order_status === "awaiting_payment";
   const isPostAcceptance = POST_ACCEPTANCE_STATUSES.has(order.order_status);
 
   if (!canCancelDirectly && !isPostAcceptance) {

@@ -105,7 +105,8 @@ class _LiveReceiptScreenState extends State<LiveReceiptScreen> {
                 ),
               ),
               if (order.returns.isNotEmpty) PaymentReturns(order.returns),
-              if (order.orderStatus == 'awaiting_payment')
+              if (order.orderStatus == 'awaiting_payment' ||
+                  order.paymentStatus == 'pending_payment')
                 PaymentControls(
                   session: widget.session,
                   order: order,

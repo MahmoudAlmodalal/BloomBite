@@ -106,6 +106,7 @@ Future<void> _pumpUntil(
 void main() {
   final enabled = Platform.environment['BB_LIVE_ORDER'] == '1';
   final electronic = Platform.environment['BB_LIVE_PAYMENT'] == '1';
+  final method = Platform.environment['BB_METHOD'];
   if (!enabled) return;
 
   const origin = 'http://127.0.0.1:3211';
@@ -192,6 +193,14 @@ void main() {
         await tester.ensureVisible(choice);
         await tester.tap(choice);
         await tester.pump();
+        if (method != null) {
+          final option = find.text(
+            method == 'save' ? 'Save this payment method' : '•••• 4242',
+          );
+          await tester.ensureVisible(option);
+          await tester.tap(option);
+          await tester.pump();
+        }
       }
       final uniqueNote =
           'flutter-live-${DateTime.now().microsecondsSinceEpoch}';
@@ -260,6 +269,23 @@ void main() {
             final pending = await orders.getOrder(id);
             expect(pending.orderStatus, 'awaiting_payment');
             final hosted = session.paymentUri(pending.paymentUrl!);
+            if (method != null) {
+              if (method == 'save') {
+                expect(first.body['save_method'], true);
+              } else {
+                expect(first.body['saved_method_id'], isNotEmpty);
+              }
+              await innerClient.post(hosted, body: {'action': 'approve'});
+              expect((await orders.checkPayment(id)).paymentStatus, 'paid');
+              final saved = (await SavedPaymentMethod.load(session))!.single;
+              expect(saved.mask, '•••• 4242');
+              if (method == 'reuse') {
+                expect(first.body['saved_method_id'], saved.id);
+                await session.removePaymentMethod(saved.id);
+                expect(await SavedPaymentMethod.load(session), isEmpty);
+              }
+              return;
+            }
             await innerClient.post(hosted, body: {'action': 'timeout'});
             expect(
               (await orders.checkPayment(id)).paymentStatus,
@@ -267,7 +293,12 @@ void main() {
             );
             await innerClient.post(hosted, body: {'action': 'decline'});
             expect((await orders.checkPayment(id)).paymentStatus, 'failed');
-            final retry = await orders.checkPayment(id, method: 'electronic');
+            final retries = await Future.wait([
+              orders.checkPayment(id, method: 'electronic'),
+              orders.checkPayment(id, method: 'electronic'),
+            ]);
+            final retry = retries.first;
+            expect(retries.last.paymentUrl, retry.paymentUrl);
             final replacement = session.paymentUri(retry.paymentUrl!);
             expect(replacement, isNot(hosted));
             await innerClient.post(replacement, body: {'action': 'delay'});

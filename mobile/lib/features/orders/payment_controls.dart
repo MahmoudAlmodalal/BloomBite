@@ -109,7 +109,8 @@ class _PaymentControlsState extends State<PaymentControls>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (order.paymentStatus == 'pending_payment' &&
+        if (order.orderStatus == 'awaiting_payment' &&
+            order.paymentStatus == 'pending_payment' &&
             order.paymentUrl != null)
           FilledButton(
             onPressed: _busy ? null : () => _open(order.paymentUrl!),
