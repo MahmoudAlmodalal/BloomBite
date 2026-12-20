@@ -87,12 +87,30 @@ async function decide(admin: Page, action: string, reason?: string) {
   await expect(admin.getByRole("status")).toContainText("Changes saved.");
 }
 
-test("the platform reviews an Arabic mobile owner's revisions and controls discovery", async ({ page: admin, browser }) => {
+test("the platform reviews an Arabic mobile owner's revisions and controls discovery", async ({ page: admin, browser, request }) => {
   test.setTimeout(120_000);
   await openConsole(admin);
   await admin.getByLabel("Restaurant slug").fill(slug);
   await button(admin, "Create draft").click();
   const id = await admin.locator('[name="restaurant_id"]').first().inputValue();
+  if (!process.env.E2E_DEV) {
+    await test.step("roll the saved draft forward and back without submitting it again", async () => {
+      const dashboard = "/admin/restaurants";
+      const query = "?restaurant_id=" + id;
+      for (const [origin, from, to] of [
+        ["http://127.0.0.1:3212", consolePath, dashboard],
+        ["http://127.0.0.1:3210", dashboard, consolePath],
+      ]) {
+        const response = await admin.goto(origin + from + query + "&token=discard");
+        await expect(admin).toHaveURL(origin + to + query);
+        expect(response?.request().redirectedFrom()?.method()).toBe("GET");
+        expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+        await expect(admin.locator("bdi").filter({ hasText: "/" + slug })).toBeVisible();
+        await expect(admin.locator('[name="restaurant_id"]').first()).toHaveValue(id);
+        expect((await request.get(origin + from + query)).status()).toBe(401);
+      }
+    });
+  }
   await admin.getByLabel("Owner email").fill(ownerEmail);
   await button(admin, "Invite owner").click();
   await expect(admin.getByRole("status")).toContainText("Invitation sent.");

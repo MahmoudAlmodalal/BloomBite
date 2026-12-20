@@ -1,18 +1,53 @@
-import { type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
-const orderId = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
-const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${orderId}$`);
+const uuid = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
+const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${uuid}$`);
 const orderRoutes = [
-  new RegExp(`^/api/v1/payments/simulator/${orderId}$`),
-  new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder|payment))?$`),
-  new RegExp(`^/api/v1/workspace/orders/${orderId}/(?:accept|decline|stage)$`),
-  new RegExp(`^/api/v1/staff/console/orders/${orderId}/timeline$`),
+  new RegExp(`^/api/v1/payments/simulator/${uuid}$`),
+  new RegExp(`^/api/v1/account/orders/${uuid}(?:/(?:cancel|cancel-request|reorder|payment))?$`),
+  new RegExp(`^/api/v1/workspace/orders/${uuid}/(?:accept|decline|stage)$`),
+  new RegExp(`^/api/v1/staff/console/orders/${uuid}/timeline$`),
 ];
+
+const restaurantConsole = "/api/v1/staff/console";
+const restaurantDashboard = "/admin/restaurants";
+const restaurantFilters = {
+  restaurant_id: new RegExp(`^${uuid}$`, "i"),
+  state: /^(draft|submitted|returned|approved)$/,
+  page: /^[1-9][0-9]{0,8}$/,
+};
+
+function restaurantNavigation(url: NextRequest["nextUrl"]) {
+  const target = process.env.DASHBOARD_RESTAURANTS === "next" ? restaurantDashboard : restaurantConsole;
+  if (url.pathname === target) return;
+
+  const safe = new URLSearchParams();
+  for (const [key, pattern] of Object.entries(restaurantFilters)) {
+    const values = url.searchParams.getAll(key);
+    if (values.length === 1 && pattern.test(values[0])) safe.set(key, values[0]);
+  }
+  return new Response(null, {
+    status: 307,
+    headers: {
+      Location: safe.size ? target + "?" + safe : target,
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
 
 // Same-origin browser boundary. Keep Django's cookie, CSRF and grant checks
 // intact without exposing native login or forwarding arbitrary proxy headers.
 async function forward(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  let { pathname } = request.nextUrl;
+  if (pathname === restaurantConsole || pathname === restaurantDashboard) {
+    if (request.method === "GET" || request.method === "HEAD") {
+      const redirect = restaurantNavigation(request.nextUrl);
+      if (redirect) return redirect;
+    }
+    // Keep the Django renderer and form endpoint live during parity testing.
+    pathname = restaurantConsole;
+  }
   const namedRoute = /^\/api\/v1\/(auth|account|workspace|staff|delivery)(\/[a-z-]+)*$/.test(pathname);
   const allowed = request.method === "DELETE"
     ? savedMethod.test(pathname)
