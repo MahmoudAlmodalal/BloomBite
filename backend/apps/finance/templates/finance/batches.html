@@ -1,0 +1,93 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Settlement batches{% else %}دفعات التسوية{% endif %}</h1>
+  <a href="/api/v1/staff/console/batches?{{ json_query }}" dir="ltr">JSON</a>
+</div>
+{% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+{% endif %}
+{% if not batches and not preview %}
+  <p class="muted">{% if en %}No settlement batches or eligible entries for this period.{% else %}لا توجد دفعات تسوية أو قيود مؤهلة لهذه الفترة.{% endif %}</p>
+{% endif %}
+<form method="get" class="row">
+  <label>{% if en %}From (UTC){% else %}من (UTC){% endif %}<input type="date" name="start" required value="{{ filters.start }}"></label>
+  <label>{% if en %}Before (UTC){% else %}قبل (UTC){% endif %}<input type="date" name="end" required value="{{ filters.end }}"></label>
+  <label>{% if en %}Currency{% else %}العملة{% endif %}<input name="currency" maxlength="3" value="{{ filters.currency }}" placeholder="ILS"></label>
+  <button>{% if en %}Show balances{% else %}عرض الأرصدة{% endif %}</button>
+</form>
+{% if notice %}<p role="status">{% if en %}Decision recorded.{% else %}تم تسجيل القرار.{% endif %}</p>{% endif %}
+{% if selected_batch %}
+{% with b=selected_batch %}
+<section>
+  <h2>{{ b.beneficiary_label }} · {{ b.total_amount }} {{ b.currency }} · {{ b.status_label }}</h2>
+  <p dir="ltr">{{ b.id }} · {{ b.start }} → {{ b.end }} UTC</p>
+  {% if b.notes %}<p>{{ b.notes }}</p>{% endif %}
+  <ul>
+    {% for item in b.items %}
+      <li><bdi>{{ item.order_reference }}</bdi> · {{ item.entry_reference }} · {{ item.amount }} {{ b.currency }}
+      {% if item.is_carry_in %}({% if en %}Carried forward{% else %}مرحّل{% endif %}){% endif %}</li>
+    {% endfor %}
+  </ul>
+  <h3>{% if en %}Decision history{% else %}سجل القرارات{% endif %}</h3>
+  {% for row in b.decisions %}
+    <p><bdi>{{ row.created_at }}</bdi> · #{{ row.actor_id }} · {{ row.action }} · {{ row.total_amount }} {{ b.currency }} · {{ row.reason }}</p>
+  {% endfor %}
+  {% if b.status == "pending_review" and b.can_review or b.status == "returned" and grant.settlement_prepare %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="batch_id" value="{{ b.id }}">
+    <input type="hidden" name="revision" value="{{ b.revision }}">
+    <label>{% if en %}Reason{% else %}السبب{% endif %}<input name="reason" maxlength="500" required></label>
+    {% if b.status == "pending_review" %}
+    <button name="action" value="approve">{% if en %}Approve{% else %}اعتماد{% endif %}</button>
+    <button name="action" value="return">{% if en %}Return for correction{% else %}إرجاع للتصحيح{% endif %}</button>
+    {% else %}
+    <button name="action" value="resubmit">{% if en %}Recalculate and resubmit{% else %}إعادة الحساب والتقديم{% endif %}</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endwith %}
+{% endif %}
+{% if batches %}
+<h2>{% if en %}Recent batches{% else %}الدفعات الأخيرة{% endif %}</h2>
+{% for batch in batches %}
+  <p><a href="?{{ batch.detail_query }}">{{ batch.beneficiary_label }} · {{ batch.total_amount }} {{ batch.currency }} · {{ batch.status_label }} · <bdi>{{ batch.start }} → {{ batch.end }}</bdi></a></p>
+{% endfor %}
+{% if has_previous %}<a href="?{{ previous_query }}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+{% if has_next %}<a href="?{{ next_query }}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+{% endif %}
+{% for group in preview %}
+<section>
+  <h2>{{ group.beneficiary_type_label }} · {{ group.beneficiary_label }} · {{ group.currency }}</h2>
+  <p>{% if en %}Eligible{% else %}مؤهل{% endif %} ({{ group.eligible_count }}) · {{ group.eligible_total }} {{ group.currency }}</p>
+  {% for item in group.eligible_entries %}
+    <p><bdi>{{ item.order_reference }}</bdi> · {{ item.entry_reference }} · {{ item.amount }}</p>
+  {% endfor %}
+  <p>{% if en %}Reserved{% else %}محجوز{% endif %} · {{ group.already_included_total }}</p>
+  {% with excluded=group.excluded %}
+    <p>{% if en %}Held{% else %}معلّق{% endif %} ({{ excluded.held_count }}) · {{ excluded.held_total }}</p>
+    <p>{% if en %}Disputed{% else %}متنازع عليه{% endif %} ({{ excluded.disputed_count }}) · {{ excluded.disputed_total }}</p>
+    <p>{% if en %}Unreconciled{% else %}غير مطابق{% endif %} ({{ excluded.unreconciled_count }}) · {{ excluded.unreconciled_total }}</p>
+    {% for item in excluded.entries %}<p><bdi>{{ item.order_reference }}</bdi> · {{ item.hold_reason }} · {{ item.amount }}</p>{% endfor %}
+    {% for item in excluded.unposted_orders %}<p><bdi>{{ item.order_reference }}</bdi> · {{ item.hold_reason }} · {{ item.order_total }}</p>{% endfor %}
+  {% endwith %}
+  {% if grant.settlement_prepare and group.eligible_count %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+      <input type="hidden" name="start" value="{{ filters.start }}">
+      <input type="hidden" name="end" value="{{ filters.end }}">
+      <input type="hidden" name="currency" value="{{ group.currency }}">
+      <input type="hidden" name="beneficiary_type" value="{{ group.beneficiary_type }}">
+      <input type="hidden" name="beneficiary_id" value="{{ group.beneficiary_id }}">
+      {% for item in group.eligible_entries %}<input type="hidden" name="entry_ids" value="{{ item.ledger_entry_id }}">{% endfor %}
+      <label>{% if en %}Notes{% else %}ملاحظات{% endif %}<input name="notes" maxlength="500"></label>
+      <button name="action" value="prepare">{% if en %}Prepare batch{% else %}إعداد دفعة{% endif %}</button>
+    </form>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
