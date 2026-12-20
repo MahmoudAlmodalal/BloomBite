@@ -370,6 +370,9 @@ export function LiveOrderDetail({
                 <OrderReviewSection key={order.id} order={order} locale={locale} />
               ) : null}
 
+              <Link className={styles.primaryAction} href={`${root}/help?order=${order.id}`}>
+                {en ? "Get help with this order" : "طلب مساعدة بشأن هذا الطلب"}
+              </Link>
               <section className={styles.card} aria-labelledby="detail-items-title">
                 <h2 id="detail-items-title" className={styles.sectionTitle}>
                   {en ? "Receipt items" : "تفاصيل الطلب"}

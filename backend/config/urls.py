@@ -29,4 +29,5 @@ urlpatterns = [
     path("api/v1/", include("apps.orders.urls")),
     path("api/v1/", include("apps.notifications.urls")),
     path("api/v1/", include("apps.reviews.urls")),
+    path("api/v1/", include("apps.support.urls")),
 ]
