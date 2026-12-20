@@ -5,6 +5,7 @@ from . import (
     provider_models,  # noqa: F401
 )
 from .ledger import LedgerEntry, LedgerEntryKind, OrderClearance
+from .refund_allocations import RefundLineAllocation
 from .terms import FinanceTerms, OrderTermsSnapshot
 
 __all__ = [
@@ -13,4 +14,5 @@ __all__ = [
     "LedgerEntryKind",
     "OrderClearance",
     "OrderTermsSnapshot",
+    "RefundLineAllocation",
 ]

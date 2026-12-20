@@ -56,7 +56,7 @@ def _record(order, refund):
     record_electronic_refund(order, refund)
 
 
-def _send(order, refund):
+def _send(order, refund, *, line_allocations=None):
     # The only supported provider captures immediately, so reversals are refunds.
     # A simulated timeout loses the acknowledgement after the processor commits.
     outcome = "failed"
@@ -64,6 +64,11 @@ def _send(order, refund):
         outcome = getattr(settings, "SIMULATOR_REFUND_OUTCOME", "completed")
     refund.provider_status = "completed" if outcome in ("completed", "timeout") else "failed"
     refund.status = "pending" if outcome == "timeout" else refund.provider_status
+    if line_allocations and refund._state.adding:
+        refund.save()
+        from apps.finance.refund_allocations import RefundLineAllocation
+
+        RefundLineAllocation.objects.create(order=order, refund=refund, lines=line_allocations)
     _record(order, refund)
 
 
@@ -112,7 +117,7 @@ def recheck_refunds(order):
     return not outstanding.all().exists()
 
 
-def issue_refund(order, actor, claim, amount, reason, evidence):
+def issue_refund(order, actor, claim, amount, reason, evidence, *, line_allocations=None):
     """Issue one approved finance claim against the locked order."""
     attempt = order.payment_attempts.filter(status="paid", provider_status="paid").first()
     if not attempt or attempt.amount != order.total or attempt.currency != order.currency:
@@ -126,6 +131,12 @@ def issue_refund(order, actor, claim, amount, reason, evidence):
             and existing.reason == reason
             and existing.evidence == evidence
         ):
+            return False
+        from apps.finance.refund_allocations import RefundLineAllocation
+
+        saved_alloc = RefundLineAllocation.objects.filter(refund=existing).first()
+        saved_lines = saved_alloc.lines if saved_alloc is not None else None
+        if (saved_lines or None) != (line_allocations or None):
             return False
         _retry(order, existing)
         return True
@@ -141,5 +152,6 @@ def issue_refund(order, actor, claim, amount, reason, evidence):
             reason=reason,
             evidence=evidence,
         ),
+        line_allocations=line_allocations,
     )
     return True

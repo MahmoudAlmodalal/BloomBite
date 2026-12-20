@@ -59,7 +59,21 @@ def _approve(data, claim, actor, evidence):
     reserved = order.cash_reimbursements.aggregate(total=Sum("amount"))["total"] or 0
     if amount + reserved > order.trip.proof.cash_collected:
         return 409
+    line_allocations = None
+    raw_lines = data.get("line_allocations")
+    if isinstance(raw_lines, str) and raw_lines.strip():
+        from apps.finance.refund_allocations import parse_line_allocations
+
+        line_allocations, err = parse_line_allocations(raw_lines, order, amount)
+        if err is not None:
+            return 400 if err == "invalid_line_allocations" else 409
     item = order.cash_reimbursements.create(claim=claim, amount=amount, reason=reason)
+    if line_allocations:
+        from apps.finance.refund_allocations import RefundLineAllocation
+
+        RefundLineAllocation.objects.create(
+            order=order, cash_reimbursement=item, lines=line_allocations
+        )
     item.events.create(actor=actor, status=item.status, evidence=evidence)
     # Invalidate concurrent approvals with an older repeatable-read snapshot.
     order.save(update_fields=["updated_at"])

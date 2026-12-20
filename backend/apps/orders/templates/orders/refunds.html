@@ -17,6 +17,7 @@
     </div>
     <label>{% if en %}Refund reason{% else %}سبب الاسترداد{% endif %}<input name="reason" maxlength="500" required></label>
     <label>{% if en %}Reconciliation evidence{% else %}إثبات التسوية{% endif %}<input name="evidence" maxlength="500" required></label>
+    <label>{% if en %}Affected lines JSON (optional){% else %}الأسطر المتأثرة بصيغة JSON (اختياري){% endif %}<input name="line_allocations" maxlength="2000"></label>
     <p>{% if en %}Use the same claim ID and details for retries.{% else %}استخدم نفس معرّف المطالبة والتفاصيل عند إعادة المحاولة.{% endif %}</p>
     <button>{% if en %}Issue refund{% else %}إصدار الاسترداد{% endif %}</button>
   </form>

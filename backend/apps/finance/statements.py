@@ -643,6 +643,7 @@ def _serialize_order_snapshot(order: Order) -> dict | None:
             if snapshot.platform_net_amount is not None
             else None
         ),
+        "promotion": order.promotion or {},
         "captured_at": snapshot.captured_at.astimezone(UTC).isoformat(),
     }
 
@@ -801,6 +802,7 @@ def _order_detail_response(request, restaurant, parsed):
         "fee": _money(order.fee),
         "discount": _money(order.discount),
         "total": _money(order.total),
+        **({"promotion_code": order.promotion["code"]} if order.promotion else {}),
         "created_at": order.created_at.astimezone(UTC).isoformat(),
         "updated_at": order.updated_at.astimezone(UTC).isoformat(),
     }

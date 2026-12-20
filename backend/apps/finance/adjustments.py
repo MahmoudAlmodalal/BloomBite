@@ -134,6 +134,7 @@ def _post_refund_entry(
     reason,
     evidence,
     posted_at=None,
+    allocation=None,
 ):
     existing = LedgerEntry.objects.filter(reference=reference).first()
     if existing is not None:
@@ -177,9 +178,47 @@ def _post_refund_entry(
     if prev_refunded + amount > cap:
         raise ValueError("excess_refund")
 
-    target_rest, target_plat, target_drv, target_comm = _allocate_cumulative(
-        sale, prev_refunded + amount, _rounding_policy_for(order)
-    )
+    rounding_policy = _rounding_policy_for(order)
+    if allocation is not None and allocation.lines:
+        from .refund_allocations import RefundLineAllocation, compute_line_refund_delta
+
+        posted_refs = set(
+            LedgerEntry.objects.filter(order=order, kind=LedgerEntryKind.REFUND).values_list(
+                "reference", flat=True
+            )
+        )
+        prior_lines_list = []
+        for row in RefundLineAllocation.objects.filter(order=order).exclude(pk=allocation.pk):
+            if row.refund_id is not None:
+                row_ref = f"order:{order.pk}:refund:{row.refund_id}"
+            else:
+                row_ref = f"order:{order.pk}:cash_reimbursement:{row.cash_reimbursement_id}"
+            if row_ref in posted_refs:
+                prior_lines_list.append(row.lines)
+        try:
+            snapshot = order.terms_snapshot
+        except ObjectDoesNotExist:
+            snapshot = None
+        d_rest, d_plat, d_drv, d_comm = compute_line_refund_delta(
+            order,
+            snapshot,
+            allocation.lines,
+            prior_lines_list=prior_lines_list,
+            rounding_policy=rounding_policy,
+        )
+        rest_delta = -d_rest
+        plat_delta = -d_plat
+        drv_delta = -d_drv
+        comm_delta = -d_comm
+    else:
+        target_rest, target_plat, target_drv, target_comm = _allocate_cumulative(
+            sale, prev_refunded + amount, rounding_policy
+        )
+        rest_delta = -(target_rest + prev_rest)
+        plat_delta = -(target_plat + prev_plat)
+        drv_delta = -(target_drv + prev_drv)
+        comm_delta = -(target_comm + prev_comm)
+
     cash_delta = -amount if channel == "cash" else ZERO
     proc_delta = -amount if channel == "processor" else ZERO
     entry, _ = LedgerEntry.objects.get_or_create(
@@ -192,10 +231,10 @@ def _post_refund_entry(
             "original": sale,
             "cash": cash_delta,
             "processor": proc_delta,
-            "restaurant": -(target_rest + prev_rest),
-            "platform": -(target_plat + prev_plat),
-            "driver_amount": -(target_drv + prev_drv),
-            "commission": -(target_comm + prev_comm),
+            "restaurant": rest_delta,
+            "platform": plat_delta,
+            "driver_amount": drv_delta,
+            "commission": comm_delta,
             "posted_at": posted_at or timezone.now(),
             "actor": actor,
             "reason": (reason or "refund")[:500],
@@ -215,6 +254,9 @@ def record_electronic_refund(order, refund, *, actor=None, posted_at=None):
         return None
     if refund.attempt.currency != order.currency:
         return None
+    from .refund_allocations import RefundLineAllocation
+
+    allocation = RefundLineAllocation.objects.filter(refund=refund).first()
     return _post_refund_entry(
         order,
         channel="processor",
@@ -224,6 +266,7 @@ def record_electronic_refund(order, refund, *, actor=None, posted_at=None):
         reason=refund.reason,
         evidence=f"refund:{refund.pk} claim:{refund.claim} {refund.evidence}",
         posted_at=posted_at,
+        allocation=allocation,
     )
 
 
@@ -231,6 +274,9 @@ def record_cash_reimbursement(order, reimbursement, *, actor=None, evidence="", 
     """Post balanced cash reimbursement entry when confirmed without altering clearance flags."""
     if reimbursement.status != "completed":
         return None
+    from .refund_allocations import RefundLineAllocation
+
+    allocation = RefundLineAllocation.objects.filter(cash_reimbursement=reimbursement).first()
     return _post_refund_entry(
         order,
         channel="cash",
@@ -240,6 +286,7 @@ def record_cash_reimbursement(order, reimbursement, *, actor=None, evidence="", 
         reason=reimbursement.reason,
         evidence=f"cash_reimbursement:{reimbursement.pk} claim:{reimbursement.claim} {evidence}",
         posted_at=posted_at,
+        allocation=allocation,
     )
 
 

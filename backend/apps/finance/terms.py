@@ -295,14 +295,22 @@ class OrderTermsSnapshot(models.Model):
         return f"OrderTermsSnapshot({self.order_id}, eligible={self.settlement_eligible})"
 
 
-def calculate_terms_amounts(terms, *, subtotal, fee, discount, fulfillment_mode):
+def calculate_terms_amounts(terms, *, subtotal, fee, discount, fulfillment_mode, promotion=None):
     """Return exact Decimal breakdown conserving restaurant_net + platform_net + fee_driver == total."""
     subtotal = Decimal(subtotal).quantize(TWO_PLACES)
     fee = Decimal(fee).quantize(TWO_PLACES)
     discount = Decimal(discount).quantize(TWO_PLACES)
     rounding = terms.rounding_policy
 
-    if terms.discount_funding == DiscountFunding.RESTAURANT:
+    allocs = promotion.get("allocations") if isinstance(promotion, dict) else None
+    if allocs:
+        discount_platform = sum((Decimal(str(a["platform"])) for a in allocs), ZERO).quantize(
+            TWO_PLACES
+        )
+        discount_restaurant = sum((Decimal(str(a["restaurant"])) for a in allocs), ZERO).quantize(
+            TWO_PLACES
+        )
+    elif terms.discount_funding == DiscountFunding.RESTAURANT:
         discount_platform = ZERO
         discount_restaurant = discount
     elif terms.discount_funding == DiscountFunding.PLATFORM:
@@ -393,13 +401,28 @@ def snapshot_order_terms(order, *, at):
             settlement_eligible=False,
             ineligible_reason="no_approved_terms",
         )
+    promotion = getattr(order, "promotion", None) or {}
     amounts = calculate_terms_amounts(
         terms,
         subtotal=order.subtotal,
         fee=order.fee,
         discount=order.discount,
         fulfillment_mode=order.fulfillment_mode,
+        promotion=promotion,
     )
+    if promotion.get("allocations"):
+        platform_share = Decimal(str(promotion.get("platform_percent", "0.00"))).quantize(
+            FOUR_PLACES
+        )
+        if platform_share == HUNDRED:
+            discount_funding = DiscountFunding.PLATFORM
+        elif platform_share == ZERO:
+            discount_funding = DiscountFunding.RESTAURANT
+        else:
+            discount_funding = DiscountFunding.SHARED
+    else:
+        discount_funding = terms.discount_funding
+        platform_share = terms.discount_platform_share_percent
     return OrderTermsSnapshot.objects.create(
         **base,
         terms=terms,
@@ -409,8 +432,8 @@ def snapshot_order_terms(order, *, at):
         commission_rate_percent=terms.commission_rate_percent,
         delivery_responsibility=terms.delivery_responsibility,
         fee_allocation=terms.fee_allocation,
-        discount_funding=terms.discount_funding,
-        discount_platform_share_percent=terms.discount_platform_share_percent,
+        discount_funding=discount_funding,
+        discount_platform_share_percent=platform_share,
         rounding_policy=terms.rounding_policy,
         terms_effective_from=terms.effective_from,
         terms_effective_to=terms.effective_to,
@@ -502,5 +525,6 @@ def serialize_snapshot(snapshot):
         "discount_restaurant_amount": _money_str(snapshot.discount_restaurant_amount),
         "restaurant_net_amount": _money_str(snapshot.restaurant_net_amount),
         "platform_net_amount": _money_str(snapshot.platform_net_amount),
+        "promotion": snapshot.order.promotion or {},
         "captured_at": _iso(snapshot.captured_at),
     }
