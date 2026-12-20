@@ -45,3 +45,25 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked
       - run: uv run --locked pytest -q apps/catalog/tests/api apps/accounts/tests/test_session_contract.py
+
+  product-html-guard:
+    name: No new Django product HTML
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_ENV: test
+      DJANGO_SECRET_KEY: isolated-contract-tests
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run --locked python scripts/check_no_product_html.py
+      - run: uv run --locked pytest -q apps/accounts/tests/test_no_product_html_guard.py

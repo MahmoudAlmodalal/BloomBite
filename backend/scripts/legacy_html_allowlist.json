@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "description": "Reviewed legacy Django HTML templates, fragments, and Python HTML call sites. Do not add entries or increase counts/ceilings. Shrink or remove entries as screens migrate to Next.js and retire (#163).",
+  "scope": {
+    "scan_dir": "backend/apps",
+    "excluded_parts": [
+      "tests",
+      "migrations",
+      "__pycache__"
+    ],
+    "framework_note": "Django framework admin (django.contrib.admin) lives outside backend/apps and is not restricted by this guard."
+  },
+  "templates": {
+    "backend/apps/accounts/templates/accounts/console_base.html": {
+      "max_lines": 100,
+      "kind": "layout",
+      "migrate_to": "src/app/(dashboard)/..."
+    },
+    "backend/apps/accounts/templates/accounts/console_detail.html": {
+      "max_lines": 162,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/restaurants/..."
+    },
+    "backend/apps/accounts/templates/accounts/console_fields.html": {
+      "max_lines": 4,
+      "kind": "fragment",
+      "migrate_to": "src/app/(dashboard)/..."
+    },
+    "backend/apps/accounts/templates/accounts/console_queue.html": {
+      "max_lines": 58,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/restaurants/..."
+    },
+    "backend/apps/accounts/templates/accounts/platform_admin.html": {
+      "max_lines": 53,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/..."
+    },
+    "backend/apps/accounts/templates/accounts/platform_audit.html": {
+      "max_lines": 49,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/..."
+    },
+    "backend/apps/accounts/templates/accounts/platform_support.html": {
+      "max_lines": 25,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/..."
+    },
+    "backend/apps/delivery/templates/delivery/console.html": {
+      "max_lines": 54,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/delivery/..."
+    },
+    "backend/apps/delivery/templates/delivery/drivers.html": {
+      "max_lines": 56,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/admin/delivery/..."
+    },
+    "backend/apps/delivery/templates/delivery/fleets.html": {
+      "max_lines": 4,
+      "kind": "fragment",
+      "migrate_to": "src/app/(dashboard)/admin/delivery/..."
+    },
+    "backend/apps/finance/templates/finance/adjustments.html": {
+      "max_lines": 336,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/batches.html": {
+      "max_lines": 96,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/handovers.html": {
+      "max_lines": 238,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/history.html": {
+      "max_lines": 21,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/ledger.html": {
+      "max_lines": 172,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/payouts.html": {
+      "max_lines": 40,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/performance.html": {
+      "max_lines": 352,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/provider.html": {
+      "max_lines": 295,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/statements.html": {
+      "max_lines": 370,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/templates/finance/terms.html": {
+      "max_lines": 263,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/orders/templates/orders/case_report.html": {
+      "max_lines": 12,
+      "kind": "fragment",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/cash_reimbursements.html": {
+      "max_lines": 63,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/console_orders.html": {
+      "max_lines": 164,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/console_timeline.html": {
+      "max_lines": 100,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/dispatch.html": {
+      "max_lines": 76,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/reconcile.html": {
+      "max_lines": 63,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/refund_lines.html": {
+      "max_lines": 5,
+      "kind": "fragment",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/templates/orders/refunds.html": {
+      "max_lines": 33,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/promotions/templates/promotions/banners.html": {
+      "max_lines": 136,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/promotions/..."
+    },
+    "backend/apps/promotions/templates/promotions/dashboard.html": {
+      "max_lines": 492,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/promotions/..."
+    },
+    "backend/apps/promotions/templates/promotions/monitor.html": {
+      "max_lines": 27,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/promotions/..."
+    },
+    "backend/apps/reports/templates/reports/console.html": {
+      "max_lines": 119,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/reports/..."
+    },
+    "backend/apps/support/templates/support/case_detail.html": {
+      "max_lines": 320,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/support/..."
+    },
+    "backend/apps/support/templates/support/case_queue.html": {
+      "max_lines": 101,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/support/..."
+    },
+    "backend/apps/support/templates/support/finance_requests.html": {
+      "max_lines": 107,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/support/..."
+    },
+    "backend/apps/support/templates/support/finance_review.html": {
+      "max_lines": 130,
+      "kind": "template",
+      "migrate_to": "src/app/(dashboard)/support/..."
+    }
+  },
+  "python_html_calls": {
+    "backend/apps/accounts/console.py": {
+      "rules": {
+        "render": 1,
+        "render_console": 2
+      },
+      "migrate_to": "src/app/(dashboard)/admin/restaurants/..."
+    },
+    "backend/apps/accounts/platform.py": {
+      "rules": {
+        "render_console": 6
+      },
+      "migrate_to": "src/app/(dashboard)/admin/..."
+    },
+    "backend/apps/delivery/console.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/admin/delivery/..."
+    },
+    "backend/apps/delivery/drivers.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/admin/delivery/..."
+    },
+    "backend/apps/finance/adjustments.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/batches.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/handovers.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/ledger_views.py": {
+      "rules": {
+        "render_console": 2
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/payouts.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/performance.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/provider.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/statements.py": {
+      "rules": {
+        "render_console": 2
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/finance/views.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/finance/..."
+    },
+    "backend/apps/orders/cash.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/console_views.py": {
+      "rules": {
+        "render_console": 2
+      },
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/dispatch.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/hosted_simulator.py": {
+      "rules": {
+        "format_html": 1,
+        "http_response_implicit_html": 2,
+        "inline_html_literal": 1
+      },
+      "migrate_to": "src/app/(payment)/..."
+    },
+    "backend/apps/orders/reconcile.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/orders/refund_console.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/orders/..."
+    },
+    "backend/apps/promotions/banners.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/promotions/..."
+    },
+    "backend/apps/promotions/dashboard.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/promotions/..."
+    },
+    "backend/apps/promotions/monitor.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/promotions/..."
+    },
+    "backend/apps/reports/views.py": {
+      "rules": {
+        "render_console": 1
+      },
+      "migrate_to": "src/app/(dashboard)/reports/..."
+    },
+    "backend/apps/support/console.py": {
+      "rules": {
+        "render_console": 2
+      },
+      "migrate_to": "src/app/(dashboard)/support/..."
+    },
+    "backend/apps/support/finance_console.py": {
+      "rules": {
+        "render_console": 2
+      },
+      "migrate_to": "src/app/(dashboard)/support/..."
+    }
+  }
+}
