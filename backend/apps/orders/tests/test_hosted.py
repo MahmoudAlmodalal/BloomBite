@@ -88,6 +88,118 @@ def test_callback_needs_signature_matching_totals_and_provider_confirmation(
     assert [row["reference"] for row in kitchen()] == [order["reference"]]
 
 
+def test_abandonment_timeout_and_delayed_success_preserve_single_order(devices, payment, kitchen):
+    web, phone = devices
+    order = post(web, ORDERS, **payment).json()
+    url = order["payment_url"]
+    endpoint = f"{ORDERS}/{order['id']}/payment"
+    assert post(phone, endpoint).json()["order"]["payment_url"] == url
+    assert Client().post(url, {"action": "timeout"}).status_code == 200
+    assert post(phone, endpoint).json()["order"]["payment_status"] == "pending_payment"
+    assert (
+        post(phone, endpoint, payment_method="cash_on_delivery", submission_key="early").status_code
+        == 409
+    )
+    assert (
+        post(web, endpoint, payment_method="electronic", submission_key="again").status_code == 409
+    )
+    assert kitchen() == []
+    assert Client().post(url, {"action": "delay"}).status_code == 200
+    assert post(phone, endpoint).json()["order"]["payment_status"] == "paid"
+    assert [row["reference"] for row in kitchen()] == [order["reference"]]
+
+
+def race(devices, endpoint, payload):
+    barrier = Barrier(2)
+
+    def submit(client):
+        close_old_connections()
+        try:
+            barrier.wait(timeout=10)
+            return post(client, endpoint, **payload)
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(2) as pool:
+        return list(pool.map(submit, devices))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_retry_after_decline_then_cash_switch(devices, payment, kitchen):
+    web, phone = devices
+    responses = race(devices, ORDERS, payment)
+    assert sorted(r.status_code for r in responses) == [200, 201]
+    order = responses[0].json()
+    url = order["payment_url"]
+    assert responses[1].json()["payment_url"] == url
+    endpoint = f"{ORDERS}/{order['id']}/payment"
+    assert Client().post(url, {"action": "decline"}).status_code == 200
+    failed = post(phone, endpoint).json()["order"]
+    assert failed["payment_status"] == "failed"
+    assert failed["payment_methods"] == ["cash_on_delivery", "electronic"]
+    replacement = {"payment_method": "electronic", "submission_key": "new"}
+    retries = race(devices, endpoint, replacement)
+    assert [r.status_code for r in retries] == [200, 200], [r.json().get("error") for r in retries]
+    new_url = retries[0].json()["order"]["payment_url"]
+    assert retries[1].json()["order"]["payment_url"] == new_url != url
+    assert kitchen() == []
+    assert Client().post(new_url, {"action": "decline"}).status_code == 200
+    assert post(web, endpoint, **replacement).json()["order"]["payment_status"] == "failed"
+    assert (
+        post(web, endpoint, payment_method="cash_on_delivery", submission_key="new").status_code
+        == 409
+    )
+    cash = {"payment_method": "cash_on_delivery", "submission_key": "cash"}
+    for response in race(devices, endpoint, cash):
+        assert response.status_code == 200
+        switched = response.json()["order"]
+        assert switched["payment_status"] == "cash_due"
+        assert switched["reference"] == order["reference"]
+        assert switched["lines"] == order["lines"]
+    assert Client().post(url, {"action": "approve"}).status_code == 200
+    assert b"Net: 0.00 ILS" in Client().get(url).content
+    assert b"Net: 0.00 ILS" in Client().get(new_url).content
+    assert len(phone.get(ORDERS).json()["orders"]) == 1
+    assert [row["reference"] for row in kitchen()] == [order["reference"]]
+
+
+def test_expired_payment_stays_out_of_kitchen_and_reverses_late_capture(devices, payment, kitchen):
+    web, phone = devices
+    order = post(web, ORDERS, **payment).json()
+    url = order["payment_url"]
+    receipt = f"{ORDERS}/{order['id']}"
+    with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(minutes=11)):
+        expired = post(phone, receipt + "/payment").json()["order"]
+        assert expired["order_status"] == "expired"
+        assert "payment_url" not in expired
+        assert Client().post(url, {"action": "approve"}).status_code == 200
+    late = web.get(receipt).json()
+    assert late["order_status"] == "expired"
+    assert late["payment_status"] == "refunded"
+    assert late["acceptance_deadline_at"] is None
+    assert kitchen() == []
+    assert b"Net: 0.00 ILS" in Client().get(url).content
+
+
+def test_delivery_coverage_removed_before_callback_reverses_charge(
+    devices, payment, checkout, kitchen
+):
+    web, phone = devices
+    order = post(web, ORDERS, **payment).json()
+    url = order["payment_url"]
+    assert Client().post(url, {"action": "delay"}).status_code == 200
+    option = checkout[2]
+    option.enabled = False
+    option.save(update_fields=["enabled"])
+    for _ in range(2):
+        assert callback(url).status_code == 200
+    receipt = phone.get(f"{ORDERS}/{order['id']}").json()
+    assert receipt["payment_status"] == "refunded"
+    assert len(receipt["returns"]) == 1
+    assert kitchen() == []
+    assert b"Net: 0.00 ILS" in Client().get(url).content
+
+
 @pytest.mark.django_db(transaction=True)
 def test_simultaneous_approvals_create_one_capture_and_release(devices, payment, kitchen):
     web, phone = devices

@@ -80,6 +80,8 @@ def _reorder_atomic(request, parsed_id, replace_cart):
     )
     if order is None:
         return error("order_not_found", 404)
+    if order.order_status == "awaiting_payment":
+        return error("payment_unresolved", 409)
 
     cart = lock_cart(request)
     restaurant_id = str(order.restaurant_id)
