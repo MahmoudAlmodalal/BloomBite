@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { ReportReviewButton } from "@/components/reports/report-review-button";
 import { useEffect, useState } from "react";
 import {
   fetchPublicReviews,
@@ -262,6 +263,7 @@ export function RestaurantReviews({ slug, lang }: Props) {
                     <p dir="auto">{review.reply}</p>
                   </blockquote>
                 )}
+                <ReportReviewButton reviewId={review.id} lang={lang} />
               </li>
             ))}
           </ul>

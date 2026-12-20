@@ -1,0 +1,123 @@
+.wrapper {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 4px;
+}
+
+.trigger {
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--bb-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  color: var(--bb-text-brand);
+}
+
+.form {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--bb-border-default);
+  border-radius: 12px;
+  background: var(--bb-surface-card);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bb-text-secondary);
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bb-text-primary);
+}
+
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--bb-border-default);
+  border-radius: 10px;
+  background: var(--bb-background-default);
+  color: var(--bb-text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.submit,
+.cancel {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.submit {
+  border: 1px solid transparent;
+  background: var(--bb-background-inverse);
+  color: var(--bb-text-inverse);
+}
+
+.cancel {
+  border: 1px solid var(--bb-border-default);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+}
+
+.submit:disabled,
+.cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bb-text-primary);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bb-text-brand);
+}
+
+.trigger:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.submit:focus-visible,
+.cancel:focus-visible {
+  outline: 2px solid var(--bb-text-brand);
+  outline-offset: 2px;
+}

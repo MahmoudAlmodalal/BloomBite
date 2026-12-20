@@ -111,6 +111,10 @@ export function Workspaces({ user }: { user: Session }) {
           : active.support ? "/api/v1/staff/console/support" : "/api/v1/staff/console/cash-reimbursements"}>
           {en ? "Staff console" : "لوحة الموظفين"}
         </a>}
+      {active.support && <>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Django serves the console as HTML. */}
+        <a href="/api/v1/staff/console/review-reports">{en ? "Review reports" : "بلاغات التقييمات"}</a>
+      </>}
       {active.can_manage && <Operator user={user} />}
     </>}
   </>;

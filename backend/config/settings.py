@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.alerts",
     "apps.push",
     "apps.replies",
+    "apps.reports",
 ]
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 AUTH_USER_MODEL = "accounts.User"

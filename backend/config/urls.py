@@ -34,4 +34,5 @@ urlpatterns = [
     path("api/v1/", include("apps.alerts.urls")),
     path("api/v1/", include("apps.push.urls")),
     path("api/v1/", include("apps.replies.urls")),
+    path("api/v1/", include("apps.reports.urls")),
 ]

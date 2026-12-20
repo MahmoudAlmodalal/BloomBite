@@ -121,7 +121,7 @@ test("a published restaurant and dish edits appear on refresh", async ({ page, c
   await page.reload();
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toHaveAttribute("data-restaurant-id", second.id);
-  await page.locator('a[href="/en/restaurants/olive"]').click();
+  await cards.first().locator('a[href="/en/restaurants/olive"]').click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(second.name.en);
   await page.goto("/en/restaurants/samboro");
   const dish = first.sections[0].items[0];

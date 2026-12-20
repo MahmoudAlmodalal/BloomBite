@@ -1,0 +1,119 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Review moderation{% else %}إشراف التقييمات{% endif %}</h1>
+  <nav class="row" aria-label="{% if en %}Filter reports{% else %}تصفية البلاغات{% endif %}">
+    <a href="?status=open" class="badge"{% if status_filter == "open" %} aria-current="page"{% endif %}>{% if en %}Open{% else %}مفتوحة{% endif %}</a>
+    <a href="?status=resolved" class="badge"{% if status_filter == "resolved" %} aria-current="page"{% endif %}>{% if en %}Resolved{% else %}محسومة{% endif %}</a>
+    <a href="?status=all" class="badge"{% if status_filter == "all" %} aria-current="page"{% endif %}>{% if en %}All{% else %}الكل{% endif %}</a>
+  </nav>
+</div>
+<p class="muted">{% if en %}Investigate flagged reviews privately. Decisions record the moderator, time and rationale in the audit history.{% else %}تحقق من التقييمات المبلّغ عنها بخصوصية. تسجّل القرارات المنفّذ والوقت والمبرر في سجل التدقيق.{% endif %}</p>
+
+{% if completed == "retained" %}
+  <p class="success" role="status">{% if en %}Decision saved: review retained and remains visible.{% else %}تم حفظ القرار: أُبقي على التقييم ويظل ظاهرًا للعامة.{% endif %}</p>
+{% elif completed == "hidden" %}
+  <p class="success" role="status">{% if en %}Decision saved: review hidden from public ratings and lists.{% else %}تم حفظ القرار: أُخفي التقييم من التقييمات والقوائم العامة.{% endif %}</p>
+{% elif error %}
+  <p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+{% for report in reports %}
+  <section class="panel" data-report-id="{{ report.pk }}" data-report-status="{{ report.status }}">
+    <div class="row split">
+      <h2>
+        <span>{{ report.restaurant_name }}</span>
+        <span class="muted"> · <bdi dir="ltr">{{ report.review.restaurant.slug }}</bdi></span>
+      </h2>
+      <div class="row">
+        <span class="badge">{{ report.status_label }}</span>
+        {% if report.resolution_label %}<span class="badge">{{ report.resolution_label }}</span>{% endif %}
+        <span class="badge">{% if en %}Review{% else %}التقييم{% endif %}: {{ report.review_status_label }}</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <h3>{% if en %}Flagged review{% else %}التقييم المبلّغ عنه{% endif %}</h3>
+        <p><bdi dir="ltr">{{ report.review.rating }} / 5</bdi> · <span class="muted" dir="ltr">{{ report.review_id }}</span></p>
+        <p dir="auto">{% if report.review.text %}{{ report.review.text }}{% else %}{% if en %}Rated without written feedback.{% else %}تقييم بدون نص.{% endif %}{% endif %}</p>
+      </div>
+      <div>
+        <h3>{% if en %}Private report{% else %}تفاصيل البلاغ الخاصة{% endif %}</h3>
+        <p><strong>{{ report.reason_label }}</strong></p>
+        <p dir="auto">{% if report.details %}{{ report.details }}{% else %}<span class="muted">{% if en %}No extra details provided.{% else %}لم تُقدّم تفاصيل إضافية.{% endif %}</span>{% endif %}</p>
+        <p class="muted">
+          {% if report.reporter_id %}{% if en %}User{% else %}مستخدم{% endif %} #{{ report.reporter_id }}{% else %}{% if en %}Anonymous visitor{% else %}زائر مجهول{% endif %}{% endif %}
+          · <span dir="ltr">{{ report.created_at|date:"Y-m-d H:i:s T" }}</span>
+        </p>
+      </div>
+    </div>
+
+    {% if report.status == "open" %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="report_id" value="{{ report.pk }}">
+        <label>{% if en %}Decision rationale{% else %}مبرر القرار{% endif %}
+          <textarea name="rationale" maxlength="500" rows="2" required dir="auto"></textarea>
+        </label>
+        <div class="row">
+          <button type="submit" name="decision" value="retain" class="secondary">{% if en %}Retain review{% else %}الإبقاء على التقييم{% endif %}</button>
+          <button type="submit" name="decision" value="hide" class="danger">{% if en %}Hide review{% else %}إخفاء التقييم{% endif %}</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="stack">
+        <p>
+          <strong>{{ report.resolution_label }}</strong>
+          · {% if en %}User{% else %}مستخدم{% endif %} #{{ report.resolved_by_id }}
+          · <span dir="ltr">{{ report.resolved_at|date:"Y-m-d H:i:s T" }}</span>
+        </p>
+        <p dir="auto">{{ report.rationale }}</p>
+      </div>
+    {% endif %}
+  </section>
+{% empty %}
+  <p class="panel" role="status">{% if en %}No reports match this filter.{% else %}لا توجد بلاغات مطابقة لهذا المرشّح.{% endif %}</p>
+{% endfor %}
+
+{% if reports.has_other_pages %}
+  <nav class="row split">
+    {% if reports.has_previous %}<a href="?status={{ status_filter }}&page={{ reports.previous_page_number }}">{% if en %}Newer reports{% else %}بلاغات أحدث{% endif %}</a>{% endif %}
+    <span class="muted">{{ reports.number }} / {{ reports.paginator.num_pages }}</span>
+    {% if reports.has_next %}<a href="?status={{ status_filter }}&page={{ reports.next_page_number }}">{% if en %}Older reports{% else %}بلاغات أقدم{% endif %}</a>{% endif %}
+  </nav>
+{% endif %}
+
+<section class="panel" aria-label="{% if en %}Moderation audit history{% else %}سجل قرارات الإشراف{% endif %}">
+  <h2>{% if en %}Moderation audit history{% else %}سجل قرارات الإشراف{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time{% else %}الوقت{% endif %}</th>
+          <th scope="col">{% if en %}Actor{% else %}المنفّذ{% endif %}</th>
+          <th scope="col">{% if en %}Decision{% else %}القرار{% endif %}</th>
+          <th scope="col">{% if en %}Review{% else %}التقييم{% endif %}</th>
+          <th scope="col">{% if en %}Status change{% else %}تغيير الحالة{% endif %}</th>
+          <th scope="col">{% if en %}Rationale{% else %}المبرر{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in decisions %}
+          <tr data-decision-id="{{ row.pk }}">
+            <td dir="ltr">{{ row.created_at|date:"Y-m-d H:i:s T" }}</td>
+            <td>{% if en %}User{% else %}مستخدم{% endif %} #{{ row.actor_id }}</td>
+            <td><span class="badge">{{ row.decision_label }}</span></td>
+            <td dir="ltr">{{ row.review_id }}</td>
+            <td>{{ row.previous_label }} → {{ row.resulting_label }}</td>
+            <td dir="auto">{{ row.rationale }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">{% if en %}No moderation decisions recorded yet.{% else %}لم تُسجّل قرارات إشراف بعد.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
