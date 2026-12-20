@@ -1,3 +1,4 @@
+from . import handovers_models  # noqa: F401
 from .ledger import LedgerEntry, LedgerEntryKind, OrderClearance
 from .terms import FinanceTerms, OrderTermsSnapshot
 
