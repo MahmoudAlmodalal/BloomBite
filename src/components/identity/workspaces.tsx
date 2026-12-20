@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, replaceSession, type Grant, type Session } from "./api";
+import { resolveDashboardReturnTo } from "@/components/dashboard/paths";
 import { useAction } from "./action";
 import { Operator } from "./operator";
 import { Finance } from "./finance";
@@ -19,7 +21,7 @@ const roles = {
   platform: ["Platform", "المنصة"],
 };
 
-export function Workspaces({ user }: { user: Session }) {
+export function Workspaces({ user, returnTo }: { user: Session; returnTo?: string }) {
   const en = user.language === "en";
   const { busy, run, feedback, reset } = useAction(en, true);
   const [factor, setFactor] = useState<number>();
@@ -47,6 +49,18 @@ export function Workspaces({ user }: { user: Session }) {
 
   async function select(id: number) {
     await api("workspace/select", { grant_id: id }, user.id);
+    const selected = user.grants.find(g => g.id === id);
+    const safeReturn = resolveDashboardReturnTo(returnTo ?? null);
+    if (
+      safeReturn &&
+      selected &&
+      ((selected.role === "platform" && (safeReturn === "/admin" || safeReturn.startsWith("/admin/") || safeReturn.startsWith("/admin?"))) ||
+        ((selected.role === "restaurant" || selected.role === "driver") &&
+          (safeReturn === "/workspace" || safeReturn.startsWith("/workspace/") || safeReturn.startsWith("/workspace?"))))
+    ) {
+      replaceSession(safeReturn);
+      return;
+    }
     replaceSession(window.location.pathname);
   }
 
@@ -95,6 +109,9 @@ export function Workspaces({ user }: { user: Session }) {
         </form>
       </details>
     </fieldset>
+    {(active?.role === "restaurant" || active?.role === "driver") && (
+      <Link href="/workspace">{en ? "Workspace overview" : "مساحة العمل"}</Link>
+    )}
     {active && <Finance key={active.id} grant={active} user={user} />}
     {active?.role === "restaurant" && (active.member_role === "owner" || active.member_role === "manager") &&
       <>
@@ -108,6 +125,7 @@ export function Workspaces({ user }: { user: Session }) {
       <Operations key={active.id} user={user} grant={active} publishedRevision={publishedRevision} />
     </>}
     {active?.role === "platform" && user.mfa_verified && <>
+      <Link href="/admin">{en ? "Admin overview" : "لوحة الإدارة"}</Link>
       {(active.can_manage || active.operations || active.support || active.finance) &&
         <a href={active.can_manage || active.operations ? "/api/v1/staff/console"
           : active.support ? "/api/v1/staff/console/support" : "/api/v1/staff/console/cash-reimbursements"}>

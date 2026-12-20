@@ -45,6 +45,53 @@ paths:
                 required: [error]
                 properties:
                   error: {type: string, const: forbidden}
+  /staff/overview:
+    get:
+      operationId: readAdminOverview
+      summary: Read authorized platform admin capabilities, rollout groups, and sections
+      description: >-
+        Browser-only endpoint requiring an active platform grant and verified MFA. Native bearer
+        sessions and non-platform or unverified sessions are rejected.
+      security:
+        - webSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Private platform overview metadata, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminOverview'}
+        '401':
+          description: Missing, invalid, revoked or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Native session, non-platform workspace, or unverified MFA
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
   /discovery/search:
     get:
       operationId: searchDiscovery
@@ -437,6 +484,57 @@ components:
         settlement_review: {type: boolean}
         payout_record: {type: boolean}
         payout_reconcile: {type: boolean}
+    RolloutGroup:
+      type: string
+      enum:
+        - overview
+        - onboarding
+        - platform_admin
+        - workspace
+        - orders
+        - delivery
+        - payments_ops
+        - support
+        - reports
+        - promotions
+        - finance_core
+        - finance_reconcile
+        - finance_settlement
+        - finance_reports
+        - payment_simulator
+    AdminCapabilities:
+      type: object
+      additionalProperties: false
+      required: [can_manage, operations, support, finance, platform_dispatch]
+      properties:
+        can_manage: {type: boolean}
+        operations: {type: boolean}
+        support: {type: boolean}
+        finance: {type: boolean}
+        platform_dispatch: {type: boolean}
+    AdminSection:
+      type: object
+      additionalProperties: false
+      required: [key, group, href, legacy_href]
+      properties:
+        key: {type: string, minLength: 1}
+        group: {$ref: '#/components/schemas/RolloutGroup'}
+        href: {type: string, pattern: '^/admin(?:/[a-z0-9-]+)*(?![\s\S])'}
+        legacy_href: {type: string, pattern: '^/api/v1/staff/console(?:/[a-z0-9-]+)*(?![\s\S])'}
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required: [rollout_groups, platform_dispatch_enabled, capabilities, sections]
+      properties:
+        rollout_groups:
+          type: array
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/RolloutGroup'}
+        platform_dispatch_enabled: {type: boolean}
+        capabilities: {$ref: '#/components/schemas/AdminCapabilities'}
+        sections:
+          type: array
+          items: {$ref: '#/components/schemas/AdminSection'}
     ID:
       type: string
       format: uuid

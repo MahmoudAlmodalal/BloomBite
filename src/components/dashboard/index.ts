@@ -58,3 +58,49 @@ export {
   type NoticeBannerProps,
   type NoticeTone,
 } from "./feedback";
+
+export {
+  AdminShell,
+  useAdminShell,
+  type AdminShellContextValue,
+} from "./admin-shell";
+
+export { AdminOverview } from "./admin-overview";
+
+export {
+  WorkspaceOverview,
+  WorkspaceShell,
+  useWorkspaceShell,
+  type WorkspaceShellContextValue,
+} from "./workspace-shell";
+
+export {
+  PlatformMfaCard,
+  WorkspaceSwitcher,
+  memberRoleText,
+  workspaceGrantLabel,
+} from "./workspace-controls";
+
+export {
+  buildDashboardSectionHref,
+  dashboardPathFromLocation,
+  isDashboardRoute,
+  resolveDashboardReturnTo,
+} from "./paths";
+
+export {
+  broadcastWorkspaceSwitch,
+  enrollDashboardMfa,
+  logoutDashboardSession,
+  readAdminOverview,
+  readDashboardSession,
+  readDashboardWorkspace,
+  selectDashboardWorkspace,
+  verifyDashboardMfa,
+  type AdminCapabilities,
+  type AdminOverview as AdminOverviewData,
+  type AdminSection,
+  type DashboardGrant,
+  type DashboardSession,
+  type DashboardWorkspaceScope,
+} from "./api";

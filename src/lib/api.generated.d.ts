@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read authorized platform admin capabilities, rollout groups, and sections
+         * @description Browser-only endpoint requiring an active platform grant and verified MFA. Native bearer sessions and non-platform or unverified sessions are rejected.
+         */
+        get: operations["readAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/discovery/search": {
         parameters: {
             query?: never;
@@ -173,6 +193,27 @@ export interface components {
             settlement_review: boolean;
             payout_record: boolean;
             payout_reconcile: boolean;
+        };
+        /** @enum {string} */
+        RolloutGroup: "overview" | "onboarding" | "platform_admin" | "workspace" | "orders" | "delivery" | "payments_ops" | "support" | "reports" | "promotions" | "finance_core" | "finance_reconcile" | "finance_settlement" | "finance_reports" | "payment_simulator";
+        AdminCapabilities: {
+            can_manage: boolean;
+            operations: boolean;
+            support: boolean;
+            finance: boolean;
+            platform_dispatch: boolean;
+        };
+        AdminSection: {
+            key: string;
+            group: components["schemas"]["RolloutGroup"];
+            href: string;
+            legacy_href: string;
+        };
+        AdminOverview: {
+            rollout_groups: components["schemas"]["RolloutGroup"][];
+            platform_dispatch_enabled: boolean;
+            capabilities: components["schemas"]["AdminCapabilities"];
+            sections: components["schemas"]["AdminSection"][];
         };
         /** Format: uuid */
         ID: string;
@@ -458,6 +499,55 @@ export interface operations {
                 };
             };
             /** @description Platform session without verified MFA */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+        };
+    };
+    readAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private platform overview metadata, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, or unverified MFA */
             403: {
                 headers: {
                     [name: string]: unknown;

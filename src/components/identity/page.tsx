@@ -9,6 +9,7 @@ import { Profile } from "./profile";
 import { SavedPaymentMethods } from "@/components/account/saved-payment-methods";
 import { Workspaces } from "./workspaces";
 import { useAction } from "./action";
+import { resolveDashboardReturnTo } from "@/components/dashboard/paths";
 import styles from "./identity.module.css";
 
 const destinations = ["/account", "/account/edit", "/account/settings", "/account/settings/language", "/checkout", "/checkout/payment-failed"];
@@ -18,6 +19,8 @@ const orderPathPattern = /^\/orders\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 function resolveReturnDestination(raw: string | null): string {
   if (!raw) return "/account";
+  const dashboardTarget = resolveDashboardReturnTo(raw);
+  if (dashboardTarget) return dashboardTarget;
   if (destinations.includes(raw) || raw === "/checkout?demo=1" || raw === "/cart" || raw === "/account/favorites") {
     return raw;
   }
@@ -58,8 +61,15 @@ function Identity({ children }: { children?: ReactNode }) {
   const route = path.slice(root.length);
   const en = root.startsWith("/en");
   const search = useSearchParams();
-  const destinationRoute = route === "/checkout" && search.get("demo") === "1" ? "/checkout?demo=1" : route;
-  const destination = resolveReturnDestination(search.get("returnTo") || search.get("next"));
+  const rawReturn = search.get("returnTo") || search.get("next");
+  const dashboardReturn = resolveDashboardReturnTo(rawReturn);
+  const destinationRoute =
+    route === "/checkout" && search.get("demo") === "1"
+      ? "/checkout?demo=1"
+      : route === "/account" && dashboardReturn
+        ? `/account?returnTo=${encodeURIComponent(dashboardReturn)}`
+        : route;
+  const destination = resolveReturnDestination(rawReturn);
   const privatePage = destinations.includes(route);
   const [user, setUser] = useState<Session>();
   const [offline, setOffline] = useState(false);
@@ -109,7 +119,7 @@ function Identity({ children }: { children?: ReactNode }) {
         offline ? <button type="button" onClick={() => location.reload()}>{en ? "Retry" : "حاول مجددًا"}</button> :
         !user ? <p>{en ? "Checking session…" : "جارٍ التحقق من الجلسة…"}</p> : <>
           <section><h1>{en ? "Account" : "حسابي"}</h1><p dir="ltr">{user.email}</p></section>
-          <Workspaces user={user} />
+          <Workspaces user={user} returnTo={route === "/account" ? dashboardReturn ?? undefined : undefined} />
           {user.grants.some(g => g.id === user.grant_id && g.role === "customer") && <>
             <Link href={root + "/inbox"}>{en ? "Inbox" : "صندوق الوارد"}</Link>
             <Link href={root + "/help"}>{en ? "Help and support" : "المساعدة والدعم"}</Link>

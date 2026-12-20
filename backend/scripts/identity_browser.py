@@ -55,6 +55,10 @@ def change_fixture(request, action):
         Grant.objects.filter(user__email="employee@example.test", role="restaurant").update(
             active=False
         )
+    elif action == "revoke-admin":
+        Grant.objects.filter(user__email="admin-revoked@example.test", role="platform").update(
+            active=False
+        )
     elif action == "disable-delivery":
         from apps.delivery.models import DeliveryZone
 
@@ -281,6 +285,33 @@ def main():
                 email, os.environ["BB02_PASSWORD"], is_verified=True, language="en"
             )
             dispatcher.grants.create(role="platform", operations=True)
+        admin_overview = User.objects.create_user(
+            "admin-overview@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="en",
+            theme="light",
+        )
+        admin_overview.grants.create(role="platform", can_manage=True)
+        admin_overview.grants.create(role="customer")
+        admin_support = User.objects.create_user(
+            "admin-support@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="ar",
+            theme="dark",
+        )
+        admin_support.grants.create(role="platform", support=True)
+        admin_support.grants.create(role="customer")
+        admin_revoked = User.objects.create_user(
+            "admin-revoked@example.test",
+            os.environ["BB02_PASSWORD"],
+            is_verified=True,
+            language="en",
+            theme="light",
+        )
+        admin_revoked.grants.create(role="platform", can_manage=True)
+        admin_revoked.grants.create(role="customer")
         call_command("runserver", "127.0.0.1:3211", use_reloader=False)
     finally:
         connection.creation.destroy_test_db(verbosity=0)
