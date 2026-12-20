@@ -1,0 +1,63 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Payment review{% else %}مراجعة المدفوعات{% endif %}</h1>
+{% if result == "resolved" %}
+  <p role="status">{% if en %}Payment verified and review recorded.{% else %}تم التحقق من الدفع وتسجيل المراجعة.{% endif %}</p>
+{% elif result == "open" %}
+  <p role="status">{% if en %}The outcome remains unresolved. Review recorded.{% else %}لم تحسم النتيجة بعد. تم تسجيل المراجعة.{% endif %}</p>
+{% elif result %}
+  <p role="alert">{% if en %}Check the details and refresh the queue.{% else %}تحقق من التفاصيل وحدث قائمة الانتظار.{% endif %}</p>
+{% endif %}
+<section class="panel">
+  <form method="get" class="stack">
+    <label>{% if en %}Order reference{% else %}مرجع الطلب{% endif %}
+      <input name="reference" value="{{ reference }}" maxlength="24" dir="ltr" required>
+    </label>
+    <button>{% if en %}Show payment timeline{% else %}عرض سجل الدفع{% endif %}</button>
+  </form>
+  <a href="/api/v1/staff/console/payments">{% if en %}Unresolved payments{% else %}المدفوعات غير المحسومة{% endif %}</a>
+</section>
+{% for order in page %}
+  <article class="panel stack">
+    <h2><bdi>{{ order.reference }}</bdi> · {{ order.payment_status }}</h2>
+    <ol>
+      {% for event in order.timeline %}
+        <li>
+          <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"Y-m-d H:i:s T" }}</time>
+          · <bdi>…{{ event.attempt.pk|stringformat:"s"|slice:"-8:" }} {{ event.attempt.masked_reference }}</bdi>
+          {% if event.refund_id %}
+            · <bdi>…{{ event.refund_id|stringformat:"s"|slice:"-8:" }}</bdi>
+            · <bdi>{{ event.refund.amount }} {{ event.attempt.currency }}</bdi>
+          {% else %}
+            · <bdi>{{ event.attempt.amount }} {{ event.attempt.currency }}</bdi>
+          {% endif %}
+          · {{ event.kind }} · {{ event.outcome }}
+        </li>
+      {% endfor %}
+    </ol>
+    {% for check in order.checks %}
+      <p>
+        <time datetime="{{ check.created_at|date:'c' }}">{{ check.created_at|date:"Y-m-d H:i:s T" }}</time>
+        · #{{ check.operator_id }} · <bdi>{{ check.reason }}</bdi> · {{ check.after.state }}
+        {% if check.status == 202 %} · {% if en %}Unresolved{% else %}غير محسوم{% endif %}{% endif %}
+      </p>
+    {% endfor %}
+    {% if can_check and order.unresolved %}
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="reference" value="{{ order.reference }}">
+        <label>{% if en %}Reconciliation evidence{% else %}دليل التسوية{% endif %}<textarea name="evidence" required maxlength="200"></textarea></label>
+        <label>{% if en %}Resolution notes{% else %}ملاحظات الحل{% endif %}<textarea name="resolution" required maxlength="200"></textarea></label>
+        <button>{% if en %}Recheck and record{% else %}إعادة التحقق والتسجيل{% endif %}</button>
+      </form>
+    {% endif %}
+  </article>
+{% empty %}
+  <p>{% if en %}No matching payments.{% else %}لا توجد مدفوعات مطابقة.{% endif %}</p>
+{% endfor %}
+<nav>
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+</nav>
+{% endblock %}

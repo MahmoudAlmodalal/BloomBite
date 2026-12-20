@@ -27,6 +27,7 @@ urlpatterns = [
     path("", include("apps.orders.hosted_urls")),
     path("", include("apps.orders.refund_urls")),
     path("", include("apps.orders.saved")),
+    path("", include("apps.orders.reconcile_urls")),
     path("account/orders", orders_collection),
     path("account/orders/<uuid:order_id>", order_detail),
     path("account/orders/<uuid:order_id>/cancel", cancel_order),
