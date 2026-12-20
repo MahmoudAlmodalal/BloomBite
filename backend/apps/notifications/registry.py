@@ -71,10 +71,6 @@ def _render_order_rejected(payload: dict[str, Any]) -> tuple[str, str]:
     ref = str(payload.get("order_reference") or "").strip()
     en = f"Order {ref} was rejected by {_restaurant_label(payload, 'en')}."
     ar = f"تم رفض الطلب {ref} من {_restaurant_label(payload, 'ar')}."
-    reason = str(payload.get("reason") or "").strip()
-    if reason:
-        en = f"{en} Reason: {reason}"
-        ar = f"{ar} السبب: {reason}"
     return en, ar
 
 
@@ -98,7 +94,6 @@ def _order_accepted_spec(order_event: Any) -> EventSpec:
 
 def _order_rejected_spec(order_event: Any) -> EventSpec:
     order = order_event.order
-    reason = str(order_event.reason or order.decline_reason or "").strip()
     return EventSpec(
         event_key=f"order:{order.pk}:rejected",
         recipient_id=order.customer_id,
@@ -108,7 +103,6 @@ def _order_rejected_spec(order_event: Any) -> EventSpec:
             "order_reference": order.reference,
             "restaurant_name": order.restaurant_name,
             "restaurant_slug": order.restaurant_slug,
-            "reason": reason,
         },
     )
 

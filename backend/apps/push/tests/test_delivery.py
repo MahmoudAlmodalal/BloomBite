@@ -205,6 +205,7 @@ def test_promotional_and_unknown_kinds_require_explicit_opt_in_and_stay_independ
         # Default: operational=True, promotional=False -> promo & unknown skipped.
         _create_inbox_entry(env["customer"], kind="promo_offer", message_en="50% OFF CODE")
         _create_inbox_entry(env["customer"], kind="brand_new_unclassified")
+        _create_inbox_entry(env["customer"], kind="order_discount")
         assert PushDelivery.objects.count() == 0
         assert sent == []
 
@@ -427,3 +428,30 @@ def test_open_rechecks_recipient_access_and_test_endpoint_honors_permission_and_
     assert test_ok.json()["title"] == "BloomBite"
     assert test_ok.json()["destination"] == "/inbox"
     assert InboxEntry.objects.count() == before_count
+
+
+def test_push_survives_missed_commit_callback_and_opens_owned_case(env):
+    from apps.support.models import SupportCase
+
+    _register(env["customer_client"], "cust-committed-12345678", locale="en")
+    order = _make_order(env["customer"], env["restaurant"])
+    case = SupportCase.objects.create(
+        customer=env["customer"], order=order, submission_key="case", request_fingerprint="a" * 64
+    )
+    with patch("django.db.transaction.on_commit"), transaction.atomic():
+        entry = _create_inbox_entry(env["customer"], kind="support_case_reply")
+        entry.case_reference = case.reference
+        entry.save(update_fields=["case_reference"])
+    with patch("apps.push.services.send_push", return_value="test:sent") as send:
+        call_command("deliver_pushes")
+        send.assert_called_once()
+    delivery = PushDelivery.objects.get(inbox_entry=entry)
+    response = env["customer_client"].post(
+        OPEN_URL, {"id": str(delivery.pk)}, content_type="application/json"
+    )
+    assert response.json()["destination"] == f"/help?case={case.reference}"
+    case.customer = env["other"]
+    case.save(update_fields=["customer"])
+    assert env["customer_client"].post(
+        OPEN_URL, {"id": str(delivery.pk)}, content_type="application/json"
+    ).status_code == 404

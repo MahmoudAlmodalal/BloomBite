@@ -59,20 +59,7 @@ def _make_pending_delivery(user, device, *, category="operational"):
         message_en="Private inbox text",
         message_ar="نص خاص",
     )
-    return PushDelivery.objects.create(
-        inbox_entry=entry,
-        recipient=user,
-        device=device,
-        session=device.session,
-        token_digest=device.token_digest,
-        dedupe_key=f"{entry.pk}:{device.token_digest}",
-        category=category,
-        channel=PushDelivery.CHANNEL_TEST,
-        locale=device.locale,
-        title="BloomBite",
-        body="You have a new order or account update. Open the app to view it.",
-        status=PushDelivery.STATUS_PENDING,
-    )
+    return PushDelivery.objects.get(inbox_entry=entry, device=device)
 
 
 @pytest.fixture

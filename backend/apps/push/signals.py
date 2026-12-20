@@ -6,7 +6,7 @@ from django.apps import apps
 from django.db import transaction
 from django.db.models.signals import post_save
 
-from .services import detach_session_devices, enqueue_and_deliver_for_inbox_entry_safe
+from .services import deliver_push, detach_session_devices, enqueue_push_for_inbox_entry
 
 logger = logging.getLogger("push")
 
@@ -23,8 +23,9 @@ def handle_login_session(sender, instance, raw=False, **kwargs):
 def handle_inbox_entry(sender, instance, created, raw=False, **kwargs):
     if raw or not created:
         return
-    entry_id = instance.pk
-    transaction.on_commit(lambda: enqueue_and_deliver_for_inbox_entry_safe(entry_id))
+    # Persist intent with the inbox. The retry worker can recover a missed callback.
+    for delivery in enqueue_push_for_inbox_entry(instance.pk):
+        transaction.on_commit(lambda pk=delivery.pk: deliver_push(pk), robust=True)
 
 
 def register_signals() -> None:

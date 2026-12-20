@@ -103,6 +103,8 @@ test("validates device token format", () => {
 test("sanitizes push open destinations against open redirects", () => {
   assert.equal(safePushDestination("/inbox", "/en"), "/en/inbox");
   assert.equal(safePushDestination("/inbox", ""), "/inbox");
+  assert.equal(safePushDestination("/help?case=SC-1234ABCD", "/en"), "/en/help?case=SC-1234ABCD");
+  assert.equal(safePushDestination("/help?case=SC-1234ABCD&next=evil", ""), "/inbox");
   assert.equal(safePushDestination(`/orders/${ORDER_ID}`, "/en"), `/en/orders/${ORDER_ID}`);
   assert.equal(safePushDestination(`/orders/${ORDER_ID}`, ""), `/orders/${ORDER_ID}`);
   assert.equal(safePushDestination("https://evil.example/steal", "/en"), "/en/inbox");

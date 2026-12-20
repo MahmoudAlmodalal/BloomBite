@@ -80,7 +80,7 @@ Body (JSON): `{}` or `{"device_token": "..."}`.
 Body (JSON): `{"id": "<push_delivery_uuid>"}`.
 - Rechecks active customer session and ownership of both `PushDelivery` and its linked `InboxEntry`.
 - Returns `404 {"error": "not_found"}` if missing or owned by another user.
-- Idempotently records `opened_at` and returns a safe relative destination (`/orders/<canonical-uuid>` or `/inbox`):
+- Idempotently records `opened_at` and returns a safe relative destination (`/orders/<canonical-uuid>`, `/help?case=<owned-reference>`, or `/inbox`):
 
 ```json
 {
@@ -107,8 +107,8 @@ Body (JSON): `{"category": "operational" | "promotional"}`.
   - Promotional EN: `"You have a new offer available. Open the app to view it."`
   - Promotional AR: `"لديك عرض جديد متاح. افتح التطبيق لعرض التفاصيل."`
   - Order references, restaurant names, prices, addresses, phone numbers, codes, promo codes, and inbox message bodies are never included in `PushDelivery` or test-channel payloads.
-- **Classification**: `apps.push.services.classify_kind` maps known order/refund/support/case/payment/dispatch kinds to `"operational"`. Unknown kinds fail closed to `"promotional"`, requiring explicit opt-in. Future apps may register kinds via `register_kind_category(kind, category)`.
-- **Committed inbox hook**: `PushConfig.ready()` connects `post_save` on `notifications.InboxEntry` and schedules `enqueue_and_deliver_for_inbox_entry_safe` inside `transaction.on_commit`. Rolled-back transactions produce no `PushDelivery` rows and no sends; dispatch exceptions are logged and never reverse the originating transaction or affect inbox reads.
+- **Classification**: `apps.push.services.classify_kind` maps explicitly listed order, refund and support kinds to `"operational"`. Unknown kinds fail closed to `"promotional"`, requiring explicit opt-in. Future apps may register kinds via `register_kind_category(kind, category)`.
+- The inbox transaction creates a pending delivery for each eligible device. Sending starts after commit. If that callback is interrupted, `deliver_pushes` resumes pending work. Rolling back the inbox transaction discards the delivery records and callbacks.
 - **Idempotency & retries**: `dedupe_key = "<inbox_entry_id>:<token_digest>"` prevents duplicate deliveries on signal replay or retries. Transient errors increment `attempts` and back off `min(PUSH_RETRY_BASE_SECONDS * 2^(attempts - 1), 3600)` seconds (defaults: base `30`, max `5` attempts). Non-retryable errors or exhausted attempts mark `status="failed"`.
 - **Logout, revocation & reassignment**:
   - `post_save` on `accounts.LoginSession` removes devices and cancels pending deliveries when `revoked_at` is saved (`auth/logout`, `staff/revoke`).

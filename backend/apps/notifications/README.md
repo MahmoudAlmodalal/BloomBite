@@ -62,10 +62,10 @@ Hooked via `post_save` on `orders.OrderEvent` (registered in `NotificationsConfi
   - EN: `Order <ref> was accepted by <restaurant_name_en>.` (+ ` Estimated prep time: <prep> min.` when present)
   - AR: `تم قبول الطلب <ref> من <restaurant_name_ar>.` (+ ` وقت التحضير المتوقع: <prep> دقيقة.` when present)
 - `order_rejected` (from `OrderEvent.event_type == "rejected"`, `event_key = "order:<order_id>:rejected"`)
-  - EN: `Order <ref> was rejected by <restaurant_name_en>.` (+ ` Reason: <reason>` when present)
-  - AR: `تم رفض الطلب <ref> من <restaurant_name_ar>.` (+ ` السبب: <reason>` when present)
+  - EN: `Order <ref> was rejected by <restaurant_name_en>.`
+  - AR: `تم رفض الطلب <ref> من <restaurant_name_ar>.`
 
-Messages omit sensitive data (no addresses, phone numbers, emails, payment details, or delivery/pickup codes).
+The authenticated order view keeps the full rejection reason. Messages omit sensitive data (no addresses, phone numbers, emails, payment details, or delivery/pickup codes).
 
 ## Durability, Idempotency & Fail-Safe Delivery
 

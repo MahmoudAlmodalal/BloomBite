@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
+from apps.support.models import SupportCase
 
 from .channel import channel_status, get_channel, send_push
 from .models import PushDelivery, PushDevice, PushPreference
@@ -235,19 +236,25 @@ def open_push(request):
         )
         if delivery is None:
             return error("not_found", 404)
+        entry = delivery.inbox_entry
+        destination = f"/orders/{entry.order_id}" if entry.order_id else "/inbox"
+        if entry.case_reference:
+            if not SupportCase.objects.filter(
+                reference=entry.case_reference, customer=request.identity
+            ).exists():
+                return error("not_found", 404)
+            destination = f"/help?case={entry.case_reference}"
         if delivery.opened_at is None:
             delivery.opened_at = timezone.now()
             delivery.save(update_fields=["opened_at", "updated_at"])
 
-        order_id = delivery.inbox_entry.order_id
-        destination = f"/orders/{order_id}" if order_id is not None else "/inbox"
         return JsonResponse(
             {
                 "id": str(delivery.pk),
                 "inbox_entry_id": str(delivery.inbox_entry_id),
                 "category": delivery.category,
                 "destination": destination,
-                "order_id": str(order_id) if order_id is not None else None,
+                "order_id": str(entry.order_id) if entry.order_id else None,
             }
         )
 

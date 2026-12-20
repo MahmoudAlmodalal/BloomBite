@@ -180,6 +180,7 @@ export function decodePushOpenResult(payload: unknown): PushOpenResult | null {
 export function safePushDestination(raw: unknown, root: string): string {
   if (typeof raw !== "string") return `${root}/inbox`;
   if (raw === "/inbox") return `${root}/inbox`;
+  if (/^\/help\?case=SC-[A-F0-9]{8}$/.test(raw)) return root + raw;
   if (raw.startsWith("/orders/")) {
     const orderId = raw.slice("/orders/".length);
     if (isCanonicalUuid(orderId)) return `${root}/orders/${encodeURIComponent(orderId)}`;

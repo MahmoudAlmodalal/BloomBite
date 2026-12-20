@@ -148,7 +148,7 @@ def test_committed_accept_and_reject_deliver_localized_entries_and_ignore_other_
 
     rej_resp = env["kitchen_client"].post(
         f"{ORDERS_URL}/{rejected.id}/decline",
-        {"grant_id": env["kitchen_grant"].pk, "reason": "Out of broth"},
+        {"grant_id": env["kitchen_grant"].pk, "reason": "Call 0591234567 with code 987654"},
         content_type="application/json",
     )
     assert rej_resp.status_code == 200
@@ -181,12 +181,12 @@ def test_committed_accept_and_reject_deliver_localized_entries_and_ignore_other_
     assert rej_en["case_reference"] is None
     assert rejected.reference in rej_en["message"]
     assert "Alpha Kitchen" in rej_en["message"]
-    assert "Out of broth" in rej_en["message"]
+    assert "Call 0591234567 with code 987654" not in rej_en["message"]
 
     rej_ar = by_order_ar[str(rejected.id)]
     assert "تم رفض الطلب" in rej_ar["message"]
     assert "مطبخ ألفا" in rej_ar["message"]
-    assert "Out of broth" in rej_ar["message"]
+    assert "Call 0591234567 with code 987654" not in rej_ar["message"]
 
 
 def test_rollback_produces_no_notification_and_replay_creates_no_duplicate(env):

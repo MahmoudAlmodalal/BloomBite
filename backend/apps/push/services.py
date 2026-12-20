@@ -28,17 +28,11 @@ _OPERATIONAL_KINDS = {
     "cancelled",
     "refunded",
     "partially_refunded",
+    "order_accepted", "order_rejected", "order_picked_up", "order_delivered",
+    "refund_confirmed", "support_case_reply", "support_case_status_changed",
+    "support_case_escalated", "support_case_resolved", "support_case_reopened",
+    "support_refund_pending", "support_refund_failed", "support_refund_rejected",
 }
-_OPERATIONAL_PREFIXES = (
-    "order_",
-    "refund_",
-    "cash_reimbursement_",
-    "cancellation_",
-    "case_",
-    "support_",
-    "payment_",
-    "dispatch_",
-)
 _CUSTOM_KIND_CATEGORIES: dict[str, str] = {}
 
 _GENERIC_COPY = {
@@ -65,7 +59,7 @@ def classify_kind(kind: str) -> str:
     normalized = kind.strip().lower().replace("-", "_")
     if normalized in _CUSTOM_KIND_CATEGORIES:
         return _CUSTOM_KIND_CATEGORIES[normalized]
-    if normalized in _OPERATIONAL_KINDS or normalized.startswith(_OPERATIONAL_PREFIXES):
+    if normalized in _OPERATIONAL_KINDS:
         return PushDelivery.CATEGORY_OPERATIONAL
     return PushDelivery.CATEGORY_PROMOTIONAL
 
@@ -236,7 +230,7 @@ def register_device(
 
 
 def enqueue_push_for_inbox_entry(entry_id) -> list[PushDelivery]:
-    """Create deduplicated generic push deliveries for a committed InboxEntry."""
+    """Create deduplicated generic push deliveries within the inbox transaction."""
     entry = InboxEntry.objects.filter(pk=entry_id).first()
     if entry is None:
         return []
@@ -455,16 +449,6 @@ def deliver_push(
         if getattr(exc.__cause__, "sqlstate", None) in _CONFLICT_SQLSTATES:
             return "locked"
         raise
-
-
-def enqueue_and_deliver_for_inbox_entry_safe(entry_id) -> None:
-    """Post-commit entry hook that never raises back into callers."""
-    try:
-        deliveries = enqueue_push_for_inbox_entry(entry_id)
-        for delivery in deliveries:
-            deliver_push(delivery.pk)
-    except Exception:
-        logger.exception("Unexpected error dispatching push for inbox entry %s", entry_id)
 
 
 def deliver_due_pushes(
