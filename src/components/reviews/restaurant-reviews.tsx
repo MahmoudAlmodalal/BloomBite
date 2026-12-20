@@ -256,6 +256,12 @@ export function RestaurantReviews({ slug, lang }: Props) {
                     src={`/api/v1/account/review-photo?review=${review.id}`}
                     alt={en ? "Approved review photo" : "صورة التقييم المعتمدة"} />
                 )}
+                {review.reply && (
+                  <blockquote>
+                    <strong>{en ? "Reply from " : "رد من "}{data.restaurant.name[lang]}</strong>
+                    <p dir="auto">{review.reply}</p>
+                  </blockquote>
+                )}
               </li>
             ))}
           </ul>

@@ -6,6 +6,7 @@ import { useAction } from "./action";
 import { Operator } from "./operator";
 import { Operations } from "./operations";
 import { KitchenQueue } from "./kitchen-queue";
+import { OwnerReviews } from "./owner-reviews";
 import { DispatchQueue } from "./dispatch-queue";
 import { MenuEditor } from "./menu-editor";
 import { membershipLabels, RestaurantWorkspace } from "./restaurant";
@@ -96,6 +97,7 @@ export function Workspaces({ user }: { user: Session }) {
     {active?.role === "restaurant" && (active.member_role === "owner" || active.member_role === "manager") &&
       <>
         <DispatchQueue key={`dispatch-${active.id}`} user={user} grant={active} />
+        {active.member_role === "owner" && <OwnerReviews key={`reviews-${active.id}`} user={user} grant={active} />}
         <MenuEditor key={`menu-${active.id}`} user={user} grant={active} onPublished={setPublishedRevision} />
         <RestaurantWorkspace key={active.id} user={user} grant={active} />
       </>}

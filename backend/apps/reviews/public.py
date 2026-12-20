@@ -53,6 +53,7 @@ def _serialize_public_review(row):
         "rating": row["rating"],
         "text": row["text"],
         **({"has_photo": True} if row["photo__status"] == "approved" else {}),
+        **({"reply": row["reply__text"]} if row["reply__text"] else {}),
         "published_at": _iso(row["published_at"]),
         "created_at": _iso(row["created_at"]),
     }
@@ -150,6 +151,7 @@ def public_reviews(request):
                 "text",
                 "published_at",
                 "photo__status",
+                "reply__text",
                 "created_at",
             )
         )
