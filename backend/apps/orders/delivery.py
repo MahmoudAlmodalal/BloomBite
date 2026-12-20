@@ -11,6 +11,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 from apps.accounts import core
 from apps.delivery.models import DriverLocation
+from apps.finance.ledger import record_delivery
 
 from .handoff import lock_assignment
 from .models import DeliveryProof, Trip, TripOffer
@@ -81,7 +82,7 @@ def complete_delivery(request):
         offer.save(update_fields=["delivery_failures", "delivery_retry_at"])
         return core.error("invalid_delivery_code")
 
-    DeliveryProof.objects.create(
+    proof = DeliveryProof.objects.create(
         trip=trip, offer=offer, code_digest=digest, cash_collected=cash, currency=order.currency
     )
     offer.status = TripOffer.Status.COMPLETED
@@ -101,4 +102,5 @@ def complete_delivery(request):
         actor=request.identity,
         actor_role="driver",
     )
+    record_delivery(order, proof=proof, driver=offer.driver, actor=request.identity, posted_at=now)
     return JsonResponse(result)

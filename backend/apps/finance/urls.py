@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import ledger_views, views
 
 urlpatterns = [
+    path("staff/console/finance-history", ledger_views.history),
+    path("staff/console/ledger", ledger_views.ledger_console),
     path("staff/console/terms", views.terms_console),
     path("staff/console/terms/list", views.terms_list),
     path("staff/console/terms/create", views.terms_create),

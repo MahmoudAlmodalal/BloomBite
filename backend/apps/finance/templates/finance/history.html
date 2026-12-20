@@ -1,0 +1,21 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{{ order.reference }} · {{ order.total }} {{ order.currency }}</h1>
+<h2 id="order">{% if en %}Order history{% else %}سجل الطلب{% endif %}</h2>
+<ol>
+{% for event in events %}
+  <li>{{ event.created_at|date:"c" }} · {{ event.event_type }} · {{ event.to_status }}</li>
+{% endfor %}
+</ol>
+<h2 id="payments">{% if en %}Payment history{% else %}سجل الدفع{% endif %}</h2>
+<p>{{ order.payment_method }} · {{ order.payment_status }}</p>
+<ol>
+{% for event in payments %}
+  <li>{{ event.created_at|date:"c" }} · {{ event.kind }} · {{ event.outcome }} ·
+    {% if event.refund %}{{ event.refund.amount }}{% else %}{{ event.attempt.amount }}{% endif %} {{ event.attempt.currency }}</li>
+{% endfor %}
+{% for refund in order.cash_reimbursements.all %}
+  <li>{{ refund.created_at|date:"c" }} · {{ refund.status }} · {{ refund.amount }} {{ order.currency }}</li>
+{% endfor %}
+</ol>
+{% endblock %}
