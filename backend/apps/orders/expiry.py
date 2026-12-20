@@ -4,6 +4,7 @@ from django.db import IntegrityError, OperationalError, transaction
 from django.utils import timezone
 
 from .models import Order, OrderEvent
+from .refunds import auto_reverse
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
 
@@ -12,10 +13,11 @@ def mark_order_expired(order) -> OrderEvent:
     """Transition a locked overdue awaiting_acceptance order to expired.
 
     Caller must hold a row lock inside an active transaction. Leaves
-    payment_status untouched so cash_due stays uncollected.
+    cash due untouched and reverses collected electronic payments.
     """
     order.order_status = "expired"
     order.delivery_status = "cancelled"
+    auto_reverse(order)
     order.save(update_fields=["order_status", "delivery_status", "updated_at"])
     return OrderEvent.objects.create(
         order=order,

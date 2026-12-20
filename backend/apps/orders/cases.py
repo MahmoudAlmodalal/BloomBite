@@ -13,6 +13,7 @@ from .delivery import parse_cash
 from .handoff import lock_driver_offer
 from .models import CashException, DeliveryCase, Order, Trip, TripOffer
 from .offers import end_trip
+from .refunds import auto_reverse
 
 
 @core.endpoint(access="driver")
@@ -148,6 +149,8 @@ def resolve_case(request):
         if order.payment_status == "cash_due":
             order.payment_status = "uncollected"
         end_trip(order)
+        if decision == DeliveryCase.Decision.CANCEL:
+            auto_reverse(order)
     else:
         # Approval changes the amount due. Only a separate verified handoff can collect it.
         offer.delivery_attempt += 1

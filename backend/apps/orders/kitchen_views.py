@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Case, IntegerField, Value, When
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import JsonResponse
 from django.utils import timezone
 
@@ -12,8 +12,19 @@ from apps.accounts.core import endpoint, error, require_scope
 from .expiry import mark_order_expired
 from .models import Order, OrderEvent, Trip, TripOffer
 from .pickup import pickup_code
+from .refunds import auto_reverse
 from .serializers import PAST_STATUSES, serialize_order
 
+# A late capture can be fully refunded without ever entering the kitchen.
+_UNRELEASED = (
+    Q(order_status="awaiting_payment")
+    | Q(payment_status="pending_payment")
+    | Q(
+        payment_method__in=("electronic", "apple_pay"),
+        acceptance_deadline_at=None,
+        order_status__in=("cancelled", "expired"),
+    )
+)
 _ACTIVE_STATUSES = (
     "awaiting_acceptance",
     "accepted",
@@ -48,11 +59,7 @@ def _parse_order_id(order_id):
 
 
 def _visible_restaurant_orders(restaurant):
-    return (
-        Order.objects.filter(restaurant=restaurant)
-        .exclude(order_status="awaiting_payment")
-        .exclude(payment_status="pending_payment")
-    )
+    return Order.objects.filter(restaurant=restaurant).exclude(_UNRELEASED)
 
 
 def _lock_kitchen_order(order_id, restaurant):
@@ -62,8 +69,7 @@ def _lock_kitchen_order(order_id, restaurant):
     return (
         Order.objects.select_for_update()
         .filter(pk=parsed_id, restaurant=restaurant)
-        .exclude(order_status="awaiting_payment")
-        .exclude(payment_status="pending_payment")
+        .exclude(_UNRELEASED)
         .first()
     )
 
@@ -226,6 +232,7 @@ def _decline_order(request, order_id):
     order.order_status = "rejected"
     order.delivery_status = "cancelled"
     order.decline_reason = reason
+    auto_reverse(order)
     order.save(update_fields=["order_status", "delivery_status", "decline_reason", "updated_at"])
     OrderEvent.objects.create(
         order=order,

@@ -13,6 +13,7 @@ from apps.cart.services import require_active_customer
 
 from .expiry import mark_order_expired
 from .models import Order, OrderEvent
+from .refunds import auto_reverse
 from .serializers import serialize_order
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
@@ -106,28 +107,37 @@ def _cancel_order(request):
     order = _lock_customer_order(_extract_order_id(request), request.identity)
     if order is None:
         return error("order_not_found", 404)
-    if order.order_status != "awaiting_acceptance":
+    awaiting_payment = (
+        order.order_status == "awaiting_payment"
+        and order.payment_status in ("pending_payment", "failed")
+        and order.payment_attempts.filter(status__in=("pending", "failed")).exists()
+    )
+    if order.order_status != "awaiting_acceptance" and not awaiting_payment:
         return _conflict_status("invalid_transition", order)
     if order.acceptance_deadline_at is not None and order.acceptance_deadline_at <= timezone.now():
         mark_order_expired(order)
         return _conflict_status("order_expired", order)
 
+    previous = order.order_status
     order.order_status = "cancelled"
     order.delivery_status = "cancelled"
     order.cancellation_reason = reason
+    auto_reverse(order)
     order.save(
         update_fields=["order_status", "delivery_status", "cancellation_reason", "updated_at"]
     )
     OrderEvent.objects.create(
         order=order,
         event_type="cancelled",
-        from_status="awaiting_acceptance",
+        from_status=previous,
         to_status="cancelled",
         actor=request.identity,
         actor_role="customer",
         reason=reason,
     )
-    return JsonResponse(serialize_order(order, include_timeline=True))
+    return JsonResponse(
+        serialize_order(order, include_timeline=True, native=request.login_session.native)
+    )
 
 
 def _request_cancellation(request):
@@ -161,7 +171,9 @@ def _request_cancellation(request):
         actor_role="customer",
         reason=reason,
     )
-    return JsonResponse(serialize_order(order, include_timeline=True))
+    return JsonResponse(
+        serialize_order(order, include_timeline=True, native=request.login_session.native)
+    )
 
 
 @csrf_exempt

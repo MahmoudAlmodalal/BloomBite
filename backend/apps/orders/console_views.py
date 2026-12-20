@@ -14,6 +14,7 @@ from .cases import resolve_case
 from .delivery import parse_cash
 from .models import CashException, DeliveryCase, Order, Trip
 from .offers import end_trip
+from .refunds import auto_reverse
 
 _CONFLICT_SQLSTATES = ("40001", "40P01")
 _CANCELLATION_REQUEST_STATUSES = ("accepted", "preparing", "ready", "out_for_delivery")
@@ -195,6 +196,7 @@ def _perform_cancel(request):
         ]
     )
     end_trip(order)
+    auto_reverse(order)
     order.events.create(
         event_type="ops_cancelled",
         from_status=old_status,
