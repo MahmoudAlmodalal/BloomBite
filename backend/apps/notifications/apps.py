@@ -6,6 +6,8 @@ class NotificationsConfig(AppConfig):
     name = "apps.notifications"
 
     def ready(self):
+        from .order_updates import register
         from .signals import register_signals
 
         register_signals()
+        register()
