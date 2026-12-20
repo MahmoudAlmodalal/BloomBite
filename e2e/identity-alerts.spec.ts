@@ -112,14 +112,14 @@ test.describe("kitchen incoming order alerts", () => {
       await expect(bannerA.locator(alertSelector)).toHaveCount(1);
 
       // Freeze Kitchen B's background alert poll so its stale banner exercises server re-check on open.
-      let cachedAlertPayload: string | null = null;
+      const grantB = await activeGrantId(kitchenB);
+      const snapshot = await kitchenB.request.get(
+        `/api/v1/workspace/alerts?grant_id=${grantB}&locale=en`,
+      );
+      expect(snapshot.ok()).toBe(true);
+      const cachedAlertPayload = await snapshot.text();
+      expect(cachedAlertPayload).toContain(order!.id);
       await kitchenB.route(/\/api\/v1\/workspace\/alerts(?:\?|$)/, async route => {
-        if (!cachedAlertPayload) {
-          const resp = await route.fetch();
-          cachedAlertPayload = await resp.text();
-          await route.fulfill({ response: resp, body: cachedAlertPayload });
-          return;
-        }
         await route.fulfill({
           status: 200,
           contentType: "application/json",
