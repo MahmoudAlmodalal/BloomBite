@@ -24,12 +24,19 @@ def test_no_saved_instruments_when_currency_is_unconfigured(devices, simulator, 
 
 def test_save_after_success_then_remove_across_devices(devices, payment):
     web, phone = devices
+    phone.handler.enforce_csrf_checks = True
     assert phone.get(METHODS).json() == {"supported": True, "methods": []}
     order = post(web, ORDERS, save_method=True, **payment).json()
     assert not phone.get(METHODS).json()["methods"]
     assert Client().post(order["payment_url"], {"action": "approve"}).status_code == 200
     (method,) = phone.get(METHODS).json()["methods"]
     assert method == {"id": method["id"], "masked_reference": "•••• 4242"}
+    browser = Client(enforce_csrf_checks=True)
+    browser.cookies = web.cookies
+    assert browser.delete(f"{METHODS}/{method['id']}").status_code == 403
+    endpoint = f"{ORDERS}/{order['id']}/payment"
+    assert post(browser, endpoint).status_code == 403
+    assert post(phone, endpoint).status_code == 200
     assert phone.delete(f"{METHODS}/{method['id']}").status_code == 204
     assert not web.get(METHODS).json()["methods"]
 

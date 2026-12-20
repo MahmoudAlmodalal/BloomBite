@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.urls import path
+from django.views.decorators.csrf import csrf_exempt
 
 from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
@@ -52,6 +53,7 @@ def remove(request):
     return HttpResponse(status=204) if deleted else error("method_not_found", 404)
 
 
+@csrf_exempt  # The decorated endpoint enforces CSRF for browser sessions.
 def remove_method(request, method_id):
     return remove(request)
 

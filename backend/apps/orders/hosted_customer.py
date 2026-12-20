@@ -4,6 +4,7 @@ import json
 from hashlib import sha256
 
 from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 
 from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
@@ -22,6 +23,7 @@ from .placement import _SUBMISSION_KEY_RE
 from .serializers import serialize_order
 
 
+@csrf_exempt  # endpoint applies CSRF to cookie sessions and authenticates native bearer tokens.
 def payment(request, order_id):
     @endpoint(("POST",), access="customer")
     @payment_transaction
