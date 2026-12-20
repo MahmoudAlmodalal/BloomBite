@@ -62,45 +62,72 @@ export function LiveOrderDetail({
   const ordersHref = `${root}/orders`;
   const signInHref = `${root}/sign-in?next=${encodeURIComponent(`${ordersHref}/${orderId}`)}`;
 
-  const [order, setOrder] = useState<LiveOrder | null>(null);
+  const [receipt, setOrder] = useState<LiveOrder | null>(null);
+  const order = receipt?.id === orderId ? receipt : null;
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState<"not_found" | "unauthorized" | "failed" | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    fetchOrder(orderId)
-      .then(data => {
-        if (!active) return;
+    let generation = 0;
+    let timer: number | undefined;
+    function interrupt() {
+      generation++;
+      window.clearTimeout(timer);
+      setLoading(false);
+      setErrorCode("failed");
+    }
+
+    async function refresh() {
+      window.clearTimeout(timer);
+      const request = ++generation;
+      try {
+        const data = await fetchOrder(orderId);
+        if (generation !== request) return;
         setOrder(data);
         setErrorCode(null);
-      })
-      .catch(err => {
-        if (!active) return;
-        setOrder(null);
-        if (err instanceof RequestError && err.status === 404) {
-          setErrorCode("not_found");
-        } else if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
-          setErrorCode("unauthorized");
-        } else {
-          setErrorCode("failed");
+        if (["failed", "delivered", "cancelled", "expired", "rejected"].includes(data.order_status)) {
+          return;
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      } catch (err) {
+        if (generation !== request) return;
+        if (err instanceof RequestError && [401, 403, 404].includes(err.status)) {
+          setOrder(null);
+          setErrorCode(err.status === 404 ? "not_found" : "unauthorized");
+          return;
+        }
+        setErrorCode("failed");
+      } finally {
+        if (generation === request) setLoading(false);
+      }
+      timer = window.setTimeout(refresh, 15_000);
+    }
+
+    function visibilityChanged() {
+      if (document.hidden) interrupt();
+      else void refresh();
+    }
+
+    void refresh();
+    window.addEventListener("offline", interrupt);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
-      active = false;
+      generation++;
+      window.clearTimeout(timer);
+      window.removeEventListener("offline", interrupt);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", visibilityChanged);
     };
   }, [orderId, reloadTick]);
 
   const handleRefresh = () => {
     setLoading(true);
-    setErrorCode(null);
     setReloadTick(tick => tick + 1);
   };
 
-  const timeline = order?.timeline ?? [];
+  const timeline = [...new Map(order?.timeline?.map(event => [event.id, event])).values()]
+    .filter(event => event.from_status !== event.to_status || event.event_type === "cancellation_requested");
 
   return (
     <div className={styles.screen} lang={locale} dir={en ? "ltr" : "rtl"} data-theme={theme}>
@@ -155,7 +182,7 @@ export function LiveOrderDetail({
             </div>
           )}
 
-          {!loading && errorCode === "failed" && (
+          {!order && !loading && errorCode === "failed" && (
             <div className={styles.stateBox} role="alert">
               <h2>{en ? "Could not load order" : "تعذّر تحميل الطلب"}</h2>
               <p>
@@ -202,6 +229,11 @@ export function LiveOrderDetail({
                 <h2 id="detail-status-title" className={styles.sectionTitle}>
                   {en ? "Status" : "الحالة"}
                 </h2>
+                {errorCode === "failed" && (
+                  <p className={styles.meta}>
+                    {en ? "Showing last confirmed status" : "نعرض آخر حالة مؤكدة"}
+                  </p>
+                )}
                 <div className={styles.badges}>
                   <span className={styles.badge}>
                     {orderStatusLabel(order.order_status, locale)}
@@ -237,13 +269,41 @@ export function LiveOrderDetail({
                 </section>
               )}
 
+              {timeline.length > 0 && (
+                <section className={styles.card} aria-labelledby="detail-timeline-title">
+                  <h2 id="detail-timeline-title" className={styles.sectionTitle}>
+                    {en ? "Timeline" : "سجل الحالة"}
+                  </h2>
+                  <ol className={styles.timeline}>
+                    {timeline.map(event => (
+                      <li key={event.id} className={styles.timelineItem}>
+                        <strong>
+                          {event.event_type === "picked_up"
+                            ? deliveryStatusLabel("picked_up", locale)
+                            : event.event_type === "cancellation_requested"
+                              ? en ? "Cancellation requested" : "طُلب الإلغاء"
+                              : orderStatusLabel(event.to_status as LiveOrder["order_status"], locale)}
+                        </strong>
+                        {event.reason && <p className={styles.meta}>{event.reason}</p>}
+                        <span className={styles.timelineMeta}>
+                          {formatTimestamp(event.created_at, locale)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
               {cancelSlot !== undefined ? (
                 renderSlot(cancelSlot, order, handleRefresh)
               ) : (
                 <OrderCancelControls
                   order={order}
                   locale={locale}
-                  onUpdated={updated => setOrder(updated)}
+                  onUpdated={updated => {
+                    setOrder(updated);
+                    handleRefresh();
+                  }}
                   onConflict={handleRefresh}
                 />
               )}
@@ -344,30 +404,6 @@ export function LiveOrderDetail({
                   )}
                 </div>
               </section>
-
-              {timeline.length > 0 && (
-                <section className={styles.card} aria-labelledby="detail-timeline-title">
-                  <h2 id="detail-timeline-title" className={styles.sectionTitle}>
-                    {en ? "Timeline" : "سجل الحالة"}
-                  </h2>
-                  <ol className={styles.timeline}>
-                    {timeline.map(event => (
-                      <li key={event.id} className={styles.timelineItem}>
-                        <strong>
-                          {orderStatusLabel(
-                            event.to_status as LiveOrder["order_status"],
-                            locale,
-                          )}
-                        </strong>
-                        {event.reason && <p className={styles.meta}>{event.reason}</p>}
-                        <span className={styles.timelineMeta}>
-                          {formatTimestamp(event.created_at, locale)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
             </>
           )}
         </main>
