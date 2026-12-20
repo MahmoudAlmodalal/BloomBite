@@ -33,7 +33,46 @@ There is no live provider. Only isolated tests with `DJANGO_ENV=test` can use
 currency, supply dummy `PAYMENT_CREDENTIALS` and set
 `PAYMENT_SANDBOX_APPROVED=true` to offer `electronic`. Apple Pay additionally
 requires the matching route in the comma-separated `APPLE_PAY_ROUTES` list
-(empty by default). Simulated orders remain pending and never charge a customer.
+(empty by default). The simulator moves no real money.
+
+### Hosted checkout and recovery
+
+Open the receipt's temporary `payment_url` for hosted authorization. Keep that
+URL private. On return or after interruption, POST `{}` to
+`/api/v1/account/orders/<id>/payment` and read the returned `order`. Only
+server confirmation releases an eligible order. The simulator's **Delay**
+records a capture without a callback. **Timeout** leaves the result unknown.
+**Approve** and **Decline** publish a definitive result. After failure, send
+an offered `payment_method` and a new `submission_key` to that same endpoint.
+Reuse the key on network retries. The order reference stays the same.
+
+When GET `/api/v1/account/payment-methods` reports support, electronic checkout
+can include `save_method: true` or an existing `saved_method_id`. The simulator
+has one test instrument per customer. DELETE the method by appending its ID
+to that endpoint. Receipts and history expose customer-safe `returns`.
+
+### Staff payment review
+
+Use an MFA-verified platform session. In **Payments**, support can search by
+order reference. Operations can recheck unresolved outcomes with evidence
+and a resolution. In **Refunds**, finance staff enter a unique claim,
+order reference, amount, reason and evidence. Retry the exact claim after
+a lost response. Pending and failed claims reserve their amounts. The
+simulator captures immediately, so automatic reversals refund the remaining
+balance. **Cash reimbursements** records physical payouts separately. Verify
+the actual collection and payout evidence before marking a claim complete.
+
+### External sandbox acceptance
+
+No external provider has been validated. Leave production electronic methods
+off. Before enabling a future integration, record the approved provider and
+currency, sandbox environment, client versions and reviewer. Use test accounts
+on both web and Flutter to check approval, decline, abandoned return, delayed
+confirmation, retries and supported wallet routes. Compare redacted provider
+ledger entries with the customer receipt and kitchen queue. Verify one
+charge and one release, late reversal with zero net charge, timeout recovery,
+and concurrent refunds capped at collection. Retain masked references,
+timestamps and totals only. Simulator results cannot grant sandbox approval.
 
 ## Dispatch queues
 
@@ -150,8 +189,8 @@ the status changes only. A repeated identical decision has no further effect.
   parties see the approved amount, and the original receipt total is preserved.
   Collection still requires the exact amount and a verified handoff.
 - Failure and cancellation end the assignment and revoke driver access.
-  Outstanding cash becomes `uncollected`. A prepaid order keeps its recorded
-  payment status. These actions do not issue a refund.
+  Outstanding cash becomes `uncollected`. Cancellation starts a reversal on
+  a captured electronic order. Failure alone leaves the charge for review.
 
 ## API
 
