@@ -24,7 +24,7 @@ dev = [
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
-testpaths = ["apps"]
+testpaths = ["apps", "scripts/test_check_django_html.py"]
 
 [tool.ruff]
 line-length = 100

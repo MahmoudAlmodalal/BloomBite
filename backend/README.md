@@ -386,3 +386,16 @@ payout recording and payout reconciliation separately. New permissions default t
 Owners and managers can download CSV from Restaurant statements. The driver workspace
 groups deliveries by UTC calendar day and shows earnings and unremitted cash separately.
 Platform administrators can compare restaurant balances under Financial performance.
+
+## Django product HTML
+
+Build new pages under `src/app` in Next.js. Use the dashboard or payment route
+group for those screens and keep permissions, validation and JSON endpoints in
+Django. See [the migration plan](https://github.com/MahmoudAlmodalal/BloomBite/issues/121).
+
+From `backend/`, run `uv run --locked python scripts/check_django_html.py`.
+The guard checks template files and Python rendering calls against
+`django_html_legacy_exceptions.yaml`. CI also compares the list with the base
+revision. When retiring a screen, delete its entry along with its HTML. Keep
+shared fragments until their last consumer migrates. A changed template or
+rendering call fails the check even if its file name stays the same.

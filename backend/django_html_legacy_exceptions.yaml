@@ -1,0 +1,325 @@
+# Reviewed legacy Django-rendered HTML exceptions.
+#
+# This file supports issue #124: "Prevent new Django product HTML in CI".
+# Every entry below is a Django template or Python-generated HTML block that is
+# allowed to keep rendering HTML while it is migrated to Next.js
+# (see parent issue #121, "Unify BloomBite's web UI in Next.js").
+#
+# As screens retire, remove their entry here AND delete the template/source.
+# If a template remains after its exception is removed, CI fails with a clear
+# message naming the offending change and the Next.js migration path.
+#
+# sha256 covers template bytes or the Python 3.12 AST of a rendering call.
+
+exceptions:
+  # Staff / operations consoles (accounts)
+  - path: apps/accounts/templates/accounts/console_base.html
+    sha256: 188f957895fc74db5c4af525357210af6ee8d8115d5cf0f7f83a09341566ae7a
+    kind: template
+    reason: "Shared staff console base layout — legacy, migrated per #121"
+    migration: Next.js staff console shell
+  - path: apps/accounts/templates/accounts/console_queue.html
+    sha256: 91fcd2c6f7698a6d968f554f946b04b6882ed0203fcaf388fdfb9f03322448df
+    kind: template
+    reason: "Restaurant application queue — legacy, migrated per #121"
+    migration: Next.js onboarding/restaurant queue
+  - path: apps/accounts/templates/accounts/console_detail.html
+    sha256: ba7b22676f5ec301f7de8280e7f5909c3b93ab65e699725af146c0deb3bb9cee
+    kind: template
+    reason: "Restaurant application detail — legacy, migrated per #121"
+    migration: Next.js onboarding/restaurant detail
+  - path: apps/accounts/templates/accounts/console_fields.html
+    sha256: 14522d60c5311d5f413c279492710fab712635dfc1b5e2067946c77a26fd5c1e
+    kind: template
+    reason: "Console form fields fragment — legacy, migrated per #121"
+    migration: Next.js onboarding form
+  - path: apps/accounts/templates/accounts/platform_admin.html
+    sha256: 9b34a8f33ba31a666172ec7d6bc25d09a5dfc2483d4ac505eebf716946f13dd1
+    kind: template
+    reason: "Platform admin console — legacy, migrated per #121"
+    migration: Next.js platform admin
+  - path: apps/accounts/templates/accounts/platform_audit.html
+    sha256: 80330540600c6196f9cbcaf4b26cd7ab12a68b7e0961d361c22a702b0b37c90d
+    kind: template
+    reason: "Platform audit console — legacy, migrated per #121"
+    migration: Next.js platform audit
+  - path: apps/accounts/templates/accounts/platform_support.html
+    sha256: 2044cdbe35872a2056e6f51ac8b87be4262b83b231c2504af069d6259e85bcb2
+    kind: template
+    reason: "Platform support console — legacy, migrated per #121"
+    migration: Next.js platform support
+
+  # Delivery consoles
+  - path: apps/delivery/templates/delivery/console.html
+    sha256: 94c4e905472421400f2c56df5b56dc0d9e5e4f06cc5afac2201912bc846727cf
+    kind: template
+    reason: "Delivery console — legacy, migrated per #121"
+    migration: Next.js delivery dashboard
+  - path: apps/delivery/templates/delivery/drivers.html
+    sha256: 2441312d3d177899c840ce1a1c16100a8e7a4409a63fbb9ba06c7e0539091ac1
+    kind: template
+    reason: "Driver roster console — legacy, migrated per #121"
+    migration: Next.js driver management
+  - path: apps/delivery/templates/delivery/fleets.html
+    sha256: cc5faec6f214bf59d04d767da4c4b76532758da0f42919a9b3925d23ecb168b5
+    kind: template
+    reason: "Fleet console — legacy, migrated per #121"
+    migration: Next.js fleet management
+
+  # Finance consoles
+  - path: apps/finance/templates/finance/adjustments.html
+    sha256: 8781672ea16f66ab6528eaffa9c96fae3082a0b25a2469d9ccca1d10d311e1dd
+    kind: template
+    reason: "Finance adjustments console — legacy, migrated per #121"
+    migration: Next.js finance adjustments
+  - path: apps/finance/templates/finance/batches.html
+    sha256: c5220bb73f86cd7561493c7508d975dca1209bc7e73244561c8fadcff26075a4
+    kind: template
+    reason: "Settlement batches console — legacy, migrated per #121"
+    migration: Next.js finance batches
+  - path: apps/finance/templates/finance/handovers.html
+    sha256: 14fdcfd729b64f148fd70897eba80b897adf6a0f7b43826aad51a86745bf90c8
+    kind: template
+    reason: "Payout handovers console — legacy, migrated per #121"
+    migration: Next.js finance handovers
+  - path: apps/finance/templates/finance/history.html
+    sha256: 6f1358dfdcc94cdf036e752199d19fcabf46dd5656cb5546e23bf18f38d64429
+    kind: template
+    reason: "Finance history console — legacy, migrated per #121"
+    migration: Next.js finance history
+  - path: apps/finance/templates/finance/ledger.html
+    sha256: 386dbe606b3950b415a54492f751d4e15a58b56966a0fbdd163fb39ced7c6508
+    kind: template
+    reason: "Finance ledger console — legacy, migrated per #121"
+    migration: Next.js finance ledger
+  - path: apps/finance/templates/finance/payouts.html
+    sha256: f2274c54d1c352c733b7bb2d2cecadfaa9cd52732270b9ad4372462962da8bca
+    kind: template
+    reason: "Payouts console — legacy, migrated per #121"
+    migration: Next.js finance payouts
+  - path: apps/finance/templates/finance/performance.html
+    sha256: 44407a1e3a0df5fbf3f408c6921c1e32e88675bba17e92525a22c34257dd8f20
+    kind: template
+    reason: "Financial performance console — legacy, migrated per #121"
+    migration: Next.js financial performance
+  - path: apps/finance/templates/finance/provider.html
+    sha256: 4de2f9672fa6e581beee87de4ea1936cbe4fa2be35e24976d528aed47ff7ab4c
+    kind: template
+    reason: "Provider reconciliation console — legacy, migrated per #121"
+    migration: Next.js provider reconciliation
+  - path: apps/finance/templates/finance/statements.html
+    sha256: 38fcf20303eae9b73ad781f50889a232fed76cd98e5543ca001b89ba7639deb5
+    kind: template
+    reason: "Restaurant statements console — legacy, migrated per #121"
+    migration: Next.js restaurant statements
+  - path: apps/finance/templates/finance/terms.html
+    sha256: f476cee49d8f599b6b610854baedfde11ea2fa7708afad1be567d54f362c12d8
+    kind: template
+    reason: "Finance terms console — legacy, migrated per #121"
+    migration: Next.js finance terms
+
+  # Orders consoles
+  - path: apps/orders/templates/orders/case_report.html
+    sha256: 2e16f7d307594543232070776b547675727c694ecf29fadeb528a21abb0ab2d3
+    kind: template
+    reason: "Delivery case report console — legacy, migrated per #121"
+    migration: Next.js delivery case review
+  - path: apps/orders/templates/orders/cash_reimbursements.html
+    sha256: 89fb1cca8078cacbdb970c97daecb8cdc408c85993c6b7cfcbdb0cf540182f89
+    kind: template
+    reason: "Cash reimbursements console — legacy, migrated per #121"
+    migration: Next.js cash exceptions
+  - path: apps/orders/templates/orders/console_orders.html
+    sha256: c541b66737a5adb8f3ca7a8248e4bf4806efb505489114fbd498137744962d61
+    kind: template
+    reason: "Orders console — legacy, migrated per #121"
+    migration: Next.js orders console
+  - path: apps/orders/templates/orders/console_timeline.html
+    sha256: 28b7b0d62256a391b00da81f6dcb3daebf355aa8e7597b9025ff15ce27dd1841
+    kind: template
+    reason: "Order timeline console — legacy, migrated per #121"
+    migration: Next.js order timeline
+  - path: apps/orders/templates/orders/dispatch.html
+    sha256: f1690a3c4f1366840134b8eae8b509aacc4a7727634efe8dc8f5fab6412ba57a
+    kind: template
+    reason: "Dispatch console — legacy, migrated per #121"
+    migration: Next.js dispatch
+  - path: apps/orders/templates/orders/reconcile.html
+    sha256: de0fdbf1221429faa33ae9df4db31f94c7d3353bd97665f7ecf19f778b184e79
+    kind: template
+    reason: "Reconciliation console — legacy, migrated per #121"
+    migration: Next.js reconciliation
+  - path: apps/orders/templates/orders/refund_lines.html
+    sha256: 0aae5ad79a859fb2408bf4b09744eef2ab379a9c114625d91f6eefa32e0ad214
+    kind: template
+    reason: "Refund lines fragment — legacy, migrated per #121"
+    migration: Next.js refunds
+  - path: apps/orders/templates/orders/refunds.html
+    sha256: 34f60bf7a8c725a6ee433df20b067485d9979ac545aaf31df7875da89c16bb10
+    kind: template
+    reason: "Refunds console — legacy, migrated per #121"
+    migration: Next.js refunds
+
+  # Promotions consoles
+  - path: apps/promotions/templates/promotions/banners.html
+    sha256: 0cfe94643a16d59998b610328da6b1a886452efeb293b108d0be2efcdd0d1448
+    kind: template
+    reason: "Promotions banners console — legacy, migrated per #121"
+    migration: Next.js promotions banners
+  - path: apps/promotions/templates/promotions/dashboard.html
+    sha256: ead00450e8ad6643bf7d4860bedf961a56d7cee606b07580fa7762bbf8efb2d2
+    kind: template
+    reason: "Promotions dashboard console — legacy, migrated per #121"
+    migration: Next.js promotions dashboard
+  - path: apps/promotions/templates/promotions/monitor.html
+    sha256: 38f4430c118611bb4de9f015a9fe0e574aa5d588d4311844fccbb6e6500ca95e
+    kind: template
+    reason: "Promotions monitor console — legacy, migrated per #121"
+    migration: Next.js promotions monitor
+
+  # Reports / support consoles
+  - path: apps/reports/templates/reports/console.html
+    sha256: 102e53cec440d8cb1d194a6fa65887d06537d3395241634aa5460e379520f801
+    kind: template
+    reason: "Reports console — legacy, migrated per #121"
+    migration: Next.js reports
+  - path: apps/support/templates/support/case_detail.html
+    sha256: 16edbde3de62f3f7e3e77828a5e68fa71ffa6ad189c58e300bb39568c15936b9
+    kind: template
+    reason: "Support case detail console — legacy, migrated per #121"
+    migration: Next.js support case detail
+  - path: apps/support/templates/support/case_queue.html
+    sha256: d943f50fe535356132cdb51246f5c980ad2992d0f4596218fbfbb55fef8827a7
+    kind: template
+    reason: "Support case queue console — legacy, migrated per #121"
+    migration: Next.js support case queue
+  - path: apps/support/templates/support/finance_requests.html
+    sha256: 6d2480de5cd5aabb0c4599006f6d57b4bfa9ea574d933d93caa13c224d8edfe0
+    kind: template
+    reason: "Support finance requests console — legacy, migrated per #121"
+    migration: Next.js support finance
+  - path: apps/support/templates/support/finance_review.html
+    sha256: 4c43126e13ea84f2f01303e3e165f15284629ff22ddcb963eaf84c2f2a49893e
+    kind: template
+    reason: "Support finance review console — legacy, migrated per #121"
+    migration: Next.js support finance review
+
+  # Python-generated simulator HTML (test-only hosted collection)
+  - path: apps/orders/hosted_simulator.py
+    sha256: b44236083db7716a0bb710a425c55c558bf5e62d2540cacdd0fff3b5e7a6cb53
+    kind: python_inline
+    reason: "Test-only payment simulator HTML — legacy, replaced by Next.js checkout simulator"
+    migration: Next.js payment simulator route
+
+  - path: apps/accounts/console.py
+    sha256: 3eaf09a69a1e4b1f34e6d4a3b2b5ca1f922f1f31cc032226d0ce436d3f579839
+    kind: python_inline
+    reason: Shared console template renderer
+    migration: Next.js dashboard routes
+
+  # Legacy console views using the shared renderer. Retire with the matching dashboard page.
+  - path: apps/accounts/console.py
+    sha256: 32db66fe2ff91e4358411ea9d0185fe1bcc43671bbd0f8c18291132c7ddd348d
+    kind: console_view
+  - path: apps/accounts/console.py
+    sha256: 396876218aec04818bafac7e84114165ebccd224917890ad14b85f628a4ce433
+    kind: console_view
+  - path: apps/accounts/platform.py
+    sha256: 9304ce632bbc09bcf8e2a678261dfc93627f57c0058176fa759eef929420e357
+    kind: console_view
+  - path: apps/accounts/platform.py
+    sha256: ab6ec67719db793ac218e213a3be9ffb02e5718144ee7b1e76de86ddde7ec04f
+    kind: console_view
+  - path: apps/accounts/platform.py
+    sha256: e4ab1086e3bc260303b976c5362fb1b7ecf9e726ee739d99e99688376e35b6da
+    kind: console_view
+  - path: apps/accounts/platform.py
+    sha256: 4267ffe2d44d1d37a2c5db939a4efb769179c32c81a080c7b542584140bca577
+    kind: console_view
+  - path: apps/accounts/platform.py
+    sha256: 5ae8c7157f2f83d1e20023e3ec284278b5973bc402ab33985db427fe667401d2
+    kind: console_view
+  - path: apps/accounts/platform.py
+    sha256: ea6e4d27628c4858b6bc1f119eb2e726060e1622e48eec2176052201155bd98f
+    kind: console_view
+  - path: apps/delivery/console.py
+    sha256: 0fd6f0422bf607447e5bbec67f6516aa71130e53d9eec43126fb95acb97740fc
+    kind: console_view
+  - path: apps/delivery/drivers.py
+    sha256: 04331798506babdb107b47ec87b58bf8740d6b70ceb54d7f9f5d8eaf65573516
+    kind: console_view
+  - path: apps/finance/adjustments.py
+    sha256: 407e75c6ce717811d42993f1960b1309e0d1e9db4dd9112b4b0b81717b02803f
+    kind: console_view
+  - path: apps/finance/batches.py
+    sha256: a094bf955bc60f20bc6cf8fd1994d8053faa674025ecaba240516755366ede33
+    kind: console_view
+  - path: apps/finance/handovers.py
+    sha256: 880702eed3a9cc38826241b9b5cf6318f9dcd410c39d416e564b0b72e96ab8a2
+    kind: console_view
+  - path: apps/finance/ledger_views.py
+    sha256: cd540f33fa61699961d430ff6dc904f952882224db8e6192243166cf6199b3bb
+    kind: console_view
+  - path: apps/finance/ledger_views.py
+    sha256: 266e52a444b385e04b167d8a1c2188bc1af50c770a823d1fbdde3817185acbbf
+    kind: console_view
+  - path: apps/finance/payouts.py
+    sha256: 54295525515293f24f7b363a6d00686e5efccf6d37074ebf4f195e7bf8f16e73
+    kind: console_view
+  - path: apps/finance/performance.py
+    sha256: efa6dc80570ff74c3ab20d93395e1fa18f72fc9f00aabdd801e309e4cf5142f5
+    kind: console_view
+  - path: apps/finance/provider.py
+    sha256: 274b323c441bf279169ec1bcb3615ce229e36516b460af29c34d6da7b850d656
+    kind: console_view
+  - path: apps/finance/statements.py
+    sha256: ac9a8b4e89b82f5b5ba960a4e8fce9a5cc824d01349c67497e7aa35e009dba03
+    kind: console_view
+  - path: apps/finance/statements.py
+    sha256: 4589f2d6078d14e3b21c0bc65acc67f36f7dd551691c558efc9197bc27718a47
+    kind: console_view
+  - path: apps/finance/views.py
+    sha256: 76e9440d1f29c3ffab7017366658f6f60169fe2120378668b729495f543d8f8c
+    kind: console_view
+  - path: apps/orders/cash.py
+    sha256: b15e3622a06f53070f43915a94b8d7c315e02ee03bc74e524e04dd1751ba0c8a
+    kind: console_view
+  - path: apps/orders/console_views.py
+    sha256: aed2dd8a408abce96e7c01453cb4f600d331b5b3544c912586dcb6156144af3e
+    kind: console_view
+  - path: apps/orders/console_views.py
+    sha256: 610413cd3063bf0492108cbbb3f6668d3a720591319c822d7384c189a78e1b82
+    kind: console_view
+  - path: apps/orders/dispatch.py
+    sha256: 62bf7abd49a6bb56010083ae871009307037ecf0a88da946fd56f7fdd9ce4c87
+    kind: console_view
+  - path: apps/orders/reconcile.py
+    sha256: d34fcbffed89dcb4379c6296988ebb28b8753ef4122f6d6261dcac4c5109252e
+    kind: console_view
+  - path: apps/orders/refund_console.py
+    sha256: d1979f66dde40ae5f425862e398d7fd4e0433dd39eead4aa46108bcd6ed89644
+    kind: console_view
+  - path: apps/promotions/banners.py
+    sha256: e1bfc51738c418bf062c3499c794266a096f34942784fb157fb6fc0950280327
+    kind: console_view
+  - path: apps/promotions/dashboard.py
+    sha256: 510a369cfa3b6083cc4f81490198589a682dc14660cea578e5a9507c7343616e
+    kind: console_view
+  - path: apps/promotions/monitor.py
+    sha256: 76fe751eff0cf3c5ec5e4d5060fc11ce6de080d4c3511dad97f2f59c74e7a3c8
+    kind: console_view
+  - path: apps/reports/views.py
+    sha256: 11618b0521df0a631219986781696bca74c8164069a9b8617ca2b11d32a0d549
+    kind: console_view
+  - path: apps/support/console.py
+    sha256: 7886f14d5a89eee8cc52816703638ab39bbf9db8cf684e5d33314f74819c1f4a
+    kind: console_view
+  - path: apps/support/console.py
+    sha256: 721f8762808ea0d880145f43f753169ee5b002f357d1eca106267b412e959aba
+    kind: console_view
+  - path: apps/support/finance_console.py
+    sha256: 09ed76379211ae445ab3fa6875af395f5ee6917c29f625341293bd7cb01dccaa
+    kind: console_view
+  - path: apps/support/finance_console.py
+    sha256: 85d7199d99421799ca1bb261895e5e52aac2c273026fb3bc7418e4f827976485
+    kind: console_view
