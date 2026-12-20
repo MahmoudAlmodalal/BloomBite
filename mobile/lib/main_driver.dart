@@ -187,18 +187,20 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       if (beforeRefresh != null) await beforeRefresh();
       if (!mounted || session.user == null) return;
       // The handoff is confirmed even if refreshing the inbox takes longer.
-      if (endedTrip != null && shift != null) {
+      if (endedTrip != null) {
         final offer = endedTrip['offer_id'];
         if (sharing?.$1 == offer) _stopSharing();
-        setState(() {
-          shift = {
-            ...shift!,
-            'trips': [
-              for (final trip in (shift!['trips'] as List).cast<AccountData>())
-                if (trip['offer_id'] != offer) trip,
-            ],
-          };
-        });
+        if (shift case final data?) {
+          setState(() {
+            shift = {
+              ...data,
+              'trips': [
+                for (final trip in (data['trips'] as List).cast<AccountData>())
+                  if (trip['offer_id'] != offer) trip,
+              ],
+            };
+          });
+        }
       }
       if (available != null) historyDate = null;
       final data = await session.driverAvailability(
