@@ -1,5 +1,6 @@
 {% extends "accounts/console_base.html" %}
 {% block content %}
+  <a href="/api/v1/{% if mode == 'owner' %}workspace/promotions/monitor{% else %}staff/console/promotions/usage{% endif %}?grant_id={{ grant.pk }}">{% if en %}Campaign usage and budgets{% else %}استخدام العروض والميزانيات{% endif %}</a>
   <div class="row split">
     <div>
       <h1>

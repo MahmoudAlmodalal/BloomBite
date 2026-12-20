@@ -1,0 +1,27 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Campaign usage{% else %}استخدام العروض{% endif %}</h1>
+{% for row in campaigns %}
+<section class="panel">
+  <h2><bdi>{{ row.code }}</bdi> · {{ row.restaurant_name }}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr>
+        <th>{% if en %}Status{% else %}الحالة{% endif %}</th>
+        <th>{% if en %}Uses{% else %}مرات الاستخدام{% endif %}</th>
+        <th>{% if en %}Budget{% else %}الميزانية{% endif %}</th>
+      </tr></thead>
+      <tbody>
+        <tr><th>{% if en %}Reserved{% else %}محجوز{% endif %}</th>
+          <td>{{ row.reserved_count }}</td><td><bdi>{{ row.reserved_amount }} {{ row.currency }}</bdi></td></tr>
+        <tr><th>{% if en %}Consumed{% else %}مستهلك{% endif %}</th>
+          <td>{{ row.consumed_count }}</td><td><bdi>{{ row.consumed_amount }} {{ row.currency }}</bdi></td></tr>
+        <tr><th>{% if en %}Remaining{% else %}المتبقي{% endif %}</th>
+          <td>{% if row.unlimited_uses %}{% if en %}Unlimited{% else %}غير محدود{% endif %}{% else %}{{ row.remaining_uses }}{% endif %}</td>
+          <td><bdi>{{ row.remaining_budget }} {{ row.currency }}</bdi></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% empty %}<p>{% if en %}No campaigns yet.{% else %}لا توجد عروض بعد.{% endif %}</p>{% endfor %}
+{% endblock %}
