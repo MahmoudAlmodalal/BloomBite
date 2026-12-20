@@ -9,7 +9,7 @@ from uuid import UUID
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
@@ -252,7 +252,7 @@ def _lock_and_write_orders(order_ids, *, write=True):
         return []
     locked = list(Order.objects.select_for_update(of=("self",)).filter(pk__in=ids).order_by("pk"))
     if write and locked:
-        Order.objects.filter(pk__in=[o.pk for o in locked]).update(updated_at=timezone.now())
+        Order.objects.filter(pk__in=[o.pk for o in locked]).update(updated_at=F("updated_at"))
     return locked
 
 

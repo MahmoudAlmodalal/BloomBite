@@ -5,6 +5,7 @@ import json
 from uuid import UUID
 
 from django.conf import settings
+from django.db.models import F
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.html import format_html
@@ -107,7 +108,8 @@ def callback(request):
         or (status != "pending" and status != attempt.provider_status)
     ):
         attempt.events.create(kind="callback", outcome="mismatch", needs_review=True)
-        order.save(update_fields=["updated_at"])
+        # Invalidate stale settlement snapshots without changing the customer receipt.
+        Order.objects.filter(pk=order.pk).update(updated_at=F("updated_at"))
         return error("payment_mismatch", 409)
     attempt.events.create(kind="callback", outcome=status)
     # Never apply a previous session's callback to a replacement attempt.

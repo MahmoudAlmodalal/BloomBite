@@ -10,7 +10,7 @@ from uuid import UUID
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
@@ -617,7 +617,7 @@ def _sync_clearance(order, proof):
     clearance.disputed = has_open_dispute
     clearance.cash_verified = (not has_open_dispute) and (remitted == proof.cash_collected)
     clearance.save(update_fields=["cash_verified", "disputed", "updated_at"])
-    order.save(update_fields=["updated_at"])
+    Order.objects.filter(pk=order.pk).update(updated_at=F("updated_at"))
     return clearance, remitted
 
 

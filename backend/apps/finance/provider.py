@@ -11,7 +11,7 @@ from uuid import UUID
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
@@ -501,7 +501,7 @@ def _recompute_order_clearance(order):
         clearance.provider_verified = new_verified
         clearance.disputed = new_disputed
         clearance.save(update_fields=["provider_verified", "disputed", "updated_at"])
-        order.save(update_fields=["updated_at"])
+        Order.objects.filter(pk=order.pk).update(updated_at=F("updated_at"))
 
 
 def _classify_row(

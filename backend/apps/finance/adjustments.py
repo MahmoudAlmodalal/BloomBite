@@ -9,7 +9,7 @@ from uuid import UUID
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Case, Exists, OuterRef, Sum, Value, When
+from django.db.models import Case, Exists, F, OuterRef, Sum, Value, When
 from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
@@ -924,7 +924,7 @@ def _submit_adjustment(request):
         return 409, "unverified_collection", None, False
 
     # Invalidate concurrent settlement snapshots under PostgreSQL REPEATABLE READ.
-    order.save(update_fields=["updated_at"])
+    Order.objects.filter(pk=order.pk).update(updated_at=F("updated_at"))
 
     entry = LedgerEntry.objects.create(
         order=order,
