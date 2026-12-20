@@ -15,4 +15,5 @@ urlpatterns = [
     path("staff/console/terms/settlement-check", views.terms_settlement_check),
     path("", include("apps.finance.adjustments")),
     path("", include("apps.finance.handovers")),
+    path("", include("apps.finance.provider")),
 ]

@@ -1,0 +1,295 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Provider reconciliation{% else %}مطابقة مزود الدفع{% endif %}</h1>
+  <a href="/api/v1/staff/console/provider?{{ json_query }}" dir="ltr">JSON</a>
+</div>
+
+{% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+{% endif %}
+{% if notice == "imported" %}
+  <p class="success">{% if en %}Report imported and reconciled.{% else %}تم استيراد التقرير ومطابقته.{% endif %}</p>
+{% elif notice == "reprocessed" %}
+  <p class="success">{% if en %}Report already processed; totals unchanged.{% else %}تمت معالجة التقرير مسبقًا؛ الإجماليات دون تغيير.{% endif %}</p>
+{% elif notice == "resolved" %}
+  <p class="success">{% if en %}Decision recorded.{% else %}تم تسجيل القرار.{% endif %}</p>
+{% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Filter period (UTC [start, end)){% else %}تصفية الفترة (UTC [البداية، النهاية)){% endif %}</h2>
+  <form method="get" action="/api/v1/staff/console/provider" class="row">
+    <label>{% if en %}Start (ISO){% else %}البداية (ISO){% endif %}
+      <input name="start" value="{{ filters.start }}" placeholder="2026-12-01" dir="ltr">
+    </label>
+    <label>{% if en %}End (ISO){% else %}النهاية (ISO){% endif %}
+      <input name="end" value="{{ filters.end }}" placeholder="2026-12-02" dir="ltr">
+    </label>
+    <label>{% if en %}Currency{% else %}العملة{% endif %}
+      <input name="currency" value="{{ filters.currency }}" maxlength="3" dir="ltr">
+    </label>
+    <label>{% if en %}Status{% else %}الحالة{% endif %}
+      <select name="status">
+        <option value="">{% if en %}All{% else %}الكل{% endif %}</option>
+        {% for value, label in status_options %}
+          <option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% if en %}Type{% else %}النوع{% endif %}
+      <select name="record_type">
+        <option value="">{% if en %}All{% else %}الكل{% endif %}</option>
+        {% for value, label in type_options %}
+          <option value="{{ value }}"{% if filters.record_type == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% if en %}Order or provider ref{% else %}مرجع الطلب أو المزود{% endif %}
+      <input name="reference" value="{{ filters.reference }}" maxlength="128" dir="ltr">
+    </label>
+    <button type="submit">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+    <a href="/api/v1/staff/console/provider">{% if en %}Clear{% else %}مسح{% endif %}</a>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Import provider report{% else %}استيراد تقرير المزود{% endif %}</h2>
+  <form method="post" action="/api/v1/staff/console/provider" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="action" value="import">
+    <div class="row">
+      <label>{% if en %}Start (UTC ISO){% else %}البداية (UTC ISO){% endif %}
+        <input name="start" value="{{ filters.start }}" required placeholder="2026-12-01" dir="ltr">
+      </label>
+      <label>{% if en %}End (UTC ISO){% else %}النهاية (UTC ISO){% endif %}
+        <input name="end" value="{{ filters.end }}" required placeholder="2026-12-02" dir="ltr">
+      </label>
+      <label>{% if en %}Currency{% else %}العملة{% endif %}
+        <input name="currency" value="{{ filters.currency|default:'ILS' }}" required maxlength="3" dir="ltr">
+      </label>
+      <label>{% if en %}Report key (optional){% else %}مفتاح التقرير (اختياري){% endif %}
+        <input name="report_key" maxlength="128" dir="ltr">
+      </label>
+      <label>{% if en %}Provider{% else %}المزود{% endif %}
+        <input name="provider_name" value="simulator" maxlength="64" dir="ltr">
+      </label>
+    </div>
+    <label>{% if en %}Records JSON{% else %}سجلات التقرير بصيغة JSON{% endif %}
+      <textarea name="records_json" rows="4" required dir="ltr" placeholder='[{"record_type":"payment","provider_reference":"...","amount":"100.00","currency":"ILS","status":"settled"}]'></textarea>
+    </label>
+    <div>
+      <button type="submit">{% if en %}Reconcile report{% else %}مطابقة التقرير{% endif %}</button>
+    </div>
+  </form>
+</section>
+
+{% if totals_rows %}
+<section class="panel">
+  <h2>{% if en %}Totals by currency{% else %}الإجماليات حسب العملة{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Currency{% else %}العملة{% endif %}</th>
+          <th scope="col">{% if en %}Expected payments{% else %}المدفوعات المتوقعة{% endif %}</th>
+          <th scope="col">{% if en %}Reported payments{% else %}المدفوعات المبلّغة{% endif %}</th>
+          <th scope="col">{% if en %}Expected refunds{% else %}الاستردادات المتوقعة{% endif %}</th>
+          <th scope="col">{% if en %}Reported refunds{% else %}الاستردادات المبلّغة{% endif %}</th>
+          <th scope="col">{% if en %}Expected net{% else %}الصافي المتوقع{% endif %}</th>
+          <th scope="col">{% if en %}Reported net{% else %}الصافي المبلّغ{% endif %}</th>
+          <th scope="col">{% if en %}Variance{% else %}الفرق{% endif %}</th>
+          <th scope="col">{% if en %}Unresolved{% else %}غير محلول{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in totals_rows %}
+          <tr>
+            <td dir="ltr"><strong>{{ row.currency }}</strong></td>
+            <td dir="ltr">{{ row.expected_payments }}</td>
+            <td dir="ltr">{{ row.reported_payments }}</td>
+            <td dir="ltr">{{ row.expected_refunds }}</td>
+            <td dir="ltr">{{ row.reported_refunds }}</td>
+            <td dir="ltr">{{ row.expected_net }}</td>
+            <td dir="ltr">{{ row.reported_net }}</td>
+            <td dir="ltr">{{ row.variance }}</td>
+            <td dir="ltr">{{ row.unresolved_count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Reconciled records{% else %}السجلات المطابقة{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Type &amp; ref{% else %}النوع والمرجع{% endif %}</th>
+          <th scope="col">{% if en %}Order drill-down{% else %}تفاصيل الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Expected{% else %}المتوقع{% endif %}</th>
+          <th scope="col">{% if en %}Reported{% else %}المبلّغ{% endif %}</th>
+          <th scope="col">{% if en %}Match{% else %}المطابقة{% endif %}</th>
+          <th scope="col">{% if en %}Payout{% else %}الصرف{% endif %}</th>
+          <th scope="col">{% if en %}History &amp; resolution{% else %}السجل والقرار{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in records %}
+          <tr>
+            <td>
+              <div>{{ item.type_label }}</div>
+              <div class="muted" dir="ltr">{{ item.provider_reference }}</div>
+            </td>
+            <td>
+              {% if item.order_reference %}
+                <strong dir="ltr">{{ item.order_reference }}</strong>
+                <div class="row">
+                  <a href="{{ item.links.order_timeline }}">{% if en %}Order timeline{% else %}سجل الطلب{% endif %}</a>
+                  <a href="{{ item.links.payment_timeline }}">{% if en %}Payment timeline{% else %}سجل الدفع{% endif %}</a>
+                  <a href="{{ item.links.ledger_order }}">{% if en %}Ledger{% else %}الدفتر{% endif %}</a>
+                </div>
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td dir="ltr">{% if item.expected_amount is not None %}{{ item.expected_amount }} {{ item.expected_currency }}{% else %}—{% endif %}</td>
+            <td dir="ltr">{% if item.reported_amount is not None %}{{ item.reported_amount }} {{ item.reported_currency }}{% else %}—{% endif %}</td>
+            <td>
+              {% if item.status == "matched" %}
+                <span class="badge success">{{ item.status_label }}</span>
+              {% else %}
+                <span class="badge danger">{{ item.status_label }}</span>
+              {% endif %}
+              {% if item.detail_label %}<div class="muted">{{ item.detail_label }}</div>{% endif %}
+            </td>
+            <td>
+              {% if item.order_reference %}
+                {% if item.payout_eligible %}
+                  <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+                {% else %}
+                  <span class="badge danger">{% if en %}Held{% else %}معلّق{% endif %}</span>
+                  <div class="muted">{{ item.hold_label }}</div>
+                {% endif %}
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.decisions %}
+                <ul>
+                  {% for d in item.decisions %}
+                    <li>
+                      <strong>{{ d.decision_label }}</strong>
+                      <span dir="ltr">({{ d.evidence }})</span> — {{ d.reason }}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if item.can_resolve %}
+                <form method="post" action="/api/v1/staff/console/provider" class="stack">
+                  {% csrf_token %}
+                  <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+                  <input type="hidden" name="action" value="resolve">
+                  <input type="hidden" name="record_id" value="{{ item.id }}">
+                  <input type="hidden" name="revision" value="{{ item.revision }}">
+                  <select name="decision">
+                    {% for value, label in decision_options %}
+                      <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <input name="evidence" required maxlength="255" placeholder="{% if en %}Evidence ref{% else %}مرجع الإثبات{% endif %}">
+                  <input name="reason" required maxlength="500" placeholder="{% if en %}Resolution reason{% else %}سبب القرار{% endif %}">
+                  <button type="submit">{% if en %}Record decision{% else %}تسجيل القرار{% endif %}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7">{% if en %}No provider records found.{% else %}لا توجد سجلات مزود.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="row">
+    {% if page.has_previous %}
+      <a href="/api/v1/staff/console/provider?{{ prev_query }}">{% if en %}Previous{% else %}السابق{% endif %}</a>
+    {% endif %}
+    {% if page.has_next %}
+      <a href="/api/v1/staff/console/provider?{{ next_query }}">{% if en %}Next{% else %}التالي{% endif %}</a>
+    {% endif %}
+  </nav>
+</section>
+
+{% if unreported %}
+<section class="panel">
+  <h2>{% if en %}Expected prepaid records not yet reported{% else %}مدفوعات واستردادات متوقعة غير واردة بعد{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Type &amp; ref{% else %}النوع والمرجع{% endif %}</th>
+          <th scope="col">{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Expected{% else %}المتوقع{% endif %}</th>
+          <th scope="col">{% if en %}Payout{% else %}الصرف{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in unreported %}
+          <tr>
+            <td>{{ item.type_label }}<div class="muted" dir="ltr">{{ item.provider_reference }}</div></td>
+            <td>
+              <strong dir="ltr">{{ item.order_reference }}</strong>
+              <div class="row">
+                <a href="{{ item.links.order_timeline }}">{% if en %}Order timeline{% else %}سجل الطلب{% endif %}</a>
+                <a href="{{ item.links.payment_timeline }}">{% if en %}Payment timeline{% else %}سجل الدفع{% endif %}</a>
+              </div>
+            </td>
+            <td dir="ltr">{{ item.expected_amount }} {{ item.currency }}</td>
+            <td>
+              {% if item.payout_eligible %}
+                <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+              {% else %}
+                <span class="badge danger">{% if en %}Held{% else %}معلّق{% endif %}</span>
+                <div class="muted">{{ item.hold_label }}</div>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if reports %}
+<section class="panel">
+  <h2>{% if en %}Imported reports{% else %}التقارير المستوردة{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Report key{% else %}مفتاح التقرير{% endif %}</th>
+          <th scope="col">{% if en %}Window (UTC){% else %}الفترة (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Currency{% else %}العملة{% endif %}</th>
+          <th scope="col">{% if en %}Rows{% else %}السطور{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rep in reports %}
+          <tr>
+            <td dir="ltr"><a href="/api/v1/staff/console/provider?report_id={{ rep.id }}">{{ rep.report_key }}</a></td>
+            <td dir="ltr">{{ rep.period_start }} — {{ rep.period_end }}</td>
+            <td dir="ltr">{{ rep.currency }}</td>
+            <td dir="ltr">{{ rep.row_count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
