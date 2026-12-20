@@ -66,8 +66,8 @@ def _approve(data, claim, actor, evidence):
     return 200
 
 
-def _submit(request):
-    data = request.data
+def submit_cash_action(data, actor):
+    """Apply an authorized finance action inside the caller’s transaction."""
     if hasattr(data, "getlist") and any(len(data.getlist(key)) != 1 for key in data):
         return 400
     claim = _text(data, "claim").upper()
@@ -76,7 +76,7 @@ def _submit(request):
         return 400
     action = _text(data, "action")
     if action == "approve":
-        return _approve(data, claim, request.identity, evidence)
+        return _approve(data, claim, actor, evidence)
     if action not in _TRANSITIONS:
         return 400
     previous, outcome = _TRANSITIONS[action]
@@ -86,7 +86,7 @@ def _submit(request):
     item.status = outcome
     item.revision += 1
     item.save(update_fields=["status", "revision"])
-    item.events.create(actor=request.identity, status=outcome, evidence=evidence)
+    item.events.create(actor=actor, status=outcome, evidence=evidence)
     return 200
 
 
@@ -100,7 +100,7 @@ def cash_console(request):
     if request.method == "POST":
         try:
             with transaction.atomic():
-                status = _submit(request)
+                status = submit_cash_action(request.data, request.identity)
         except IntegrityError:
             status = 409
     history = (

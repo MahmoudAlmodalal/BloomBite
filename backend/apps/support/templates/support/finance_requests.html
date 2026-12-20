@@ -1,0 +1,103 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Support refund requests{% else %}طلبات الاسترداد من الدعم{% endif %}</h1>
+  <a class="badge" href="/api/v1/staff/console/cases">{% if en %}Cases queue{% else %}قائمة طلبات الدعم{% endif %}</a>
+</div>
+
+<section class="panel">
+  <h2>{% if en %}Submit a refund request for finance review{% else %}إرسال طلب استرداد لمراجعة المالية{% endif %}</h2>
+  <p class="muted">{% if en %}Support documents the linked order, case reference, amount, and rationale here. Submitting a request never issues money automatically — only authorized finance reviewers can approve or reject.{% else %}يوثّق فريق الدعم الطلب المرتبط ومرجع الحالة والمبلغ والمبررات هنا. إرسال الطلب لا يصرف أي مبلغ تلقائيًا — فريق المالية المخوّل فقط يمكنه الموافقة أو الرفض.{% endif %}</p>
+  {% if message %}
+    <p class="success" role="status">{{ message }}</p>
+  {% endif %}
+  {% if error_message %}
+    <p class="error" role="alert">{{ error_message }}</p>
+  {% endif %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="submission_key" value="{{ submission_key }}">
+    <div class="grid">
+      <label>{% if en %}Case reference{% else %}مرجع طلب الدعم{% endif %}
+        <input name="reference" dir="ltr" maxlength="24" value="{{ selected_reference }}" placeholder="SC-12345678" required>
+      </label>
+      <label>{% if en %}Amount in order currency{% else %}المبلغ بعملة الطلب{% endif %}
+        <input name="amount" type="number" min="0.01" max="99999999.99" step="0.01" required>
+      </label>
+      <label>{% if en %}Escalation key (optional){% else %}معرّف التصعيد (اختياري){% endif %}
+        <input name="escalation_key" dir="ltr" maxlength="128" placeholder="{% if en %}Defaults to this submission{% else %}افتراضيًا هذا الإرسال{% endif %}">
+      </label>
+    </div>
+    <label>{% if en %}Internal rationale (staff only){% else %}المبررات الداخلية (للموظفين فقط){% endif %}
+      <textarea name="rationale" maxlength="500" rows="3" required></textarea>
+    </label>
+    <div class="row">
+      <button type="submit">{% if en %}Submit to finance{% else %}إرسال للمالية{% endif %}</button>
+    </div>
+  </form>
+</section>
+
+{% if cases %}
+<section class="panel">
+  <h2>{% if en %}Recent support cases{% else %}أحدث طلبات الدعم{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>{% if en %}Case{% else %}الحالة{% endif %}</th>
+          <th>{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th>{% if en %}Payment{% else %}الدفع{% endif %}</th>
+          <th>{% if en %}Refundable{% else %}قابل للاسترداد{% endif %}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in cases %}
+        <tr>
+          <td><bdi dir="ltr">{{ item.reference }}</bdi></td>
+          <td><bdi dir="ltr">{{ item.order.reference }}</bdi></td>
+          <td>{{ item.order.payment_method }} · {{ item.order.payment_status }}</td>
+          <td><bdi dir="ltr">{{ item.refund_state.remaining }} {{ item.order.currency }}</bdi></td>
+          <td><a href="?reference={{ item.reference }}">{% if en %}Select{% else %}اختيار{% endif %}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="stack">
+  <h2>{% if en %}Tracked refund requests{% else %}طلبات الاسترداد المتابَعة{% endif %}</h2>
+  {% for item in page %}
+  <article class="panel stack">
+    <div class="row split">
+      <h3><bdi dir="ltr">{{ item.case.reference }}</bdi> · <bdi dir="ltr">{{ item.order.reference }}</bdi> · <bdi dir="ltr">{{ item.amount }} {{ item.currency }}</bdi></h3>
+      <span class="badge">{{ item.status_label }}</span>
+    </div>
+    <p class="muted">
+      {% if en %}Claim{% else %}المطالبة{% endif %}: <bdi dir="ltr">{{ item.claim }}</bdi> ·
+      {{ item.payment_method }} ·
+      {% if en %}Order status{% else %}حالة الدفع{% endif %}: {{ item.order.payment_status }} ·
+      {% if en %}Remaining{% else %}المتبقي{% endif %}: <bdi dir="ltr">{{ item.state.remaining }} {{ item.currency }}</bdi>
+    </p>
+    <p>{% if en %}Rationale (staff only){% else %}المبررات (للموظفين فقط){% endif %}: {{ item.rationale }}</p>
+    {% if item.decision_evidence %}
+      <p>{% if en %}Finance evidence (staff only){% else %}إثبات المالية (للموظفين فقط){% endif %}: {{ item.decision_evidence }}</p>
+    {% endif %}
+    <ol>
+      {% for evt in item.event_rows %}
+      <li>
+        <time datetime="{{ evt.created_at|date:'c' }}">{{ evt.created_at|date:"Y-m-d H:i:s T" }}</time>
+        · {{ evt.label }} · <bdi>{{ evt.actor.email|default:"System" }}</bdi>
+        {% if evt.evidence %} · {{ evt.evidence }}{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </article>
+  {% empty %}
+  <p class="panel muted">{% if en %}No refund requests recorded yet.{% else %}لا توجد طلبات استرداد مسجّلة بعد.{% endif %}</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from .console import case_detail_console, case_queue_console
 from .views import (
@@ -11,6 +11,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("", include("apps.support.finance_urls")),
     path("account/support/faqs", faqs),
     path("account/support/cases", cases_collection),
     path("account/support/cases/reply", case_reply),

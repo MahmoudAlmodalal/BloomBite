@@ -347,3 +347,6 @@ class SupportCaseEvent(models.Model):
 
     def __str__(self):
         return f"SupportCaseEvent({self.case_id}, {self.event_type}, {self.visibility})"
+
+
+from .finance_models import SupportRefundEvent, SupportRefundRequest  # noqa: F401

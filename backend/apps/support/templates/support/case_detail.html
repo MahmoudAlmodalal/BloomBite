@@ -10,6 +10,7 @@
       · {% if en %}Revision {{ case.revision }}{% else %}المراجعة {{ case.revision }}{% endif %}
     </p>
   </div>
+  <a class="badge" href="/api/v1/staff/console/support-refunds?reference={{ case.reference }}">{% if en %}Refund requests{% else %}طلبات الاسترداد{% endif %}</a>
   <a class="badge" href="/api/v1/staff/console/cases">{% if en %}Back to cases{% else %}العودة إلى الطلبات{% endif %}</a>
 </div>
 

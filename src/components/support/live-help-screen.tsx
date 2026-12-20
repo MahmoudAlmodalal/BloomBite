@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { appRoot, RequestError } from "@/components/identity/api";
+import { api, appRoot, RequestError } from "@/components/identity/api";
 import {
   fetchOrder,
   fetchOrders,
@@ -134,6 +134,40 @@ function caseActionErrorText(
   return en
     ? "Could not update your support case right now. Please try again."
     : "تعذّر تحديث طلب الدعم حاليًا. يرجى المحاولة مرة أخرى.";
+}
+
+type Refund = {
+  id: string;
+  status: "completed" | "pending" | "failed" | "rejected";
+  confirmed: boolean;
+  amount?: string;
+  currency?: string;
+};
+
+function CaseRefunds({ reference, en }: { reference: string; en: boolean }) {
+  const [refunds, setRefunds] = useState<Refund[]>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<{ refunds: Refund[] }>("account/support/cases/refunds?reference=" + encodeURIComponent(reference))
+      .then(result => { if (active) setRefunds(result.refunds); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [reference]);
+  if (failed) return <p>{en ? "Refund status unavailable. Refresh to retry." : "تعذر عرض حالة الاسترداد. حدّث الصفحة للمحاولة مجدداً."}</p>;
+  if (!refunds.length) return null;
+  return <section className={styles.card}>
+    <h2>{en ? "Refunds" : "المبالغ المستردة"}</h2>
+    {refunds.map(item => (
+      <p key={item.id}>
+        {item.confirmed && item.status === "completed" ? (en ? "Refund confirmed" : "تم تأكيد الاسترداد")
+          : item.status === "rejected" ? (en ? "Refund request declined" : "رُفض طلب الاسترداد")
+          : item.status === "failed" ? (en ? "Refund failed" : "تعذر الاسترداد")
+          : (en ? "Refund pending" : "الاسترداد قيد الانتظار")}
+        {item.amount && <bdi dir="ltr"> {item.amount} {item.currency}</bdi>}
+      </p>
+    ))}
+  </section>;
 }
 
 export function LiveHelpScreen({
@@ -647,6 +681,7 @@ export function LiveHelpScreen({
                     </div>
                   </div>
 
+                  <CaseRefunds key={currentCase.reference + currentCase.updated_at} reference={currentCase.reference} en={en} />
                   {currentCase.resolution_outcome && (
                     <div className={styles.resolutionCard} role="status">
                       <strong>

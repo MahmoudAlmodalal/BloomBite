@@ -1,0 +1,130 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Finance review · Support refunds{% else %}مراجعة المالية · استردادات الدعم{% endif %}</h1>
+  <div class="row">
+    <a class="badge" href="/api/v1/staff/console/refunds">{% if en %}Electronic refunds{% else %}الاستردادات الإلكترونية{% endif %}</a>
+    <a class="badge" href="/api/v1/staff/console/cash-reimbursements">{% if en %}Cash reimbursements{% else %}التعويضات النقدية{% endif %}</a>
+  </div>
+</div>
+
+{% if message %}
+  <p class="success" role="status">{{ message }}</p>
+{% endif %}
+{% if error_message %}
+  <p class="error" role="alert">{{ error_message }}</p>
+{% endif %}
+
+<section class="panel">
+  <form method="get" class="row">
+    <label>{% if en %}Status{% else %}الحالة{% endif %}
+      <select name="status">
+        <option value="">{% if en %}All statuses{% else %}كل الحالات{% endif %}</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+  </form>
+</section>
+
+{% for item in page %}
+<article class="panel stack">
+  <div class="row split">
+    <h2><bdi dir="ltr">{{ item.case.reference }}</bdi> · <bdi dir="ltr">{{ item.order.reference }}</bdi> · <bdi dir="ltr">{{ item.amount }} {{ item.currency }}</bdi></h2>
+    <span class="badge">{{ item.status_label }}</span>
+  </div>
+  <p class="muted">
+    {% if en %}Claim{% else %}المطالبة{% endif %}: <bdi dir="ltr">{{ item.claim }}</bdi> ·
+    {{ item.payment_method }} ·
+    {% if en %}Order total{% else %}إجمالي الطلب{% endif %}: <bdi dir="ltr">{{ item.order.total }} {{ item.currency }}</bdi> ·
+    {% if en %}Remaining{% else %}المتبقي{% endif %}: <bdi dir="ltr">{{ item.state.remaining }} {{ item.currency }}</bdi> ·
+    {% if en %}Payment state{% else %}حالة الدفع{% endif %}: {{ item.order.payment_status }}
+  </p>
+  <p>{% if en %}Submitted by{% else %}أُرسل بواسطة{% endif %} <bdi>{{ item.requested_by.email }}</bdi> · {% if en %}Rationale (staff only){% else %}المبررات (للموظفين فقط){% endif %}: {{ item.rationale }}</p>
+  <div class="row">
+    <a href="/api/v1/staff/console/payments?reference={{ item.order.reference }}">{% if en %}Payment log{% else %}سجل الدفع{% endif %}</a>
+  </div>
+  <ol>
+    {% for evt in item.event_rows %}
+    <li>
+      <time datetime="{{ evt.created_at|date:'c' }}">{{ evt.created_at|date:"Y-m-d H:i:s T" }}</time>
+      · {{ evt.label }} · <bdi>{{ evt.actor.email|default:"System" }}</bdi>
+      {% if evt.evidence %} · {{ evt.evidence }}{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+
+  {% if item.status == "requested" %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="request_id" value="{{ item.pk }}">
+    <input type="hidden" name="revision" value="{{ item.revision }}">
+    <input type="hidden" name="submission_key" value="{{ item.action_key }}">
+    <label>{% if en %}Decision evidence / notes (staff only){% else %}إثبات القرار / ملاحظات داخلية{% endif %}
+      <textarea name="evidence" maxlength="500" rows="2" required></textarea>
+    </label>
+    <div class="row">
+      <button type="submit" name="action" value="approve">{% if en %}Approve refund{% else %}الموافقة على الاسترداد{% endif %}</button>
+      <button type="submit" name="action" value="reject" class="secondary">{% if en %}Reject request{% else %}رفض الطلب{% endif %}</button>
+    </div>
+  </form>
+  {% elif item.status == "pending" and item.payment_method == "cash_on_delivery" %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="request_id" value="{{ item.pk }}">
+    <input type="hidden" name="revision" value="{{ item.revision }}">
+    <input type="hidden" name="submission_key" value="{{ item.action_key }}">
+    <label>{% if en %}Reconciliation evidence (staff only){% else %}إثبات التسوية (للموظفين فقط){% endif %}
+      <textarea name="evidence" maxlength="500" rows="2" required></textarea>
+    </label>
+    <div class="row">
+      <button type="submit" name="action" value="complete">{% if en %}Confirm cash paid{% else %}تأكيد دفع النقد{% endif %}</button>
+      <button type="submit" name="action" value="fail" class="secondary">{% if en %}Record failed payout{% else %}تسجيل تعذّر الدفع{% endif %}</button>
+    </div>
+  </form>
+  {% elif item.status == "pending" %}
+  <form method="post" class="row">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="request_id" value="{{ item.pk }}">
+    <input type="hidden" name="revision" value="{{ item.revision }}">
+    <input type="hidden" name="submission_key" value="{{ item.action_key }}">
+    <button type="submit" name="action" value="reconcile">{% if en %}Recheck &amp; reconcile{% else %}إعادة التحقق والمطابقة{% endif %}</button>
+  </form>
+  {% elif item.status == "failed" %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="request_id" value="{{ item.pk }}">
+    <input type="hidden" name="revision" value="{{ item.revision }}">
+    <input type="hidden" name="submission_key" value="{{ item.action_key }}">
+    <label>{% if en %}Retry evidence (staff only){% else %}إثبات إعادة المحاولة{% endif %}
+      <textarea name="evidence" maxlength="500" rows="2" required></textarea>
+    </label>
+    <div class="row">
+      <button type="submit" name="action" value="retry">{% if en %}Retry under original claim{% else %}إعادة المحاولة بنفس المطالبة{% endif %}</button>
+    </div>
+  </form>
+  <form method="post" class="row">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="request_id" value="{{ item.pk }}">
+    <input type="hidden" name="revision" value="{{ item.revision }}">
+    <input type="hidden" name="submission_key" value="{{ item.action_key }}-sync">
+    <button type="submit" name="action" value="reconcile" class="secondary">{% if en %}Recheck &amp; reconcile{% else %}إعادة التحقق والمطابقة{% endif %}</button>
+  </form>
+  {% endif %}
+</article>
+{% empty %}
+<p class="panel muted">{% if en %}No support refund requests match this filter.{% else %}لا توجد طلبات استرداد مطابقة للتصفية.{% endif %}</p>
+{% endfor %}
+
+<nav class="row">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if status_filter %}&amp;status={{ status_filter }}{% endif %}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if status_filter %}&amp;status={{ status_filter }}{% endif %}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+</nav>
+{% endblock %}

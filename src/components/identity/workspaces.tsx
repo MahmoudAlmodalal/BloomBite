@@ -117,6 +117,8 @@ export function Workspaces({ user }: { user: Session }) {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Django serves the console as HTML. */}
         <a href="/api/v1/staff/console/review-reports">{en ? "Review reports" : "بلاغات التقييمات"}</a>
       </>}
+      {active.support && <a href={"/api/v1/staff/console/" + "support-refunds"}>{en ? "Request a refund" : "طلب استرداد"}</a>}
+      {active.finance && <a href={"/api/v1/staff/console/" + "finance-refunds"}>{en ? "Review refund requests" : "مراجعة طلبات الاسترداد"}</a>}
       {active.can_manage && <Operator user={user} />}
     </>}
   </>;
