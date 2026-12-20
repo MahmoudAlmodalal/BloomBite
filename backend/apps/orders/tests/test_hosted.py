@@ -163,6 +163,20 @@ def test_concurrent_retry_after_decline_then_cash_switch(devices, payment, kitch
     assert [row["reference"] for row in kitchen()] == [order["reference"]]
 
 
+def test_attempt_replaced_in_same_clock_tick_is_the_one_settled(devices, payment, kitchen):
+    web, phone = devices
+    with patch("django.utils.timezone.now", return_value=timezone.now()):
+        initial = post(web, ORDERS, **payment).json()
+        Client().post(initial["payment_url"], {"action": "decline"})
+        endpoint = f"{ORDERS}/{initial['id']}/payment"
+        retry = post(phone, endpoint, submission_key="retry", payment_method="electronic")
+        url = retry.json()["order"]["payment_url"]
+        assert url != initial["payment_url"]
+        assert Client().post(url, {"action": "approve"}).status_code == 200
+        assert post(web, endpoint).json()["order"]["payment_status"] == "paid"
+        assert len(kitchen()) == 1
+
+
 def test_expired_payment_stays_out_of_kitchen_and_reverses_late_capture(devices, payment, kitchen):
     web, phone = devices
     order = post(web, ORDERS, **payment).json()

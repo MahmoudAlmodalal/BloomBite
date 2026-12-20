@@ -49,10 +49,20 @@ def start_attempt(order, expires_at, route, options):
     return attempt
 
 
+def current_attempt(order):
+    # Replacement marks the old attempt with a retry key, even when both
+    # attempts share a timestamp. History may already have prefetched them.
+    return max(
+        order.payment_attempts.all(),
+        key=lambda row: (not row.retry_key, row.created_at, row.pk),
+        default=None,
+    )
+
+
 def payment_details(order, *, native=False):
     if order.order_status != "awaiting_payment":
         return {}
-    attempt = max(order.payment_attempts.all(), key=lambda row: row.created_at, default=None)
+    attempt = current_attempt(order)
     if not attempt or attempt.expires_at <= timezone.now():
         return {}
     methods = available_payment_methods(
@@ -119,7 +129,7 @@ def _expire(order, reason):
 
 def recheck(order):
     """Read the provider ledger under the order lock, regardless of redirect data."""
-    attempt = order.payment_attempts.order_by("-created_at").first()
+    attempt = current_attempt(order)
     if not attempt:
         return True
     if attempt.expires_at <= timezone.now():

@@ -11,7 +11,7 @@ from apps.accounts.models import OperatorEvent
 from .hosted import recheck
 from .models import Order
 from .payment_models import PaymentEvent
-from .payments import available_payment_methods
+from .payments import available_payment_methods, valid_payment_form
 from .refunds import recheck_refunds
 
 
@@ -52,15 +52,8 @@ def _review(request, reference, *, status=200, result=None):
 
 def _reconcile(request):
     data = request.data
-    fields = {"reference", "evidence", "resolution", "grant_id"}
-    if set(data) - {"csrfmiddlewaretoken"} != fields or (
-        hasattr(data, "getlist") and any(len(data.getlist(key)) != 1 for key in fields)
-    ):
+    if not valid_payment_form(data, {"reference": 24, "evidence": 200, "resolution": 200}):
         return 400, "invalid"
-    for field, limit in (("reference", 24), ("evidence", 200), ("resolution", 200)):
-        value = data[field]
-        if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit:
-            return 400, "invalid"
     order = Order.objects.select_for_update().filter(reference=data["reference"].strip()).first()
     open_events = PaymentEvent.objects.filter(attempt__order=order, needs_review=True)
     if not order or not open_events.exists():

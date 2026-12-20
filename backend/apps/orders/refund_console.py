@@ -7,6 +7,7 @@ from apps.accounts.console import console_denial, render_console
 
 from .delivery import parse_cash
 from .models import Order
+from .payments import valid_payment_form
 from .refund_models import Refund
 from .refunds import issue_refund
 
@@ -14,14 +15,8 @@ from .refunds import issue_refund
 def _submit(request):
     data = request.data
     limits = {"reference": 24, "claim": 64, "evidence": 500, "reason": 500, "amount": 11}
-    fields = {*limits, "grant_id"}
-    if set(data) - {"csrfmiddlewaretoken"} != fields or (
-        hasattr(data, "getlist") and any(len(data.getlist(key)) != 1 for key in fields)
-    ):
+    if not valid_payment_form(data, limits):
         return 400
-    for key, limit in limits.items():
-        if not isinstance(data[key], str) or not 1 <= len(data[key].strip()) <= limit:
-            return 400
     amount = parse_cash(data["amount"])
     claim = data["claim"].strip()
     if not amount or claim.startswith("auto:"):

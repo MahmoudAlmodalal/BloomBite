@@ -11,6 +11,7 @@ from apps.cart.services import require_active_customer
 
 from .hosted import (
     collection_options,
+    current_attempt,
     eligible,
     payment_transaction,
     recheck,
@@ -65,7 +66,7 @@ def _replace(request, order):
     previous = order.payment_attempts.filter(retry_key=key).first()
     if previous is not None:
         return None if previous.retry_digest == digest else error("idempotency_conflict", 409)
-    attempt = order.payment_attempts.order_by("-created_at").first()
+    attempt = current_attempt(order)
     if (
         order.payment_status != "failed"
         or not attempt
