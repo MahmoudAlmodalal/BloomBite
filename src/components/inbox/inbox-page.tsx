@@ -1,5 +1,6 @@
 "use client";
 
+import { PushPreferences } from "./push-preferences";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -218,6 +219,8 @@ function InboxContent({ locale, theme = "light" }: Props) {
           {en ? "Refresh" : "تحديث"}
         </button>
       </header>
+
+      {!loading && !errorCode && <PushPreferences locale={locale} />}
 
       <div className={styles.filters} role="group" aria-label={en ? "Filter inbox" : "تصفية صندوق الوارد"}>
         {FILTERS.map(value => (
