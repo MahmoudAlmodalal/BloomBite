@@ -5,19 +5,14 @@ from django.http import HttpResponse
 from django.test import Client
 
 from apps.accounts.models import Grant, LoginSession, User
-from apps.catalog.tests.api.helpers import SPEC, check_schema
+from apps.catalog.tests.api.helpers import check_get_response
 
 SESSION = "/api/v1/auth/session"
 
 
 def validate_session(response, status):
-    assert response.status_code == status
-    assert response["Content-Type"] == "application/json"
+    data = check_get_response(response, SESSION, status)
     assert {"private", "no-store"} <= set(response["Cache-Control"].split(", "))
-    operation = SPEC["paths"]["/auth/session"]["get"]
-    schema = operation["responses"][str(status)]["content"]["application/json"]["schema"]
-    data = response.json()
-    check_schema(data, schema)
     return data
 
 

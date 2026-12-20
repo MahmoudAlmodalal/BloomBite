@@ -19,11 +19,9 @@ def check_schema(payload, schema):
     ).validate(payload)
 
 
-def read(client, url=DETAIL, status=200, params=None, **headers):
-    response = client.get(url, params or {}, **headers)
+def check_get_response(response, url, status):
     assert response.status_code == status, response.content
     assert response["Content-Type"] == "application/json"
-    assert response["Cache-Control"] == "no-store"
     path = urlsplit(url).path.removeprefix("/api/v1")
     if path not in SPEC["paths"] and re.fullmatch(r"/restaurants/[^/]+", path):
         path = "/restaurants/{slug}"
@@ -32,4 +30,11 @@ def read(client, url=DETAIL, status=200, params=None, **headers):
         definition = SPEC["components"]["responses"][definition["$ref"].split("/")[-1]]
     data = response.json()
     check_schema(data, definition["content"]["application/json"]["schema"])
+    return data
+
+
+def read(client, url=DETAIL, status=200, params=None, **headers):
+    response = client.get(url, params or {}, **headers)
+    data = check_get_response(response, url, status)
+    assert response["Cache-Control"] == "no-store"
     return data
