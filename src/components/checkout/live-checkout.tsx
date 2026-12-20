@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CollectionChoices, type CollectionOptions } from "@/components/account/saved-payment-methods";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api, appRoot, RequestError } from "@/components/identity/api";
@@ -10,6 +11,7 @@ import {
   clearSubmissionKey,
   placeOrder,
   submissionKeyForQuote,
+  supportsApplePay,
   type PaymentMethod,
 } from "@/lib/live-orders";
 import { CheckoutScreen as PreviewCheckout } from "./checkout-screen";
@@ -151,17 +153,6 @@ const paymentLabels: Record<PaymentMethod, { en: string; ar: string }> = {
   apple_pay: { en: "Apple Pay", ar: "Apple Pay" },
 };
 
-function supportsApplePay() {
-  try {
-    const { ApplePaySession } = window as Window & {
-      ApplePaySession?: { canMakePayments(): boolean };
-    };
-    return window.isSecureContext && ApplePaySession?.canMakePayments() === true;
-  } catch {
-    return false;
-  }
-}
-
 function asQuote(value: unknown, applePaySupported = false): Quote | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Record<string, unknown>;
@@ -223,6 +214,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
   const [reviewing, setReviewing] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | undefined>();
+  const [collection, setCollection] = useState<CollectionOptions>({});
   const [notes, setNotes] = useState("");
   const [quoteError, setQuoteError] = useState<{ title: string; reasons: string[] } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -471,6 +463,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
       setNow(Date.now());
       lastQuoteId.current = reviewed.quote_id;
       setPaymentMethod(reviewed.payment_methods[0]);
+      setCollection({});
       setQuote(reviewed);
     } catch (failure) {
       if (seq !== requestSeq.current) return;
@@ -534,6 +527,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
       const order = await placeOrder({
         quote_id: quote.quote_id,
         payment_method: paymentMethod,
+        ...(paymentMethod === "electronic" && collection),
         submission_key: submissionKey,
         notes: trimmedNotes,
       });
@@ -824,11 +818,13 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
                               name="payment_method"
                               value={method}
                               checked={paymentMethod === method}
-                              onChange={() => setPaymentMethod(method)}
+                              onChange={() => { setPaymentMethod(method); setCollection({}); }}
                             />
                             <span>{paymentLabels[method][locale]}</span>
                           </label>
                         ))}
+                        {paymentMethod === "electronic" &&
+                          <CollectionChoices en={en} value={collection} onChange={setCollection} />}
                       </fieldset>
                     )}
 

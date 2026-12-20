@@ -1,8 +1,10 @@
 import { type NextRequest } from "next/server";
 
 const orderId = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
+const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${orderId}$`);
 const orderRoutes = [
-  new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder))?$`),
+  new RegExp(`^/api/v1/payments/simulator/${orderId}$`),
+  new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder|payment))?$`),
   new RegExp(`^/api/v1/workspace/orders/${orderId}/(?:accept|decline|stage)$`),
   new RegExp(`^/api/v1/staff/console/orders/${orderId}/timeline$`),
 ];
@@ -12,7 +14,9 @@ const orderRoutes = [
 async function forward(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const namedRoute = /^\/api\/v1\/(auth|account|workspace|staff|delivery)(\/[a-z-]+)*$/.test(pathname);
-  const allowed = namedRoute || orderRoutes.some(route => route.test(pathname));
+  const allowed = request.method === "DELETE"
+    ? savedMethod.test(pathname)
+    : namedRoute || orderRoutes.some(route => route.test(pathname));
   if (!allowed || pathname === "/api/v1/auth/native-login") {
     return new Response(null, { status: 404 });
   }
@@ -69,4 +73,4 @@ async function forward(request: NextRequest) {
   }
 }
 
-export { forward as GET, forward as POST };
+export { forward as GET, forward as POST, forward as DELETE };

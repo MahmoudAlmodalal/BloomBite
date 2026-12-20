@@ -36,21 +36,21 @@ export class RequestError extends Error {
   }
 }
 
-async function request(path: string, data?: FormData | object, userId?: number) {
+async function request(path: string, data?: FormData | object, userId?: number, method = data ? "POST" : "GET") {
   const headers = new Headers();
   if (userId) headers.set("X-Identity-ID", String(userId));
   let body;
-  if (data) {
+  if (method !== "GET") {
     const { csrfToken } = await api<{ csrfToken: string }>("auth/csrf");
     headers.set("X-CSRFToken", csrfToken);
     if (data instanceof FormData) body = data;
-    else {
+    else if (data) {
       headers.set("Content-Type", "application/json");
       body = JSON.stringify(data);
     }
   }
   const response = await fetch("/api/v1/" + path, {
-    method: data ? "POST" : "GET",
+    method,
     cache: "no-store",
     credentials: "same-origin",
     headers,
@@ -61,6 +61,10 @@ async function request(path: string, data?: FormData | object, userId?: number) 
     throw new RequestError(response.status, result?.error ?? "failed", result ?? undefined);
   }
   return response;
+}
+
+export function removePaymentMethod(id: string, userId: number) {
+  return request(`account/payment-methods/${encodeURIComponent(id)}`, undefined, userId, "DELETE");
 }
 
 export async function profilePhoto(userId: number) {

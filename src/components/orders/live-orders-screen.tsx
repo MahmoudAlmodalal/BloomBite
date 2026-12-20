@@ -17,6 +17,7 @@ import { DarkOrdersScreen } from "./dark-orders-screen";
 import { OrdersScreen } from "./orders-screen";
 import styles from "./live-orders.module.css";
 import { OrderReorderButton } from "./order-reorder-button";
+import { ReturnProgress } from "./payment-controls";
 
 type Props = {
   locale?: "ar" | "en";
@@ -252,8 +253,10 @@ function LiveOrdersContent({ locale = "ar", theme = "light" }: Props) {
                           {paymentStatusLabel(order.payment_status, locale)}
                         </span>
                       </div>
+                      <ReturnProgress order={order} locale={locale} />
                     </Link>
-                    <OrderReorderButton orderId={order.id} locale={locale} theme={theme} compact />
+                    {order.order_status !== "awaiting_payment" &&
+                      <OrderReorderButton orderId={order.id} locale={locale} theme={theme} compact />}
                   </article>
                 );
               })}

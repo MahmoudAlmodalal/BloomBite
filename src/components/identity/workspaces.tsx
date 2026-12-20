@@ -104,12 +104,10 @@ export function Workspaces({ user }: { user: Session }) {
       <Operations key={active.id} user={user} grant={active} publishedRevision={publishedRevision} />
     </>}
     {active?.role === "platform" && user.mfa_verified && <>
-      {(active.can_manage || active.operations || active.support) ?
-        <a href={active.can_manage || active.operations ? "/api/v1/staff/console" : "/api/v1/staff/console/support"}>
+      {(active.can_manage || active.operations || active.support || active.finance) &&
+        <a href={active.can_manage || active.operations ? "/api/v1/staff/console"
+          : active.support ? "/api/v1/staff/console/support" : "/api/v1/staff/console/cash-reimbursements"}>
           {en ? "Staff console" : "لوحة الموظفين"}
-        </a> :
-        active.finance && <a href="/api/v1/staff/console/cash-reimbursements">
-          {en ? "Finance console" : "لوحة الشؤون المالية"}
         </a>}
       {active.can_manage && <Operator user={user} />}
     </>}

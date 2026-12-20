@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PaymentControls } from "./payment-controls";
 import { type ReactNode, useEffect, useState } from "react";
 import { appRoot, RequestError } from "@/components/identity/api";
 import {
@@ -293,6 +294,8 @@ export function LiveOrderDetail({
                 )}
               </section>
 
+              <PaymentControls order={order} locale={locale} onUpdated={setOrder} />
+
               {order.delivery_code && (
                 <section className={styles.card}>
                   <h2 className={styles.sectionTitle}>{en ? "Delivery code" : "رمز التسليم"}</h2>
@@ -352,7 +355,7 @@ export function LiveOrderDetail({
                   onConflict={handleRefresh}
                 />
               )}
-              {reorderSlot !== undefined ? (
+              {order.order_status === "awaiting_payment" ? null : reorderSlot !== undefined ? (
                 renderSlot(reorderSlot, order, handleRefresh)
               ) : (
                 <OrderReorderButton orderId={order.id} locale={locale} theme={theme} />

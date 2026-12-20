@@ -5,6 +5,17 @@ import type { CartLine } from "./live-cart";
 
 export type PaymentMethod = "cash_on_delivery" | "electronic" | "apple_pay";
 
+export function supportsApplePay() {
+  try {
+    const { ApplePaySession } = window as Window & {
+      ApplePaySession?: { canMakePayments(): boolean };
+    };
+    return window.isSecureContext && ApplePaySession?.canMakePayments() === true;
+  } catch {
+    return false;
+  }
+}
+
 export type OrderStatus =
   | "awaiting_payment"
   | "awaiting_acceptance"
@@ -31,6 +42,9 @@ export type PaymentStatus =
   | "uncollected"
   | "cash_due"
   | "pending_payment"
+  | "failed"
+  | "partially_refunded"
+  | "voided"
   | "paid"
   | "refunded";
 
@@ -71,6 +85,15 @@ export type LiveOrder = {
   delivery_code?: string;
   approved_cash?: string;
   payment_status: PaymentStatus;
+  payment_url?: string | null;
+  payment_methods?: PaymentMethod[];
+  returns?: {
+    kind: "cash" | "electronic";
+    status: "pending" | "partial" | "completed" | "failed";
+    amount: string;
+    currency: string;
+    created_at: string;
+  }[];
   notes: string;
   lines: OrderLine[];
   destination: OrderDestination;
@@ -146,9 +169,11 @@ export function clearSubmissionKey(quoteId: string): void {
 }
 
 export function cacheOrderReceipt(order: LiveOrder): void {
-  memoryReceipts.set(order.id, order);
+  // Only a current server response should offer a hosted session or replacement.
+  const receipt = { ...order, payment_url: undefined, payment_methods: undefined };
+  memoryReceipts.set(order.id, receipt);
   try {
-    sessionStorage.setItem(receiptPrefix + order.id, JSON.stringify(order));
+    sessionStorage.setItem(receiptPrefix + order.id, JSON.stringify(receipt));
   } catch { /* Storage disabled. */ }
 }
 
@@ -217,7 +242,10 @@ const paymentStatusLabels: Record<PaymentStatus, { en: string; ar: string }> = {
   uncollected: { en: "Cash not collected", ar: "لم يُحصّل المبلغ" },
   cash_due: { en: "Cash due on delivery", ar: "نقدًا عند الاستلام" },
   pending_payment: { en: "Payment pending", ar: "بانتظار إتمام الدفع" },
+  failed: { en: "Payment failed", ar: "تعذّر الدفع" },
   paid: { en: "Paid", ar: "مدفوع" },
+  partially_refunded: { en: "Partially refunded", ar: "مسترد جزئيًا" },
+  voided: { en: "Payment voided", ar: "أُلغي الدفع" },
   refunded: { en: "Refunded", ar: "مسترد" },
 };
 

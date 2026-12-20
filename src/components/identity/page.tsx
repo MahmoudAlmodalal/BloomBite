@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { api, appRoot, clearDevice, markAuthenticated, replaceSession, RequestError, type Session } from "./api";
 import { Auth, type Scene } from "./auth";
 import { Profile } from "./profile";
+import { SavedPaymentMethods } from "@/components/account/saved-payment-methods";
 import { Workspaces } from "./workspaces";
 import { useAction } from "./action";
 import styles from "./identity.module.css";
@@ -101,6 +102,7 @@ function Identity({ children }: { children?: ReactNode }) {
           {user.grants.some(g => g.id === user.grant_id && g.role === "customer") && <>
             <Link href={root + "/account/addresses"}>{en ? "Delivery address" : "عنوان التوصيل"}</Link>
             <Link href={root + "/account/favorites"}>{en ? "Favorites" : "المفضلة"}</Link>
+            <SavedPaymentMethods en={en} userId={user.id} />
             <Profile user={user} />
           </>}
         </>}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PaymentControls } from "@/components/orders/payment-controls";
 import { useEffect, useState } from "react";
 import { appRoot, RequestError } from "@/components/identity/api";
 import {
@@ -38,8 +39,8 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
   const homeHref = root || "/";
   const ordersHref = `${root}/orders`;
 
-  const [order, setOrder] = useState<LiveOrder | null>(() => readCachedOrderReceipt(orderId));
-  const [loading, setLoading] = useState<boolean>(() => !readCachedOrderReceipt(orderId));
+  const [order, setOrder] = useState<LiveOrder | null>(null);
+  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -73,10 +74,11 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
     };
   }, [orderId]);
 
+  const complete = order && order.order_status !== "awaiting_payment";
   const title = loading
     ? en ? "Loading receipt…" : "جارٍ تحميل الإيصال…"
     : order
-      ? order.payment_status === "pending_payment"
+      ? order.order_status === "awaiting_payment"
         ? en ? "Order saved — awaiting payment" : "تم حفظ الطلب — بانتظار الدفع"
         : en ? "Order placed" : "تم إرسال الطلب"
       : en ? "Order receipt not found" : "تعذّر العثور على إيصال الطلب";
@@ -88,9 +90,9 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
           <ConfirmationGlyph arDark={arDark} dark={dark} name="close" />
         </Link>
 
-        <div className={styles.illustration} aria-hidden="true" data-complete={Boolean(order)}>
+        <div className={styles.illustration} aria-hidden="true" data-complete={Boolean(complete)}>
           <span className={styles.ring}>
-            <ConfirmationGlyph arDark={arDark} dark={dark} name={order ? "success" : "note"} />
+            <ConfirmationGlyph arDark={arDark} dark={dark} name={complete ? "success" : "note"} />
           </span>
         </div>
 
@@ -140,6 +142,8 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
                 </div>
               </dl>
             </section>
+
+            <PaymentControls order={order} locale={locale} onUpdated={setOrder} />
 
             <section className={styles.summary} aria-labelledby="order-items-title">
               <h2 id="order-items-title">{en ? "Receipt" : "الإيصال"}</h2>
