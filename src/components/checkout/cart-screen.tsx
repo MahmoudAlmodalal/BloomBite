@@ -112,7 +112,7 @@ export function CartScreen({ checkoutHref, locale = "ar", theme = "light" }: { t
       {cartKinds.map((kind) => <CartGroup key={kind} kind={kind} locale={locale} theme={theme} items={items.filter((item) => item.kind === kind)} onDecrease={decrease} bindQuantityFocus={bindQuantityFocus} />)}
       <Link className={styles.coupon} href={dark ? `/${locale}/dark/account/coupons?from=cart` : en ? "/en/cart/coupons" : "/cart/coupons"}>
         <span className={styles.couponIcon}><CartGlyph arDark={arDark} name="coupon" /></span>
-        <span className={styles.couponCopy}><strong>{en ? "Sample coupons" : "كوبونات تجريبية"}</strong><small>{en ? "Won’t change your total" : "لا تغيّر إجمالي السلة"}</small></span>
+        <span className={styles.couponCopy}><strong>{en ? "Offers & coupons" : "العروض والكوبونات"}</strong><small>{en ? "Browse available codes" : "تصفّح الأكواد المتاحة"}</small></span>
         <CartGlyph arDark={arDark} name="chevron" />
       </Link>
       <aside className={styles.desktopNote}>

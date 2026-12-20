@@ -12,13 +12,13 @@ const menu = [
   ["bag","Orders","Browse sample orders","/en/dark/orders"],
   ["pin","Addresses","Browse address examples","addresses"],
   ["card","Payment methods","Preview sample cards and wallet","payment-methods"],
-  ["ticket","Offers & coupons","Browse sample coupons","coupons"],
+  ["ticket","Offers & coupons","Browse available offers","coupons"],
   ["outlineBell","Notifications","Browse sample notifications","/en/dark/notifications?from=account"],
   ["settings","Settings","Language preview and demo settings","settings"],
   ["headset","Help & support","Help using the demo","help"],
 ] as const;
 const arStats = [["orders", "طلبات تجريبية", "/ar/dark/orders"], ["location", "العناوين", "addresses"], ["heart", "المفضلة", "favorites"]] as const;
-const arMenu = [["bag", "الطلبات", "تصفّح طلبات تجريبية", "/ar/dark/orders"], ["pin", "العناوين", "تصفّح أمثلة على العناوين", "addresses"], ["card", "طرق الدفع", "معاينة البطاقات والمحفظة", "payment-methods"], ["ticket", "العروض والكوبونات", "تصفّح كوبونات تجريبية", "coupons"], ["outlineBell", "الإشعارات", "تصفّح أمثلة على الإشعارات", "/ar/dark/notifications?from=account"], ["settings", "الإعدادات", "معاينة اللغة والإعدادات", "settings"], ["headset", "المساعدة والدعم", "مساعدة في استخدام النسخة التجريبية", "help"]] as const;
+const arMenu = [["bag", "الطلبات", "تصفّح طلبات تجريبية", "/ar/dark/orders"], ["pin", "العناوين", "تصفّح أمثلة على العناوين", "addresses"], ["card", "طرق الدفع", "معاينة البطاقات والمحفظة", "payment-methods"], ["ticket", "العروض والكوبونات", "تصفّح العروض المتاحة", "coupons"], ["outlineBell", "الإشعارات", "تصفّح أمثلة على الإشعارات", "/ar/dark/notifications?from=account"], ["settings", "الإعدادات", "معاينة اللغة والإعدادات", "settings"], ["headset", "المساعدة والدعم", "مساعدة في استخدام النسخة التجريبية", "help"]] as const;
 
 export function DarkProfile({ enabled = [], locale = "en" }: { enabled?: readonly string[]; locale?: "ar" | "en" }) {
   const ar = locale === "ar";

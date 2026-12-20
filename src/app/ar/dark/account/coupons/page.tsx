@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DemoCoupons } from "@/components/account/demo-coupons";
-export const metadata: Metadata = { title: "BloomBite | كوبونات تجريبية" };
+export const metadata: Metadata = { title: "BloomBite | العروض والكوبونات" };
 export default function Page({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
   return <DemoCoupons locale="ar" theme="dark" searchParams={searchParams} />;
 }
