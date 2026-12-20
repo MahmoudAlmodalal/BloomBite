@@ -13,6 +13,7 @@ export type PublicReview = {
   restaurant_id: string;
   rating: number;
   text: string;
+  has_photo?: boolean;
   published_at: string | null;
   created_at: string;
 };
@@ -116,7 +117,10 @@ function decodeReview(value: unknown, restaurantId: string, ratingFilter: number
   if (typeof text !== "string") return null;
   if (published_at !== null && typeof published_at !== "string") return null;
   if (typeof created_at !== "string" || !created_at) return null;
-  return { id, restaurant_id, rating, text, published_at, created_at };
+  return {
+    id, restaurant_id, rating, text, published_at, created_at,
+    ...(value.has_photo === true ? { has_photo: true } : {}),
+  };
 }
 
 export function decodePublicReviews(body: unknown): PublicReviewsPage | null {

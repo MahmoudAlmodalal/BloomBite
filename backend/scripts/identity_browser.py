@@ -222,6 +222,24 @@ def main():
         owner.grants.create(role="restaurant", restaurant=other, member_role="owner")
         delivery_fixtures(other)
         cafe = Restaurant.objects.get(slug="quote-cafe")
+        for name, capability in (
+            ("case-agent", "support"),
+            ("case-peer", "support"),
+            ("case-finance", "finance"),
+            ("review-moderator", "support"),
+            ("photo-moderator", "support"),
+            ("review-finance", "finance"),
+            ("investigation-finance", "finance"),
+            ("refund-agent", "support"),
+        ):
+            staff = User.objects.create_user(
+                f"{name}@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+            )
+            staff.grants.create(role="platform", **{capability: True})
+        cafe_owner = User.objects.create_user(
+            "review-owner@example.test", os.environ["BB02_PASSWORD"], is_verified=True, language="en"
+        )
+        cafe_owner.grants.create(role="restaurant", restaurant=cafe, member_role="owner")
         kitchen = User.objects.create_user(
             "quote-kitchen@example.test",
             os.environ["BB02_PASSWORD"],

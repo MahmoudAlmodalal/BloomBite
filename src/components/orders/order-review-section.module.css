@@ -103,3 +103,36 @@
   display: grid;
   gap: 10px;
 }
+
+.photoSection {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bb-border-default);
+}
+
+.photoHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bb-text-primary);
+}
+
+.photoInput {
+  font-size: 13px;
+  color: var(--bb-text-primary);
+}
+
+.photoPreview {
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--bb-border-default);
+}
+
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

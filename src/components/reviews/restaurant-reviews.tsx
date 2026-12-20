@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   fetchPublicReviews,
@@ -249,6 +250,11 @@ export function RestaurantReviews({ slug, lang }: Props) {
                   <p className={styles.noText}>
                     {en ? "Rated without written feedback." : "تقييم بدون نص."}
                   </p>
+                )}
+                {review.has_photo && (
+                  <Image unoptimized width={160} height={160} style={{ objectFit: "contain" }}
+                    src={`/api/v1/account/review-photo?review=${review.id}`}
+                    alt={en ? "Approved review photo" : "صورة التقييم المعتمدة"} />
                 )}
               </li>
             ))}

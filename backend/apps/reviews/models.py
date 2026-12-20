@@ -51,3 +51,6 @@ class Review(models.Model):
 
     def __str__(self):
         return f"Review({self.order_id}, {self.rating}, {self.status})"
+
+
+from .photo_models import ReviewPhoto  # noqa: F401
