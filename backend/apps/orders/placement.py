@@ -16,12 +16,13 @@ from apps.accounts.addresses import address_error, saved_destination
 from apps.accounts.core import endpoint, error
 from apps.accounts.destinations import check_access
 from apps.accounts.models import SavedAddress
-from apps.cart.quotes import _diff_reasons, _fmt, _read_token
+from apps.cart.quotes import _diff_reasons, _fmt, _read_token, replacement_quote
 from apps.cart.services import RepriceError, lock_cart, reprice, require_active_customer
 from apps.catalog.models import Restaurant
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 from apps.finance.terms import snapshot_order_terms
+from apps.promotions.pricing import price_coupon
 
 from .hosted import collection_options, start_attempt
 from .models import PAYMENT_METHODS, Order, OrderEvent
@@ -207,12 +208,18 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
 
         subtotal = sum((Decimal(line["amount"]) for line in lines), Decimal("0.00"))
         fee = option.fee
-        discount = Decimal("0.00")
+        offer = price_coupon(
+            prev_terms.get("coupon_code"), lines, option.currency, request.identity, lock=True
+        )
+        promotion = offer.get("promotion", {})
+        discount = Decimal(promotion.get("discount", "0.00"))
         total = subtotal + fee - discount
         minimum_subtotal = option.minimum_subtotal
         shortfall = max(Decimal("0.00"), minimum_subtotal - subtotal)
 
         current_summary = {
+            **offer,
+            "discount": _fmt(discount),
             "revision": cart.revision,
             "address_id": prev_terms["address_id"],
             "address_revision": prev_terms["address_revision"],
@@ -231,6 +238,8 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             option.zone.revision,
         )
         if reasons:
+            if "promotion_changed" in reasons:
+                return replacement_quote(request, prev_terms, reasons)
             return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
         if shortfall > 0:
             return JsonResponse(
@@ -309,6 +318,7 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             subtotal=subtotal,
             fee=fee,
             discount=discount,
+            promotion=promotion,
             total=total,
             minimum_subtotal=minimum_subtotal,
             currency=option.currency,
@@ -357,6 +367,16 @@ def handle_place_order(request):
         return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
     except OperationalError as exc:
         if getattr(exc.__cause__, "sqlstate", None) in ("40001", "40P01"):
+            # A competing reservation can invalidate the repeatable-read snapshot.
+            # Recheck in a fresh transaction, including the original idempotency key.
+            token = _read_token(quote_id, request.identity.pk)
+            if token and token[1].get("promotion"):
+                try:
+                    return _create_order_atomic(
+                        request, quote_id, payment_method, submission_key, notes
+                    )
+                except IntegrityError:
+                    return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
             return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
         raise
 

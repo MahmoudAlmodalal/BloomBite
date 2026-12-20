@@ -15,17 +15,23 @@ from apps.accounts.destinations import check_access
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 from apps.orders.payments import available_payment_methods
+from apps.promotions.pricing import price_coupon
 
 from .services import RepriceError, lock_cart, reprice, require_active_customer
 
 SALT = "cart.checkout"
 QUOTE_TTL = timedelta(minutes=10)
 _ALLOWED_QUOTE_KEYS = {"revision", "address_id", "address_revision"}
-_OPTIONAL_QUOTE_KEYS = {"previous_quote_id"}
+_OPTIONAL_QUOTE_KEYS = {"previous_quote_id", "coupon_code"}
 
 
 def _fmt(amount: Decimal) -> str:
     return format(amount, ".2f")
+
+
+def _public_terms(terms):
+    """Strip private funding allocations before sending quote terms over HTTP."""
+    return {k: v for k, v in terms.items() if k != "promotion"}
 
 
 def _pricing_snapshot(lines):
@@ -41,7 +47,9 @@ def _pricing_snapshot(lines):
     ]
 
 
-def _build_terms(request, revision, address_id, address_revision, previous_quote_id=None):
+def _build_terms(
+    request, revision, address_id, address_revision, previous_quote_id=None, coupon_code=None
+):
     cart = lock_cart(request)
     if not cart.lines:
         return None, error("empty_cart", 400)
@@ -71,7 +79,9 @@ def _build_terms(request, revision, address_id, address_revision, previous_quote
 
     subtotal = sum((Decimal(line["amount"]) for line in lines), Decimal("0.00"))
     fee = option.fee
-    discount = Decimal("0.00")
+    promo_result = price_coupon(coupon_code, lines, option.currency, request.identity)
+    promotion = promo_result.get("promotion")
+    discount = Decimal(promotion["discount"]) if promotion else Decimal("0.00")
     total = subtotal + fee - discount
     minimum_subtotal = option.minimum_subtotal
     shortfall = max(Decimal("0.00"), minimum_subtotal - subtotal)
@@ -82,16 +92,25 @@ def _build_terms(request, revision, address_id, address_revision, previous_quote
         prev = _read_token(previous_quote_id, request.identity.pk)
         if prev is not None:
             _, prev_terms, prev_option_id, prev_zone_rev = prev
-            reasons = _diff_reasons(prev_terms, prev_option_id, prev_zone_rev, {
-                "revision": cart.revision,
-                "address_id": address_id,
-                "address_revision": address_revision,
-                "lines": lines,
-                "mode": option.mode,
-                "fee": _fmt(fee),
-                "minimum_subtotal": _fmt(minimum_subtotal),
-                "currency": option.currency,
-            }, option.pk, option.zone.revision)
+            reasons = _diff_reasons(
+                prev_terms,
+                prev_option_id,
+                prev_zone_rev,
+                {
+                    "revision": cart.revision,
+                    "address_id": address_id,
+                    "address_revision": address_revision,
+                    "lines": lines,
+                    "mode": option.mode,
+                    "fee": _fmt(fee),
+                    "discount": _fmt(discount),
+                    "minimum_subtotal": _fmt(minimum_subtotal),
+                    "currency": option.currency,
+                    **promo_result,
+                },
+                option.pk,
+                option.zone.revision,
+            )
             if not reasons and price_changed:
                 reasons.append("price_changed")
 
@@ -112,6 +131,7 @@ def _build_terms(request, revision, address_id, address_revision, previous_quote
         "shortfall": _fmt(shortfall),
         "currency": option.currency,
         "expires_at": (timezone.now() + QUOTE_TTL).isoformat(),
+        **promo_result,
     }
     token = signing.dumps([request.identity.pk, terms, option.pk, option.zone.revision], salt=SALT)
     return (terms, option, token), None
@@ -149,7 +169,10 @@ def _diff_reasons(prev_terms, prev_option_id, prev_zone_rev, current, option_id,
             reasons.append("options_changed")
     else:
         for old_line, new_line in zip(prev_lines, curr_lines, strict=True):
-            if old_line["amount"] != new_line["amount"] or old_line["currency"] != new_line["currency"]:
+            if (
+                old_line["amount"] != new_line["amount"]
+                or old_line["currency"] != new_line["currency"]
+            ):
                 reasons.append("price_changed")
                 break
     if prev_terms.get("mode") != current["mode"]:
@@ -164,7 +187,91 @@ def _diff_reasons(prev_terms, prev_option_id, prev_zone_rev, current, option_id,
         r in reasons for r in ("mode_changed", "fee_changed", "minimum_changed")
     ):
         reasons.append("coverage_changed")
+    if any(k in current for k in ("discount", "coupon_code", "coupon_error", "promotion")) and (
+        prev_terms.get("promotion") != current.get("promotion")
+        or prev_terms.get("coupon_code") != current.get("coupon_code")
+        or prev_terms.get("coupon_error") != current.get("coupon_error")
+        or prev_terms.get("discount", "0.00") != current.get("discount", "0.00")
+    ):
+        reasons.append("promotion_changed")
     return reasons
+
+
+def _replacement_response(request, prev_terms, reasons, cart, lines, option, promo_result):
+    reasons = list(reasons)
+    subtotal = sum((Decimal(line["amount"]) for line in lines), Decimal("0.00"))
+    fee = option.fee
+    promotion = promo_result.get("promotion")
+    discount = Decimal(promotion["discount"]) if promotion else Decimal("0.00")
+    total = subtotal + fee - discount
+    minimum_subtotal = option.minimum_subtotal
+    shortfall = max(Decimal("0.00"), minimum_subtotal - subtotal)
+    replacement_terms = {
+        "revision": cart.revision,
+        "address_id": prev_terms["address_id"],
+        "address_revision": prev_terms["address_revision"],
+        "restaurant_id": lines[0]["restaurant_id"],
+        "lines": lines,
+        "changed": True,
+        "reasons": reasons,
+        "mode": option.mode,
+        "subtotal": _fmt(subtotal),
+        "fee": _fmt(fee),
+        "discount": _fmt(discount),
+        "total": _fmt(total),
+        "minimum_subtotal": _fmt(minimum_subtotal),
+        "shortfall": _fmt(shortfall),
+        "currency": option.currency,
+        "expires_at": (timezone.now() + QUOTE_TTL).isoformat(),
+        **promo_result,
+    }
+    new_token = signing.dumps(
+        [request.identity.pk, replacement_terms, option.pk, option.zone.revision], salt=SALT
+    )
+    return JsonResponse(
+        {
+            "error": "quote_stale",
+            "reasons": reasons,
+            "replacement": {
+                **_public_terms(replacement_terms),
+                "quote_id": new_token,
+                "reviewed": False,
+            },
+        },
+        status=409,
+    )
+
+
+def replacement_quote(request, prev_terms, reasons):
+    """Build a 409 quote_stale response carrying a fresh unreviewed replacement quote."""
+    reasons = list(reasons)
+    cart = lock_cart(request)
+    if not cart.lines:
+        return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
+    try:
+        lines = reprice(cart.lines)
+    except ValueError:
+        return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
+    try:
+        destination = saved_destination(
+            request, prev_terms["address_id"], prev_terms["address_revision"]
+        )
+    except ValueError as exc:
+        if str(exc) == "unauthorized":
+            return address_error("unauthorized")
+        return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
+    if check_access(destination) is not None:
+        return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
+    options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
+    option = options.for_point(
+        lines[0]["restaurant_id"], destination["latitude"], destination["longitude"]
+    )
+    if not option or option.currency != lines[0]["currency"]:
+        return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
+    promo_result = price_coupon(
+        prev_terms.get("coupon_code"), lines, option.currency, request.identity
+    )
+    return _replacement_response(request, prev_terms, reasons, cart, lines, option, promo_result)
 
 
 @endpoint(access="customer")
@@ -184,13 +291,21 @@ def quote(request):
     prev = data.get("previous_quote_id")
     if prev is not None and not isinstance(prev, str):
         return error("invalid_quote", 400)
+    coupon_code = data.get("coupon_code")
+    if coupon_code is not None and not isinstance(coupon_code, str):
+        return error("invalid_quote", 400)
     built, failure = _build_terms(
-        request, data["revision"], data["address_id"], data["address_revision"], prev
+        request,
+        data["revision"],
+        data["address_id"],
+        data["address_revision"],
+        prev,
+        coupon_code,
     )
     if failure is not None:
         return failure
     terms, _, token = built
-    return JsonResponse({**terms, "quote_id": token, "reviewed": False})
+    return JsonResponse({**_public_terms(terms), "quote_id": token, "reviewed": False})
 
 
 @endpoint(access="customer")
@@ -213,25 +328,17 @@ def review_quote(request):
     _, prev_terms, prev_option_id, prev_zone_rev = payload
     expires_at = datetime.fromisoformat(prev_terms["expires_at"])
     if expires_at <= timezone.now():
-        return JsonResponse(
-            {"error": "quote_expired", "reasons": ["expired"]}, status=409
-        )
+        return JsonResponse({"error": "quote_expired", "reasons": ["expired"]}, status=409)
 
     cart = lock_cart(request)
     if not cart.lines:
-        return JsonResponse(
-            {"error": "quote_stale", "reasons": ["cart_empty"]}, status=409
-        )
+        return JsonResponse({"error": "quote_stale", "reasons": ["cart_empty"]}, status=409)
     try:
         lines = reprice(cart.lines)
     except RepriceError as exc:
-        return JsonResponse(
-            {"error": "quote_stale", "reasons": [exc.reason]}, status=409
-        )
+        return JsonResponse({"error": "quote_stale", "reasons": [exc.reason]}, status=409)
     except ValueError:
-        return JsonResponse(
-            {"error": "quote_stale", "reasons": ["stock_changed"]}, status=409
-        )
+        return JsonResponse({"error": "quote_stale", "reasons": ["stock_changed"]}, status=409)
     try:
         destination = saved_destination(
             request, prev_terms["address_id"], prev_terms["address_revision"]
@@ -239,9 +346,7 @@ def review_quote(request):
     except ValueError as exc:
         if str(exc) == "unauthorized":
             return address_error("unauthorized")
-        return JsonResponse(
-            {"error": "quote_stale", "reasons": ["address_changed"]}, status=409
-        )
+        return JsonResponse({"error": "quote_stale", "reasons": ["address_changed"]}, status=409)
     denied = check_access(destination)
     if denied is not None:
         return JsonResponse(
@@ -251,18 +356,17 @@ def review_quote(request):
     options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
     option = options.for_point(restaurant_id, destination["latitude"], destination["longitude"])
     if not option:
-        return JsonResponse(
-            {"error": "quote_stale", "reasons": ["coverage_changed"]}, status=409
-        )
+        return JsonResponse({"error": "quote_stale", "reasons": ["coverage_changed"]}, status=409)
     if option.currency != lines[0]["currency"]:
-        return JsonResponse(
-            {"error": "quote_stale", "reasons": ["currency_changed"]}, status=409
-        )
+        return JsonResponse({"error": "quote_stale", "reasons": ["currency_changed"]}, status=409)
 
     subtotal = sum((Decimal(line["amount"]) for line in lines), Decimal("0.00"))
     fee = option.fee
-    discount = Decimal("0.00")
-    total = subtotal + fee - discount
+    promo_result = price_coupon(
+        prev_terms.get("coupon_code"), lines, option.currency, request.identity
+    )
+    promotion = promo_result.get("promotion")
+    discount = Decimal(promotion["discount"]) if promotion else Decimal("0.00")
     minimum_subtotal = option.minimum_subtotal
     shortfall = max(Decimal("0.00"), minimum_subtotal - subtotal)
 
@@ -273,41 +377,17 @@ def review_quote(request):
         "lines": lines,
         "mode": option.mode,
         "fee": _fmt(fee),
+        "discount": _fmt(discount),
         "minimum_subtotal": _fmt(minimum_subtotal),
         "currency": option.currency,
+        **promo_result,
     }
     reasons = _diff_reasons(
         prev_terms, prev_option_id, prev_zone_rev, current_summary, option.pk, option.zone.revision
     )
     if reasons:
-        replacement_terms = {
-            "revision": cart.revision,
-            "address_id": prev_terms["address_id"],
-            "address_revision": prev_terms["address_revision"],
-            "restaurant_id": restaurant_id,
-            "lines": lines,
-            "changed": True,
-            "reasons": reasons,
-            "mode": option.mode,
-            "subtotal": _fmt(subtotal),
-            "fee": _fmt(fee),
-            "discount": _fmt(discount),
-            "total": _fmt(total),
-            "minimum_subtotal": _fmt(minimum_subtotal),
-            "shortfall": _fmt(shortfall),
-            "currency": option.currency,
-            "expires_at": (timezone.now() + QUOTE_TTL).isoformat(),
-        }
-        new_token = signing.dumps(
-            [request.identity.pk, replacement_terms, option.pk, option.zone.revision], salt=SALT
-        )
-        return JsonResponse(
-            {
-                "error": "quote_stale",
-                "reasons": reasons,
-                "replacement": {**replacement_terms, "quote_id": new_token, "reviewed": False},
-            },
-            status=409,
+        return _replacement_response(
+            request, prev_terms, reasons, cart, lines, option, promo_result
         )
     if shortfall > 0:
         return JsonResponse(
@@ -333,7 +413,9 @@ def review_quote(request):
         reviewed_token = signing.dumps(
             [request.identity.pk, reviewed_terms, prev_option_id, prev_zone_rev], salt=SALT
         )
-    return JsonResponse({**reviewed_terms, "quote_id": reviewed_token, "reviewed": True})
+    return JsonResponse(
+        {**_public_terms(reviewed_terms), "quote_id": reviewed_token, "reviewed": True}
+    )
 
 
 urlpatterns = [

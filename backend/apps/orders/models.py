@@ -76,6 +76,7 @@ class Order(models.Model):
     restaurant_name = models.JSONField(default=dict)
     restaurant_slug = models.CharField(max_length=120)
     lines = models.JSONField(default=list)
+    promotion = models.JSONField(default=dict)
     destination = models.JSONField(default=dict)
     fulfillment_mode = models.CharField(max_length=16)
     subtotal = models.DecimalField(max_digits=10, decimal_places=2)

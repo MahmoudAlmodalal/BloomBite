@@ -42,6 +42,7 @@ def serialize_order(order, *, include_timeline=False, native=None):
     from .refunds import electronic_returns
 
     payload = {
+        **({"promotion_code": order.promotion["code"]} if order.promotion else {}),
         "id": str(order.id),
         "reference": order.reference,
         "customer_id": order.customer_id,
