@@ -1,0 +1,370 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+{% if mode == "detail" %}
+<div class="row split">
+  <h1>{% if en %}Order statement detail{% else %}تفاصيل الطلب في كشف الحساب{% endif %} · <span dir="ltr">{{ order.reference }}</span></h1>
+  <div class="row">
+    <a href="/api/v1/workspace/statements?{{ links.back }}">{% if en %}Back to statement{% else %}العودة إلى كشف الحساب{% endif %}</a>
+    <a href="/api/v1/workspace/statements?{{ links.json }}" dir="ltr">JSON</a>
+    <a href="/api/v1/workspace/statements?{{ links.csv }}" dir="ltr">CSV</a>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>{% if en %}Order &amp; clearance{% else %}الطلب وحالة التحقق{% endif %}</h2>
+  <div class="grid">
+    <div><span class="muted">{% if en %}Restaurant{% else %}المطعم{% endif %}</span><div>{% if en %}{{ restaurant.name_en }}{% else %}{{ restaurant.name_ar }}{% endif %}</div></div>
+    <div><span class="muted">{% if en %}Currency{% else %}العملة{% endif %}</span><div dir="ltr">{{ order.currency }}</div></div>
+    <div><span class="muted">{% if en %}Order status{% else %}حالة الطلب{% endif %}</span><div dir="ltr">{{ order.order_status }}</div></div>
+    <div><span class="muted">{% if en %}Payment method / status{% else %}طريقة الدفع / الحالة{% endif %}</span><div dir="ltr">{{ order.payment_method }} · {{ order.payment_status }}</div></div>
+    <div><span class="muted">{% if en %}Order total{% else %}إجمالي الطلب{% endif %}</span><div dir="ltr">{{ order.total }} {{ order.currency }}</div></div>
+    <div>
+      <span class="muted">{% if en %}Payout status{% else %}حالة الصرف{% endif %}</span>
+      <div>
+        {% if clearance.payout_eligible %}
+          <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+        {% else %}
+          <span class="badge danger">{% if en %}Held{% else %}معلّق{% endif %}</span>
+          {% if hold_label %}<div class="muted">{{ hold_label }}</div>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if terms_snapshot %}
+<section class="panel">
+  <h2>{% if en %}Frozen checkout terms{% else %}شروط الدفع المجمّدة{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <tbody>
+        <tr><th scope="row">{% if en %}Commission basis / rate{% else %}أساس ونسبة العمولة{% endif %}</th><td dir="ltr">{{ terms_snapshot.commission_basis }} · {{ terms_snapshot.commission_rate_percent }}%</td></tr>
+        <tr><th scope="row">{% if en %}Discount funding{% else %}تمويل الخصم{% endif %}</th><td dir="ltr">{{ terms_snapshot.discount_funding }} ({% if en %}platform share{% else %}حصة المنصة{% endif %} {{ terms_snapshot.discount_platform_share_percent }}%)</td></tr>
+        <tr><th scope="row">{% if en %}Fee allocation{% else %}توزيع رسوم التوصيل{% endif %}</th><td dir="ltr">{{ terms_snapshot.fee_allocation }} ({{ terms_snapshot.effective_delivery_owner }})</td></tr>
+        <tr><th scope="row">{% if en %}Restaurant net (snapshot){% else %}صافي المطعم (اللقطة){% endif %}</th><td dir="ltr">{{ terms_snapshot.restaurant_net_amount }} {{ terms_snapshot.currency }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Ledger entries{% else %}قيود الدفتر{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Posted (UTC){% else %}وقت الترحيل (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Kind{% else %}النوع{% endif %}</th>
+          <th scope="col">{% if en %}Reference{% else %}المرجع{% endif %}</th>
+          <th scope="col">{% if en %}Gross sales{% else %}إجمالي المبيعات{% endif %}</th>
+          <th scope="col">{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th scope="col">{% if en %}Refunds{% else %}الاستردادات{% endif %}</th>
+          <th scope="col">{% if en %}Adjustments{% else %}التسويات{% endif %}</th>
+          <th scope="col">{% if en %}Restaurant net{% else %}صافي المطعم{% endif %}</th>
+          <th scope="col">{% if en %}Held{% else %}المحتجز{% endif %}</th>
+          <th scope="col">{% if en %}Payable{% else %}المستحق للصرف{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in entries %}
+        <tr>
+          <td dir="ltr">{{ row.posted_at }}</td>
+          <td>{{ row.kind_label }}</td>
+          <td dir="ltr">{{ row.entry_reference }}</td>
+          <td dir="ltr">{{ row.gross_sales }}</td>
+          <td dir="ltr">{{ row.commission }}</td>
+          <td dir="ltr">{{ row.refunds }}</td>
+          <td dir="ltr">{{ row.adjustments }}</td>
+          <td dir="ltr">{{ row.restaurant_net }}</td>
+          <td dir="ltr">{{ row.held_amount }}</td>
+          <td dir="ltr">{{ row.net_payable }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10">{% if en %}No ledger entries recorded for this order.{% else %}لا توجد قيود مسجّلة لهذا الطلب.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Order timeline{% else %}سجل الطلب{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time (UTC){% else %}الوقت (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Event{% else %}الحدث{% endif %}</th>
+          <th scope="col">{% if en %}Transition{% else %}الانتقال{% endif %}</th>
+          <th scope="col">{% if en %}Actor role{% else %}الدور{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in order_timeline %}
+        <tr>
+          <td dir="ltr">{{ ev.created_at }}</td>
+          <td dir="ltr">{{ ev.event_type }}</td>
+          <td dir="ltr">{{ ev.from_status }} &rarr; {{ ev.to_status }}</td>
+          <td dir="ltr">{{ ev.actor_role }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% if en %}No timeline events.{% else %}لا توجد أحداث.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Payment history{% else %}سجل الدفع{% endif %}</h2>
+  {% if payment_history.delivery_proof %}
+    <p class="muted">
+      {% if en %}Delivery proof (UTC):{% else %}إثبات التسليم (UTC):{% endif %}
+      <span dir="ltr">{{ payment_history.delivery_proof.created_at }}</span>
+      {% if payment_history.delivery_proof.cash_collected is not None %}
+        · {% if en %}Cash collected:{% else %}النقد المحصّل:{% endif %}
+        <span dir="ltr">{{ payment_history.delivery_proof.cash_collected }} {{ payment_history.delivery_proof.currency }}</span>
+      {% endif %}
+    </p>
+  {% endif %}
+  <h3>{% if en %}Attempts{% else %}المحاولات{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time (UTC){% else %}الوقت (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Method{% else %}الطريقة{% endif %}</th>
+          <th scope="col">{% if en %}Amount{% else %}المبلغ{% endif %}</th>
+          <th scope="col">{% if en %}Status{% else %}الحالة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in payment_history.attempts %}
+        <tr>
+          <td dir="ltr">{{ attempt.created_at }}</td>
+          <td dir="ltr">{{ attempt.method }}</td>
+          <td dir="ltr">{{ attempt.amount }} {{ attempt.currency }}</td>
+          <td dir="ltr">{{ attempt.status }} / {{ attempt.provider_status }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% if en %}No electronic payment attempts.{% else %}لا توجد محاولات دفع إلكتروني.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if payment_history.events %}
+  <h3>{% if en %}Events{% else %}الأحداث{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time (UTC){% else %}الوقت (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Kind{% else %}النوع{% endif %}</th>
+          <th scope="col">{% if en %}Outcome{% else %}النتيجة{% endif %}</th>
+          <th scope="col">{% if en %}Needs review{% else %}يحتاج مراجعة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in payment_history.events %}
+        <tr>
+          <td dir="ltr">{{ ev.created_at }}</td>
+          <td dir="ltr">{{ ev.kind }}</td>
+          <td dir="ltr">{{ ev.outcome }}</td>
+          <td>{% if ev.needs_review %}{% if en %}Yes{% else %}نعم{% endif %}{% else %}{% if en %}No{% else %}لا{% endif %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if payment_history.refunds %}
+  <h3>{% if en %}Refunds{% else %}الاستردادات{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time (UTC){% else %}الوقت (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Amount{% else %}المبلغ{% endif %}</th>
+          <th scope="col">{% if en %}Status{% else %}الحالة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in payment_history.refunds %}
+        <tr>
+          <td dir="ltr">{{ item.created_at }}</td>
+          <td dir="ltr">{{ item.amount }}</td>
+          <td dir="ltr">{{ item.status }} / {{ item.provider_status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if payment_history.cash_reimbursements %}
+  <h3>{% if en %}Cash reimbursements{% else %}المبالغ النقدية المستردة{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Amount{% else %}المبلغ{% endif %}</th>
+          <th scope="col">{% if en %}Status{% else %}الحالة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in payment_history.cash_reimbursements %}
+        <tr>
+          <td dir="ltr">{{ item.amount }}</td>
+          <td dir="ltr">{{ item.status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<div class="row split">
+  <h1>{% if en %}Restaurant statement{% else %}كشف حساب المطعم{% endif %} · {% if en %}{{ restaurant.name_en }}{% else %}{{ restaurant.name_ar }}{% endif %}</h1>
+  <div class="row">
+    <a href="/api/v1/workspace/statements?{{ links.json }}" dir="ltr">JSON</a>
+    <a href="/api/v1/workspace/statements?{{ links.csv }}" dir="ltr">CSV</a>
+  </div>
+</div>
+
+<section class="panel">
+  <p class="muted">
+    {% if en %}Period cutoff:{% else %}حدود الفترة:{% endif %}
+    <span dir="ltr">{{ period.start }} &rarr; {{ period.end }} · {{ period.timezone }} {{ period.cutoff }}</span>
+    · {% if en %}Currency:{% else %}العملة:{% endif %} <strong dir="ltr">{{ currency }}</strong>
+  </p>
+  <form method="get" action="/api/v1/workspace/statements" class="row">
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <label>{% if en %}Start (UTC){% else %}البداية (UTC){% endif %}
+      <input name="start" value="{{ start_input }}" placeholder="YYYY-MM-DD" dir="ltr">
+    </label>
+    <label>{% if en %}End (UTC exclusive){% else %}النهاية (UTC غير شاملة){% endif %}
+      <input name="end" value="{{ end_input }}" placeholder="YYYY-MM-DD" dir="ltr">
+    </label>
+    <label>{% if en %}Currency{% else %}العملة{% endif %}
+      <select name="currency" dir="ltr">
+        {% for code in available_currencies %}
+          <option value="{{ code }}"{% if currency == code %} selected{% endif %}>{{ code }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">{% if en %}Apply{% else %}عرض{% endif %}</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Statement totals{% else %}ملخص كشف الحساب{% endif %} (<span dir="ltr">{{ currency }}</span>)</h2>
+  <div class="table-scroll">
+    <table>
+      <tbody>
+        <tr><th scope="row">{% if en %}Gross sales{% else %}إجمالي المبيعات{% endif %}</th><td dir="ltr">{{ totals.gross_sales }}</td></tr>
+        <tr><th scope="row">{% if en %}Restaurant-funded discounts{% else %}الخصومات المموّلة من المطعم{% endif %}</th><td dir="ltr">{{ totals.discount_restaurant }}</td></tr>
+        <tr><th scope="row">{% if en %}Platform-funded discounts{% else %}الخصومات المموّلة من المنصة{% endif %}</th><td dir="ltr">{{ totals.discount_platform }}</td></tr>
+        <tr><th scope="row">{% if en %}Delivery fees (restaurant / platform / driver){% else %}رسوم التوصيل (مطعم / منصة / سائق){% endif %}</th><td dir="ltr">{{ totals.fee_restaurant }} / {{ totals.fee_platform }} / {{ totals.fee_driver }}</td></tr>
+        <tr><th scope="row">{% if en %}Commissions{% else %}العمولات{% endif %}</th><td dir="ltr">{{ totals.commissions }}</td></tr>
+        <tr><th scope="row">{% if en %}Refunds{% else %}الاستردادات{% endif %}</th><td dir="ltr">{{ totals.refunds }}</td></tr>
+        <tr><th scope="row">{% if en %}Adjustments{% else %}التسويات{% endif %}</th><td dir="ltr">{{ totals.adjustments }}</td></tr>
+        <tr><th scope="row">{% if en %}Total posted restaurant earnings{% else %}إجمالي مستحق المطعم المرحّل{% endif %}</th><td dir="ltr"><strong>{{ totals.net_total }}</strong></td></tr>
+        <tr><th scope="row">{% if en %}Held amounts (unverified or disputed){% else %}المبالغ المحتجزة (غير متحققة أو متنازع عليها){% endif %}</th><td dir="ltr">{{ totals.held_amount }}</td></tr>
+        <tr><th scope="row">{% if en %}Net payable{% else %}صافي المستحق للصرف{% endif %}</th><td dir="ltr"><strong>{{ totals.net_payable }}</strong></td></tr>
+        <tr><th scope="row">{% if en %}Unposted held deliveries (excluded from payable){% else %}توصيلات معلّقة غير مرحّلة (خارج الصرف){% endif %}</th><td dir="ltr">{{ totals.unposted_held_total }} ({{ totals.unposted_held_count }})</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Entries{% else %}القيود{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Posted (UTC){% else %}وقت الترحيل (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Kind{% else %}النوع{% endif %}</th>
+          <th scope="col">{% if en %}Gross sales{% else %}المبيعات{% endif %}</th>
+          <th scope="col">{% if en %}Funded discounts (R/P){% else %}الخصومات (م/ن){% endif %}</th>
+          <th scope="col">{% if en %}Fees (R){% else %}الرسوم (م){% endif %}</th>
+          <th scope="col">{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th scope="col">{% if en %}Refunds{% else %}الاستردادات{% endif %}</th>
+          <th scope="col">{% if en %}Adjustments{% else %}التسويات{% endif %}</th>
+          <th scope="col">{% if en %}Held{% else %}المحتجز{% endif %}</th>
+          <th scope="col">{% if en %}Net payable{% else %}المستحق{% endif %}</th>
+          <th scope="col">{% if en %}Status{% else %}الحالة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td dir="ltr">{{ row.posted_at }}</td>
+          <td dir="ltr"><a href="/api/v1/workspace/statements?{{ row.detail_query }}">{{ row.order_reference }}</a></td>
+          <td>{{ row.kind_label }}</td>
+          <td dir="ltr">{{ row.gross_sales }}</td>
+          <td dir="ltr">{{ row.discount_restaurant }} / {{ row.discount_platform }}</td>
+          <td dir="ltr">{{ row.fee_restaurant }}</td>
+          <td dir="ltr">{{ row.commission }}</td>
+          <td dir="ltr">{{ row.refunds }}</td>
+          <td dir="ltr">{{ row.adjustments }}</td>
+          <td dir="ltr">{{ row.held_amount }}</td>
+          <td dir="ltr">{{ row.net_payable }}</td>
+          <td>
+            {% if row.payout_eligible %}
+              <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+            {% else %}
+              <span class="badge danger">{% if en %}Held{% else %}معلّق{% endif %}</span>
+              <div class="muted">{{ row.hold_label }}</div>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="12">{% if en %}No statement entries for this period.{% else %}لا توجد قيود لهذه الفترة.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="row">
+    {% if page.has_previous %}
+      <a href="/api/v1/workspace/statements?{{ prev_query }}">{% if en %}Previous{% else %}السابق{% endif %}</a>
+    {% endif %}
+    {% if page.has_next %}
+      <a href="/api/v1/workspace/statements?{{ next_query }}">{% if en %}Next{% else %}التالي{% endif %}</a>
+    {% endif %}
+  </nav>
+</section>
+
+{% if unposted_held_orders %}
+<section class="panel">
+  <h2>{% if en %}Held unposted deliveries{% else %}توصيلات معلّقة غير مرحّلة{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Delivered (UTC){% else %}وقت التسليم (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Method{% else %}الطريقة{% endif %}</th>
+          <th scope="col">{% if en %}Order total{% else %}إجمالي الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Reason{% else %}السبب{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in unposted_held_orders %}
+        <tr>
+          <td dir="ltr">{{ item.delivered_at }}</td>
+          <td dir="ltr"><a href="/api/v1/workspace/statements?{{ item.detail_query }}">{{ item.order_reference }}</a></td>
+          <td dir="ltr">{{ item.payment_method }}</td>
+          <td dir="ltr">{{ item.total }} {{ item.currency }}</td>
+          <td>{{ item.hold_label }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

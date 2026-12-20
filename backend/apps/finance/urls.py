@@ -16,4 +16,5 @@ urlpatterns = [
     path("", include("apps.finance.adjustments")),
     path("", include("apps.finance.handovers")),
     path("", include("apps.finance.provider")),
+    path("", include("apps.finance.statements")),
 ]
