@@ -28,7 +28,7 @@ void main() {
     uploads.clear();
   });
 
-  Future<void> start(WidgetTester tester) async {
+  Future<void> start(WidgetTester tester, {Future<void>? refresh}) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('bloombite/location'),
       (call) async {
@@ -42,12 +42,17 @@ void main() {
       if (request.url.path.endsWith('native-login')) {
         return reply({...account, 'token': 'driver-token'});
       }
+      if (request.url.path.endsWith('delivery/complete')) {
+        active = false;
+        return reply({'status': 'delivered'});
+      }
       if (request.method == 'POST') {
         expect(request.url.path, '/api/v1/delivery/location');
         expect(request.headers['Authorization'], 'Bearer driver-token');
         uploads.add(jsonDecode(request.body) as AccountData);
         return reply({'recorded_at': uploads.last['recorded_at']});
       }
+      if (!active) await refresh;
       return reply({
         'grant_id': 2,
         'mode': 'platform',
@@ -142,6 +147,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, 4);
     expect(find.text('Stop sharing'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('delivery clears GPS and address before the next shift loads', (
+    tester,
+  ) async {
+    final refresh = Completer<void>();
+    await start(tester, refresh: refresh.future);
+    fix = [31.1, 35.2, DateTime.now().millisecondsSinceEpoch];
+    await tester.tap(find.text('Share location'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '111111');
+    await tester.pumpAndSettle();
+    final confirm = find.text('Confirm delivery');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 16));
+    expect(active, isFalse);
+    expect(find.text('50 Main Street'), findsNothing);
+    expect(requests, 1);
+    refresh.complete();
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
   });
 

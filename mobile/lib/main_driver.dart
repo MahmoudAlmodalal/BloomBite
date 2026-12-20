@@ -6,10 +6,18 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'design/bloom_design.dart';
 import 'features/delivery/driver_history.dart';
-import 'features/identity/customer_session.dart';
 import 'features/delivery/position_native.dart'
     if (dart.library.js_interop) 'features/delivery/position_web.dart'
     as device;
+import 'features/identity/customer_session.dart';
+
+AccountData? _activeDestination(AccountData trip) {
+  if (trip['status'] != 'picked_up' ||
+      trip['order_status'] != 'out_for_delivery') {
+    return null;
+  }
+  return trip['destination'] as AccountData?;
+}
 
 Future<bool> _openMap(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -167,6 +175,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
 
   Future<void> _load({
     Future<void> Function()? beforeRefresh,
+    AccountData? endedTrip,
     bool? available,
   }) async {
     setState(() {
@@ -177,6 +186,20 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     try {
       if (beforeRefresh != null) await beforeRefresh();
       if (!mounted || session.user == null) return;
+      // The handoff is confirmed even if refreshing the inbox takes longer.
+      if (endedTrip != null && shift != null) {
+        final offer = endedTrip['offer_id'];
+        if (sharing?.$1 == offer) _stopSharing();
+        setState(() {
+          shift = {
+            ...shift!,
+            'trips': [
+              for (final trip in (shift!['trips'] as List).cast<AccountData>())
+                if (trip['offer_id'] != offer) trip,
+            ],
+          };
+        });
+      }
       if (available != null) historyDate = null;
       final data = await session.driverAvailability(
         available: available,
@@ -195,9 +218,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
           final trips = (data['trips'] as List? ?? []).cast<AccountData>();
           if (!trips.any(
             (trip) =>
-                trip['status'] == 'picked_up' &&
-                trip['order_status'] == 'out_for_delivery' &&
-                trip['destination'] != null &&
+                _activeDestination(trip) != null &&
                 (trip['offer_id'], trip['attempt']) == sharing,
           )) {
             _stopSharing();
@@ -357,6 +378,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
             report: busy || trip['attempt'] is! int
                 ? null
                 : (reason, details, offered) => _load(
+                    endedTrip: trip,
                     beforeRefresh: () => session.reportDelivery(
                       offerId: trip['offer_id'] as String,
                       attempt: trip['attempt'] as int,
@@ -368,6 +390,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
             deliver: busy
                 ? null
                 : (code, cash) => _load(
+                    endedTrip: trip,
                     beforeRefresh: () async {
                       await session.confirmDelivery(
                         trip['offer_id'] as String,
@@ -574,7 +597,7 @@ class _TripCardState extends State<_TripCard> {
     final collected = trip['status'] == 'picked_up';
     final ready = trip['order_status'] == 'ready';
     final address = trip['pickup_address'] as String? ?? '';
-    final destination = trip['destination'] as AccountData?;
+    final destination = _activeDestination(trip);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -600,8 +623,7 @@ class _TripCardState extends State<_TripCard> {
                   'تم الاستلام · في طريق التوصيل',
                 ),
               ),
-              if (trip['order_status'] == 'out_for_delivery' &&
-                  destination != null) ...[
+              if (destination != null) ...[
                 ..._destination(destination),
                 if (trip['attempt'] is int) widget.location,
               ],
