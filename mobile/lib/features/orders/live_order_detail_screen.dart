@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
@@ -26,20 +28,63 @@ class LiveOrderDetailScreen extends StatefulWidget {
   State<LiveOrderDetailScreen> createState() => _LiveOrderDetailScreenState();
 }
 
-class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
+class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
+    with WidgetsBindingObserver {
   late final LiveOrdersRepository _repo = LiveOrdersRepository(widget.session);
   LiveOrder? _order;
   bool _loading = true;
   AccountError? _error;
   int _loadId = 0;
+  Timer? _poll;
+  bool _foreground = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.session.addListener(_sessionChanged);
     _load();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.session.removeListener(_sessionChanged);
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  void _sessionChanged() {
+    if (!widget.session.hasCustomerAccess) _load();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) {
+      _load();
+    } else {
+      _poll?.cancel();
+      _loadId++;
+      setState(() => _order = null);
+    }
+  }
+
+  void _confirmed(LiveOrder order) {
+    _loadId++;
+    _poll?.cancel();
+    setState(() {
+      _order = order;
+      _loading = false;
+      _error = null;
+    });
+    if (!order.isTerminal && _foreground) {
+      _poll = Timer(const Duration(seconds: 15), _load);
+    }
+  }
+
   Future<void> _load() async {
+    _poll?.cancel();
     final requestId = ++_loadId;
     if (!widget.session.hasCustomerAccess) {
       setState(() {
@@ -51,30 +96,27 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
     }
     setState(() {
       _loading = true;
-      _error = null;
     });
     try {
       final order = await _repo.getOrder(widget.orderId);
       if (!mounted || requestId != _loadId) return;
-      setState(() {
-        _order = order;
-        _loading = false;
-        _error = null;
-      });
-    } on AccountError catch (err) {
+      _confirmed(order);
+    } catch (err) {
       if (!mounted || requestId != _loadId) return;
+      final error = err is AccountError ? err : const AccountError('network');
+      final denied = const {
+        'unauthorized',
+        'order_not_found',
+        'stale',
+      }.contains(error.code);
       setState(() {
-        _order = null;
+        if (denied) _order = null;
         _loading = false;
-        _error = err;
+        _error = error;
       });
-    } catch (_) {
-      if (!mounted || requestId != _loadId) return;
-      setState(() {
-        _order = null;
-        _loading = false;
-        _error = const AccountError('network');
-      });
+      if (!denied && _foreground && _order?.isTerminal != true) {
+        _poll = Timer(const Duration(seconds: 15), _load);
+      }
     }
   }
 
@@ -103,7 +145,7 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_error != null) {
+    if (_error != null && _order == null) {
       final code = _error!.code;
       final notFound = code == 'order_not_found';
       final unauthorized = code == 'unauthorized';
@@ -198,6 +240,14 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                     bbCopy(context, 'الحالة', 'Status'),
                     style: bbText(16, colors.text, weight: 800),
                   ),
+                  if (_error != null)
+                    Text(
+                      bbCopy(
+                        context,
+                        'نعرض آخر حالة مؤكدة',
+                        'Showing last confirmed status',
+                      ),
+                    ),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -223,11 +273,7 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                     PaymentControls(
                       session: widget.session,
                       order: order,
-                      onUpdated: (value) => setState(() {
-                        _loadId++;
-                        _order = value;
-                        _loading = false;
-                      }),
+                      onUpdated: _confirmed,
                     ),
                   if (order.approvedCash case final amount?)
                     _amountRow(
@@ -239,7 +285,8 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                       '$amount ${order.currency}',
                       bbText(14, colors.text, weight: 700),
                     ),
-                  if (order.deliveryCode case final code?) ...[
+                  if (order.deliveryCode case final code?
+                      when _error == null) ...[
                     Text(bbCopy(context, 'رمز التسليم', 'Delivery code')),
                     Text(
                       code,
@@ -264,7 +311,7 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
             OrderCancelControls(
               order: order,
               session: widget.session,
-              onUpdated: (updated) => setState(() => _order = updated),
+              onUpdated: _confirmed,
               onConflict: _load,
               cancellationRequestedAt: order.cancellationRequestedAt,
               cancellationRequestReason: order.cancellationRequestReason,
@@ -393,7 +440,7 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                         spacing: 2,
                         children: [
                           Text(
-                            liveOrderStatusLabel(event.toStatus, isRtl),
+                            event.label(isRtl),
                             style: bbText(14, colors.text, weight: 700),
                           ),
                           if (event.reason.isNotEmpty)

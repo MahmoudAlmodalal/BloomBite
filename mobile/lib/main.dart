@@ -43,6 +43,7 @@ import 'features/onboarding/demo_auth_screen.dart';
 import 'features/onboarding/home_loading.dart';
 import 'features/onboarding/location_screen.dart';
 import 'features/orders/orders_screen.dart';
+import 'features/orders/live_orders_screen.dart';
 import 'features/orders/order_details_screen.dart';
 import 'features/orders/tracking_screen.dart';
 import 'features/orders/notifications_screen.dart';
@@ -327,11 +328,23 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             next: (_) => slide(WelcomeStep.restaurants),
           );
           late final WidgetBuilder account;
+          Widget liveOrders() => CustomerScreen(
+            session: session!,
+            destination: (context) => LiveOrdersScreen(
+              session: session,
+              onOpenCart: () {
+                _live?.reloadServer();
+                showBloomPage(context, cart);
+              },
+            ),
+          );
           Widget help(BuildContext _) => HelpScreen(
             preview: preview,
             onCart: cart,
             onAddresses: addresses,
-            onTracking: (_) => TrackingScreen(preview: preview),
+            onTracking: session != null
+                ? (_) => liveOrders()
+                : (_) => TrackingScreen(preview: preview),
           );
           Widget detailsPage({bool returnToTracking = false}) =>
               OrderDetailsScreen(
@@ -352,21 +365,28 @@ class _BloomBiteAppState extends State<BloomBiteApp>
           );
           Widget notifications(BuildContext _) => NotificationsScreen(
             preview: preview,
-            onTracking: tracking,
+            onTracking: session == null ? tracking : null,
+            onLiveOrders: session != null ? (_) => liveOrders() : null,
             onRating: (_) => RateOrderScreen(preview: preview),
           );
           late final WidgetBuilder emptyOrders;
-          Widget orders({bool fromAccount = false}) => OrdersScreen(
-            preview: preview,
-            cart: _cart,
-            cartPage: cart,
-            onAccount: account,
-            onDetails: details,
-            onTracking: tracking,
-            onNotifications: notifications,
-            onCompleted: english && !dark ? emptyOrders : null,
-            fromAccount: fromAccount,
-          );
+          Widget orders({bool fromAccount = false}) {
+            if (session != null) {
+              return liveOrders();
+            }
+            return OrdersScreen(
+              preview: preview,
+              cart: _cart,
+              cartPage: cart,
+              onAccount: account,
+              onDetails: details,
+              onTracking: tracking,
+              onNotifications: notifications,
+              onCompleted: english && !dark ? emptyOrders : null,
+              fromAccount: fromAccount,
+            );
+          }
+
           void addPopular(BuildContext context, DemoDish dish) {
             _cart.addPopular(dish);
             showBloomPage(context, cart);

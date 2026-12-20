@@ -99,11 +99,12 @@ class NotificationsScreen extends StatefulWidget {
     super.key,
     required this.preview,
     this.onTracking,
+    this.onLiveOrders,
     this.onRating,
   });
 
   final bool preview;
-  final WidgetBuilder? onTracking, onRating;
+  final WidgetBuilder? onTracking, onRating, onLiveOrders;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -201,7 +202,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
-                for (final example in selected)
+                if (widget.onLiveOrders case final open?
+                    when _category == _Category.all ||
+                        _category == _Category.orders)
+                  FilledButton(
+                    onPressed: () => showBloomPage(context, open),
+                    child: Text(
+                      bbCopy(context, 'تتبّع طلباتي', 'Track my orders'),
+                    ),
+                  ),
+                for (final example in selected.where(
+                  (item) =>
+                      widget.onLiveOrders == null ||
+                      item.destination != _Destination.tracking,
+                ))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _Notice(

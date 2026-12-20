@@ -49,6 +49,13 @@ class LiveOrderEvent {
   final String actorRole;
   final String reason;
   final DateTime? createdAt;
+
+  String label(bool isRtl) => switch (eventType) {
+    'picked_up' => liveDeliveryStatusLabel('picked_up', isRtl),
+    'cancellation_requested' =>
+      isRtl ? 'طُلب الإلغاء' : 'Cancellation requested',
+    _ => liveOrderStatusLabel(toStatus, isRtl),
+  };
 }
 
 class LiveOrderLine {
@@ -171,6 +178,7 @@ class LiveOrder {
     final dest = rawDest is Map ? rawDest : const {};
     final rawLines = (json['lines'] as List?) ?? const [];
     final rawTimeline = (json['timeline'] as List?) ?? const [];
+    final seen = <int>{};
 
     return LiveOrder(
       id: (json['id'] as String?) ?? '',
@@ -222,6 +230,12 @@ class LiveOrder {
       timeline: rawTimeline
           .whereType<Map<String, dynamic>>()
           .map(LiveOrderEvent.fromJson)
+          .where(
+            (event) =>
+                event.fromStatus != event.toStatus ||
+                event.eventType == 'cancellation_requested',
+          )
+          .where((event) => event.id == 0 || seen.add(event.id))
           .toList(growable: false),
       replayed: json['replayed'] == true,
     );
@@ -262,6 +276,14 @@ class LiveOrder {
   final DateTime? createdAt;
   final List<LiveOrderEvent> timeline;
   final bool replayed;
+
+  bool get isTerminal => const {
+    'failed',
+    'delivered',
+    'rejected',
+    'cancelled',
+    'expired',
+  }.contains(orderStatus);
 
   String localizedRestaurantName(bool isRtl) {
     final preferred = isRtl ? restaurantName['ar'] : restaurantName['en'];
