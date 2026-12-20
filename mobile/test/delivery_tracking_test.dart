@@ -12,6 +12,60 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
+  testWidgets(
+    'only fresh assigned positions survive refresh until access is lost',
+    (tester) async {
+      var age = 55;
+      var denied = false;
+      final session = await signedInSession((_) async {
+        if (denied) return reply({'error': 'order_not_found'}, 404);
+        return reply({
+          ...detailedOrderJson(
+            orderStatus: 'out_for_delivery',
+            deliveryStatus: 'picked_up',
+          ),
+          'driver_location': {
+            'latitude': 31.52,
+            'longitude': 34.47,
+            'recorded_at': DateTime.now()
+                .toUtc()
+                .subtract(Duration(seconds: age))
+                .toIso8601String(),
+          },
+        });
+      });
+      addTearDown(session.dispose);
+      await tester.pumpWidget(
+        wrap(
+          LiveOrderDetailScreen(
+            session: session,
+            orderId: '11111111-1111-4111-8111-111111111111',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Driver location'), findsOneWidget);
+      expect(find.textContaining('31.52'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.textContaining('31.52'), findsNothing);
+      expect(find.text('Out for delivery'), findsOneWidget);
+      age = 80;
+      await tester.tap(find.byTooltip('Refresh'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('31.52'), findsNothing);
+      age = 1;
+      await tester.tap(find.byTooltip('Refresh'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('31.52'), findsOneWidget);
+      denied = true;
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(find.text('Order not found'), findsOneWidget);
+      expect(find.textContaining('31.52'), findsNothing);
+      expect(find.text('BB-A1B2C3D4'), findsNothing);
+    },
+  );
+
   for (final source in ['Orders', 'Notifications']) {
     testWidgets('$source opens the signed-in customer’s confirmed timeline', (
       tester,

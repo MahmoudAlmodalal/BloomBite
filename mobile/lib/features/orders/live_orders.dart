@@ -129,6 +129,26 @@ class PaymentReturn {
   final String currency;
 }
 
+typedef DriverLocation = ({num latitude, num longitude, DateTime recordedAt});
+
+DriverLocation? _driverLocation(AccountData json) {
+  if (json['order_status'] != 'out_for_delivery' ||
+      json['delivery_status'] != 'picked_up') {
+    return null;
+  }
+  if (json['driver_location'] case {
+    'latitude': final num lat,
+    'longitude': final num lon,
+    'recorded_at': final String timestamp,
+  }) {
+    final time = DateTime.tryParse(timestamp);
+    if (time != null && time.isUtc && lat.abs() <= 90 && lon.abs() <= 180) {
+      return (latitude: lat, longitude: lon, recordedAt: time);
+    }
+  }
+  return null;
+}
+
 class LiveOrder {
   const LiveOrder({
     required this.id,
@@ -140,6 +160,7 @@ class LiveOrder {
     required this.orderStatus,
     required this.deliveryStatus,
     this.deliveryCode,
+    this.driverLocation,
     this.approvedCash,
     required this.paymentStatus,
     this.paymentUrl,
@@ -190,6 +211,7 @@ class LiveOrder {
       orderStatus: (json['order_status'] as String?) ?? '',
       approvedCash: json['approved_cash'] as String?,
       deliveryCode: json['delivery_code'] as String?,
+      driverLocation: _driverLocation(json),
       deliveryStatus: (json['delivery_status'] as String?) ?? '',
       paymentStatus: (json['payment_status'] as String?) ?? '',
       paymentUrl: json['payment_url'] as String?,
@@ -250,6 +272,7 @@ class LiveOrder {
   final String orderStatus;
   final String deliveryStatus;
   final String? deliveryCode;
+  final DriverLocation? driverLocation;
   final String? approvedCash;
   final String paymentStatus;
   final String? paymentUrl;

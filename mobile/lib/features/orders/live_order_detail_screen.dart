@@ -36,6 +36,8 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
   AccountError? _error;
   int _loadId = 0;
   Timer? _poll;
+  Timer? _locationExpiry;
+  DriverLocation? _position;
   bool _foreground = true;
 
   @override
@@ -51,6 +53,7 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
     WidgetsBinding.instance.removeObserver(this);
     widget.session.removeListener(_sessionChanged);
     _poll?.cancel();
+    _locationExpiry?.cancel();
     super.dispose();
   }
 
@@ -73,6 +76,19 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
   void _confirmed(LiveOrder order) {
     _loadId++;
     _poll?.cancel();
+    _locationExpiry?.cancel();
+    _position = null;
+    if (order.driverLocation case final position?) {
+      final age = DateTime.now().difference(position.recordedAt);
+      const lifetime = Duration(seconds: 60);
+      if (!age.isNegative && age < lifetime) {
+        _position = position;
+        _locationExpiry = Timer(
+          lifetime - age,
+          () => setState(() => _position = null),
+        );
+      }
+    }
     setState(() {
       _order = order;
       _loading = false;
@@ -275,6 +291,19 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
                       order: order,
                       onUpdated: _confirmed,
                     ),
+                  if (_position case final position? when _error == null) ...[
+                    Text(
+                      bbCopy(
+                        context,
+                        'موقع السائق · آخر تحديث',
+                        'Driver location · Last updated',
+                      ),
+                    ),
+                    Text(
+                      '${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)} · ${position.recordedAt.toLocal().toIso8601String().substring(11, 19)}',
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ],
                   if (order.approvedCash case final amount?)
                     _amountRow(
                       bbCopy(
