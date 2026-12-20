@@ -8,6 +8,8 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
+from apps.promotions.pricing import price_coupon
+from apps.promotions.redemptions import reserve
 
 from .hosted import (
     collection_options,
@@ -83,6 +85,10 @@ def _replace(request, order):
     options = collection_options(request.identity, data)
     if options is None:
         return error("payment_unavailable", 409)
+    if order.promotion:
+        offer = price_coupon(order.promotion["code"], order.lines, order.currency, request.identity)
+        if offer.get("promotion") != order.promotion or not reserve(order.promotion):
+            return error("retry_unavailable", 409)
     attempt.retry_key = key
     attempt.retry_digest = digest
     attempt.save(update_fields=["retry_key", "retry_digest"])

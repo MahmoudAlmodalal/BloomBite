@@ -53,7 +53,7 @@ def _decimal(data, key, *, required=True):
         value = Decimal(str(raw))
     except (InvalidOperation, ValueError):
         raise _invalid() from None
-    if not value.is_finite() or abs(value) > MAX_MONEY:
+    if not value.is_finite() or value.copy_abs() > MAX_MONEY:
         raise _invalid()
     try:
         if value != value.quantize(CENT):
@@ -71,7 +71,7 @@ def _integer(data, key):
         raise _invalid()
     if isinstance(raw, int):
         value = raw
-    elif isinstance(raw, str) and raw.isascii() and raw.isdigit():
+    elif isinstance(raw, str) and len(raw) <= 10 and raw.isascii() and raw.isdigit():
         value = int(raw)
     else:
         raise _invalid()
@@ -84,7 +84,10 @@ def _datetime(data, key):
     raw = data.get(key)
     if not isinstance(raw, str) or len(raw) > 40:
         raise _invalid()
-    value = parse_datetime(raw)
+    try:
+        value = parse_datetime(raw)
+    except (ValueError, OverflowError):
+        raise _invalid() from None
     if value is None or timezone.is_naive(value):
         raise _invalid()
     return value

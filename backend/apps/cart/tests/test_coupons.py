@@ -508,7 +508,7 @@ def test_usage_limits_budget_max_uses_and_per_account(devices, checkout):
         c_budget, v_budget = _make_campaign(
             restaurant, customer, code="BUD15", budget="15.00", benefit_value="10.00"
         )
-        assert "promotion" in price_coupon("BUD15", lines, "ILS", customer, lock=True)
+        assert "promotion" in price_coupon("BUD15", lines, "ILS", customer)
         _record_order(other, restaurant, c_budget, v_budget, discount="10.00")
         assert price_coupon("BUD15", lines, "ILS", customer)["coupon_error"] == "usage"
 

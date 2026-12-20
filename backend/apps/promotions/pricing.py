@@ -53,7 +53,7 @@ def _fail(requested: str, reason: str) -> dict:
     return {"coupon_code": requested, "coupon_error": reason}
 
 
-def price_coupon(code, lines, currency, customer, *, lock=False):
+def price_coupon(code, lines, currency, customer):
     """Price one optional coupon against repriced merchandise lines.
 
     Returns ``{}`` when no code is requested, ``{"coupon_code", "coupon_error"}``
@@ -140,19 +140,8 @@ def price_coupon(code, lines, currency, customer, *, lock=False):
             discount = min(discount, _money(version.benefit_cap))
     discount = _money(min(discount, eligible_subtotal))
 
-    expected_version_id = campaign.active_version_id
-    if not available(campaign, customer, discount, lock=lock):
+    if not available(campaign, customer, discount):
         return _fail(requested, "usage")
-    if lock:
-        campaign.refresh_from_db(fields=["status", "active_version_id"])
-        if campaign.status == Campaign.Status.PAUSED:
-            return _fail(requested, "disabled")
-        if (
-            campaign.status not in LIVE_STATUSES
-            or campaign.active_version_id != expected_version_id
-        ):
-            return _fail(requested, "invalid")
-
     discount_cents = _to_cents(discount)
     eligible_weights = [_to_cents(amt) if ok else 0 for amt, ok in line_info]
     line_discounts = _apportion(discount_cents, eligible_weights)

@@ -1,19 +1,87 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Barrier
 
 import pytest
+from django.core.management import call_command
 from django.db import connections
 from django.test import Client
+from django.utils import timezone
 
 from apps.accounts.tests.test_addresses import create, post
 from apps.cart.tests import test_coupons as coupons
+from apps.orders.models import Order
+from apps.orders.tests import test_placement
 from apps.promotions.tests.support import login, make_user, workspace_client
 
 devices = coupons.devices
 checkout = coupons.checkout
 seeded = coupons.seeded
+simulator = test_placement.simulator
 ORDERS = "/api/v1/account/orders"
 KITCHEN = "/api/v1/workspace/orders"
+
+
+def test_expiry_sweep_releases_campaign_budget_once(devices, checkout, settings):
+    settings.PROMOTIONS_ENABLED = True
+    settings.CASH_ON_DELIVERY_ENABLED = True
+    web, _ = devices
+    reference, item, _, customer = checkout
+    restaurant = item.section.restaurant
+    kitchen, _, grant = workspace_client(restaurant=restaurant)
+    coupons._make_campaign(restaurant, customer, budget="10.00")
+    quote = post(web, coupons.QUOTE, **reference, coupon_code="SAVE10").json()
+    token = post(web, coupons.REVIEW, quote_id=quote["quote_id"]).json()["quote_id"]
+    order = post(
+        web, ORDERS, quote_id=token, payment_method="cash_on_delivery", submission_key="expires"
+    ).json()
+
+    def report():
+        return kitchen.get("/api/v1/workspace/promotions/usage", {"grant_id": grant.pk}).json()[
+            "campaigns"
+        ][0]
+
+    assert report()["remaining_budget"] == "0.00"
+    Order.objects.filter(pk=order["id"]).update(
+        acceptance_deadline_at=timezone.now() - timedelta(seconds=1)
+    )
+    for _ in range(2):
+        call_command("expire_orders")
+        assert report()["remaining_budget"] == "10.00"
+        assert report()["reserved_count"] == 0
+    assert web.get(f"{ORDERS}/{order['id']}").json()["order_status"] == "expired"
+
+
+def test_payment_decline_releases_hold_and_retry_reserves_again(
+    devices, checkout, settings, simulator
+):
+    settings.PROMOTIONS_ENABLED = True
+    settings.CASH_ON_DELIVERY_ENABLED = True
+    web, _ = devices
+    reference, item, _, customer = checkout
+    restaurant = item.section.restaurant
+    kitchen, _, grant = workspace_client(restaurant=restaurant)
+    coupons._make_campaign(restaurant, customer, max_uses=1)
+    quote = post(web, coupons.QUOTE, **reference, coupon_code="SAVE10").json()
+    token = post(web, coupons.REVIEW, quote_id=quote["quote_id"]).json()["quote_id"]
+    order = post(
+        web, ORDERS, quote_id=token, payment_method="electronic", submission_key="pay"
+    ).json()
+
+    def held():
+        return kitchen.get("/api/v1/workspace/promotions/usage", {"grant_id": grant.pk}).json()[
+            "campaigns"
+        ][0]["reserved_count"]
+
+    assert held() == 1
+    assert Client().post(order["payment_url"], {"action": "decline"}).status_code == 200
+    assert held() == 0
+    payment = f"{ORDERS}/{order['id']}/payment"
+    assert (
+        post(web, payment, payment_method="cash_on_delivery", submission_key="switch").status_code
+        == 200
+    )
+    assert held() == 1
 
 
 @pytest.mark.django_db(transaction=True)

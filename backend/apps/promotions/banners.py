@@ -90,8 +90,11 @@ def _window(data):
     ends_raw = data.get("ends_at")
     if not isinstance(starts_raw, str) or not isinstance(ends_raw, str):
         raise _BannerError("invalid_window")
-    starts_at = parse_datetime(starts_raw.strip())
-    ends_at = parse_datetime(ends_raw.strip())
+    try:
+        starts_at = parse_datetime(starts_raw.strip())
+        ends_at = parse_datetime(ends_raw.strip())
+    except (ValueError, OverflowError):
+        raise _BannerError("invalid_window") from None
     if (
         starts_at is None
         or ends_at is None
@@ -115,7 +118,7 @@ def _sort_order(data):
         value = int(raw.strip())
     else:
         raise _BannerError("invalid_banner")
-    if value > MAX_SORT_ORDER:
+    if not 0 <= value <= MAX_SORT_ORDER:
         raise _BannerError("invalid_banner")
     return value
 

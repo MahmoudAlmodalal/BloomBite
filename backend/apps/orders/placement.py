@@ -23,6 +23,7 @@ from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 from apps.finance.terms import snapshot_order_terms
 from apps.promotions.pricing import price_coupon
+from apps.promotions.redemptions import reserve
 
 from .hosted import collection_options, start_attempt
 from .models import PAYMENT_METHODS, Order, OrderEvent
@@ -209,7 +210,7 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
         subtotal = sum((Decimal(line["amount"]) for line in lines), Decimal("0.00"))
         fee = option.fee
         offer = price_coupon(
-            prev_terms.get("coupon_code"), lines, option.currency, request.identity, lock=True
+            prev_terms.get("coupon_code"), lines, option.currency, request.identity
         )
         promotion = offer.get("promotion", {})
         discount = Decimal(promotion.get("discount", "0.00"))
@@ -299,6 +300,10 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             payment_status = "pending_payment"
             acceptance_deadline_at = None
 
+        if promotion and not reserve(promotion):
+            response = replacement_quote(request, prev_terms, ["promotion_changed"])
+            transaction.set_rollback(True)
+            return response
         order = Order.objects.create(
             customer=request.identity,
             restaurant=restaurant,
@@ -361,24 +366,15 @@ def handle_place_order(request):
     fingerprint = _canonical_fingerprint(quote_id, payment_method, notes, request.data)
     quote_digest = sha256(quote_id.encode()).hexdigest()
 
-    try:
-        return _create_order_atomic(request, quote_id, payment_method, submission_key, notes)
-    except IntegrityError:
-        return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
-    except OperationalError as exc:
-        if getattr(exc.__cause__, "sqlstate", None) in ("40001", "40P01"):
-            # A competing reservation can invalidate the repeatable-read snapshot.
-            # Recheck in a fresh transaction, including the original idempotency key.
-            token = _read_token(quote_id, request.identity.pk)
-            if token and token[1].get("promotion"):
-                try:
-                    return _create_order_atomic(
-                        request, quote_id, payment_method, submission_key, notes
-                    )
-                except IntegrityError:
-                    return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
-            return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
-        raise
+    for _ in range(3):
+        try:
+            return _create_order_atomic(request, quote_id, payment_method, submission_key, notes)
+        except IntegrityError:
+            break
+        except OperationalError as exc:
+            if getattr(exc.__cause__, "sqlstate", None) not in ("40001", "40P01"):
+                raise
+    return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
 
 
 @endpoint(("POST",), access="customer")
