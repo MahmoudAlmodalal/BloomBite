@@ -193,6 +193,28 @@ class CustomerSession extends ChangeNotifier {
     );
   }
 
+  Future<void> shareDriverLocation({
+    required String offerId,
+    required int attempt,
+    required double latitude,
+    required double longitude,
+    required DateTime recordedAt,
+  }) async {
+    final grant = _driverGrant;
+    if (grant == null) throw const AccountError('unauthorized');
+    await _json(
+      'delivery/location',
+      data: {
+        'grant_id': grant,
+        'offer_id': offerId,
+        'attempt': attempt,
+        'latitude': latitude,
+        'longitude': longitude,
+        'recorded_at': recordedAt.toUtc().toIso8601String(),
+      },
+    );
+  }
+
   Future<void> confirmPickup(String offerId, String code) async {
     final grant = _driverGrant;
     if (grant == null) throw const AccountError('unauthorized');
@@ -262,7 +284,7 @@ class CustomerSession extends ChangeNotifier {
     final query = Uri(
       queryParameters: {
         'grant_id': '$grant',
-        if (historyDate != null) 'history_date': historyDate,
+        'history_date': ?historyDate,
       },
     ).query;
     final result = available == null

@@ -7,6 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'design/bloom_design.dart';
 import 'features/delivery/driver_history.dart';
 import 'features/identity/customer_session.dart';
+import 'features/delivery/position_native.dart'
+    if (dart.library.js_interop) 'features/delivery/position_web.dart'
+    as device;
 
 Future<bool> _openMap(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -36,6 +39,77 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   String? delivered;
   String? historyDate;
   AccountData? shift;
+  String? unavailableFor;
+  (String, int)? sharing;
+  Timer? nextReading;
+  int generation = 0;
+  bool locating = false;
+  bool resumeSharing = false;
+
+  void _stopSharing() {
+    generation++;
+    nextReading?.cancel();
+    if (locating) device.cancel();
+    locating = false;
+    resumeSharing = false;
+    sharing = null;
+    unavailableFor = null;
+  }
+
+  void _toggleSharing(AccountData trip) {
+    final key = (trip['offer_id'] as String, trip['attempt'] as int);
+    final start = sharing != key;
+    setState(() {
+      _stopSharing();
+      if (start) sharing = key;
+    });
+    if (start) _share(generation);
+  }
+
+  Future<void> _share(int cycle) async {
+    if (cycle != generation) return;
+    if (!foreground || shift == null) {
+      resumeSharing = true;
+      return;
+    }
+    final (offer, attempt) = sharing!;
+    try {
+      locating = true;
+      final (lat, lng, timestamp) = await device.reading();
+      if (cycle != generation) return;
+      locating = false;
+      if (timestamp == null || !(lat.abs() <= 90 && lng.abs() <= 180)) {
+        throw const FormatException();
+      }
+      final recorded = DateTime.fromMillisecondsSinceEpoch(
+        timestamp,
+        isUtc: true,
+      );
+      final age = DateTime.now().difference(recorded);
+      if (age.isNegative || age.inSeconds >= 60) throw const FormatException();
+      if (!foreground || shift == null) {
+        resumeSharing = true;
+        return;
+      }
+      await session.shareDriverLocation(
+        offerId: offer,
+        attempt: attempt,
+        latitude: lat,
+        longitude: lng,
+        recordedAt: recorded,
+      );
+      if (cycle == generation) {
+        nextReading = Timer(const Duration(seconds: 15), () => _share(cycle));
+      }
+    } catch (e) {
+      if (cycle != generation) return;
+      setState(() {
+        _stopSharing();
+        unavailableFor = offer;
+      });
+      if (e is AccountError && !busy && session.user != null) _load();
+    }
+  }
 
   @override
   void initState() {
@@ -51,6 +125,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     poll?.cancel();
+    _stopSharing();
     WidgetsBinding.instance.removeObserver(this);
     session.removeListener(_identityChanged);
     session.dispose();
@@ -60,6 +135,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   }
 
   void _identityChanged() {
+    _stopSharing();
     setState(() {
       shift = null;
       historyDate = null;
@@ -70,6 +146,12 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A permission prompt can briefly make the app inactive. Resume only
+    // after the backend confirms the same delivery attempt.
+    if (state != AppLifecycleState.inactive &&
+        state != AppLifecycleState.resumed) {
+      _stopSharing();
+    }
     setState(() {
       foreground = state == AppLifecycleState.resumed;
       shift = null;
@@ -109,10 +191,26 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       }
       if (mounted && foreground && !retryOnResume && session.user != null) {
         shift = data;
+        if (sharing != null) {
+          final trips = (data['trips'] as List? ?? []).cast<AccountData>();
+          if (!trips.any(
+            (trip) =>
+                trip['status'] == 'picked_up' &&
+                trip['order_status'] == 'out_for_delivery' &&
+                trip['destination'] != null &&
+                (trip['offer_id'], trip['attempt']) == sharing,
+          )) {
+            _stopSharing();
+          } else if (resumeSharing) {
+            resumeSharing = false;
+            _share(generation);
+          }
+        }
       }
     } catch (e) {
       error = e is AccountError ? e.code : 'offline';
       if (error != 'invalid_pickup_code' && error != 'invalid_delivery_code') {
+        _stopSharing();
         shift = null;
       }
     } finally {
@@ -229,6 +327,27 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
             trip: trip,
             label: label,
             openMap: widget.openMap,
+            location: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _toggleSharing(trip),
+                  icon: const Icon(Icons.my_location),
+                  label: Text(
+                    sharing?.$1 == trip['offer_id']
+                        ? label('Stop sharing', 'إيقاف المشاركة')
+                        : label('Share location', 'مشاركة الموقع'),
+                  ),
+                ),
+                if (unavailableFor == trip['offer_id'])
+                  Text(
+                    label(
+                      'Location unavailable. Check permissions and GPS.',
+                      'الموقع غير متاح. تحقّق من الأذونات وخدمة الموقع.',
+                    ),
+                  ),
+              ],
+            ),
             confirm: busy
                 ? null
                 : (code) => _load(
@@ -380,9 +499,11 @@ class _TripCard extends StatefulWidget {
     required this.confirm,
     required this.deliver,
     required this.report,
+    required this.location,
   });
 
   final AccountData trip;
+  final Widget location;
   final _Report? report;
   final String Function(String, String) label;
   final ValueChanged<bool>? respond;
@@ -413,8 +534,8 @@ class _TripCardState extends State<_TripCard> {
         SnackBar(
           content: Text(
             widget.label(
-              'Could not open directions. Check the pickup location.',
-              'تعذر فتح الاتجاهات. تحقّق من موقع الاستلام.',
+              'Could not open directions. Check the address.',
+              'تعذر فتح الاتجاهات. تحقّق من العنوان.',
             ),
           ),
         ),
@@ -453,6 +574,7 @@ class _TripCardState extends State<_TripCard> {
     final collected = trip['status'] == 'picked_up';
     final ready = trip['order_status'] == 'ready';
     final address = trip['pickup_address'] as String? ?? '';
+    final destination = trip['destination'] as AccountData?;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -478,6 +600,11 @@ class _TripCardState extends State<_TripCard> {
                   'تم الاستلام · في طريق التوصيل',
                 ),
               ),
+              if (trip['order_status'] == 'out_for_delivery' &&
+                  destination != null) ...[
+                ..._destination(destination),
+                if (trip['attempt'] is int) widget.location,
+              ],
               _DeliveryForm(
                 key: ValueKey((
                   trip['attempt'],
@@ -562,6 +689,27 @@ class _TripCardState extends State<_TripCard> {
         ),
       ),
     );
+  }
+
+  List<Widget> _destination(AccountData destination) {
+    final address = destination['address'] as String? ?? '';
+    final instructions = destination['instructions'] as String? ?? '';
+    final lat = double.tryParse('${destination['latitude']}');
+    final lng = double.tryParse('${destination['longitude']}');
+    final pin =
+        lat != null && lat.abs() <= 90 && lng != null && lng.abs() <= 180
+        ? '$lat,$lng'
+        : address;
+    return [
+      if (address.isNotEmpty) Text(address),
+      if (instructions.isNotEmpty) Text(instructions),
+      if (pin.isNotEmpty)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.directions_outlined),
+          label: Text(widget.label('Delivery directions', 'اتجاهات التوصيل')),
+          onPressed: widget.deliver == null ? null : () => _directions(pin),
+        ),
+    ];
   }
 }
 

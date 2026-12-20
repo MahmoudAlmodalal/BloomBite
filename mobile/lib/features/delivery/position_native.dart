@@ -11,7 +11,16 @@ Future<void> cancel() async {
 }
 
 Future<(double, double)> position() async {
-  final point = await _channel.invokeListMethod<double>('position');
-  if (point == null || point.length != 2) throw const FormatException();
-  return (point.first, point.last);
+  final (lat, lng, _) = await reading();
+  return (lat, lng);
+}
+
+Future<(double, double, int?)> reading() async {
+  final point = await _channel.invokeListMethod<num>('position');
+  if (point == null || point.length < 2) throw const FormatException();
+  return (
+    point[0].toDouble(),
+    point[1].toDouble(),
+    point.length == 3 ? point[2].toInt() : null,
+  );
 }

@@ -67,20 +67,23 @@ private final class DeliveryLocation: NSObject, CLLocationManagerDelegate {
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
     guard manager === self.manager else { return }
-    finish(locations.last?.coordinate)
+    finish(locations.last)
   }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
     if manager === self.manager { finish(nil) }
   }
 
-  private func finish(_ point: CLLocationCoordinate2D?) {
+  private func finish(_ point: CLLocation?) {
     timeout?.invalidate()
     manager?.delegate = nil
     manager?.stopUpdatingLocation()
     manager = nil
     let result = pending
     pending = nil
-    result?(point.map { [$0.latitude, $0.longitude] })
+    result?(point.map { location -> [Any] in
+      [location.coordinate.latitude, location.coordinate.longitude,
+       Int64(location.timestamp.timeIntervalSince1970 * 1000)]
+    })
   }
 }

@@ -78,7 +78,7 @@ class MainActivity : FlutterActivity(), LocationListener {
         pending = null
         handler.removeCallbacks(timeout)
         manager.removeUpdates(this)
-        result.success(location?.let { listOf(it.latitude, it.longitude) })
+        result.success(location?.let { listOf(it.latitude, it.longitude, it.time) })
     }
 
     override fun onLocationChanged(location: Location) = finishLocation(location)

@@ -44,12 +44,35 @@ reference with the kitchen and enter its six-digit code at handoff. Tap
 **Confirm pickup**. If the connection drops, use **Refresh** to check for
 **Picked up · Out for delivery** before retrying.
 
+After pickup, check the customer's address and instructions. **Delivery
+directions** opens the destination pin in Google Maps. **Share location**
+requests device permission and shares fresh readings with this order's
+customer while the driver app is open. Choose **Stop sharing** to end updates.
+The last confirmed reading expires after one minute. If permission is denied,
+GPS is unavailable or the app is in the background, the customer can still
+follow order status. Return from Maps and choose **Share location** again
+after the app refreshes the assignment.
+
+To check on Android and iOS, use a test trip and open its order details on
+the customer website. Deny permission first, confirm status still works,
+then grant permission in device settings and start sharing. Compare the
+website's coordinates and timestamp to a fresh reading from the phone. Stop
+sharing and wait a minute to check expiry. Start again, complete the trip
+and check that both the delivery address on the driver screen and the
+position on the website disappear on refresh. Repeat with a failed handoff
+and a cancelled assignment. Use test destinations and no real customer data.
+
 At the destination, check the payment instructions. **Prepaid** requires no
 cash. For cash orders, enter the exact amount collected. Ask the customer
 to open **Orders → Order details** and refresh for their six-digit delivery
 code. Enter it at handoff and tap **Confirm delivery**. The app retries a
 lost response once. If the result is still unclear, refresh the trip list
 and check with operations before taking further action. Never collect twice.
+
+**Completed trips** shows confirmed handoffs for one UTC day, newest first.
+Use **Previous day** and **Next day** to browse, then **Refresh** to reconcile
+cash received in each currency. Prepaid deliveries contribute no cash. For
+shifts spanning midnight UTC, check both dates.
 
 If the destination is unreachable, the handoff fails or the customer offers
 a different amount, tap **Report a problem**. Choose the reason, describe
