@@ -9,7 +9,7 @@ import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
 import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
 import { parsePreview } from "@/lib/featured";
-import styles from "./home-screen.module.css";
+import styles from "@/app/home-screen.module.css";
 
 type SearchParams = Promise<{ preview?: string | string[] }>;
 
