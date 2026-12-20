@@ -1,0 +1,40 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Payouts{% else %}الدفعات{% endif %}</h1>
+<p class="muted">{% if en %}Record completed transfers only. No money is sent from this page.{% else %}سجّل التحويلات المنجزة فقط. لا تُرسل أموال من هذه الصفحة.{% endif %}</p>
+{% if saved %}<p class="success" role="status">{% if en %}Saved{% else %}تم الحفظ{% endif %} · <a href="/api/v1/staff/console/payouts">{% if en %}All payouts{% else %}جميع الدفعات{% endif %}</a></p>{% endif %}
+{% for row in batches %}
+<section class="panel">
+  <h2>{{ row.beneficiary_type }} · {{ row.beneficiary }} · {{ row.currency }}</h2>
+  <p dir="ltr">{{ row.start }} – {{ row.end }} UTC · {{ row.batch_id }}</p>
+  <div class="row">
+    <span>{% if en %}Outstanding{% else %}المستحق{% endif %} <strong>{{ row.outstanding }}</strong></span>
+    <span>{% if en %}Recorded{% else %}المسجل{% endif %} <strong>{{ row.recorded }}</strong></span>
+    <span>{% if en %}Reconciled{% else %}المطابق{% endif %} <strong>{{ row.reconciled }}</strong></span>
+  </div>
+  {% if row.reference %}<p>{{ row.reference }} · {{ row.evidence }} · {{ row.recorded_at }}</p>{% endif %}
+  {% for check in row.checks %}<p>{{ check.amount }} · {{ check.evidence }} · {{ check.created_at }}</p>{% endfor %}
+  {% if row.discrepancy %}<p class="error">{% if en %}Amount mismatch. Verify the statement and submit new evidence.{% else %}المبلغ غير مطابق. تحقق من كشف الحساب وأرسل إثباتاً جديداً.{% endif %}</p>{% endif %}
+  {% if not row.reference and grant.payout_record or row.reference and grant.payout_reconcile and not row.checked and row.recorded_by != actor_id %}
+    <form class="row" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+      <input type="hidden" name="batch_id" value="{{ row.batch_id }}">
+      {% if row.reference %}
+        <input type="hidden" name="reference" value="{{ row.reference }}">
+        <label>{% if en %}Statement amount{% else %}مبلغ الكشف{% endif %}<input name="amount" inputmode="decimal" required></label>
+      {% else %}
+        <label>{% if en %}Transfer reference{% else %}مرجع التحويل{% endif %}<input name="reference" maxlength="80" required></label>
+      {% endif %}
+      <label>{% if en %}Evidence{% else %}الإثبات{% endif %}<input name="evidence" maxlength="500" required></label>
+      {% if row.reference %}<button name="action" value="reconcile">{% if en %}Reconcile{% else %}مطابقة{% endif %}</button>
+      {% else %}<button name="action" value="record">{% if en %}Record payout{% else %}تسجيل الدفعة{% endif %}</button>{% endif %}
+    </form>
+  {% endif %}
+</section>
+{% empty %}<p>{% if en %}No approved batches.{% else %}لا توجد دفعات معتمدة.{% endif %}</p>{% endfor %}
+<nav class="row">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+</nav>
+{% endblock %}

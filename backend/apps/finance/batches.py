@@ -587,7 +587,16 @@ def _serialize_batch(batch, *, include_detail=False):
             )
         ]
         recomputed = sum((item.amount for item in sub_items), ZERO)
-        payload["items"] = [_serialize_item(item) for item in sub_items]
+        origins = _active_batch_map(
+            {item.ledger_entry.original_id for item in sub_items if item.ledger_entry.original_id},
+            batch.beneficiary_type,
+        )
+        payload["items"] = []
+        for item in sub_items:
+            row = _serialize_item(item)
+            origin = origins.get(item.ledger_entry.original_id)
+            row["original_batch_id"] = origin if origin != str(batch.pk) else None
+            payload["items"].append(row)
         payload["reconciles"] = (
             recomputed == batch.total_amount and len(sub_items) == batch.entry_count
         )

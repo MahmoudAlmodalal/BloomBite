@@ -26,7 +26,8 @@
   <ul>
     {% for item in b.items %}
       <li><bdi>{{ item.order_reference }}</bdi> · {{ item.entry_reference }} · {{ item.amount }} {{ b.currency }}
-      {% if item.is_carry_in %}({% if en %}Carried forward{% else %}مرحّل{% endif %}){% endif %}</li>
+      {% if item.is_carry_in %}({% if en %}Carried forward{% else %}مرحّل{% endif %}){% endif %}
+      {% if item.original_batch_id %}<a href="?batch_id={{ item.original_batch_id }}">{% if en %}Original batch{% else %}التسوية الأصلية{% endif %} · {{ item.original_batch_id }}</a>{% endif %}</li>
     {% endfor %}
   </ul>
   <h3>{% if en %}Decision history{% else %}سجل القرارات{% endif %}</h3>
