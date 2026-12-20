@@ -1,0 +1,62 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Cash reimbursements{% else %}التعويضات النقدية{% endif %}</h1>
+{% if result == 200 %}
+  <p class="success" role="status">{% if en %}Recorded. No money was transferred by BloomBite.{% else %}تم التسجيل. لم يتم تحويل المال عبر بلوم بايت.{% endif %}</p>
+{% elif result == 409 %}
+  <p class="error" role="alert">{% if en %}Check the order, available cash and latest claim history before retrying.{% else %}راجع الطلب والمبلغ المتاح وآخر سجل للمطالبة قبل إعادة المحاولة.{% endif %}</p>
+{% elif result %}
+  <p class="error" role="alert">{% if en %}Check all fields and provide evidence.{% else %}تحقق من جميع الحقول وأرفق الإثبات.{% endif %}</p>
+{% endif %}
+<section class="panel">
+  <h2>{% if en %}Approve a claim{% else %}الموافقة على مطالبة{% endif %}</h2>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="action" value="approve">
+    <label>{% if en %}Order reference{% else %}مرجع الطلب{% endif %}<input name="reference" dir="ltr" required maxlength="24"></label>
+    <label>{% if en %}Unique claim reference{% else %}مرجع المطالبة الفريد{% endif %}<input name="claim" dir="ltr" required maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{0,63}"></label>
+    <label>{% if en %}Amount in order currency{% else %}المبلغ بعملة الطلب{% endif %}<input name="amount" type="number" min="0.01" step="0.01" required></label>
+    <label>{% if en %}Reason{% else %}السبب{% endif %}<textarea name="reason" required maxlength="500"></textarea></label>
+    <label>{% if en %}Approval evidence{% else %}إثبات الموافقة{% endif %}<textarea name="evidence" required maxlength="500"></textarea></label>
+    <button>{% if en %}Approve reimbursement{% else %}الموافقة على التعويض{% endif %}</button>
+  </form>
+</section>
+{% for item in page %}
+  <article class="panel stack">
+    <h2><bdi>{{ item.claim }}</bdi> · <bdi>{{ item.order.reference }}</bdi></h2>
+    <p><bdi>{{ item.amount }} {{ item.order.currency }}</bdi> · <bdi>{{ item.reason }}</bdi></p>
+    <ol>
+      {% for event in item.events.all %}
+        <li>
+          <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"Y-m-d H:i:s T" }}</time>
+          · <bdi>{{ event.actor.email }}</bdi> ·
+          {% if en %}{{ event.status|capfirst }}{% elif event.status == "pending" %}قيد الانتظار{% elif event.status == "failed" %}تعذّر الدفع{% else %}مكتمل{% endif %}
+          · <bdi>{{ event.evidence }}</bdi>
+        </li>
+      {% endfor %}
+    </ol>
+    {% if item.status != "completed" %}
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+        <input type="hidden" name="claim" value="{{ item.claim }}">
+        <input type="hidden" name="revision" value="{{ item.revision }}">
+        <label>{% if en %}Reconciliation evidence{% else %}إثبات التسوية{% endif %}<textarea name="evidence" required maxlength="500"></textarea></label>
+        {% if item.status == "failed" %}
+          <button name="action" value="retry">{% if en %}Reopen for another attempt{% else %}إعادة فتح المطالبة لمحاولة أخرى{% endif %}</button>
+        {% else %}
+          <div class="row">
+            <button name="action" value="complete">{% if en %}Confirm cash paid{% else %}تأكيد دفع النقد{% endif %}</button>
+            <button name="action" value="fail">{% if en %}Record failed payout{% else %}تسجيل تعذّر الدفع{% endif %}</button>
+          </div>
+        {% endif %}
+      </form>
+    {% endif %}
+  </article>
+{% endfor %}
+<nav>
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% if en %}Previous{% else %}السابق{% endif %}</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% if en %}Next{% else %}التالي{% endif %}</a>{% endif %}
+</nav>
+{% endblock %}

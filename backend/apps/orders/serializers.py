@@ -37,6 +37,8 @@ def serialize_event(event):
 
 
 def serialize_order(order, *, include_timeline=False):
+    from .cash import cash_returns
+
     payload = {
         "id": str(order.id),
         "reference": order.reference,
@@ -48,6 +50,7 @@ def serialize_order(order, *, include_timeline=False):
         "order_status": order.order_status,
         "delivery_status": order.delivery_status,
         "payment_status": order.payment_status,
+        "returns": cash_returns(order) if order.payment_method == "cash_on_delivery" else [],
         "notes": order.notes,
         "lines": order.lines,
         "destination": order.destination,

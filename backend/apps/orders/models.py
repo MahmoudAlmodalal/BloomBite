@@ -3,6 +3,8 @@ from uuid import uuid4
 from django.conf import settings
 from django.db import models
 
+from .cash_models import CashReimbursement, CashReimbursementEvent  # noqa: F401
+
 PAYMENT_METHODS = (
     ("cash_on_delivery", "Cash on delivery"),
     ("electronic", "Electronic"),

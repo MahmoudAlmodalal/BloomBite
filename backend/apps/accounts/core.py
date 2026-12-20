@@ -113,6 +113,7 @@ def check_permission(session, access):
             "admin": grant.can_manage,
             "operations": grant.can_manage or grant.operations,
             "support": grant.support,
+            "finance": grant.finance,
         }
     elif grant.role == "driver":
         allowed = {"driver": True}

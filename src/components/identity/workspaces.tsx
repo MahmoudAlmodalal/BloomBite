@@ -108,7 +108,9 @@ export function Workspaces({ user }: { user: Session }) {
         <a href={active.can_manage || active.operations ? "/api/v1/staff/console" : "/api/v1/staff/console/support"}>
           {en ? "Staff console" : "لوحة الموظفين"}
         </a> :
-        active.finance && <p>{en ? "Finance tools are unavailable." : "أدوات الشؤون المالية غير متاحة."}</p>}
+        active.finance && <a href="/api/v1/staff/console/cash-reimbursements">
+          {en ? "Finance console" : "لوحة الشؤون المالية"}
+        </a>}
       {active.can_manage && <Operator user={user} />}
     </>}
   </>;

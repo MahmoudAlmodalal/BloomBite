@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from apps.accounts.core import endpoint
 
@@ -23,6 +23,7 @@ def orders_collection(request):
 
 
 urlpatterns = [
+    path("", include("apps.orders.cash_urls")),
     path("account/orders", orders_collection),
     path("account/orders/<uuid:order_id>", order_detail),
     path("account/orders/<uuid:order_id>/cancel", cancel_order),
