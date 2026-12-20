@@ -18,7 +18,7 @@ Status = TripOffer.Status
 PRE_PICKUP = Q(
     order_status__in=("accepted", "preparing", "ready"),
     delivery_status__in=("pending", "assigned"),
-    payment_status__in=("cash_due", "paid"),
+    payment_status__in=("cash_due", "paid", "partially_refunded", "refunded"),
 )
 
 

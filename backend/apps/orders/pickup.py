@@ -32,7 +32,7 @@ def pickup(request):
     collected = (Trip.Status.PICKED_UP, "out_for_delivery", "picked_up")
     if state != collected and (
         state != (Trip.Status.ASSIGNED, "ready", "assigned")
-        or order.payment_status not in ("cash_due", "paid")
+        or (order.payment_status != "cash_due" and not order.is_prepaid)
     ):
         return core.error("pickup_unavailable", 409)
 

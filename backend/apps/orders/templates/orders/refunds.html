@@ -1,0 +1,32 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<h1>{% if en %}Electronic refunds{% else %}المبالغ المستردة إلكترونياً{% endif %}</h1>
+<section class="panel">
+  {% if status == 409 %}
+    <p class="error" role="alert">{% if en %}Check the claim, order and remaining collected balance before retrying.{% else %}تحقق من المطالبة والطلب والرصيد المحصل المتبقي قبل إعادة المحاولة.{% endif %}</p>
+  {% elif status == 400 %}
+    <p class="error" role="alert">{% if en %}Fill in every field and enter a positive amount.{% else %}أكمل جميع الحقول وأدخل مبلغاً موجباً.{% endif %}</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <div class="grid">
+      <label>{% if en %}Order reference{% else %}مرجع الطلب{% endif %}<input name="reference" maxlength="24" required></label>
+      <label>{% if en %}Approved claim ID{% else %}معرّف المطالبة المعتمدة{% endif %}<input name="claim" maxlength="64" required></label>
+      <label>{% if en %}Amount in order currency{% else %}المبلغ بعملة الطلب{% endif %}<input name="amount" type="number" min="0.01" max="99999999.99" step="0.01" required></label>
+    </div>
+    <label>{% if en %}Refund reason{% else %}سبب الاسترداد{% endif %}<input name="reason" maxlength="500" required></label>
+    <label>{% if en %}Reconciliation evidence{% else %}إثبات التسوية{% endif %}<input name="evidence" maxlength="500" required></label>
+    <p>{% if en %}Use the same claim ID and details for retries.{% else %}استخدم نفس معرّف المطالبة والتفاصيل عند إعادة المحاولة.{% endif %}</p>
+    <button>{% if en %}Issue refund{% else %}إصدار الاسترداد{% endif %}</button>
+  </form>
+</section>
+{% for refund in refunds %}
+<article class="panel">
+  <h2>{{ refund.attempt.order.reference }} · {{ refund.amount }} {{ refund.attempt.currency }} · {{ refund.status }}</h2>
+  <p>{{ refund.claim }} · {{ refund.actor.email|default:"System" }} · {{ refund.created_at|date:"c" }}</p>
+  <p>{{ refund.reason }} · {{ refund.evidence }}</p>
+  <p class="muted">{% if en %}Refund reference{% else %}مرجع الاسترداد{% endif %} {{ refund.id }} · {{ refund.updated_at|date:"c" }}</p>
+</article>
+{% endfor %}
+{% endblock %}

@@ -65,6 +65,7 @@
       <div class="row"><strong class="brand" dir="ltr">BloomBite</strong><span class="muted">{% if en %}Staff console{% else %}لوحة الموظفين{% endif %}</span></div>
       <nav class="row">
         {% if grant.finance %}
+          <a href="/api/v1/staff/console/refunds">{% if en %}Refunds{% else %}استرداد المدفوعات{% endif %}</a>
           <a href="/api/v1/staff/console/cash-reimbursements">{% if en %}Cash reimbursements{% else %}المبالغ النقدية المستردة{% endif %}</a>
         {% endif %}
         {% if grant.can_manage or grant.operations %}

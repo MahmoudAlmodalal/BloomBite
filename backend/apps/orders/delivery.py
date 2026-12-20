@@ -91,7 +91,8 @@ def complete_delivery(request):
     trip.status = Trip.Status.DELIVERED
     trip.save(update_fields=["status"])
     order.order_status = order.delivery_status = "delivered"
-    order.payment_status = "paid"
+    if due is not None:
+        order.payment_status = "paid"
     order.save(update_fields=["order_status", "delivery_status", "payment_status", "updated_at"])
     order.events.create(
         event_type="delivered",
