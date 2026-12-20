@@ -21,7 +21,7 @@ def check_schema(payload, schema):
 
 def check_get_response(response, url, status):
     assert response.status_code == status, response.content
-    assert response["Content-Type"] == "application/json"
+    assert response["Content-Type"] == "application/json", response["Content-Type"]
     path = urlsplit(url).path.removeprefix("/api/v1")
     if path not in SPEC["paths"] and re.fullmatch(r"/restaurants/[^/]+", path):
         path = "/restaurants/{slug}"
