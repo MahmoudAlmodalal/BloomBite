@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/bloom_design.dart';
 import '../identity/customer_session.dart';
 import 'live_orders.dart';
+import 'payment_controls.dart';
+import 'payment_returns.dart';
 
-class LiveReceiptScreen extends StatelessWidget {
+class LiveReceiptScreen extends StatefulWidget {
   const LiveReceiptScreen({
     super.key,
     required this.order,
@@ -13,6 +15,13 @@ class LiveReceiptScreen extends StatelessWidget {
 
   final LiveOrder order;
   final CustomerSession session;
+
+  @override
+  State<LiveReceiptScreen> createState() => _LiveReceiptScreenState();
+}
+
+class _LiveReceiptScreenState extends State<LiveReceiptScreen> {
+  late LiveOrder order = widget.order;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +104,13 @@ class LiveReceiptScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              if (order.returns.isNotEmpty) PaymentReturns(order.returns),
+              if (order.orderStatus == 'awaiting_payment')
+                PaymentControls(
+                  session: widget.session,
+                  order: order,
+                  onUpdated: (value) => setState(() => order = value),
+                ),
               Card.outlined(
                 child: Padding(
                   padding: const EdgeInsets.all(16),

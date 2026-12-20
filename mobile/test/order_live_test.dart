@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:bloombite/features/commerce/checkout_quote_screen.dart';
 import 'package:bloombite/features/identity/customer_session.dart';
 import 'package:bloombite/features/orders/live_receipt_screen.dart';
+import 'package:bloombite/features/orders/live_orders.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -104,6 +105,7 @@ Future<void> _pumpUntil(
 
 void main() {
   final enabled = Platform.environment['BB_LIVE_ORDER'] == '1';
+  final electronic = Platform.environment['BB_LIVE_PAYMENT'] == '1';
   if (!enabled) return;
 
   const origin = 'http://127.0.0.1:3211';
@@ -182,6 +184,15 @@ void main() {
         return tester.widget<OutlinedButton>(placeBtn).onPressed != null;
       });
 
+      if (electronic) {
+        final choice = find.widgetWithText(
+          ChoiceChip,
+          'Electronic (awaiting payment)',
+        );
+        await tester.ensureVisible(choice);
+        await tester.tap(choice);
+        await tester.pump();
+      }
       final uniqueNote =
           'flutter-live-${DateTime.now().microsecondsSinceEpoch}';
       await tester.ensureVisible(notesField);
@@ -243,6 +254,29 @@ void main() {
               .where((order) => order['reference'] == first.reference)
               .toList();
           expect(matching, hasLength(1));
+          if (electronic) {
+            final orders = LiveOrdersRepository(session);
+            final id = matching.single['id'] as String;
+            final pending = await orders.getOrder(id);
+            expect(pending.orderStatus, 'awaiting_payment');
+            final hosted = session.paymentUri(pending.paymentUrl!);
+            await innerClient.post(hosted, body: {'action': 'timeout'});
+            expect(
+              (await orders.checkPayment(id)).paymentStatus,
+              'pending_payment',
+            );
+            await innerClient.post(hosted, body: {'action': 'decline'});
+            expect((await orders.checkPayment(id)).paymentStatus, 'failed');
+            final retry = await orders.checkPayment(id, method: 'electronic');
+            final replacement = session.paymentUri(retry.paymentUrl!);
+            expect(replacement, isNot(hosted));
+            await innerClient.post(replacement, body: {'action': 'delay'});
+            final resumed = await LiveOrdersRepository(session)
+                .checkPayment(id);
+            expect(resumed.paymentStatus, 'paid');
+            expect(resumed.orderStatus, 'awaiting_acceptance');
+            expect(resumed.reference, first.reference);
+          }
         }, _LiveHttp()),
       );
 

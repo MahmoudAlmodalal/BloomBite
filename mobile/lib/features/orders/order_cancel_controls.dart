@@ -177,7 +177,9 @@ class _OrderCancelControlsState extends State<OrderCancelControls> {
   @override
   Widget build(BuildContext context) {
     final status = widget.order.orderStatus;
-    final canCancelDirectly = status == 'awaiting_acceptance';
+    final canCancelDirectly = status == 'awaiting_acceptance' ||
+        (status == 'awaiting_payment' &&
+            widget.order.paymentMethod != 'cash_on_delivery');
     final isPostAcceptance = _postAcceptanceStatuses.contains(status);
 
     if (!canCancelDirectly && !isPostAcceptance) {

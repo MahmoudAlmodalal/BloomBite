@@ -5,6 +5,8 @@ import '../identity/customer_session.dart';
 import 'live_orders.dart';
 import 'order_cancel_controls.dart';
 import 'order_reorder_button.dart';
+import 'payment_controls.dart';
+import 'payment_returns.dart';
 
 class LiveOrderDetailScreen extends StatefulWidget {
   const LiveOrderDetailScreen({
@@ -215,6 +217,17 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
                       ),
                     ],
                   ),
+                  if (order.returns.isNotEmpty) PaymentReturns(order.returns),
+                  if (order.orderStatus == 'awaiting_payment')
+                    PaymentControls(
+                      session: widget.session,
+                      order: order,
+                      onUpdated: (value) => setState(() {
+                        _loadId++;
+                        _order = value;
+                        _loading = false;
+                      }),
+                    ),
                   if (order.approvedCash case final amount?)
                     _amountRow(
                       bbCopy(
@@ -255,11 +268,12 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen> {
               cancellationRequestedAt: order.cancellationRequestedAt,
               cancellationRequestReason: order.cancellationRequestReason,
             ),
-            OrderReorderButton(
-              session: widget.session,
-              orderId: order.id,
-              onOpenCart: widget.onOpenCart,
-            ),
+            if (order.orderStatus != 'awaiting_payment')
+              OrderReorderButton(
+                session: widget.session,
+                orderId: order.id,
+                onOpenCart: widget.onOpenCart,
+              ),
           ],
           Card.outlined(
             child: Padding(

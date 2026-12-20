@@ -96,12 +96,21 @@ class CustomerSession extends ChangeNotifier {
     return base.resolve('/api/v1/$path');
   }
 
+  Uri paymentUri(String path) {
+    if (!RegExp(r'^/api/v1/payments/simulator/[a-fA-F0-9-]{36}$')
+        .hasMatch(path)) {
+      throw const AccountError('invalid_payment_url');
+    }
+    return _url('').resolve(path);
+  }
+
   void _check(int generation) {
     if (generation != _generation) throw const AccountError('stale');
   }
 
   Future<http.Response> _request(
     String path, {
+    bool delete = false,
     AccountData? data,
     http.MultipartFile? photo,
   }) async {
@@ -117,12 +126,12 @@ class CustomerSession extends ChangeNotifier {
         ..headers['Content-Type'] = 'application/json'
         ..body = jsonEncode(data);
     } else {
-      request = http.Request('GET', uri);
+      request = http.Request(delete ? 'DELETE' : 'GET', uri);
     }
     if (web && _user != null) {
       request.headers['X-Identity-ID'] = _user!.id.toString();
     }
-    if (web && data != null) {
+    if (web && (data != null || delete)) {
       final csrf = await _json('auth/csrf');
       _check(generation);
       request.headers['X-CSRFToken'] = csrf['csrfToken'] as String;
@@ -161,6 +170,14 @@ class CustomerSession extends ChangeNotifier {
   Future<AccountData> customerRequest(String path, {AccountData? data}) async {
     if (!hasCustomerAccess) throw const AccountError('unauthorized');
     return _json(path, data: data);
+  }
+
+  Future<void> removePaymentMethod(String id) async {
+    if (!hasCustomerAccess) throw const AccountError('unauthorized');
+    await _request(
+      'account/payment-methods/${Uri.encodeComponent(id)}',
+      delete: true,
+    );
   }
 
   Future<void> respondToOffer(String offerId, {required bool accept}) async {

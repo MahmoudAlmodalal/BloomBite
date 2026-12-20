@@ -2,6 +2,25 @@ import 'dart:math';
 
 import '../identity/customer_session.dart';
 
+class SavedPaymentMethod {
+  const SavedPaymentMethod(this.id, this.mask);
+
+  final String id;
+  final String mask;
+
+  static Future<List<SavedPaymentMethod>?> load(CustomerSession session) async {
+    final data = await session.customerRequest('account/payment-methods');
+    if (data['supported'] != true) return null;
+    return [
+      for (final method in (data['methods'] as List).whereType<AccountData>())
+        SavedPaymentMethod(
+          method['id'] as String,
+          method['masked_reference'] as String,
+        ),
+    ];
+  }
+}
+
 class LiveOrderEvent {
   const LiveOrderEvent({
     required this.id,
@@ -90,6 +109,19 @@ class LiveOrderLine {
       .toList(growable: false);
 }
 
+class PaymentReturn {
+  PaymentReturn.fromJson(AccountData data)
+    : cash = data['kind'] == 'cash',
+      status = data['status'] as String,
+      amount = data['amount'] as String,
+      currency = data['currency'] as String;
+
+  final bool cash;
+  final String status;
+  final String amount;
+  final String currency;
+}
+
 class LiveOrder {
   const LiveOrder({
     required this.id,
@@ -103,6 +135,9 @@ class LiveOrder {
     this.deliveryCode,
     this.approvedCash,
     required this.paymentStatus,
+    this.paymentUrl,
+    this.paymentMethods = const [],
+    this.returns = const [],
     required this.notes,
     required this.lines,
     required this.destinationName,
@@ -149,6 +184,14 @@ class LiveOrder {
       deliveryCode: json['delivery_code'] as String?,
       deliveryStatus: (json['delivery_status'] as String?) ?? '',
       paymentStatus: (json['payment_status'] as String?) ?? '',
+      paymentUrl: json['payment_url'] as String?,
+      paymentMethods: (json['payment_methods'] as List? ?? [])
+          .whereType<String>()
+          .toList(),
+      returns: (json['returns'] as List? ?? [])
+          .whereType<AccountData>()
+          .map(PaymentReturn.fromJson)
+          .toList(),
       notes: (json['notes'] as String?) ?? '',
       lines: rawLines
           .whereType<Map<String, dynamic>>()
@@ -195,6 +238,9 @@ class LiveOrder {
   final String? deliveryCode;
   final String? approvedCash;
   final String paymentStatus;
+  final String? paymentUrl;
+  final List<String> paymentMethods;
+  final List<PaymentReturn> returns;
   final String notes;
   final List<LiveOrderLine> lines;
   final String destinationName;
@@ -251,6 +297,8 @@ class LiveOrdersRepository {
     required String quoteId,
     required String paymentMethod,
     required String submissionKey,
+    bool saveMethod = false,
+    String? savedMethodId,
     String notes = '',
   }) async {
     final data = await session.customerRequest(
@@ -259,10 +307,26 @@ class LiveOrdersRepository {
         'quote_id': quoteId,
         'payment_method': paymentMethod,
         'submission_key': submissionKey,
+        if (saveMethod) 'save_method': true,
+        'saved_method_id': ?savedMethodId,
         'notes': notes,
       },
     );
     return LiveOrder.fromJson(data);
+  }
+
+  Future<LiveOrder> checkPayment(String id, {String? method}) async {
+    final data = await session.customerRequest(
+      'account/orders/${Uri.encodeComponent(id)}/payment',
+      data: {
+        if (method != null) ...{
+          'payment_method': method,
+          'submission_key': submissionKeyForQuote(id),
+        },
+      },
+    );
+    clearSubmissionKey(id);
+    return LiveOrder.fromJson(data['order'] as AccountData);
   }
 
   Future<List<LiveOrder>> listOrders({String scope = 'all'}) async {
@@ -315,6 +379,9 @@ String livePaymentStatusLabel(String status, bool isRtl) => switch (status) {
   'uncollected' => isRtl ? 'لم يُحصّل المبلغ' : 'Cash not collected',
   'cash_due' => isRtl ? 'نقدًا عند الاستلام' : 'Cash due on delivery',
   'pending_payment' => isRtl ? 'بانتظار إتمام الدفع' : 'Payment pending',
+  'failed' => isRtl ? 'فشل الدفع' : 'Payment failed',
+  'voided' => isRtl ? 'تم إلغاء عملية الدفع' : 'Payment voided',
+  'partially_refunded' => isRtl ? 'مسترد جزئيًا' : 'Partially refunded',
   'paid' => isRtl ? 'مدفوع' : 'Paid',
   'refunded' => isRtl ? 'مسترد' : 'Refunded',
   _ => status,

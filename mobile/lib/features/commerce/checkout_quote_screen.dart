@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/bloom_design.dart';
@@ -9,6 +7,7 @@ import '../delivery/destination.dart';
 import '../identity/customer_session.dart';
 import '../orders/live_orders.dart';
 import '../orders/live_receipt_screen.dart';
+import '../orders/payment_controls.dart';
 
 enum _PaymentMethod {
   cash('cash_on_delivery', 'الدفع نقدًا عند الاستلام', 'Cash on delivery'),
@@ -24,18 +23,6 @@ enum _PaymentMethod {
   final String id;
   final String ar;
   final String en;
-}
-
-Future<bool> _supportsApplePay() async {
-  if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
-  try {
-    const channel = MethodChannel('bloombite/payments');
-    return await channel.invokeMethod<bool>('canMakePayments') == true;
-  } on MissingPluginException {
-    return false;
-  } on PlatformException {
-    return false;
-  }
 }
 
 class CheckoutQuoteScreen extends StatefulWidget {
@@ -67,6 +54,9 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
   List<String> _noticeReasons = const [];
   List<_PaymentMethod> _paymentMethods = const [];
   _PaymentMethod? _paymentMethod;
+  List<SavedPaymentMethod>? _saved;
+  String? _savedId;
+  bool _save = false;
   final TextEditingController _notesController = TextEditingController();
   late LiveOrdersRepository _ordersRepository;
   int _requestSeq = 0;
@@ -315,7 +305,7 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       _errorDetails = null;
     });
     try {
-      final applePaySupported = await _supportsApplePay();
+      final applePaySupported = await supportsApplePay();
       if (!mounted || seq != _requestSeq) return;
       final data = await widget.session.customerRequest(
         'account/quote/review',
@@ -327,7 +317,19 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       if (!mounted || seq != _requestSeq) return;
       final offered = data['payment_methods'];
       final applePay = applePaySupported && data['apple_pay_route'] == 'ios';
+      List<SavedPaymentMethod>? saved;
+      if (offered is List && offered.contains('electronic')) {
+        try {
+          saved = await SavedPaymentMethod.load(widget.session);
+        } catch (_) {
+          // Hosted collection remains available without saved instruments.
+        }
+        if (!mounted || seq != _requestSeq) return;
+      }
       setState(() {
+        _saved = saved;
+        _savedId = null;
+        _save = false;
         _paymentMethods = _PaymentMethod.values.where((method) {
           if (method == _PaymentMethod.applePay && !applePay) return false;
           return offered is List && offered.contains(method.id);
@@ -427,6 +429,8 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
       final order = await _ordersRepository.placeOrder(
         quoteId: quoteId,
         paymentMethod: method.id,
+        saveMethod: method == _PaymentMethod.electronic && _save,
+        savedMethodId: method == _PaymentMethod.electronic ? _savedId : null,
         submissionKey: submissionKey,
         notes: notes,
       );
@@ -700,6 +704,23 @@ class _CheckoutQuoteScreenState extends State<CheckoutQuoteScreen> {
                               ),
                           ],
                         ),
+                      if (_paymentMethod == _PaymentMethod.electronic && _saved != null) ...[
+                        for (final option in _saved!)
+                          ChoiceChip(
+                            label: Text(option.mask, textDirection: TextDirection.ltr),
+                            selected: _savedId == option.id,
+                            onSelected: _placing ? null : (selected) => setState(() {
+                              _savedId = selected ? option.id : null;
+                              _save = false;
+                            }),
+                          ),
+                        if (_savedId == null)
+                          CheckboxListTile(
+                            value: _save,
+                            onChanged: _placing ? null : (value) => setState(() => _save = value == true),
+                            title: Text(bbCopy(context, 'حفظ طريقة الدفع هذه', 'Save this payment method')),
+                          ),
+                      ],
                       TextField(
                         key: const ValueKey('order-notes-field'),
                         controller: _notesController,

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../delivery/destination_screen.dart';
+import '../account/saved_methods_screen.dart';
 import 'customer_session.dart';
 
 enum _Step {
@@ -404,6 +405,14 @@ class _CustomerScreenState extends State<CustomerScreen> {
                     onPressed: busy ? null : () => run(submit),
                     child: Text(title),
                   ),
+                  if (profile)
+                    link(label('Payment methods', 'طرق الدفع'), () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SavedMethodsScreen(session: session),
+                        ),
+                      );
+                    }),
                   if (profile && widget.favoritesPage != null)
                     link(label('Favorites', 'المفضلة'), () {
                       Navigator.of(context).push(

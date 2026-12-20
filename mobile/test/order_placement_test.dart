@@ -87,6 +87,7 @@ Future<void> openReviewedCheckout(
   List<String> methods = const ['cash_on_delivery'],
   String? applePayRoute,
   void Function(AccountData)? onReview,
+  AccountData? savedMethods,
 }) async {
   final session = CustomerSession(
     client: MockClient((request) async {
@@ -106,6 +107,9 @@ Future<void> openReviewedCheckout(
       }
       if (request.url.path.endsWith('/account/quote')) {
         return reply(quote(quoteId: 'reviewed-q1', reviewed: false));
+      }
+      if (savedMethods != null && request.url.path.endsWith('/account/payment-methods')) {
+        return reply(savedMethods);
       }
       if (request.url.path.endsWith('/account/orders')) {
         return onOrder(request);
@@ -141,6 +145,41 @@ Future<void> openReviewedCheckout(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  for (final reuse in [false, true]) {
+    testWidgets('hosted checkout sends only consent or masked selection (reuse=$reuse)', (tester) async {
+      AccountData? submitted;
+      await openReviewedCheckout(
+        tester,
+        (request) async {
+          submitted = jsonDecode(request.body) as AccountData;
+          return reply({
+            ...orderJson(paymentMethod: 'electronic', orderStatus: 'awaiting_payment', paymentStatus: 'pending_payment'),
+            'payment_url': '/api/v1/payments/simulator/11111111-1111-4111-8111-111111111111',
+          }, 201);
+        },
+        methods: const ['electronic'],
+        savedMethods: {
+          'supported': true,
+          'methods': [
+            if (reuse) {'id': 'saved-id', 'masked_reference': '•••• 4242'},
+          ],
+        },
+      );
+      final option = find.text(reuse ? '•••• 4242' : 'Save this payment method');
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      final place = find.widgetWithText(OutlinedButton, 'Place order');
+      await tester.ensureVisible(place);
+      await tester.tap(place);
+      await tester.pumpAndSettle();
+      expect(submitted!['save_method'], reuse ? null : true);
+      expect(submitted!['saved_method_id'], reuse ? 'saved-id' : null);
+      expect(submitted.toString(), isNot(contains('4242')));
+      expect(find.text('Continue payment'), findsOneWidget);
+    });
+  }
 
   testWidgets('placing COD order sends notes + stable key and shows live receipt', (tester) async {
     final orderRequests = <AccountData>[];

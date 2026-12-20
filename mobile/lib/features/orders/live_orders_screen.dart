@@ -5,6 +5,7 @@ import '../identity/customer_session.dart';
 import 'live_order_detail_screen.dart';
 import 'live_orders.dart';
 import 'order_reorder_button.dart';
+import 'payment_returns.dart';
 
 class LiveOrdersScreen extends StatefulWidget {
   const LiveOrdersScreen({
@@ -243,16 +244,19 @@ class _LiveOrdersScreenState extends State<LiveOrdersScreen> {
           colors: colors,
           session: widget.session,
           onOpenCart: widget.onOpenCart,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => LiveOrderDetailScreen(
-                session: widget.session,
-                orderId: order.id,
-                actionBuilder: widget.detailActionBuilder,
-                onOpenCart: widget.onOpenCart,
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LiveOrderDetailScreen(
+                  session: widget.session,
+                  orderId: order.id,
+                  actionBuilder: widget.detailActionBuilder,
+                  onOpenCart: widget.onOpenCart,
+                ),
               ),
-            ),
-          ),
+            );
+            if (mounted) _load();
+          },
         );
       },
     );
@@ -361,12 +365,14 @@ class _OrderSummaryCard extends StatelessWidget {
                   ),
                 ],
               ),
-              OrderReorderButton(
-                session: session,
-                orderId: order.id,
-                onOpenCart: onOpenCart,
-                compact: true,
-              ),
+              if (order.returns.isNotEmpty) PaymentReturns(order.returns),
+              if (order.orderStatus != 'awaiting_payment')
+                OrderReorderButton(
+                  session: session,
+                  orderId: order.id,
+                  onOpenCart: onOpenCart,
+                  compact: true,
+                ),
             ],
           ),
         ),
