@@ -42,6 +42,9 @@ import 'features/onboarding/onboarding.dart';
 import 'features/onboarding/demo_auth_screen.dart';
 import 'features/onboarding/home_loading.dart';
 import 'features/onboarding/location_screen.dart';
+import 'features/orders/customer_inbox.dart';
+import 'features/orders/customer_inbox_screen.dart';
+import 'features/orders/live_order_detail_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/orders/live_orders_screen.dart';
 import 'features/orders/order_details_screen.dart';
@@ -77,12 +80,14 @@ class BloomBiteApp extends StatefulWidget {
     this.repository,
     this.session,
     this.discoveryRepository,
+    this.initialRoute,
   });
   final bool english, dark, preview;
   final String? previewBoard;
   final CatalogRepository? repository;
   final CustomerSession? session;
   final DiscoveryRepository? discoveryRepository;
+  final String? initialRoute;
 
   @override
   State<BloomBiteApp> createState() => _BloomBiteAppState();
@@ -179,6 +184,80 @@ class _BloomBiteAppState extends State<BloomBiteApp>
     }
   }
 
+  Widget _liveOrdersRoute(CustomerSession session) => CustomerScreen(
+    session: session,
+    destination: (context) => LiveOrdersScreen(
+      session: session,
+      onOpenCart: () {
+        _live?.reloadServer();
+        showBloomPage(context, _liveCart);
+      },
+    ),
+  );
+
+  Widget _liveInboxRoute(
+    CustomerSession session, {
+    InboxFilter initialFilter = InboxFilter.all,
+  }) => CustomerScreen(
+    session: session,
+    destination: (inboxContext) => CustomerInboxScreen(
+      session: session,
+      initialFilter: initialFilter,
+      onTrackOrders: () => Navigator.of(inboxContext).pushNamed('/orders'),
+      onOpenOrder: (orderId) => Navigator.of(
+        inboxContext,
+      ).pushNamed('/orders/${Uri.encodeComponent(orderId)}'),
+    ),
+  );
+
+  Widget _liveOrderDetailRoute(CustomerSession session, String orderId) =>
+      CustomerScreen(
+        session: session,
+        destination: (detailContext) => LiveOrderDetailScreen(
+          session: session,
+          orderId: orderId,
+          onOpenCart: () {
+            _live?.reloadServer();
+            showBloomPage(detailContext, _liveCart);
+          },
+          onOrders: () => Navigator.of(detailContext).pushNamed('/orders'),
+          onInbox: () => Navigator.of(detailContext).pushNamed('/inbox'),
+        ),
+      );
+
+  Route<void>? _appRoute(RouteSettings settings) {
+    final session = widget.session;
+    if (session != null && !widget.preview) {
+      final link = parseCustomerDeepLink(settings.name);
+      if (link != null) {
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => switch (link) {
+            InboxDeepLink(:final initialFilter) => _liveInboxRoute(
+              session,
+              initialFilter: initialFilter,
+            ),
+            OrdersListDeepLink() => _liveOrdersRoute(session),
+            OrderDetailDeepLink(:final orderId) => _liveOrderDetailRoute(
+              session,
+              orderId,
+            ),
+            InvalidOrderDeepLink() => CustomerScreen(
+              session: session,
+              destination: (fallbackContext) => OrderLinkFallbackScreen(
+                onOrders: () =>
+                    Navigator.of(fallbackContext).pushNamed('/orders'),
+                onInbox: () =>
+                    Navigator.of(fallbackContext).pushNamed('/inbox'),
+              ),
+            ),
+          },
+        );
+      }
+    }
+    return _catalogRoute(settings);
+  }
+
   Route<void>? _catalogRoute(RouteSettings settings) {
     final repository = widget.repository;
     final path = Uri.tryParse(settings.name ?? '')?.pathSegments;
@@ -233,37 +312,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
         ? widget.dark
         : session!.user!.theme == 'dark';
     final p = BloomColors(dark);
-    return MaterialApp(
-      key: ValueKey(_navigationRevision),
-      scaffoldMessengerKey: _messenger,
-      title: 'BloomBite',
-      onGenerateRoute: _catalogRoute,
-      debugShowCheckedModeBanner: false,
-      builder: (context, child) => Stack(
-        fit: StackFit.expand,
-        children: [
-          ExcludeFocus(
-            excluding: _shielded,
-            child: Offstage(offstage: _shielded, child: child),
-          ),
-          if (_shielded)
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
-        ],
-      ),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      locale: Locale(english ? 'en' : 'ar'),
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        brightness: dark ? Brightness.dark : Brightness.light,
-        fontFamily: 'Almarai',
-        scaffoldBackgroundColor: p.background,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: p.brand,
-          brightness: dark ? Brightness.dark : Brightness.light,
-        ),
-      ),
-      home: Builder(
-        builder: (context) {
+    Widget homeBuilder(BuildContext context) {
           late final WidgetBuilder product, restaurant, cancelled, tracking;
           Widget coupons(BuildContext _) => CouponsScreen(preview: preview);
           Widget payments(BuildContext _) =>
@@ -328,16 +377,8 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             next: (_) => slide(WelcomeStep.restaurants),
           );
           late final WidgetBuilder account;
-          Widget liveOrders() => CustomerScreen(
-            session: session!,
-            destination: (context) => LiveOrdersScreen(
-              session: session,
-              onOpenCart: () {
-                _live?.reloadServer();
-                showBloomPage(context, cart);
-              },
-            ),
-          );
+          Widget liveOrders() => _liveOrdersRoute(session!);
+          Widget liveInbox() => _liveInboxRoute(session!);
           Widget help(BuildContext _) => HelpScreen(
             preview: preview,
             onCart: cart,
@@ -363,12 +404,14 @@ class _BloomBiteAppState extends State<BloomBiteApp>
             onDetails: (_) => detailsPage(returnToTracking: true),
             onHelp: help,
           );
-          Widget notifications(BuildContext _) => NotificationsScreen(
-            preview: preview,
-            onTracking: session == null ? tracking : null,
-            onLiveOrders: session != null ? (_) => liveOrders() : null,
-            onRating: (_) => RateOrderScreen(preview: preview),
-          );
+          Widget notifications(BuildContext _) => session != null && !preview
+              ? liveInbox()
+              : NotificationsScreen(
+                  preview: preview,
+                  onTracking: session == null ? tracking : null,
+                  onLiveOrders: session != null ? (_) => liveOrders() : null,
+                  onRating: (_) => RateOrderScreen(preview: preview),
+                );
           late final WidgetBuilder emptyOrders;
           Widget orders({bool fromAccount = false}) {
             if (session != null) {
@@ -431,6 +474,7 @@ class _BloomBiteAppState extends State<BloomBiteApp>
               ? (_) => CustomerScreen(
                   session: session,
                   favoritesPage: _favorites == null ? null : liveFavorites,
+                  inboxPage: preview ? null : (_) => liveInbox(),
                 )
               : (_) => AccountScreen(
                   preview: preview,
@@ -711,8 +755,59 @@ class _BloomBiteAppState extends State<BloomBiteApp>
               onCartAdd: (dish) => addPopular(context, dish),
             ),
           );
-        },
+    }
+    final candidateRoute =
+        widget.initialRoute ??
+        WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    final deepInitial =
+        _navigationRevision == 0 &&
+            session != null &&
+            !preview &&
+            candidateRoute != '/' &&
+            parseCustomerDeepLink(candidateRoute) != null
+        ? candidateRoute
+        : null;
+    return MaterialApp(
+      key: ValueKey(_navigationRevision),
+      scaffoldMessengerKey: _messenger,
+      title: 'BloomBite',
+      onGenerateRoute: _appRoute,
+      onGenerateInitialRoutes: deepInitial == null
+          ? null
+          : (route) {
+              final homeRoute = MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/'),
+                builder: homeBuilder,
+              );
+              final deep = _appRoute(RouteSettings(name: route));
+              return deep == null ? [homeRoute] : [homeRoute, deep];
+            },
+      initialRoute: deepInitial,
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
+            excluding: _shielded,
+            child: Offstage(offstage: _shielded, child: child),
+          ),
+          if (_shielded)
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        ],
       ),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      locale: Locale(english ? 'en' : 'ar'),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        fontFamily: 'Almarai',
+        scaffoldBackgroundColor: p.background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: p.brand,
+          brightness: dark ? Brightness.dark : Brightness.light,
+        ),
+      ),
+      home: deepInitial == null ? Builder(builder: homeBuilder) : null,
     );
   }
 }

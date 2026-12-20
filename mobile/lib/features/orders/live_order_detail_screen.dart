@@ -17,12 +17,16 @@ class LiveOrderDetailScreen extends StatefulWidget {
     required this.orderId,
     this.actionBuilder,
     this.onOpenCart,
+    this.onOrders,
+    this.onInbox,
   });
 
   final CustomerSession session;
   final String orderId;
   final Widget Function(LiveOrder order, VoidCallback refresh)? actionBuilder;
   final VoidCallback? onOpenCart;
+  final VoidCallback? onOrders;
+  final VoidCallback? onInbox;
 
   @override
   State<LiveOrderDetailScreen> createState() => _LiveOrderDetailScreenState();
@@ -39,10 +43,14 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
   Timer? _locationExpiry;
   DriverLocation? _position;
   bool _foreground = true;
+  int? _ownerId;
 
   @override
   void initState() {
     super.initState();
+    _ownerId = widget.session.hasCustomerAccess
+        ? widget.session.user?.id
+        : null;
     WidgetsBinding.instance.addObserver(this);
     widget.session.addListener(_sessionChanged);
     _load();
@@ -58,7 +66,16 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
   }
 
   void _sessionChanged() {
-    if (!widget.session.hasCustomerAccess) _load();
+    final nextOwner = widget.session.hasCustomerAccess
+        ? widget.session.user?.id
+        : null;
+    if (nextOwner == _ownerId) return;
+    _ownerId = nextOwner;
+    _poll?.cancel();
+    _locationExpiry?.cancel();
+    _position = null;
+    setState(() => _order = null);
+    _load();
   }
 
   @override
@@ -103,6 +120,9 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
     _poll?.cancel();
     final requestId = ++_loadId;
     if (!widget.session.hasCustomerAccess) {
+      _ownerId = null;
+      _locationExpiry?.cancel();
+      _position = null;
       setState(() {
         _order = null;
         _loading = false;
@@ -110,21 +130,28 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
       });
       return;
     }
+    final ownerId = widget.session.user?.id;
+    _ownerId = ownerId;
     setState(() {
       _loading = true;
     });
     try {
       final order = await _repo.getOrder(widget.orderId);
-      if (!mounted || requestId != _loadId) return;
+      if (!mounted || requestId != _loadId || ownerId != _ownerId) return;
       _confirmed(order);
     } catch (err) {
-      if (!mounted || requestId != _loadId) return;
+      if (!mounted || requestId != _loadId || ownerId != _ownerId) return;
       final error = err is AccountError ? err : const AccountError('network');
       final denied = const {
         'unauthorized',
+        'forbidden',
         'order_not_found',
         'stale',
       }.contains(error.code);
+      if (denied) {
+        _locationExpiry?.cancel();
+        _position = null;
+      }
       setState(() {
         if (denied) _order = null;
         _loading = false;
@@ -164,6 +191,7 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
     if (_error != null && _order == null) {
       final code = _error!.code;
       final notFound = code == 'order_not_found';
+      final forbidden = code == 'forbidden';
       final unauthorized = code == 'unauthorized';
       return Center(
         child: Padding(
@@ -175,6 +203,12 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
               Text(
                 notFound
                     ? bbCopy(context, 'الطلب غير موجود', 'Order not found')
+                    : forbidden
+                    ? bbCopy(
+                        context,
+                        'لا يمكنك الوصول إلى هذا الطلب.',
+                        'You do not have access to this order.',
+                      )
                     : unauthorized
                     ? bbCopy(
                         context,
@@ -189,7 +223,29 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
                 style: bbText(16, colors.text, weight: 700),
                 textAlign: TextAlign.center,
               ),
-              if (!notFound && !unauthorized)
+              if (notFound || forbidden)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (widget.onOrders != null)
+                      FilledButton.tonal(
+                        onPressed: widget.onOrders,
+                        child: Text(
+                          bbCopy(context, 'عرض طلباتي', 'View my orders'),
+                        ),
+                      ),
+                    if (widget.onInbox != null)
+                      OutlinedButton(
+                        onPressed: widget.onInbox,
+                        child: Text(
+                          bbCopy(context, 'فتح الصندوق', 'Open inbox'),
+                        ),
+                      ),
+                  ],
+                )
+              else if (!unauthorized)
                 FilledButton(
                   onPressed: _load,
                   child: Text(bbCopy(context, 'إعادة المحاولة', 'Retry')),

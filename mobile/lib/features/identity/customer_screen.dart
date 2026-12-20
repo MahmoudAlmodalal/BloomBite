@@ -25,11 +25,13 @@ class CustomerScreen extends StatefulWidget {
     required this.session,
     this.destination,
     this.favoritesPage,
+    this.inboxPage,
     this.onAuthenticated,
   });
   final CustomerSession session;
   final WidgetBuilder? destination;
   final WidgetBuilder? favoritesPage;
+  final WidgetBuilder? inboxPage;
   final VoidCallback? onAuthenticated;
 
   @override
@@ -69,9 +71,17 @@ class _CustomerScreenState extends State<CustomerScreen> {
   }
 
   void refresh() {
-    if (checking || busy || step != _Step.profile || session.user == null) {
+    if (checking || busy) return;
+    if (session.user == null) {
+      if (widget.destination != null && step != _Step.login) {
+        setState(() {
+          step = _Step.login;
+          message = null;
+        });
+      }
       return;
     }
+    if (step != _Step.profile) return;
     setState(() => loadProfile(preserveEdits: true));
   }
 
@@ -417,6 +427,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
                     link(label('Favorites', 'المفضلة'), () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(builder: widget.favoritesPage!),
+                      );
+                    }),
+                  if (profile && widget.inboxPage != null)
+                    link(label('Inbox', 'صندوق الإشعارات'), () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: widget.inboxPage!),
                       );
                     }),
                   if (step == _Step.login || profile)
