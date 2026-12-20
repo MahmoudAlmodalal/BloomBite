@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.cart",
     "apps.orders",
     "apps.notifications",
+    "apps.reviews",
 ]
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 AUTH_USER_MODEL = "accounts.User"

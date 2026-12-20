@@ -14,6 +14,7 @@ import {
 import styles from "./live-orders.module.css";
 import { OrderCancelControls } from "./order-cancel-controls";
 import { OrderReorderButton } from "./order-reorder-button";
+import { OrderReviewSection } from "./order-review-section";
 
 type SlotRenderer = ReactNode | ((order: LiveOrder, refresh: () => void) => ReactNode);
 
@@ -25,6 +26,8 @@ type Props = {
   cancelSlot?: SlotRenderer;
   /** Mount slot for Wave 3 (#73) reorder controls. */
   reorderSlot?: SlotRenderer;
+  /** Mount slot for #106 customer review controls. */
+  reviewSlot?: SlotRenderer;
 };
 
 function lineIdentity(line: LiveOrder["lines"][number], index: number) {
@@ -93,6 +96,7 @@ export function LiveOrderDetail({
   theme = "light",
   cancelSlot,
   reorderSlot,
+  reviewSlot,
 }: Props) {
   const en = locale === "en";
   const root = appRoot(locale, theme);
@@ -360,6 +364,11 @@ export function LiveOrderDetail({
               ) : (
                 <OrderReorderButton orderId={order.id} locale={locale} theme={theme} />
               )}
+              {reviewSlot !== undefined ? (
+                renderSlot(reviewSlot, order, handleRefresh)
+              ) : order.order_status === "delivered" && order.delivery_status === "delivered" ? (
+                <OrderReviewSection key={order.id} order={order} locale={locale} />
+              ) : null}
 
               <section className={styles.card} aria-labelledby="detail-items-title">
                 <h2 id="detail-items-title" className={styles.sectionTitle}>
