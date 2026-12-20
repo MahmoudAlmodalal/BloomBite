@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { authenticator, button, delivered, signIn } from "./identity-helpers";
 
 const consolePath = "/api/v1/staff/console";
@@ -97,6 +97,13 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
     await test.step("roll the saved draft forward and back without submitting it again", async () => {
       const dashboard = "/admin/restaurants";
       const query = "?restaurant_id=" + id;
+      const revision = admin.locator('[name="revision"]').first();
+      const initialRevision = Number(await revision.inputValue());
+      const methods: string[] = [];
+      const recordNavigation = (req: Request) => {
+        if (req.isNavigationRequest()) methods.push(req.method());
+      };
+      admin.on("request", recordNavigation);
       for (const [origin, from, to] of [
         ["http://127.0.0.1:3212", consolePath, dashboard],
         ["http://127.0.0.1:3210", dashboard, consolePath],
@@ -108,7 +115,15 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
         await expect(admin.locator("bdi").filter({ hasText: "/" + slug })).toBeVisible();
         await expect(admin.locator('[name="restaurant_id"]').first()).toHaveValue(id);
         expect((await request.get(origin + from + query)).status()).toBe(401);
+        if (to === dashboard) {
+          await admin.getByLabel("English name").fill("Almond House Draft");
+          await decide(admin, "save");
+        }
       }
+      admin.off("request", recordNavigation);
+      expect(methods).toEqual(["GET", "GET", "POST", "GET", "GET"]);
+      await expect(admin.getByLabel("English name")).toHaveValue("Almond House Draft");
+      await expect(revision).toHaveValue(String(initialRevision + 1));
     });
   }
   await admin.getByLabel("Owner email").fill(ownerEmail);

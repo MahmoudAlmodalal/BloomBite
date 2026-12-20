@@ -150,7 +150,7 @@ def main():
         MERCHANT_DRIVERS_ENABLED="true",
         PLATFORM_DRIVERS_ENABLED="true",
         POSTGRES_DB="browser_" + secrets.token_hex(8),
-        WEB_ORIGINS="http://127.0.0.1:3210",
+        WEB_ORIGINS="http://127.0.0.1:3210,http://127.0.0.1:3212",
         EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     )
     django.setup()

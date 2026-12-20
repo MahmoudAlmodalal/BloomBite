@@ -5,12 +5,13 @@ import { GET, POST } from "../src/app/api/v1/[...path]/route.ts";
 
 const legacy = "/api/v1/staff/console";
 const dashboard = "/admin/restaurants";
+const directions = [["next", legacy, dashboard], ["legacy", dashboard, legacy]];
 const id = "a1b2c3d4-e5f6-4789-abcd-555555555555";
 const request = (path, options) => new NextRequest("https://shop.test" + path, options);
 
 test("restaurant rollout redirects only safe navigation context in both directions", async () => {
   const query = "?restaurant_id=" + id + "&state=draft&page=2";
-  for (const [flag, from, to] of [["next", legacy, dashboard], ["legacy", dashboard, legacy]]) {
+  for (const [flag, from, to] of directions) {
     process.env.DASHBOARD_RESTAURANTS = flag;
     const result = await GET(request(from + query + "&token=secret&next=https://bad.test"));
     assert.equal(result.status, 307);
@@ -31,7 +32,7 @@ test("a stale form saves once, then each switch reads once with the same session
     return new Response(saved);
   });
   const headers = { cookie: "bb_session=staff; unrelated=drop", "x-identity-id": "42", "x-csrftoken": "proof" };
-  for (const [flag, from, to] of [["next", legacy, dashboard], ["legacy", dashboard, legacy]]) {
+  for (const [flag, from, to] of directions) {
     process.env.DASHBOARD_RESTAURANTS = flag;
     const body = "action=save&name=" + flag;
     const result = await POST(request(from, { method: "POST", headers, body }));
