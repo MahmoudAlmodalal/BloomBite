@@ -193,6 +193,37 @@ class CustomerSession extends ChangeNotifier {
     );
   }
 
+  Future<List<AccountData>> driverAlerts({String? locale}) async {
+    final grant = _driverGrant;
+    if (!driver || grant == null) throw const AccountError('unauthorized');
+    final query = Uri(
+      queryParameters: {
+        'grant_id': '$grant',
+        if (locale == 'en' || locale == 'ar') 'locale': locale!,
+      },
+    ).query;
+    final result = await _json('delivery/alerts?$query');
+    if (_driverGrant != grant) throw const AccountError('stale');
+    final raw = result['alerts'];
+    if (raw is! List) throw const AccountError('invalid');
+    return raw.cast<AccountData>();
+  }
+
+  Future<AccountData> openDriverAlert(String offerId, {String? locale}) async {
+    final grant = _driverGrant;
+    if (!driver || grant == null) throw const AccountError('unauthorized');
+    final query = Uri(
+      queryParameters: {
+        'grant_id': '$grant',
+        'offer_id': offerId,
+        if (locale == 'en' || locale == 'ar') 'locale': locale!,
+      },
+    ).query;
+    final result = await _json('delivery/alerts/open?$query');
+    if (_driverGrant != grant) throw const AccountError('stale');
+    return result;
+  }
+
   Future<void> shareDriverLocation({
     required String offerId,
     required int attempt,

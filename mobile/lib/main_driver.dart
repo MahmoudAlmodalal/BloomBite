@@ -40,6 +40,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   final email = TextEditingController();
   final password = TextEditingController();
   Timer? poll;
+  Timer? alertPoll;
   bool busy = true;
   bool foreground = true;
   bool retryOnResume = false;
@@ -47,12 +48,197 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   String? delivered;
   String? historyDate;
   AccountData? shift;
+  List<AccountData> alerts = const [];
+  Set<String> _seenAlertIds = {};
+  bool _alertsLoaded = false;
+  bool alertsDelayed = false;
+  bool openingAlert = false;
+  String? alertNotice;
+  String? focusedOfferId;
+  int _alertGeneration = 0;
+  final Map<String, GlobalKey> _tripKeys = {};
   String? unavailableFor;
   (String, int)? sharing;
   Timer? nextReading;
   int generation = 0;
   bool locating = false;
   bool resumeSharing = false;
+
+  void _clearAlerts() {
+    _alertGeneration++;
+    alerts = const [];
+    _seenAlertIds = {};
+    _alertsLoaded = false;
+    alertsDelayed = false;
+    openingAlert = false;
+    alertNotice = null;
+    focusedOfferId = null;
+  }
+
+  List<AccountData> _dedupeAlerts(List<AccountData> raw) {
+    final seen = <String>{};
+    final result = <AccountData>[];
+    for (final item in raw) {
+      final id = item['id'];
+      if (id is! String || id.isEmpty || !seen.add(id)) continue;
+      result.add(item);
+    }
+    return result;
+  }
+
+  void _dismissAlertForOffer(String offerId) {
+    _alertGeneration++;
+    alerts = [
+      for (final item in alerts)
+        if (item['offer_id'] != offerId) item,
+    ];
+  }
+
+  String _alertLocale() => language == 'ar' ? 'ar' : 'en';
+
+  Future<void> _refreshAlerts({bool refreshOnNew = true}) async {
+    if (!mounted || !foreground || session.user == null || shift == null) return;
+    final cycle = ++_alertGeneration;
+    try {
+      final raw = await session.driverAlerts(locale: _alertLocale());
+      if (!mounted || cycle != _alertGeneration || !foreground || session.user == null) {
+        return;
+      }
+      final unique = _dedupeAlerts(raw);
+      final hadNew =
+          _alertsLoaded && unique.any((item) => !_seenAlertIds.contains(item['id']));
+      setState(() {
+        _seenAlertIds = {for (final item in unique) item['id'] as String};
+        _alertsLoaded = true;
+        alerts = unique;
+        alertsDelayed = false;
+      });
+      if (hadNew && refreshOnNew && !busy) {
+        unawaited(_load(refreshAlertsAfter: false));
+      }
+    } catch (e) {
+      if (!mounted || cycle != _alertGeneration) return;
+      if (e is AccountError &&
+          (e.code == 'unauthorized' ||
+              e.code == 'forbidden' ||
+              e.code == 'driver_not_approved')) {
+        setState(() {
+          _clearAlerts();
+          _stopSharing();
+          shift = null;
+          error = e.code;
+        });
+      } else {
+        setState(() => alertsDelayed = true);
+      }
+    }
+  }
+
+  Future<void> _openAlert(AccountData alert) async {
+    if (openingAlert || busy) return;
+    final offerId = alert['offer_id'];
+    final alertId = alert['id'];
+    if (offerId is! String || alertId is! String) return;
+    setState(() {
+      openingAlert = true;
+      alertNotice = null;
+    });
+    try {
+      final result = await session.openDriverAlert(
+        offerId,
+        locale: _alertLocale(),
+      );
+      if (!mounted || !foreground || session.user == null) return;
+      if (result['actionable'] == true && result['trip'] is AccountData) {
+        setState(() {
+          focusedOfferId = offerId;
+          alertNotice = null;
+        });
+        await _load(refreshAlertsAfter: false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = _tripKeys[offerId]?.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 200));
+          }
+        });
+      } else {
+        _removeStaleOffer(
+          offerId,
+          label(
+            'This offer is no longer available.',
+            'لم يعد هذا العرض متاحًا.',
+          ),
+        );
+        await _load(refreshAlertsAfter: false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      if (e is AccountError &&
+          (e.code == 'offer_expired' ||
+              e.code == 'offer_unavailable' ||
+              e.code == 'offer_not_found')) {
+        final reason = e.details?['reason'];
+        final message = e.code == 'offer_expired'
+            ? label(
+                'This offer has expired and cannot be accepted.',
+                'انتهت صلاحية هذا العرض ولا يمكن قبوله.',
+              )
+            : (reason == 'released' || reason == 'withdrawn')
+            ? label(
+                'This offer was reassigned or withdrawn and cannot be acted on.',
+                'أُعيد تعيين هذا العرض أو سُحب ولا يمكن تنفيذه.',
+              )
+            : reason == 'driver_unavailable'
+            ? label(
+                'Turn availability on to respond to offers.',
+                'فعّل حالة التوافر للرد على العروض.',
+              )
+            : label(
+                'This offer is no longer available.',
+                'لم يعد هذا العرض متاحًا.',
+              );
+        _removeStaleOffer(offerId, message);
+        await _load(refreshAlertsAfter: false);
+      } else if (e is AccountError &&
+          (e.code == 'unauthorized' ||
+              e.code == 'forbidden' ||
+              e.code == 'driver_not_approved')) {
+        setState(() {
+          _clearAlerts();
+          _stopSharing();
+          shift = null;
+          error = e.code;
+        });
+      } else {
+        setState(() {
+          alertsDelayed = true;
+          alertNotice = label(
+            'Could not open this alert. Tap Refresh to check offers.',
+            'تعذر فتح هذا التنبيه. اضغط تحديث للتحقق من العروض.',
+          );
+        });
+      }
+    } finally {
+      if (mounted) setState(() => openingAlert = false);
+    }
+  }
+
+  void _removeStaleOffer(String offerId, String message) {
+    setState(() {
+      _dismissAlertForOffer(offerId);
+      if (focusedOfferId == offerId) focusedOfferId = null;
+      alertNotice = message;
+      if (shift case final data?) {
+        shift = {
+          ...data,
+          'trips': [
+            for (final trip in (data['trips'] as List? ?? []).cast<AccountData>())
+              if (trip['offer_id'] != offerId) trip,
+          ],
+        };
+      }
+    });
+  }
 
   void _stopSharing() {
     generation++;
@@ -128,11 +314,17 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     poll = Timer.periodic(const Duration(seconds: 30), (_) {
       if (foreground && !busy && session.user != null) _load();
     });
+    alertPoll = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (foreground && !busy && session.user != null && shift != null) {
+        _refreshAlerts();
+      }
+    });
   }
 
   @override
   void dispose() {
     poll?.cancel();
+    alertPoll?.cancel();
     _stopSharing();
     WidgetsBinding.instance.removeObserver(this);
     session.removeListener(_identityChanged);
@@ -144,6 +336,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
 
   void _identityChanged() {
     _stopSharing();
+    _clearAlerts();
     setState(() {
       shift = null;
       historyDate = null;
@@ -162,6 +355,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     }
     setState(() {
       foreground = state == AppLifecycleState.resumed;
+      if (!foreground) _clearAlerts();
       shift = null;
     });
     if (foreground && session.user != null) {
@@ -177,7 +371,9 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     Future<void> Function()? beforeRefresh,
     AccountData? endedTrip,
     bool? available,
+    bool refreshAlertsAfter = true,
   }) async {
+    bool shouldFetchAlerts = false;
     setState(() {
       busy = true;
       error = null;
@@ -216,6 +412,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       }
       if (mounted && foreground && !retryOnResume && session.user != null) {
         shift = data;
+        shouldFetchAlerts = refreshAlertsAfter;
         if (sharing != null) {
           final trips = (data['trips'] as List? ?? []).cast<AccountData>();
           if (!trips.any(
@@ -234,6 +431,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       error = e is AccountError ? e.code : 'offline';
       if (error != 'invalid_pickup_code' && error != 'invalid_delivery_code') {
         _stopSharing();
+        _clearAlerts();
         shift = null;
       }
     } finally {
@@ -242,6 +440,8 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
         if (retryOnResume) {
           retryOnResume = false;
           if (session.user != null) _load();
+        } else if (shouldFetchAlerts) {
+          await _refreshAlerts(refreshOnNew: false);
         }
       }
     }
@@ -344,9 +544,55 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
                 ),
           style: bbText(18, colors.secondary),
         ),
+        if (alertsDelayed)
+          Text(
+            label(
+              'Alerts delayed. Tap Refresh to check offers.',
+              'تأخرت التنبيهات. اضغط تحديث للتحقق من العروض.',
+            ),
+            style: bbText(14, colors.secondary),
+          ),
+        if (alertNotice != null)
+          Text(
+            alertNotice!,
+            style: bbText(14, colors.brandText),
+          ),
+        for (final alert in alerts)
+          Card(
+            key: ValueKey('alert-${alert['id']}'),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colors.brand),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    alert['title'] as String? ?? '',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  if (alert['message'] case final String msg when msg.isNotEmpty)
+                    Text(msg),
+                  OutlinedButton(
+                    onPressed: busy || openingAlert
+                        ? null
+                        : () => _openAlert(alert),
+                    child: Text(label('Open offer', 'فتح العرض')),
+                  ),
+                ],
+              ),
+            ),
+          ),
         for (final trip in (data['trips'] as List? ?? []).cast<AccountData>())
           _TripCard(
-            key: ValueKey(trip['offer_id']),
+            key: _tripKeys.putIfAbsent(
+              trip['offer_id'] as String,
+              GlobalKey.new,
+            ),
+            focused: focusedOfferId == trip['offer_id'],
             trip: trip,
             label: label,
             openMap: widget.openMap,
@@ -405,10 +651,13 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
             respond: busy
                 ? null
                 : (accept) => _load(
-                    beforeRefresh: () => session.respondToOffer(
-                      trip['offer_id'] as String,
-                      accept: accept,
-                    ),
+                    beforeRefresh: () async {
+                      await session.respondToOffer(
+                        trip['offer_id'] as String,
+                        accept: accept,
+                      );
+                      _dismissAlertForOffer(trip['offer_id'] as String);
+                    },
                   ),
           ),
         SwitchListTile(
@@ -525,9 +774,11 @@ class _TripCard extends StatefulWidget {
     required this.deliver,
     required this.report,
     required this.location,
+    this.focused = false,
   });
 
   final AccountData trip;
+  final bool focused;
   final Widget location;
   final _Report? report;
   final String Function(String, String) label;
@@ -601,6 +852,15 @@ class _TripCardState extends State<_TripCard> {
     final address = trip['pickup_address'] as String? ?? '';
     final destination = _activeDestination(trip);
     return Card(
+      shape: widget.focused
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+                width: 2,
+              ),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

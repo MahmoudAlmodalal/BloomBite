@@ -125,6 +125,10 @@ void main() {
         for (final request in calls.skip(1)) {
           expect(request.headers['Authorization'], 'Bearer driver-token');
           if (request.url.path == '/api/v1/auth/session') continue;
+          if (request.url.path == '/api/v1/delivery/alerts') {
+            expect(request.url.queryParameters['grant_id'], '2');
+            continue;
+          }
           expect(request.url.path, '/api/v1/delivery/driver');
           if (request.method == 'GET') {
             expect(request.url.queryParameters, {'grant_id': '2'});

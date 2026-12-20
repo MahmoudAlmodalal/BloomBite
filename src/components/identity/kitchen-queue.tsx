@@ -1,10 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, replaceSession, RequestError, type Grant, type Session } from "./api";
 import styles from "./kitchen-queue.module.css";
 
 type LocalizedText = { ar: string; en: string };
+
+type KitchenAlert = {
+  id: string;
+  kind: "new_order";
+  order_id: string;
+  reference: string;
+  title: string;
+  message: string;
+  order_status: string;
+  fulfillment_mode: string;
+  total: string;
+  currency: string;
+  created_at: string;
+  expires_at: string | null;
+};
+
+type OpenAlertResponse = {
+  alert: KitchenAlert;
+  order: KitchenOrder;
+  actionable: boolean;
+};
+
+const PAST_STATUSES = ["failed", "delivered", "rejected", "cancelled", "expired"];
+const ALERT_POLL_MS = 5_000;
+
+function dedupeAlerts(items: KitchenAlert[]): KitchenAlert[] {
+  const byId = new Map<string, KitchenAlert>();
+  for (const item of items) {
+    if (!item?.id || byId.has(item.id)) continue;
+    byId.set(item.id, item);
+  }
+  return Array.from(byId.values());
+}
+
+function upsertOrder(list: KitchenOrder[] | undefined, order: KitchenOrder, scope: Scope): KitchenOrder[] {
+  const items = list ?? [];
+  const exists = items.some(item => item.id === order.id);
+  const next = exists ? items.map(item => (item.id === order.id ? order : item)) : [order, ...items];
+  if (scope === "active" || scope === "all") return next;
+  return next.filter(item =>
+    scope === "past" ? PAST_STATUSES.includes(item.order_status) : item.order_status === scope,
+  );
+}
 
 type OrderLine = {
   item_id: string;
@@ -146,37 +189,104 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<KitchenAlert[]>([]);
+  const [alertsDelayed, setAlertsDelayed] = useState(false);
+  const [openingAlertId, setOpeningAlertId] = useState<string | null>(null);
+  const [alertFeedback, setAlertFeedback] = useState<{ kind: "error" | "notice"; text: string } | null>(null);
+  const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
   const [orderFeedback, setOrderFeedback] = useState<
     Record<string, { kind: "error" | "notice"; text: string }>
   >({});
 
+  const fetchSeqRef = useRef(0);
+  const alertSeqRef = useRef(0);
+  const seenAlertIdsRef = useRef<Set<string>>(new Set());
+  const alertsLoadedRef = useRef(false);
+  const orderRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+  const scopeRef = useRef<Scope>(scope);
+  const busyOrderIdRef = useRef<string | null>(busyOrderId);
+
+  useEffect(() => {
+    scopeRef.current = scope;
+  }, [scope]);
+
+  useEffect(() => {
+    busyOrderIdRef.current = busyOrderId;
+  }, [busyOrderId]);
+
   const fetchOrders = useCallback(
-    async (targetScope: Scope) => {
-      setLoading(true);
-      setLoadError("");
+    async (targetScope: Scope, { silent = false }: { silent?: boolean } = {}) => {
+      const seq = ++fetchSeqRef.current;
+      if (!silent) {
+        setLoading(true);
+        setLoadError("");
+      }
       try {
         const result = await api<{ orders: KitchenOrder[] }>(
           `workspace/orders?grant_id=${grant.id}&scope=${targetScope}`,
           undefined,
           user.id,
         );
+        if (seq !== fetchSeqRef.current) return;
         setOrders(result.orders);
+        setLoadError("");
       } catch (err) {
+        if (seq !== fetchSeqRef.current) return;
         if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
           replaceSession("/sign-in");
           return;
         }
-        setLoadError(
-          en ? "Could not load kitchen orders. Try again." : "تعذّر تحميل طلبات المطبخ. حاول مجددًا.",
-        );
+        if (!silent) {
+          setLoadError(
+            en ? "Could not load kitchen orders. Try again." : "تعذّر تحميل طلبات المطبخ. حاول مجددًا.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (seq === fetchSeqRef.current && !silent) setLoading(false);
       }
     },
     [en, grant.id, user.id],
   );
 
+  const fetchAlerts = useCallback(async () => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setAlertsDelayed(true);
+      return;
+    }
+    const seq = ++alertSeqRef.current;
+    try {
+      const result = await api<{ alerts: KitchenAlert[] }>(
+        `workspace/alerts?grant_id=${grant.id}&locale=${lang}`,
+        undefined,
+        user.id,
+      );
+      if (seq !== alertSeqRef.current) return;
+      const unique = dedupeAlerts(Array.isArray(result.alerts) ? result.alerts : []);
+      const hadNew =
+        alertsLoadedRef.current && unique.some(item => !seenAlertIdsRef.current.has(item.id));
+      seenAlertIdsRef.current = new Set(unique.map(item => item.id));
+      alertsLoadedRef.current = true;
+      setAlerts(unique);
+      setAlertsDelayed(false);
+      if (
+        hadNew &&
+        !busyOrderIdRef.current &&
+        ["active", "awaiting_acceptance", "all"].includes(scopeRef.current)
+      ) {
+        void fetchOrders(scopeRef.current, { silent: true });
+      }
+    } catch (err) {
+      if (seq !== alertSeqRef.current) return;
+      if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
+        replaceSession("/sign-in");
+        return;
+      }
+      setAlertsDelayed(true);
+    }
+  }, [fetchOrders, grant.id, lang, user.id]);
+
   useEffect(() => {
+    const seq = ++fetchSeqRef.current;
     let current = true;
     api<{ orders: KitchenOrder[] }>(
       `workspace/orders?grant_id=${grant.id}&scope=${scope}`,
@@ -184,12 +294,12 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
       user.id,
     )
       .then(result => {
-        if (!current) return;
+        if (!current || seq !== fetchSeqRef.current) return;
         setOrders(result.orders);
         setLoadError("");
       })
       .catch(err => {
-        if (!current) return;
+        if (!current || seq !== fetchSeqRef.current) return;
         if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
           replaceSession("/sign-in");
           return;
@@ -199,7 +309,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         );
       })
       .finally(() => {
-        if (current) setLoading(false);
+        if (current && seq === fetchSeqRef.current) setLoading(false);
       });
     return () => {
       current = false;
@@ -207,10 +317,123 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
   }, [en, grant.id, scope, user.id]);
 
   useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    const schedule = () => {
+      if (!active) return;
+      timer = window.setTimeout(async () => {
+        if (!active) return;
+        await fetchAlerts();
+        schedule();
+      }, ALERT_POLL_MS);
+    };
+    const handleOnline = () => {
+      if (!active) return;
+      void fetchAlerts();
+    };
+    const handleOffline = () => {
+      if (!active) return;
+      setAlertsDelayed(true);
+    };
+    const handleFocus = () => {
+      if (!active) return;
+      void fetchAlerts();
+    };
+    timer = window.setTimeout(() => {
+      if (!active) return;
+      void fetchAlerts().then(schedule);
+    }, 0);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [fetchAlerts]);
+
+  useEffect(() => {
+    if (!highlightedOrderId || !orders?.some(order => order.id === highlightedOrderId)) return;
+    const node = orderRefs.current.get(highlightedOrderId);
+    if (!node) return;
+    node.focus({ preventScroll: false });
+    node.scrollIntoView?.({ block: "nearest" });
+  }, [highlightedOrderId, orders]);
+
+  useEffect(() => {
     if (loading || busyOrderId || !orders?.some(order => order.order_status === "ready")) return;
     const timer = window.setTimeout(() => void fetchOrders(scope), 15_000);
     return () => window.clearTimeout(timer);
   }, [orders, loading, busyOrderId, fetchOrders, scope]);
+
+  const dismissAlert = useCallback((alertId: string) => {
+    alertSeqRef.current += 1;
+    setAlerts(current => current.filter(item => item.id !== alertId));
+  }, []);
+
+  async function handleOpenAlert(alert: KitchenAlert) {
+    if (openingAlertId) return;
+    setOpeningAlertId(alert.id);
+    setAlertFeedback(null);
+    try {
+      const result = await api<OpenAlertResponse>(
+        `workspace/alerts/open?grant_id=${grant.id}&order_id=${encodeURIComponent(alert.order_id)}&locale=${lang}`,
+        undefined,
+        user.id,
+      );
+      const targetOrder = result.order;
+      const targetScope: Scope = result.actionable
+        ? ["active", "awaiting_acceptance", "all"].includes(scope)
+          ? scope
+          : "awaiting_acceptance"
+        : PAST_STATUSES.includes(targetOrder.order_status)
+          ? "past"
+          : ["active", "all", targetOrder.order_status].includes(scope)
+            ? scope
+            : "active";
+      if (!result.actionable) {
+        dismissAlert(alert.id);
+        setAlertFeedback({
+          kind: "notice",
+          text: en
+            ? "This order was already updated. Queue refreshed."
+            : "تم تحديث هذا الطلب مسبقًا. تم تحديث القائمة.",
+        });
+      }
+      if (targetScope !== scope) {
+        setScope(targetScope);
+      } else {
+        setOrders(current => upsertOrder(current, targetOrder, targetScope));
+        void fetchOrders(targetScope, { silent: true });
+      }
+      setHighlightedOrderId(targetOrder.id);
+    } catch (err) {
+      if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
+        replaceSession("/sign-in");
+        return;
+      }
+      if (err instanceof RequestError && (err.status === 409 || err.status === 404)) {
+        dismissAlert(alert.id);
+        const text =
+          ERROR_MESSAGES[err.message]?.[en ? 0 : 1] ??
+          ERROR_MESSAGES.order_not_found[en ? 0 : 1];
+        setAlertFeedback({ kind: "error", text });
+        await fetchOrders(scope);
+      } else {
+        setAlertFeedback({
+          kind: "error",
+          text: en
+            ? "Could not open this alert. Use Refresh to update the queue."
+            : "تعذّر فتح هذا التنبيه. استخدم التحديث لتحديث القائمة.",
+        });
+      }
+    } finally {
+      setOpeningAlertId(null);
+    }
+  }
 
   async function mutateOrder(
     orderId: string,
@@ -237,10 +460,13 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         if (scope === "active" || scope === "all") return next;
         return next.filter(item =>
           scope === "past"
-            ? ["failed", "delivered", "rejected", "cancelled", "expired"].includes(item.order_status)
+            ? PAST_STATUSES.includes(item.order_status)
             : item.order_status === scope,
         );
       });
+      if (updated.order_status !== "awaiting_acceptance") {
+        dismissAlert(`new-order:${updated.id}`);
+      }
       setOrderFeedback(current => ({
         ...current,
         [orderId]: { kind: "notice", text: successText },
@@ -330,12 +556,62 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         <h2>{en ? "Kitchen queue" : "قائمة طلبات المطبخ"}</h2>
         <button
           type="button"
-          onClick={() => void fetchOrders(scope)}
+          onClick={() => {
+            void fetchOrders(scope);
+            void fetchAlerts();
+          }}
           disabled={loading || busyOrderId !== null}
         >
           {loading ? (en ? "Refreshing…" : "جارٍ التحديث…") : en ? "Refresh" : "تحديث"}
         </button>
       </div>
+
+      {(alerts.length > 0 || alertsDelayed || alertFeedback) && (
+        <div
+          className={styles.alerts}
+          role="region"
+          aria-label={en ? "Incoming order alerts" : "تنبيهات الطلبات الواردة"}
+          aria-live="polite"
+        >
+          {alertsDelayed && (
+            <p className={styles.alertNotice} role="status">
+              {en
+                ? "Live alerts delayed. Use Refresh to check orders."
+                : "تأخر تنبيه الطلبات. استخدم التحديث للتحقق من الطلبات."}
+            </p>
+          )}
+          {alertFeedback && (
+            <p
+              className={styles.alertNotice}
+              role={alertFeedback.kind === "error" ? "alert" : "status"}
+            >
+              {alertFeedback.text}
+            </p>
+          )}
+          {alerts.map(alert => (
+            <div key={alert.id} className={styles.alertCard} data-alert-id={alert.id}>
+              <div className={styles.alertBody}>
+                <strong>{alert.title}</strong>
+                <span>{alert.message}</span>
+              </div>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                disabled={openingAlertId !== null}
+                onClick={() => void handleOpenAlert(alert)}
+              >
+                {openingAlertId === alert.id
+                  ? en
+                    ? "Opening…"
+                    : "جارٍ الفتح…"
+                  : en
+                    ? "Open order"
+                    : "فتح الطلب"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className={styles.filters} role="group" aria-label={en ? "Filter orders" : "تصفية الطلبات"}>
         {SCOPES.map(item => (
@@ -368,7 +644,19 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
             const feedback = orderFeedback[order.id];
             const isBusy = loading || busyOrderId === order.id;
             return (
-              <li key={order.id} className={styles.order}>
+              <li
+                key={order.id}
+                ref={node => {
+                  if (node) orderRefs.current.set(order.id, node);
+                  else orderRefs.current.delete(order.id);
+                }}
+                tabIndex={-1}
+                data-order-id={order.id}
+                data-highlighted={highlightedOrderId === order.id ? "true" : undefined}
+                className={`${styles.order} ${
+                  highlightedOrderId === order.id ? styles.orderHighlighted : ""
+                }`}
+              >
                 <div className={styles.orderHeader}>
                   <span className={styles.ref} dir="ltr">
                     {order.reference}

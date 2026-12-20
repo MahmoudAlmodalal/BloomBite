@@ -48,6 +48,43 @@
   background: var(--bb-background-secondary);
 }
 
+.orderHighlighted {
+  border-color: var(--color-foundation-primary-600);
+  box-shadow: 0 0 0 2px var(--color-foundation-primary-600);
+}
+
+.alerts {
+  display: grid;
+  gap: 10px;
+}
+
+.alertNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bb-surface-card);
+  border-inline-start: 3px solid var(--bb-icon-brand);
+  font-size: 0.9rem;
+}
+
+.alertCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-foundation-primary-600);
+  border-inline-start-width: 4px;
+  background: var(--bb-surface-card);
+}
+
+.alertBody {
+  display: grid;
+  gap: 2px;
+}
+
 .orderHeader {
   display: flex;
   flex-wrap: wrap;
