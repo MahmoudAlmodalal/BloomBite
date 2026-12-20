@@ -236,11 +236,20 @@ class CustomerSession extends ChangeNotifier {
     return result;
   }
 
-  Future<AccountData> driverAvailability({bool? available}) async {
+  Future<AccountData> driverAvailability({
+    bool? available,
+    String? historyDate,
+  }) async {
     final grant = _driverGrant;
     if (grant == null) throw const AccountError('unauthorized');
+    final query = Uri(
+      queryParameters: {
+        'grant_id': '$grant',
+        if (historyDate != null) 'history_date': historyDate,
+      },
+    ).query;
     final result = available == null
-        ? await _json('delivery/driver?grant_id=$grant')
+        ? await _json('delivery/driver?$query')
         : await _json(
             'delivery/driver',
             data: {'grant_id': grant, 'available': available},

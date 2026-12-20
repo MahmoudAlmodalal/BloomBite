@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'design/bloom_design.dart';
+import 'features/delivery/driver_history.dart';
 import 'features/identity/customer_session.dart';
 
 Future<bool> _openMap(Uri uri) =>
@@ -33,6 +34,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   bool retryOnResume = false;
   String? error;
   String? delivered;
+  String? historyDate;
   AccountData? shift;
 
   @override
@@ -60,6 +62,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
   void _identityChanged() {
     setState(() {
       shift = null;
+      historyDate = null;
       delivered = null;
     });
     if (!busy && session.user != null) _load();
@@ -92,7 +95,11 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
     try {
       if (beforeRefresh != null) await beforeRefresh();
       if (!mounted || session.user == null) return;
-      final data = await session.driverAvailability(available: available);
+      if (available != null) historyDate = null;
+      final data = await session.driverAvailability(
+        available: available,
+        historyDate: historyDate,
+      );
       if (data['available'] is! bool ||
           data['enabled'] is! bool ||
           data['eligible'] is! bool ||
@@ -285,6 +292,17 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
         onPressed: busy ? null : () => _load(beforeRefresh: session.logout),
         child: Text(label('Sign out', 'تسجيل الخروج')),
       ),
+      if (data?['history'] case final AccountData history)
+        DriverHistory(
+          data: history,
+          label: label,
+          changeDay: busy
+              ? null
+              : (date) {
+                  historyDate = date;
+                  _load();
+                },
+        ),
     ];
   }
 
