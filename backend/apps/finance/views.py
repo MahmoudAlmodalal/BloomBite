@@ -16,6 +16,7 @@ from apps.accounts.console import console_denial, render_console
 from apps.catalog.models import Restaurant
 from apps.orders.models import Order
 
+from .dates import as_utc
 from .terms import (
     FOUR_PLACES,
     HUNDRED,
@@ -144,7 +145,8 @@ def _parse_utc_datetime(raw, *, allow_empty=False, allow_naive_form=False):
         return None, False
     if dt.tzinfo is None or dt.utcoffset() is None:
         return None, False
-    return dt.astimezone(UTC), True
+    utc = as_utc(dt)
+    return utc, utc is not None
 
 
 def _validate_policy_fields(data, *, existing=None, allow_naive_form=False):

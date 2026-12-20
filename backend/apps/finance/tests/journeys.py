@@ -262,9 +262,8 @@ def deliver_order_via_http(
     )
     assert trips.status_code == 200, trips.content
     if mode == "platform":
-        from apps.orders.models import Trip
-
-        trip_id = str(Trip.objects.get(order_id=order["id"]).pk)
+        panel = trips.content.decode().split(order["reference"], 1)[1]
+        trip_id = panel.split('name="trip_id" value="', 1)[1].split('"', 1)[0]
     else:
         trip_id = next(
             row["id"] for row in trips.json()["trips"] if row["reference"] == order["reference"]

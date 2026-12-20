@@ -591,6 +591,9 @@ def _serialize_batch(batch, *, include_detail=False):
             {item.ledger_entry.original_id for item in sub_items if item.ledger_entry.original_id},
             batch.beneficiary_type,
         )
+        payload["unpaid_approval"] = batch.status == BatchStatus.APPROVED and not hasattr(
+            batch, "payout"
+        )
         payload["items"] = []
         for item in sub_items:
             row = _serialize_item(item)
@@ -684,6 +687,9 @@ def _prepare_batch(request):
         return None, 409, "no_eligible_entries", {"excluded": collected["data"]["excluded"]}
 
     total_amount = sum((amt for _, amt, _ in selected), ZERO)
+    if total_amount <= ZERO:
+        transaction.set_rollback(True)
+        return None, 409, "nonpositive_batch", None
     carry_in_amount = sum((amt for _, amt, carry in selected if carry), ZERO)
     now = timezone.now()
     batch = SettlementBatch.objects.create(
@@ -752,6 +758,19 @@ def recheck_batch_eligibility(batch, *, lock_orders=True, write_orders=True):
     bpk = batch.restaurant_id if btype == BeneficiaryType.RESTAURANT else batch.driver_id
 
     active_order_ids = set(batch.items.filter(active=True).values_list("order_id", flat=True))
+    # A reservation is not payment. Settle batches containing deductions first,
+    # in submission order, so another batch cannot bypass a reserved refund.
+    reservations = SettlementBatchItem.objects.filter(
+        active=True,
+        amount__lt=ZERO,
+        beneficiary_type=btype,
+        batch__restaurant_id=batch.restaurant_id,
+        batch__driver_id=batch.driver_id,
+        batch__currency=batch.currency,
+        batch__payout__isnull=True,
+        entry_posted_at__lt=batch.period_end,
+    ).order_by("batch__submitted_at", "batch_id")
+    priority = reservations.values_list("batch_id", flat=True).first()
     neg_qs = (
         LedgerEntry.objects.filter(
             _beneficiary_entry_filter(btype, bpk),
@@ -764,6 +783,7 @@ def recheck_batch_eligibility(batch, *, lock_orders=True, write_orders=True):
         .order_by("posted_at", "id")
     )
     neg_order_ids = set(neg_qs.values_list("order_id", flat=True))
+    neg_order_ids.update(reservations.values_list("order_id", flat=True))
     order_ids = sorted(active_order_ids | neg_order_ids)
 
     if lock_orders and order_ids:
@@ -855,7 +875,7 @@ def recheck_batch_eligibility(batch, *, lock_orders=True, write_orders=True):
                 )
             )
 
-    if not items:
+    if not items or total_amount <= ZERO:
         ok, reason = False, "no_eligible_entries"
     elif not reconcile_ok:
         ok, reason = False, "total_mismatch"
@@ -863,6 +883,8 @@ def recheck_batch_eligibility(batch, *, lock_orders=True, write_orders=True):
         ok, reason = False, ineligible_items[0]["hold_reason"]
     elif missing_negative:
         ok, reason = False, "negative_entry_omitted"
+    elif priority and priority != batch.pk:
+        ok, reason = False, "unpaid_correction"
     else:
         ok, reason = True, ""
 
@@ -951,6 +973,9 @@ def _resubmit_batch(request):
         return None, 409, "no_eligible_entries", {"excluded": collected["data"]["excluded"]}
 
     total_amount = sum((amt for _, amt, _ in selected), ZERO)
+    if total_amount <= ZERO:
+        transaction.set_rollback(True)
+        return None, 409, "nonpositive_batch", None
     carry_in_amount = sum((amt for _, amt, carry in selected if carry), ZERO)
     now = timezone.now()
     batch.submission += 1
@@ -1104,7 +1129,7 @@ def _return_batch(request):
         return None, 404, "not_found", None
     if request.identity.pk in (pre.prepared_by_id, pre.submitted_by_id):
         return None, 403, "self_approval_forbidden", None
-    if pre.status != BatchStatus.PENDING_REVIEW:
+    if pre.status not in (BatchStatus.PENDING_REVIEW, BatchStatus.APPROVED):
         return None, 409, "invalid_transition", None
     if pre.revision != revision:
         return None, 409, "stale_revision", None
@@ -1116,7 +1141,11 @@ def _return_batch(request):
     if request.identity.pk in (batch.prepared_by_id, batch.submitted_by_id):
         transaction.set_rollback(True)
         return None, 403, "self_approval_forbidden", None
-    if batch.status != BatchStatus.PENDING_REVIEW:
+    if batch.status == BatchStatus.APPROVED:
+        if hasattr(batch, "payout") or recheck_batch_eligibility(batch)["ok"]:
+            transaction.set_rollback(True)
+            return None, 409, "invalid_transition", None
+    elif batch.status != BatchStatus.PENDING_REVIEW:
         transaction.set_rollback(True)
         return None, 409, "invalid_transition", None
     if batch.revision != revision:
@@ -1145,7 +1174,7 @@ def _return_batch(request):
         action=BatchDecisionAction.RETURN,
         submission=batch.submission,
         revision=batch.revision,
-        previous_status=BatchStatus.PENDING_REVIEW,
+        previous_status=pre.status,
         new_status=BatchStatus.RETURNED,
         total_amount=batch.total_amount,
         carry_in_amount=batch.carry_in_amount,
@@ -1158,7 +1187,7 @@ def _return_batch(request):
         request,
         "settlement_batch_return",
         restaurant_id=batch.restaurant_id,
-        before={"state": BatchStatus.PENDING_REVIEW, "revision": revision},
+        before={"state": pre.status, "revision": revision},
         after={"reference": str(batch.id)[:24], "state": batch.status, "revision": batch.revision},
         reason=reason,
     )
@@ -1201,6 +1230,8 @@ def _parse_filters(params):
     start_date = _parse_date(raw["start"]) if raw["start"] else None
     end_date = _parse_date(raw["end"]) if raw["end"] else None
     if (raw["start"] and start_date is None) or (raw["end"] and end_date is None):
+        return None, "invalid"
+    if start_date == date.max or end_date == date.min:
         return None, "invalid"
     if start_date is None and end_date is None:
         start_date, end_date = today, today + timedelta(days=1)
@@ -1280,6 +1311,7 @@ def _wants_json(request, filters):
     return request.method == "POST" and request.content_type == "application/json"
 
 
+@transaction.atomic
 def _render_response(
     request, filters, *, status=200, error_code=None, notice=None, extra_json=None
 ):

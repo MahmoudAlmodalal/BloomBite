@@ -143,6 +143,7 @@ def _row(batch):
     }
 
 
+@transaction.atomic
 def _listing(request, status=200, selected=None):
     batches = (
         SettlementBatch.objects.filter(status=BatchStatus.APPROVED)

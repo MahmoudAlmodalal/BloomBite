@@ -191,6 +191,8 @@ def test_access_mfa_native_query_validation_and_bilingual_empty_state(seeded):
         {"format": "xml"},
         {"currency": "ils"},
         {"start": "2026-12-20", "end": "2026-12-20"},
+        {"start": "9999-12-31"},
+        {"end": "0001-01-01"},
         {"start": "2026-12-21", "end": "2026-12-20"},
         {"start": "2026-12-20T00:00:00Z"},
         {"beneficiary_type": "vendor"},

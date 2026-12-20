@@ -20,6 +20,7 @@ from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 from apps.orders.models import Order, PaymentAttempt, PaymentEvent, Refund
 
+from .dates import as_utc
 from .ledger import ZERO, OrderClearance, order_links, payout_eligibility
 from .provider_models import (
     ProviderDecision,
@@ -191,7 +192,8 @@ def _parse_utc_datetime(raw, *, required=False):
         return None, False
     if dt.tzinfo is None or dt.utcoffset() is None:
         return None, False
-    return dt.astimezone(UTC), True
+    utc = as_utc(dt)
+    return utc, utc is not None
 
 
 def _parse_amount(raw):
@@ -499,6 +501,7 @@ def _recompute_order_clearance(order):
         clearance.provider_verified = new_verified
         clearance.disputed = new_disputed
         clearance.save(update_fields=["provider_verified", "disputed", "updated_at"])
+        order.save(update_fields=["updated_at"])
 
 
 def _classify_row(
@@ -1298,6 +1301,7 @@ def _build_query(filters, **overrides):
     return urlencode(data)
 
 
+@transaction.atomic
 def _render_view(
     request,
     filters,

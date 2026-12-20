@@ -228,6 +228,8 @@ def test_access_denial_and_query_validation(settings, seeded):
         {"grant_id": driver.grant_id, "start": "2026-12-20", "end": "2026-12-20"},
         {"grant_id": driver.grant_id, "start": "2026-12-21", "end": "2026-12-20"},
         {"grant_id": driver.grant_id, "start": "bad-date"},
+        {"grant_id": driver.grant_id, "start": "9999-12-31"},
+        {"grant_id": driver.grant_id, "end": "0001-01-01"},
         [("grant_id", str(driver.grant_id)), ("currency", "ILS"), ("currency", "USD")],
     ):
         assert driver_client.get(DRIVER_BALANCE_URL, params).status_code == 400, params
@@ -826,9 +828,9 @@ def test_bilingual_html_console_forms_and_missing_terms_trip(settings, seeded):
     order_timeline = f"/api/v1/staff/console/finance-history?order={order_id}#order"
     payment_timeline = f"/api/v1/staff/console/finance-history?order={order_id}#payments"
     ledger_order = f"/api/v1/staff/console/ledger?reference={order_ref}"
-    assert order_timeline in body_en
-    assert payment_timeline in body_en
-    assert ledger_order in body_en
+    assert order_timeline not in body_en
+    assert payment_timeline not in body_en
+    assert ledger_order not in body_en
     assert "format=json" in body_en
 
     finance, _, _ = finance_staff_client("fin-96-html@example.test")

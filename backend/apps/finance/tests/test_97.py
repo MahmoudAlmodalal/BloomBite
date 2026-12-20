@@ -1005,3 +1005,26 @@ def test_releasing_a_payment_does_not_verify_an_unreported_refund(settings, seed
     )
     assert result.status_code == 200
     _assert_eligibility(finance, reference, eligible=False, reason="provider_unverified")
+
+
+@pytest.mark.django_db
+def test_new_mismatch_after_provider_match_blocks_payout(settings, seeded):
+    finance, _, grant = finance_staff_client()
+    recon, _, reviewer = _provider_client()
+    _approve_10_pct(finance, grant, seeded)
+    journey = deliver_order_via_http(settings, seeded, payment_method="electronic")
+    start, end = _window_today()
+    attempt = _attempt_id(journey)
+    ref = journey["order"]["reference"]
+    report = _import_report(
+        recon,
+        reviewer.pk,
+        start=start,
+        end=end,
+        report_key="before-mismatch",
+        records=[{"provider_reference": attempt, "amount": "100.00", "status": "settled"}],
+    )
+    assert report.status_code == 201
+    _assert_eligibility(finance, ref, eligible=True)
+    assert _signed_callback(settings, attempt, amount="90.00").status_code == 409
+    _assert_eligibility(finance, ref, eligible=False, reason="payment_review")

@@ -34,7 +34,7 @@
   {% for row in b.decisions %}
     <p><bdi>{{ row.created_at }}</bdi> · #{{ row.actor_id }} · {{ row.action }} · {{ row.total_amount }} {{ b.currency }} · {{ row.reason }}</p>
   {% endfor %}
-  {% if b.status == "pending_review" and b.can_review or b.status == "returned" and grant.settlement_prepare %}
+  {% if b.status == "pending_review" and b.can_review or b.unpaid_approval and b.can_review or b.status == "returned" and grant.settlement_prepare %}
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="grant_id" value="{{ grant.pk }}">
@@ -44,6 +44,8 @@
     {% if b.status == "pending_review" %}
     <button name="action" value="approve">{% if en %}Approve{% else %}اعتماد{% endif %}</button>
     <button name="action" value="return">{% if en %}Return for correction{% else %}إرجاع للتصحيح{% endif %}</button>
+    {% elif b.unpaid_approval %}
+    <button name="action" value="return">{% if en %}Return invalidated approval{% else %}إرجاع الاعتماد غير الصالح{% endif %}</button>
     {% else %}
     <button name="action" value="resubmit">{% if en %}Recalculate and resubmit{% else %}إعادة الحساب والتقديم{% endif %}</button>
     {% endif %}

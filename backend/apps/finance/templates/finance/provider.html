@@ -150,7 +150,7 @@
                 <div class="row">
                   <a href="{{ item.links.order_timeline }}">{% if en %}Order timeline{% else %}سجل الطلب{% endif %}</a>
                   <a href="{{ item.links.payment_timeline }}">{% if en %}Payment timeline{% else %}سجل الدفع{% endif %}</a>
-                  <a href="{{ item.links.ledger_order }}">{% if en %}Ledger{% else %}الدفتر{% endif %}</a>
+                  {% if grant.finance %}<a href="{{ item.links.ledger_order }}">{% if en %}Ledger{% else %}الدفتر{% endif %}</a>{% endif %}
                 </div>
               {% else %}
                 <span class="muted">—</span>

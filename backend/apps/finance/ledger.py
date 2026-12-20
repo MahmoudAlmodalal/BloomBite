@@ -177,6 +177,8 @@ def payout_eligibility(order, *, clearance=_UNSET, sale_entry=_UNSET):
 
     if unresolved_refund(order):
         return False, "unresolved_refund"
+    if order.is_prepaid and order.payment_attempts.filter(events__needs_review=True).exists():
+        return False, "payment_review"
     if order.payment_method == "cash_on_delivery":
         if not clearance.cash_verified:
             return False, "cash_unverified"

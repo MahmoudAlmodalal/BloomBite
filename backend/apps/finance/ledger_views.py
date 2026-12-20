@@ -6,6 +6,7 @@ from uuid import UUID
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Sum
 from django.http import JsonResponse
 
@@ -130,6 +131,7 @@ def _page_query(filters, **overrides):
 
 
 @core.endpoint(method="GET", access="platform")
+@transaction.atomic
 def ledger_console(request):
     denial = console_denial(request, "finance")
     if denial is not None:
@@ -251,6 +253,7 @@ def ledger_console(request):
 
 
 @core.endpoint(method="GET", access="platform")
+@transaction.atomic
 def history(request):
     # The operations timeline includes actor emails and private case notes.
     denial = console_denial(request, "finance")

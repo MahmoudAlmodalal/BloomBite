@@ -68,6 +68,8 @@ def test_only_mfa_admin_cookie_staff_can_access_performance_report(seeded):
     assert native.get(PERFORMANCE_URL, {"format": "json"}, **native_headers).status_code == 403
 
     admin, _, _ = staff_cookie_client("adm-perf@example.test", can_manage=True)
+    for start in ("9999-12-31", "0001-01-01T00:00:00+12:00"):
+        assert admin.get(PERFORMANCE_URL, {"start": start}).status_code == 400
     resp = admin.get(
         PERFORMANCE_URL,
         {"start": "2026-12-01", "end": "2026-12-02", "format": "json"},

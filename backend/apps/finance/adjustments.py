@@ -21,6 +21,7 @@ from apps.orders.models import Order
 from apps.orders.payment_models import PaymentEvent
 from apps.orders.refund_models import Refund
 
+from .dates import as_utc
 from .ledger import (
     LedgerEntry,
     LedgerEntryKind,
@@ -276,7 +277,8 @@ def _parse_utc_bound(raw):
         return None, False
     if dt.tzinfo is None or dt.utcoffset() is None:
         return None, False
-    return dt.astimezone(UTC), True
+    utc = as_utc(dt)
+    return utc, utc is not None
 
 
 def _parse_signed_amount(raw):
@@ -948,6 +950,7 @@ def _submit_adjustment(request):
     return 201, "created", entry, False
 
 
+@transaction.atomic
 def _render_response(request, filters, *, status=200, post_result=None):
     entries_qs = (
         LedgerEntry.objects.filter(kind__in=_ALLOWED_KINDS)

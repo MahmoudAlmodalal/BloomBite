@@ -183,12 +183,73 @@ def test_paid_history_survives_partial_refund_in_next_period(settings, seeded, t
             == 200
         )
         assert finance.post(CASH, {**claim, "action": "complete", "revision": 1}).status_code == 200
+        start, end = _today_window()
+        negative = _post(
+            team["settlement_prepare"],
+            {
+                "action": "prepare",
+                "beneficiary_type": "restaurant",
+                "beneficiary_id": str(seeded.pk),
+                "currency": "ILS",
+                "start": start,
+                "end": end,
+            },
+            BATCHES_URL,
+        )
+        assert negative.status_code == 409
         _sale(settings, seeded, team)
         second = _prepare(seeded, team)
         assert second["total_amount"] == "72.00"
         correction = next(item for item in second["items"] if item["kind"] == "refund")
         assert correction["amount"] == "-18.00"
         assert correction["original_batch_id"] == first["id"]
+        _sale(settings, seeded, team)
+        third = _prepare(seeded, team)
+        premature = _post(
+            team["settlement_review"],
+            {"action": "approve", "batch_id": third["id"], "revision": 1},
+            BATCHES_URL,
+        )
+        assert premature.status_code == 409
         assert _listing(team)["batches"] == [original]
         _approve(team, second)
         assert _post(team["payout_record"], _record(second, "BANK-101")).status_code == 201
+        _approve(team, third)
+
+
+@pytest.mark.django_db
+def test_unpaid_approved_batch_can_be_returned_when_refund_invalidates_it(settings, seeded, team):
+    reference = _sale(settings, seeded, team)
+    batch = _prepare(seeded, team)
+    _approve(team, batch)
+    finance, _, grant = team["finance"]
+    claim = {"grant_id": grant.pk, "claim": "INVALIDATE", "evidence": "Check"}
+    assert (
+        finance.post(
+            CASH,
+            {
+                **claim,
+                "action": "approve",
+                "reference": reference,
+                "reason": "Missing item",
+                "amount": "5.00",
+            },
+        ).status_code
+        == 200
+    )
+    assert _post(team["payout_record"], _record(batch)).status_code == 409
+    result = _post(
+        team["settlement_review"],
+        {
+            "action": "return",
+            "reason": "Pending correction",
+            "batch_id": batch["id"],
+            "revision": 2,
+        },
+        BATCHES_URL,
+    )
+    assert result.status_code == 200
+    assert result.json()["batch"]["status"] == "returned"
+    assert finance.post(CASH, {**claim, "action": "complete", "revision": 1}).status_code == 200
+    corrected = _prepare(seeded, team)
+    assert corrected["total_amount"] == "85.50"

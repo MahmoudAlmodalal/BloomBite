@@ -107,6 +107,7 @@ def callback(request):
         or (status != "pending" and status != attempt.provider_status)
     ):
         attempt.events.create(kind="callback", outcome="mismatch", needs_review=True)
+        order.save(update_fields=["updated_at"])
         return error("payment_mismatch", 409)
     attempt.events.create(kind="callback", outcome=status)
     # Never apply a previous session's callback to a replacement attempt.

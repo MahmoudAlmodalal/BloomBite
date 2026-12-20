@@ -20,6 +20,7 @@ from apps.accounts.console import console_denial, render_console
 from apps.delivery.models import Driver
 from apps.orders.models import DeliveryProof, Order, Trip, TripOffer
 
+from .dates import as_utc
 from .handovers_models import (
     CashDispute,
     CashDisputeResolution,
@@ -116,6 +117,8 @@ def _parse_balance_params(params):
     if values["end"] and end_date is None:
         return None, "invalid"
 
+    if start_date == date.max or end_date == date.min:
+        return None, "invalid"
     if start_date is None and end_date is None:
         start_date = today
         end_date = today + timedelta(days=1)
@@ -543,7 +546,7 @@ def _parse_utc_datetime(raw, *, allow_naive_form=False):
         return None
     if dt.tzinfo is None or dt.utcoffset() is None:
         return None
-    return dt.astimezone(UTC)
+    return as_utc(dt)
 
 
 def _parse_uuid(raw):

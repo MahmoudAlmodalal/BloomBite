@@ -332,3 +332,27 @@ uv run --locked ruff format --check
 ```
 
 The suite validates OpenAPI 3.1 and the Markdown examples, checks HTTP responses against the schemas, and exercises price edits, visibility and concurrent publication. To change the database schema, run `uv run --locked python manage.py makemigrations catalog`, review the migration, then run `uv run --locked python manage.py migrate`.
+
+## Settlement operations
+
+Apply migrations before starting the API. In the MFA-protected staff console, assign
+finance, cashier, provider reconciliation, settlement preparation, settlement review,
+payout recording and payout reconciliation separately. New permissions default to off.
+
+1. Finance approves dated terms and signs off on payout evidence before checkout.
+   Checkouts without an applicable agreement still work. Their deliveries remain
+   visible as exceptions and cannot enter a payout. No production rate is seeded.
+2. Delivery posts the frozen allocation once. A cashier verifies cash against each
+   order. A provider reviewer imports the payment and refund records and resolves
+   discrepancies with evidence. An unresolved refund or payment review blocks payout.
+3. Prepare a batch for one restaurant or driver, one currency and a UTC period.
+   The start is inclusive and the end exclusive. A second person approves or returns
+   it. If a new hold or refund invalidates an unpaid approval, return that batch
+   for correction. Negative balances carry forward until covered by earnings.
+4. Record a completed external transfer with its unique reference and evidence.
+   Another person checks the amount against the external statement. The application
+   never sends funds. Late refunds appear as linked corrections in a subsequent batch.
+
+Owners and managers can download CSV from Restaurant statements. The driver workspace
+groups deliveries by UTC calendar day and shows earnings and unremitted cash separately.
+Platform administrators can compare restaurant balances under Financial performance.

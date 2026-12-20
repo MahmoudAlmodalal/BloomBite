@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.db.models import F, OuterRef, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
@@ -25,6 +26,7 @@ from apps.orders.models import (
     Refund,
 )
 
+from .dates import as_utc
 from .ledger import LedgerEntry, LedgerEntryKind, order_links, payout_eligibility
 from .terms import ZERO
 
@@ -136,7 +138,7 @@ def _parse_utc_boundary(raw):
         return None
     if dt.tzinfo is None or dt.utcoffset() is None:
         return None
-    return dt.astimezone(UTC)
+    return as_utc(dt)
 
 
 def _default_period():
@@ -985,12 +987,16 @@ def _build_report(start, end, currency, *, restaurant=None):
 
 
 @core.endpoint(method="GET", access="platform")
+@transaction.atomic
 def performance_console(request):
     denial = console_denial(request, "admin")
     if denial is not None:
         return denial
 
-    filters, err = _parse_filters(request.GET)
+    try:
+        filters, err = _parse_filters(request.GET)
+    except OverflowError:
+        return core.error("invalid", 400)
     if err is not None:
         return core.error(err, 400)
 

@@ -28,6 +28,7 @@ from apps.orders.models import (
     Refund,
 )
 
+from .dates import as_utc
 from .ledger import LedgerEntry, LedgerEntryKind, OrderClearance, payout_eligibility
 from .terms import ZERO
 
@@ -136,7 +137,7 @@ def _parse_utc_datetime(raw: str) -> datetime | None:
         return None
     if dt.tzinfo is None or dt.utcoffset() is None:
         return None
-    return dt.astimezone(UTC)
+    return as_utc(dt)
 
 
 def _default_window() -> tuple[datetime, datetime]:

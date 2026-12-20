@@ -230,6 +230,13 @@ def test_auth_manager_scope_tenant_isolation_and_cash_10_percent_statement(
 
     # Unauthenticated -> 401
     assert Client().get(STATEMENTS_URL, base_params).status_code == 401
+    assert (
+        owner.get(
+            STATEMENTS_URL,
+            {**base_params, "grant_id": owner_grant.pk, "start": "0001-01-01T00:00:00+12:00"},
+        ).status_code
+        == 400
+    )
 
     # Wrong roles, kitchen, missing/mismatched grant_id, cross-restaurant -> 403
     for client, g_id in (

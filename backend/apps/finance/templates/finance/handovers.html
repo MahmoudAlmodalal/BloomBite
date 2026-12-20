@@ -92,11 +92,13 @@
             <td dir="ltr">{{ item.shift_date }}</td>
             <td>
               <strong dir="ltr">{{ item.order_reference }}</strong>
+              {% if grant.finance %}
               <div class="row">
                 <a href="{{ item.links.order_timeline }}">{% if en %}Order{% else %}الطلب{% endif %}</a>
                 <a href="{{ item.links.payment_timeline }}">{% if en %}Payment{% else %}الدفع{% endif %}</a>
                 <a href="{{ item.links.ledger_order }}">{% if en %}Ledger{% else %}الدفتر{% endif %}</a>
               </div>
+              {% endif %}
             </td>
             <td>{{ item.driver_name }} <span class="muted" dir="ltr">#{{ item.driver_id }}</span></td>
             <td dir="ltr">{{ item.cash_collected }} {{ item.currency }}</td>
