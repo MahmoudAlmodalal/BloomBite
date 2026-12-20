@@ -171,6 +171,12 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
                   <dt>{en ? "Delivery fee" : "رسوم التوصيل"}</dt>
                   <dd><bdi dir="ltr">{order.fee} {order.currency}</bdi></dd>
                 </div>
+                {order.promotion_code && (
+                  <div>
+                    <dt>{en ? "Promotion" : "العرض الترويجي"}</dt>
+                    <dd><bdi dir="ltr">{order.promotion_code}</bdi></dd>
+                  </div>
+                )}
                 <div>
                   <dt>{en ? "Discount" : "الخصم"}</dt>
                   <dd><bdi dir="ltr">{order.discount} {order.currency}</bdi></dd>

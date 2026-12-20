@@ -416,6 +416,14 @@ export function LiveOrderDetail({
                       </bdi>
                     </span>
                   </div>
+                  {order.promotion_code && (
+                    <div className={styles.row}>
+                      <span className={styles.rowLabel}>{en ? "Promotion" : "العرض الترويجي"}</span>
+                      <span className={styles.rowValue}>
+                        <bdi dir="ltr">{order.promotion_code}</bdi>
+                      </span>
+                    </div>
+                  )}
                   <div className={styles.row}>
                     <span className={styles.rowLabel}>{en ? "Discount" : "الخصم"}</span>
                     <span className={styles.rowValue}>

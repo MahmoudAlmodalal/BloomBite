@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CollectionChoices, type CollectionOptions } from "@/components/account/saved-payment-methods";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, appRoot, RequestError } from "@/components/identity/api";
 import { readGuestCart, type CartLine } from "@/lib/live-cart";
 import {
@@ -38,6 +38,8 @@ type AddressesResponse = {
   addresses: SavedAddress[];
 };
 
+type CouponError = "invalid" | "minimum" | "currency" | "target" | "time" | "usage" | "disabled";
+
 type Quote = {
   quote_id: string;
   expires_at: string;
@@ -52,6 +54,8 @@ type Quote = {
   subtotal: string;
   fee: string;
   discount: string;
+  coupon_code?: string;
+  coupon_error?: CouponError | string;
   total: string;
   minimum_subtotal: string;
   shortfall: string;
@@ -130,7 +134,49 @@ const reasonMessages: Record<string, { en: string; ar: string }> = {
     en: "This quote has expired. Refresh to get current pricing.",
     ar: "انتهت صلاحية عرض السعر. حدّث العرض للحصول على السعر الحالي.",
   },
+  promotion_changed: {
+    en: "The promotion terms or coupon eligibility changed. Please review the updated total.",
+    ar: "تغيّرت شروط العرض أو أهلية القسيمة. يُرجى مراجعة الإجمالي المحدّث.",
+  },
 };
+
+const couponErrorMessages: Record<CouponError, { en: string; ar: string }> = {
+  invalid: {
+    en: "This coupon code is invalid.",
+    ar: "رمز القسيمة غير صالح.",
+  },
+  minimum: {
+    en: "Your order does not meet the minimum spend for this coupon.",
+    ar: "لا يحقق طلبك الحد الأدنى للإنفاق لهذه القسيمة.",
+  },
+  currency: {
+    en: "This coupon is not valid for your order currency.",
+    ar: "هذه القسيمة غير صالحة لعملة طلبك.",
+  },
+  target: {
+    en: "This coupon does not apply to the items or restaurant in your cart.",
+    ar: "لا تنطبق هذه القسيمة على الأصناف أو المطعم في سلتك.",
+  },
+  time: {
+    en: "This coupon has expired or is not active right now.",
+    ar: "انتهت صلاحية هذه القسيمة أو أنها غير فعالة حاليًا.",
+  },
+  usage: {
+    en: "This coupon has reached its usage limit.",
+    ar: "تم الوصول إلى حد استخدام هذه القسيمة.",
+  },
+  disabled: {
+    en: "Promotions are currently disabled.",
+    ar: "العروض الترويجية معطّلة حاليًا.",
+  },
+};
+
+function describeCouponError(code: string, locale: "ar" | "en") {
+  return (
+    couponErrorMessages[code as CouponError]?.[locale] ??
+    (locale === "en" ? "This coupon could not be applied." : "تعذّر تطبيق هذه القسيمة.")
+  );
+}
 
 function describeReason(reason: string, locale: "ar" | "en") {
   return (
@@ -173,7 +219,13 @@ function asQuote(value: unknown, applePaySupported = false): Quote | null {
     Array.isArray(offered) && offered.includes(method) &&
     (method !== "apple_pay" || (applePaySupported && candidate.apple_pay_route === "web")),
   );
-  return { ...(candidate as Quote), reviewed: candidate.reviewed === true, payment_methods: methods };
+  return {
+    ...(candidate as Quote),
+    coupon_code: typeof candidate.coupon_code === "string" ? candidate.coupon_code : undefined,
+    coupon_error: typeof candidate.coupon_error === "string" ? candidate.coupon_error : undefined,
+    reviewed: candidate.reviewed === true,
+    payment_methods: methods,
+  };
 }
 
 function formatExpiry(value: string, locale: "ar" | "en") {
@@ -216,24 +268,39 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | undefined>();
   const [collection, setCollection] = useState<CollectionOptions>({});
   const [notes, setNotes] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState("");
   const [quoteError, setQuoteError] = useState<{ title: string; reasons: string[] } | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   const loadSeq = useRef(0);
   const requestSeq = useRef(0);
   const lastQuoteId = useRef<string | undefined>(undefined);
+  const appliedCouponRef = useRef("");
+
+  const syncCouponFromQuote = useCallback((next: Quote) => {
+    const code = typeof next.coupon_code === "string" ? next.coupon_code.trim() : "";
+    appliedCouponRef.current = code;
+    setAppliedCoupon(code);
+  }, []);
 
   const redirectToSignIn = useCallback(() => {
     window.location.replace(`${root}/sign-in?returnTo=${encodeURIComponent("/checkout")}`);
   }, [root]);
 
   const requestQuote = useCallback(
-    async (currentCart: CartResponse, address: SavedAddress, previousQuoteId?: string) => {
+    async (
+      currentCart: CartResponse,
+      address: SavedAddress,
+      previousQuoteId?: string,
+      couponCode?: string,
+    ) => {
       if (!currentCart.lines.length) {
         setQuote(null);
         setQuoteError(null);
         return;
       }
+      const activeCoupon = (couponCode !== undefined ? couponCode : appliedCouponRef.current).trim();
       const seq = ++requestSeq.current;
       setQuoting(true);
       setQuote(null);
@@ -244,16 +311,25 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
           address_id: number;
           address_revision: number;
           previous_quote_id?: string;
+          coupon_code?: string;
         } = {
           revision: currentCart.revision,
           address_id: address.id,
           address_revision: address.revision,
         };
         if (previousQuoteId) body.previous_quote_id = previousQuoteId;
+        if (activeCoupon) body.coupon_code = activeCoupon;
         const result = await api<Quote>("account/quote", body);
         if (seq !== requestSeq.current) return;
-        const next: Quote = { ...result, reviewed: false, payment_methods: [] };
+        const next: Quote = {
+          ...result,
+          coupon_code: typeof result.coupon_code === "string" ? result.coupon_code : undefined,
+          coupon_error: typeof result.coupon_error === "string" ? result.coupon_error : undefined,
+          reviewed: false,
+          payment_methods: [],
+        };
         lastQuoteId.current = next.quote_id;
+        syncCouponFromQuote(next);
         setNow(Date.now());
         setQuote(next);
         if (next.changed && next.reasons.length > 0) {
@@ -320,7 +396,7 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
         if (seq === requestSeq.current) setQuoting(false);
       }
     },
-    [en, redirectToSignIn],
+    [en, redirectToSignIn, syncCouponFromQuote],
   );
 
   const loadCheckout = useCallback(
@@ -441,6 +517,23 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
     await loadCheckout(selectedAddress.id);
   }
 
+  function handleApplyCoupon(event: FormEvent) {
+    event.preventDefault();
+    if (!cart || !selectedAddress || quoting || reviewing || placing) return;
+    const code = couponInput.trim();
+    appliedCouponRef.current = code;
+    setAppliedCoupon(code);
+    void requestQuote(cart, selectedAddress, lastQuoteId.current, code);
+  }
+
+  function handleRemoveCoupon() {
+    if (!cart || !selectedAddress || quoting || reviewing || placing) return;
+    appliedCouponRef.current = "";
+    setAppliedCoupon("");
+    setCouponInput("");
+    void requestQuote(cart, selectedAddress, lastQuoteId.current, "");
+  }
+
   async function handleReviewQuote() {
     if (!quote || reviewing || quoting) return;
     const seq = ++requestSeq.current;
@@ -492,6 +585,8 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
           const replacement = asQuote(failure.data?.replacement);
           if (replacement) {
             lastQuoteId.current = replacement.quote_id;
+            syncCouponFromQuote(replacement);
+            setPaymentMethod(undefined);
             setNow(Date.now());
             setQuote({ ...replacement, reviewed: false });
             setQuoteError({
@@ -551,11 +646,24 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
           return;
         }
         if (failure.message === "quote_stale") {
-          setQuote(current => (current ? { ...current, reviewed: false } : null));
-          setQuoteError({
-            title: en ? "Order could not be placed — terms changed" : "تعذّر إرسال الطلب — تغيّرت التفاصيل",
-            reasons: reasons.length ? reasons : ["price_changed"],
-          });
+          const replacement = asQuote(failure.data?.replacement);
+          if (replacement) {
+            lastQuoteId.current = replacement.quote_id;
+            syncCouponFromQuote(replacement);
+            setPaymentMethod(undefined);
+            setNow(Date.now());
+            setQuote({ ...replacement, reviewed: false });
+            setQuoteError({
+              title: en ? "Your quote changed — review the updated total" : "تغيّر عرض السعر — راجع الإجمالي المحدّث",
+              reasons: reasons.length ? reasons : ["price_changed"],
+            });
+          } else {
+            setQuote(current => (current ? { ...current, reviewed: false } : null));
+            setQuoteError({
+              title: en ? "Order could not be placed — terms changed" : "تعذّر إرسال الطلب — تغيّرت التفاصيل",
+              reasons: reasons.length ? reasons : ["price_changed"],
+            });
+          }
           return;
         }
         if (failure.message === "minimum_not_met") {
@@ -736,6 +844,53 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
           <section className={styles.address} aria-labelledby="quote-summary-heading" aria-live="polite">
             <h2 id="quote-summary-heading">{en ? "Quote summary" : "ملخص عرض السعر"}</h2>
 
+            <form className={styles.coupon} onSubmit={handleApplyCoupon}>
+              <label className={styles.choice} htmlFor="checkout-coupon-code">
+                {en ? "Coupon code" : "رمز القسيمة"}
+              </label>
+              <div className={styles.couponRow}>
+                <input
+                  id="checkout-coupon-code"
+                  type="text"
+                  dir="ltr"
+                  autoComplete="off"
+                  value={couponInput}
+                  disabled={quoting || reviewing || placing}
+                  onChange={event => setCouponInput(event.target.value)}
+                  placeholder={en ? "Enter coupon code" : "أدخل رمز القسيمة"}
+                />
+                <button type="submit" disabled={quoting || reviewing || placing}>
+                  {en ? "Apply" : "تطبيق"}
+                </button>
+                {(appliedCoupon || quote?.coupon_code) && (
+                  <button
+                    type="button"
+                    disabled={quoting || reviewing || placing}
+                    onClick={handleRemoveCoupon}
+                  >
+                    {en ? "Remove" : "إزالة"}
+                  </button>
+                )}
+              </div>
+              {quote?.coupon_error ? (
+                <p className={styles.couponError} role="alert">
+                  {describeCouponError(quote.coupon_error, locale)}
+                </p>
+              ) : quote?.coupon_code ? (
+                <p className={styles.couponApplied} role="status">
+                  {en ? (
+                    <>
+                      Coupon <bdi dir="ltr">{quote.coupon_code}</bdi> applied
+                    </>
+                  ) : (
+                    <>
+                      تم تطبيق القسيمة <bdi dir="ltr">{quote.coupon_code}</bdi>
+                    </>
+                  )}
+                </p>
+              ) : null}
+            </form>
+
             {quote ? (
               <>
                 <p>
@@ -758,7 +913,12 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
                   </output>
                 </div>
                 <div className={menu.row}>
-                  <span>{en ? "Discount" : "الخصم"}</span>
+                  <span>
+                    {en ? "Discount" : "الخصم"}
+                    {quote.coupon_code && !quote.coupon_error && (
+                      <> (<bdi dir="ltr">{quote.coupon_code}</bdi>)</>
+                    )}
+                  </span>
                   <output dir="ltr">
                     {quote.discount} {quote.currency}
                   </output>

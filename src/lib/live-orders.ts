@@ -101,6 +101,7 @@ export type LiveOrder = {
   subtotal: string;
   fee: string;
   discount: string;
+  promotion_code?: string | null;
   total: string;
   minimum_subtotal: string;
   currency: string;
