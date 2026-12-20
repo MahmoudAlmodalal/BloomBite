@@ -4,6 +4,7 @@ from django.db import IntegrityError, OperationalError, transaction
 
 from apps.accounts import core
 from apps.accounts.console import console_denial, render_console
+from apps.finance.refund_allocations import parse_line_allocations
 
 from .delivery import parse_cash
 from .models import Order
@@ -32,22 +33,12 @@ def _submit(request):
     order = Order.objects.select_for_update().filter(reference=data["reference"].strip()).first()
     if order is None or order.payment_method == "cash_on_delivery":
         return 409
-    line_allocations = None
-    if raw_lines is not None and isinstance(raw_lines, str) and raw_lines.strip():
-        existing = Refund.objects.filter(claim=claim).first()
-        if existing is None:
-            from apps.finance.refund_allocations import parse_line_allocations
-
-            line_allocations, err = parse_line_allocations(raw_lines, order, amount)
-            if err is not None:
-                return 400 if err == "invalid_line_allocations" else 409
-        else:
-            import json
-
-            try:
-                line_allocations = json.loads(raw_lines)
-            except ValueError:
-                return 400
+    existing = Refund.objects.filter(attempt__order=order, claim=claim).first()
+    line_allocations, err = parse_line_allocations(
+        raw_lines, order, amount, retry=existing.pk if existing else None
+    )
+    if err:
+        return 400 if err == "invalid_line_allocations" else 409
     accepted = issue_refund(
         order,
         request.identity,

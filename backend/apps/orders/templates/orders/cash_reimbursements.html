@@ -17,6 +17,7 @@
     <label>{% if en %}Order reference{% else %}مرجع الطلب{% endif %}<input name="reference" dir="ltr" required maxlength="24"></label>
     <label>{% if en %}Unique claim reference{% else %}مرجع المطالبة الفريد{% endif %}<input name="claim" dir="ltr" required maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{0,63}"></label>
     <label>{% if en %}Amount in order currency{% else %}المبلغ بعملة الطلب{% endif %}<input name="amount" type="number" min="0.01" step="0.01" required></label>
+    {% include "orders/refund_lines.html" %}
     <label>{% if en %}Reason{% else %}السبب{% endif %}<textarea name="reason" required maxlength="500"></textarea></label>
     <label>{% if en %}Approval evidence{% else %}إثبات الموافقة{% endif %}<textarea name="evidence" required maxlength="500"></textarea></label>
     <button>{% if en %}Approve reimbursement{% else %}الموافقة على التعويض{% endif %}</button>

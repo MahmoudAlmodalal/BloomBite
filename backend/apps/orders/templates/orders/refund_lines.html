@@ -1,0 +1,5 @@
+<label>
+  {% if en %}Affected lines for a partial promotion refund{% else %}البنود المشمولة بالاسترداد الجزئي لطلب عليه عرض{% endif %}
+  <input name="line_allocations" dir="ltr" maxlength="2000" placeholder='[{"index":0,"amount":"3.50"}]'>
+  <small>{% if en %}Enter the net refund per line. The first line is 0. Use “fee” for delivery. Leave blank for other orders.{% else %}أدخل صافي الاسترداد لكل بند. يبدأ الترقيم من 0. استخدم «fee» للتوصيل. اتركه فارغًا للطلبات الأخرى.{% endif %}</small>
+</label>

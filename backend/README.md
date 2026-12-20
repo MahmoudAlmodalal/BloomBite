@@ -1,5 +1,35 @@
 # BloomBite API
 
+## Funded promotions
+
+Keep `PROMOTIONS_ENABLED=false` until finance signs off on the funding rules,
+delivery settlements and refund reconciliation. Apply the orders, finance
+and promotions migrations before deploying the clients. Disabling the flag
+removes discovery results and stops new redemptions. Existing order receipts
+and settlement records retain their frozen funding.
+
+Owners use `/api/v1/workspace/promotions/dashboard` in their selected restaurant
+workspace. Staff with operations access and MFA review submissions at
+`/api/v1/staff/console/promotions`. The console links to scheduling and usage
+reports. Use the selected workspace's `grant_id` on scoped links and forms.
+Run `expire_orders` regularly to close unanswered orders.
+
+The public `/api/v1/promotions/coupons` and `/api/v1/promotions/banners`
+endpoints accept `locale=ar` or `locale=en`. Recheck the banner by ID before
+navigating. Supply one optional `coupon_code` to `POST /api/v1/account/quote`
+and omit it to remove the offer. Requote when the address or cart changes.
+On a stale quote, display the replacement total and review it again before
+placing an order. Percentage discounts round half up to the cent and use
+largest remainders to distribute cents across eligible lines in cart order.
+
+Support and finance can look up a receipt at
+`/api/v1/staff/console/promotions/orders?reference=BB-…`. For a partial refund
+of a promoted order, enter the affected net amounts in the cash or electronic
+refund form. For example, `[{"index":0,"amount":"3.50"},{"index":"fee","amount":"1.00"}]`
+returns 4.50 across the first line and delivery. Retry a failed claim with
+the same ID and allocations. A failed payout holds its balance until retried.
+Refunds after acceptance do not reopen campaign availability.
+
 Cash on delivery defaults to enabled only in development and test. Leave
 `CASH_ON_DELIVERY_ENABLED` off elsewhere until cash collection and reconciliation
 have been verified. Disabling it preserves receipt replay for existing orders.

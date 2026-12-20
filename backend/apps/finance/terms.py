@@ -402,6 +402,17 @@ def snapshot_order_terms(order, *, at):
             ineligible_reason="no_approved_terms",
         )
     promotion = getattr(order, "promotion", None) or {}
+    if promotion:
+        allocations = promotion["allocations"]
+        if (
+            len(allocations) != len(order.lines)
+            or sum(Decimal(row["discount"]) for row in allocations) != order.discount
+            or any(
+                Decimal(row["platform"]) + Decimal(row["restaurant"]) != Decimal(row["discount"])
+                for row in allocations
+            )
+        ):
+            raise ValueError("Unbalanced promotion funding")
     amounts = calculate_terms_amounts(
         terms,
         subtotal=order.subtotal,
@@ -411,9 +422,7 @@ def snapshot_order_terms(order, *, at):
         promotion=promotion,
     )
     if promotion.get("allocations"):
-        platform_share = Decimal(str(promotion.get("platform_percent", "0.00"))).quantize(
-            FOUR_PLACES
-        )
+        platform_share = Decimal(promotion["platform_percent"]).quantize(FOUR_PLACES)
         if platform_share == HUNDRED:
             discount_funding = DiscountFunding.PLATFORM
         elif platform_share == ZERO:

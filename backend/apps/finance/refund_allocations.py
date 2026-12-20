@@ -129,7 +129,9 @@ def line_breakdown(order, snapshot=None):
             fee_comm = ZERO
         fee_info = {
             "paid": fee.quantize(TWO_PLACES),
-            "restaurant": ((snapshot.fee_restaurant_amount or ZERO) - fee_comm).quantize(TWO_PLACES),
+            "restaurant": ((snapshot.fee_restaurant_amount or ZERO) - fee_comm).quantize(
+                TWO_PLACES
+            ),
             "platform": ((snapshot.fee_platform_amount or ZERO) + fee_comm).quantize(TWO_PLACES),
             "driver_amount": (snapshot.fee_driver_amount or ZERO).quantize(TWO_PLACES),
             "commission": fee_comm.quantize(TWO_PLACES),
@@ -186,27 +188,27 @@ def reserved_line_amounts(order, *, exclude_refund_id=None, exclude_cash_id=None
     return totals
 
 
-def parse_line_allocations(raw, order, total_amount):
+def parse_line_allocations(raw, order, total_amount, *, retry=None):
     """Parse and validate optional line_allocations JSON string against order line net caps.
 
     Returns ``(normalized_list_or_None, error_code_or_None)``.
     """
-    if raw is None:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        if order.promotion and total_amount != order.total:
+            return None, "invalid_line_allocations"
         return None, None
-    if not isinstance(raw, str):
+    if not isinstance(raw, str) or len(raw) > 2000 or not order.promotion:
         return None, "invalid_line_allocations"
     text = raw.strip()
-    if not text:
-        return None, None
     try:
         parsed = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None, "invalid_line_allocations"
     if not isinstance(parsed, list) or not parsed:
         return None, "invalid_line_allocations"
 
     line_rows, fee_info = line_breakdown(order)
-    reserved = reserved_line_amounts(order)
+    reserved = reserved_line_amounts(order, exclude_refund_id=retry)
     seen = set()
     normalized = []
     running_total = ZERO
@@ -218,8 +220,8 @@ def parse_line_allocations(raw, order, total_amount):
         amount = _parse_amount(item["amount"])
         if amount is None:
             return None, "invalid_line_allocations"
-        if idx == "fee":
-            cap = fee_info["paid"] if fee_info is not None else order.fee
+        if idx == "fee" and fee_info is not None:
+            cap = fee_info["paid"]
         elif isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < len(line_rows):
             cap = line_rows[idx]["paid"]
         else:
@@ -244,9 +246,11 @@ def _cumulative_target(info, amt, rounding_policy):
     if amt >= paid:
         return info["restaurant"], info["platform"], info["driver_amount"], info["commission"]
     t_comm = round_money(info["commission"] * amt / paid, rounding_policy)
-    t_disc_plat = round_money(info.get("discount_platform", ZERO) * amt / paid, rounding_policy)
     t_drv = round_money(info["driver_amount"] * amt / paid, rounding_policy)
-    t_plat = t_comm - t_disc_plat
+    if "discount_platform" in info:
+        t_plat = t_comm - round_money(info["discount_platform"] * amt / paid, rounding_policy)
+    else:
+        t_plat = round_money(info["platform"] * amt / paid, rounding_policy)
     t_rest = amt - t_plat - t_drv
     return t_rest, t_plat, t_drv, t_comm
 

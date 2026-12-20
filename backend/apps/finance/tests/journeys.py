@@ -121,6 +121,7 @@ def place_order_http(
     payment_method="cash_on_delivery",
     apple_pay_route=None,
     submission_key=None,
+    coupon_code=None,
 ):
     cart = customer_client.get(CART_URL).json()
     updated = post_json(
@@ -147,6 +148,7 @@ def place_order_http(
             "revision": updated.json()["revision"],
             "address_id": address["id"],
             "address_revision": address["revision"],
+            **({"coupon_code": coupon_code} if coupon_code else {}),
         },
     )
     assert quote.status_code == 200, quote.content
@@ -187,6 +189,7 @@ def deliver_order_via_http(
     apple_pay_route="web",
     submission_key=None,
     complete=True,
+    coupon_code=None,
 ):
     """Run an order through the full PostgreSQL HTTP lifecycle up to pickup or delivery."""
     use_fast_hasher(settings)
@@ -242,6 +245,7 @@ def deliver_order_via_http(
         payment_method=payment_method,
         apple_pay_route=apple_pay_route if payment_method == "apple_pay" else None,
         submission_key=submission_key,
+        coupon_code=coupon_code,
     )
     if payment_method in ("electronic", "apple_pay"):
         paid = Client().post(order["payment_url"], {"action": "approve"})
