@@ -4,6 +4,9 @@ from django.conf import settings
 from django.db import models
 
 from .cash_models import CashReimbursement, CashReimbursementEvent  # noqa: F401
+from .payment_models import PaymentAttempt, PaymentEvent  # noqa: F401
+from .refund_models import Refund  # noqa: F401
+from .saved_models import SavedMethod  # noqa: F401
 
 PAYMENT_METHODS = (
     ("cash_on_delivery", "Cash on delivery"),
@@ -41,6 +44,9 @@ PAYMENT_STATUSES = (
     ("pending_payment", "Pending payment"),
     ("paid", "Paid"),
     ("refunded", "Refunded"),
+    ("failed", "Failed"),
+    ("partially_refunded", "Partially refunded"),
+    ("voided", "Voided"),
 )
 
 
@@ -100,7 +106,11 @@ class Order(models.Model):
 
     @property
     def is_prepaid(self):
-        return self.payment_method in ("electronic", "apple_pay") and self.payment_status == "paid"
+        return self.payment_method in ("electronic", "apple_pay") and self.payment_status in (
+            "paid",
+            "partially_refunded",
+            "refunded",
+        )
 
 
 class Trip(models.Model):

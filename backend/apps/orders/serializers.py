@@ -36,8 +36,10 @@ def serialize_event(event):
     }
 
 
-def serialize_order(order, *, include_timeline=False):
+def serialize_order(order, *, include_timeline=False, native=None):
     from .cash import cash_returns
+    from .hosted import payment_details
+    from .refunds import electronic_returns
 
     payload = {
         "id": str(order.id),
@@ -50,7 +52,6 @@ def serialize_order(order, *, include_timeline=False):
         "order_status": order.order_status,
         "delivery_status": order.delivery_status,
         "payment_status": order.payment_status,
-        "returns": cash_returns(order) if order.payment_method == "cash_on_delivery" else [],
         "notes": order.notes,
         "lines": order.lines,
         "destination": order.destination,
@@ -70,6 +71,13 @@ def serialize_order(order, *, include_timeline=False):
         "created_at": _iso(order.created_at),
         "updated_at": _iso(order.updated_at),
     }
+    if native is not None:
+        payload["returns"] = (
+            cash_returns(order)
+            if order.payment_method == "cash_on_delivery"
+            else electronic_returns(order)
+        )
+        payload.update(payment_details(order, native=native))
     if include_timeline:
         payload["timeline"] = [serialize_event(event) for event in order.events.all()]
     return payload

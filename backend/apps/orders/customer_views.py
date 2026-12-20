@@ -42,7 +42,8 @@ def handle_list_orders(request):
         elif scope == "past":
             qs = qs.filter(order_status__in=PAST_STATUSES)
 
-        orders = [serialize_order(order, include_timeline=False) for order in qs]
+        qs = qs.prefetch_related("cash_reimbursements", "payment_attempts__refunds")
+        orders = [serialize_order(order, native=request.login_session.native) for order in qs]
 
     return JsonResponse({"orders": orders, "scope": scope})
 
@@ -81,7 +82,7 @@ def _order_detail_endpoint(request):
         if order is None:
             return error("order_not_found", 404)
 
-        payload = serialize_order(order, include_timeline=True)
+        payload = serialize_order(order, include_timeline=True, native=request.login_session.native)
         if order.order_status == "out_for_delivery" and order.delivery_status == "picked_up":
             assignment = TripOffer.objects.filter(
                 trip__order=order, status=TripOffer.Status.ASSIGNED

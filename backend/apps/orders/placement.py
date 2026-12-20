@@ -22,19 +22,28 @@ from apps.catalog.models import Restaurant
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 
+from .hosted import collection_options, start_attempt
 from .models import PAYMENT_METHODS, Order, OrderEvent
 from .payments import available_payment_methods
 from .serializers import serialize_order
 
-_ALLOWED_KEYS = {"quote_id", "payment_method", "submission_key", "notes"}
+_ALLOWED_KEYS = {
+    "quote_id",
+    "payment_method",
+    "submission_key",
+    "notes",
+    "save_method",
+    "saved_method_id",
+}
 _REQUIRED_KEYS = {"quote_id", "payment_method", "submission_key"}
 _SUBMISSION_KEY_RE = re.compile(r"^[a-zA-Z0-9_.:-]{1,128}$")
 _PAYMENT_METHODS = tuple(key for key, _ in PAYMENT_METHODS)
 
 
-def _canonical_fingerprint(quote_id, payment_method, notes):
+def _canonical_fingerprint(quote_id, payment_method, notes, data):
+    options = {key: data[key] for key in ("save_method", "saved_method_id") if key in data}
     canonical = json.dumps(
-        {"notes": notes, "payment_method": payment_method, "quote_id": quote_id},
+        {"notes": notes, "payment_method": payment_method, "quote_id": quote_id, **options},
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -93,16 +102,21 @@ def _validate_payload(data):
     return quote_id, payment_method, submission_key, notes
 
 
-def _resolve_conflict(customer, submission_key, fingerprint, quote_digest):
+def _resolve_conflict(request, submission_key, fingerprint, quote_digest):
     existing = (
         Order.objects.prefetch_related("events")
-        .filter(customer=customer, submission_key=submission_key)
+        .filter(customer=request.identity, submission_key=submission_key)
         .first()
     )
     if existing is not None:
         if existing.request_fingerprint == fingerprint:
             return JsonResponse(
-                {**serialize_order(existing, include_timeline=True), "replayed": True}
+                {
+                    **serialize_order(
+                        existing, include_timeline=True, native=request.login_session.native
+                    ),
+                    "replayed": True,
+                }
             )
         return error("idempotency_conflict", 409)
     if Order.objects.filter(quote_digest=quote_digest).exists():
@@ -111,7 +125,7 @@ def _resolve_conflict(customer, submission_key, fingerprint, quote_digest):
 
 
 def _create_order_atomic(request, quote_id, payment_method, submission_key, notes):
-    fingerprint = _canonical_fingerprint(quote_id, payment_method, notes)
+    fingerprint = _canonical_fingerprint(quote_id, payment_method, notes, request.data)
     quote_digest = sha256(quote_id.encode()).hexdigest()
 
     with transaction.atomic():
@@ -126,7 +140,12 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
         if existing is not None:
             if existing.request_fingerprint == fingerprint:
                 return JsonResponse(
-                    {**serialize_order(existing, include_timeline=True), "replayed": True}
+                    {
+                        **serialize_order(
+                            existing, include_timeline=True, native=request.login_session.native
+                        ),
+                        "replayed": True,
+                    }
                 )
             return error("idempotency_conflict", 409)
 
@@ -241,6 +260,9 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             )
             return error(code, 409)
 
+        collection = collection_options(request.identity, request.data)
+        if collection is None:
+            return error("payment_unavailable", 409)
         restaurant = Restaurant.objects.get(pk=restaurant_id)
         saved_addr = (
             SavedAddress.objects.filter(owner=request.identity, pk=prev_terms["address_id"])
@@ -291,6 +313,8 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             currency=option.currency,
             acceptance_deadline_at=acceptance_deadline_at,
         )
+        if order_status == "awaiting_payment":
+            start_attempt(order, expires_at, prev_terms.get("apple_pay_route"), collection)
         OrderEvent.objects.create(
             order=order,
             event_type="placed",
@@ -307,7 +331,12 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
         cart.save(update_fields=["lines", "revision"])
 
         return JsonResponse(
-            {**serialize_order(order, include_timeline=True), "replayed": False},
+            {
+                **serialize_order(
+                    order, include_timeline=True, native=request.login_session.native
+                ),
+                "replayed": False,
+            },
             status=201,
         )
 
@@ -317,16 +346,16 @@ def handle_place_order(request):
     if parsed is None:
         return error("invalid_order", 400)
     quote_id, payment_method, submission_key, notes = parsed
-    fingerprint = _canonical_fingerprint(quote_id, payment_method, notes)
+    fingerprint = _canonical_fingerprint(quote_id, payment_method, notes, request.data)
     quote_digest = sha256(quote_id.encode()).hexdigest()
 
     try:
         return _create_order_atomic(request, quote_id, payment_method, submission_key, notes)
     except IntegrityError:
-        return _resolve_conflict(request.identity, submission_key, fingerprint, quote_digest)
+        return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
     except OperationalError as exc:
         if getattr(exc.__cause__, "sqlstate", None) in ("40001", "40P01"):
-            return _resolve_conflict(request.identity, submission_key, fingerprint, quote_digest)
+            return _resolve_conflict(request, submission_key, fingerprint, quote_digest)
         raise
 
 

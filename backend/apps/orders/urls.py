@@ -24,6 +24,7 @@ def orders_collection(request):
 
 urlpatterns = [
     path("", include("apps.orders.cash_urls")),
+    path("", include("apps.orders.hosted_urls")),
     path("account/orders", orders_collection),
     path("account/orders/<uuid:order_id>", order_detail),
     path("account/orders/<uuid:order_id>/cancel", cancel_order),

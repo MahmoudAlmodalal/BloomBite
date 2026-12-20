@@ -11,6 +11,7 @@ def available_payment_methods(currency, *, native, apple_pay_route=None):
     if not (
         settings.DJANGO_ENV == "test"
         and settings.PAYMENT_PROVIDER == "simulator"
+        and currency.strip()
         and settings.PAYMENT_CURRENCY == currency
         and settings.PAYMENT_CREDENTIALS.strip()
         and settings.PAYMENT_SANDBOX_APPROVED
