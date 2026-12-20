@@ -166,6 +166,22 @@ the trip from active work. An identical retry returns the original delivered
 status. A concurrent conflict can return HTTP 409. Refresh before retrying
 and never collect cash twice.
 
+### Active delivery tracking
+
+Run `uv run --locked python manage.py migrate` before rolling out the driver
+and customer clients. The assigned driver gets the destination and attempt
+number from `GET /api/v1/delivery/driver` after pickup. With permission,
+POST JSON to `/api/v1/delivery/location` with `grant_id`, `offer_id`, `attempt`,
+numeric `latitude` and `longitude`, and the device fix time in `recorded_at`
+(ISO 8601 with a time zone). Keep device clocks synchronized. Discard stale
+readings and refresh the assignment on conflict. Never queue offline fixes.
+
+The customer's order detail includes `driver_location` only while the
+assignment is active and the latest confirmed fix is under 60 seconds old.
+Only one fix is stored per assignment. A report, cancellation or completion
+removes it. During review, both clients can still follow confirmed order
+events. A retry requires a fresh reading for the new attempt.
+
 ### Delivery exceptions
 
 After pickup the assigned driver can POST JSON to `/api/v1/delivery/cases`
