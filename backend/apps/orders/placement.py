@@ -21,6 +21,7 @@ from apps.cart.services import RepriceError, lock_cart, reprice, require_active_
 from apps.catalog.models import Restaurant
 from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
+from apps.finance.terms import snapshot_order_terms
 
 from .hosted import collection_options, start_attempt
 from .models import PAYMENT_METHODS, Order, OrderEvent
@@ -313,6 +314,7 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
             currency=option.currency,
             acceptance_deadline_at=acceptance_deadline_at,
         )
+        snapshot_order_terms(order, at=now)
         if order_status == "awaiting_payment":
             start_attempt(order, expires_at, prev_terms.get("apple_pay_route"), collection)
         OrderEvent.objects.create(

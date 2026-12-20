@@ -1,0 +1,263 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <h1>{% if en %}Commercial terms{% else %}الشروط التجارية{% endif %}</h1>
+  <div class="row">
+    <a class="badge" href="/api/v1/staff/console/terms/list">{% if en %}Terms JSON{% else %}الشروط (JSON){% endif %}</a>
+    <a class="badge" href="/api/v1/staff/console/terms/orders">{% if en %}Snapshots JSON{% else %}اللقطات (JSON){% endif %}</a>
+  </div>
+</div>
+
+{% if error_message %}
+  <p class="error" role="alert">{{ error_message }}</p>
+{% endif %}
+{% if success_message %}
+  <p class="success" role="status">{{ success_message }}</p>
+{% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Filter agreements and checkout snapshots{% else %}تصفية الاتفاقيات ولقطات الطلبات{% endif %}</h2>
+  <form method="get" class="row">
+    <label>{% if en %}Restaurant{% else %}المطعم{% endif %}
+      <select name="restaurant_id">
+        <option value="">{% if en %}All restaurants{% else %}جميع المطاعم{% endif %}</option>
+        {% for restaurant in restaurants %}
+          <option value="{{ restaurant.pk }}" {% if selected_restaurant_id == restaurant.pk|stringformat:"s" %}selected{% endif %}>
+            {% if en %}{{ restaurant.name_en|default:restaurant.slug }}{% else %}{{ restaurant.name_ar|default:restaurant.slug }}{% endif %} ({{ restaurant.slug }})
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% if en %}Order reference{% else %}مرجع الطلب{% endif %}
+      <input name="reference" maxlength="24" value="{{ reference_filter }}" placeholder="BB-XXXXXXXX">
+    </label>
+    <button type="submit">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+    <a href="/api/v1/staff/console/terms">{% if en %}Reset{% else %}إعادة تعيين{% endif %}</a>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}New draft agreement{% else %}مسودة اتفاقية جديدة{% endif %}</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+    <input type="hidden" name="action" value="create">
+    <div class="grid">
+      <label>{% if en %}Restaurant{% else %}المطعم{% endif %}
+        <select name="restaurant_id" required>
+          {% for restaurant in restaurants %}
+            <option value="{{ restaurant.pk }}" {% if selected_restaurant_id == restaurant.pk|stringformat:"s" %}selected{% endif %}>
+              {% if en %}{{ restaurant.name_en|default:restaurant.slug }}{% else %}{{ restaurant.name_ar|default:restaurant.slug }}{% endif %} ({{ restaurant.pk }})
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Currency{% else %}العملة{% endif %}
+        <select name="currency" required>
+          {% for code in currencies %}
+            <option value="{{ code }}">{{ code }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Commission basis{% else %}أساس العمولة{% endif %}
+        <select name="commission_basis" required>
+          {% for value, label in commission_bases %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Commission rate (%){% else %}نسبة العمولة (%){% endif %}
+        <input name="commission_rate_percent" inputmode="decimal" maxlength="8" required placeholder="10.0000">
+      </label>
+      <label>{% if en %}Delivery responsibility{% else %}مسؤولية التوصيل{% endif %}
+        <select name="delivery_responsibility" required>
+          {% for value, label in delivery_responsibilities %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Fee allocation{% else %}توزيع رسوم التوصيل{% endif %}
+        <select name="fee_allocation" required>
+          {% for value, label in fee_allocations %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Discount funding{% else %}تمويل الخصومات{% endif %}
+        <select name="discount_funding" required>
+          {% for value, label in discount_fundings %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Platform discount share (%){% else %}حصة المنصة من الخصم (%){% endif %}
+        <input name="discount_platform_share_percent" inputmode="decimal" maxlength="8" value="0.0000">
+      </label>
+      <label>{% if en %}Rounding policy{% else %}سياسة التقريب{% endif %}
+        <select name="rounding_policy" required>
+          {% for value, label in rounding_policies %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{% if en %}Effective from (UTC, inclusive){% else %}تاريخ البدء (UTC، شامل){% endif %}
+        <input name="effective_from" placeholder="2027-01-01T00:00:00Z">
+      </label>
+      <label>{% if en %}Effective to (UTC, exclusive, optional){% else %}تاريخ الانتهاء (UTC، غير شامل، اختياري){% endif %}
+        <input name="effective_to" placeholder="2028-01-01T00:00:00Z">
+      </label>
+      <label class="row"><input type="checkbox" name="effective_immediately"> {% if en %}Activate immediately on approval{% else %}التفعيل فور الاعتماد{% endif %}</label>
+      <label>{% if en %}Payout evidence reference (optional in draft){% else %}مرجع إثبات الدفع (اختياري بالمسودة){% endif %}
+        <input name="payout_evidence_ref" maxlength="255">
+      </label>
+      <label>{% if en %}Payout evidence note{% else %}ملاحظة إثبات الدفع{% endif %}
+        <input name="payout_evidence_note" maxlength="500">
+      </label>
+    </div>
+    <label>{% if en %}Reason{% else %}السبب{% endif %}
+      <input name="reason" maxlength="500" required>
+    </label>
+    <button type="submit">{% if en %}Create draft{% else %}إنشاء مسودة{% endif %}</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Agreements{% else %}الاتفاقيات{% endif %}</h2>
+  {% if not agreements %}
+    <p class="muted">{% if en %}No commercial agreements recorded yet.{% else %}لا توجد اتفاقيات تجارية مسجلة بعد.{% endif %}</p>
+  {% endif %}
+  {% for item in agreements %}
+    <article class="panel">
+      <div class="row split">
+        <h3>
+          {% if en %}{{ item.restaurant.name_en|default:item.restaurant.slug }}{% else %}{{ item.restaurant.name_ar|default:item.restaurant.slug }}{% endif %}
+          · {{ item.currency }} · {{ item.commission_rate_percent }}%
+        </h3>
+        <div class="row">
+          {% if item.status == "approved" %}
+            <span class="badge success">{% if en %}Approved · Immutable{% else %}معتمدة · غير قابلة للتعديل{% endif %}</span>
+          {% else %}
+            <span class="badge">{% if en %}Draft{% else %}مسودة{% endif %} · v{{ item.revision }}</span>
+          {% endif %}
+          {% if item.payout_evidence_signed_off_at %}
+            <span class="badge success">{% if en %}Evidence signed off{% else %}تم توقيع الإثبات{% endif %}</span>
+          {% else %}
+            <span class="badge danger">{% if en %}Evidence sign-off required{% else %}مطلوب توقيع الإثبات{% endif %}</span>
+          {% endif %}
+        </div>
+      </div>
+      <p>
+        {% if en %}Basis{% else %}الأساس{% endif %}: <strong>{{ item.commission_basis }}</strong> ·
+        {% if en %}Delivery{% else %}التوصيل{% endif %}: <strong>{{ item.delivery_responsibility }}</strong> ·
+        {% if en %}Fee{% else %}الرسوم{% endif %}: <strong>{{ item.fee_allocation }}</strong> ·
+        {% if en %}Discount{% else %}الخصم{% endif %}: <strong>{{ item.discount_funding }}</strong> ({{ item.discount_platform_share_percent }}%) ·
+        {% if en %}Rounding{% else %}التقريب{% endif %}: <strong>{{ item.rounding_policy }}</strong>
+      </p>
+      <p class="muted">
+        {% if en %}Effective{% else %}السريان{% endif %}:
+        {% if item.effective_immediately and not item.effective_from %}
+          {% if en %}Immediately on approval{% else %}فوراً عند الاعتماد{% endif %}
+        {% else %}
+          {{ item.effective_from|date:"c" }}
+        {% endif %}
+        → {% if item.effective_to %}{{ item.effective_to|date:"c" }}{% else %}{% if en %}open-ended{% else %}مفتوح{% endif %}{% endif %}
+        · {% if en %}Evidence{% else %}الإثبات{% endif %}: {{ item.payout_evidence_ref|default:"—" }}
+        {% if item.payout_evidence_note %}({{ item.payout_evidence_note }}){% endif %}
+      </p>
+      {% if item.approved_at %}
+        <p class="muted">{% if en %}Approved at{% else %}اعتمدت في{% endif %}: {{ item.approved_at|date:"c" }} · {% if en %}Evidence signed off{% else %}توقيع الإثبات{% endif %}: {{ item.payout_evidence_signed_off_at|date:"c" }}</p>
+      {% endif %}
+
+      {% if item.status == "draft" %}
+        <form method="post" class="row">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="terms_id" value="{{ item.id }}">
+          <input type="hidden" name="revision" value="{{ item.revision }}">
+          <label>{% if en %}Rate (%){% else %}النسبة (%){% endif %}<input name="commission_rate_percent" value="{{ item.commission_rate_percent }}" required></label>
+          <label>{% if en %}Rounding{% else %}التقريب{% endif %}
+            <select name="rounding_policy">
+              {% for value, label in rounding_policies %}
+                <option value="{{ value }}" {% if item.rounding_policy == value %}selected{% endif %}>{{ value }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>{% if en %}Update reason{% else %}سبب التعديل{% endif %}<input name="reason" maxlength="500" required></label>
+          <button type="submit" class="secondary">{% if en %}Update draft{% else %}تحديث المسودة{% endif %}</button>
+        </form>
+
+        <form method="post" class="row">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+          <input type="hidden" name="action" value="sign_off">
+          <input type="hidden" name="terms_id" value="{{ item.id }}">
+          <input type="hidden" name="revision" value="{{ item.revision }}">
+          <label>{% if en %}Payout evidence reference{% else %}مرجع إثبات الدفع{% endif %}<input name="payout_evidence_ref" value="{{ item.payout_evidence_ref }}" maxlength="255" required></label>
+          <label>{% if en %}Evidence note{% else %}ملاحظة الإثبات{% endif %}<input name="payout_evidence_note" value="{{ item.payout_evidence_note }}" maxlength="500"></label>
+          <label>{% if en %}Sign-off reason{% else %}سبب التوقيع{% endif %}<input name="reason" maxlength="500" required></label>
+          <button type="submit" class="secondary">{% if en %}Sign off evidence{% else %}توقيع الإثبات{% endif %}</button>
+        </form>
+
+        <form method="post" class="row">
+          {% csrf_token %}
+          <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+          <input type="hidden" name="action" value="approve">
+          <input type="hidden" name="terms_id" value="{{ item.id }}">
+          <input type="hidden" name="revision" value="{{ item.revision }}">
+          <label>{% if en %}Approval reason{% else %}سبب الاعتماد{% endif %}<input name="reason" maxlength="500" required></label>
+          <button type="submit">{% if en %}Approve terms{% else %}اعتماد الشروط{% endif %}</button>
+        </form>
+      {% endif %}
+    </article>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>{% if en %}Checkout terms snapshots{% else %}لقطات الشروط عند الطلب{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th>{% if en %}Settlement{% else %}التسوية{% endif %}</th>
+          <th>{% if en %}Evidence{% else %}الإثبات{% endif %}</th>
+          <th>{% if en %}Total{% else %}الإجمالي{% endif %}</th>
+          <th>{% if en %}Rate / Basis{% else %}النسبة / الأساس{% endif %}</th>
+          <th>{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th>{% if en %}Restaurant net{% else %}صافي المطعم{% endif %}</th>
+          <th>{% if en %}Platform net{% else %}صافي المنصة{% endif %}</th>
+          <th>{% if en %}Driver fee{% else %}رسوم السائق{% endif %}</th>
+          <th>{% if en %}Captured{% else %}وقت الالتقاط{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for snap in snapshots %}
+          <tr>
+            <td><strong>{{ snap.order.reference }}</strong><br><span class="muted">{{ snap.order.restaurant_slug }}</span></td>
+            <td>
+              {% if snap.settlement_eligible %}
+                <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+              {% else %}
+                <span class="badge danger">{% if en %}Ineligible{% else %}غير مؤهل{% endif %}: {{ snap.ineligible_reason }}</span>
+              {% endif %}
+            </td>
+            <td>{{ snap.payout_evidence_ref|default:"—" }}</td>
+            <td>{{ snap.total }} {{ snap.currency }}</td>
+            <td>{% if snap.commission_rate_percent %}{{ snap.commission_rate_percent }}% · {{ snap.commission_basis }} · {{ snap.rounding_policy }}{% else %}—{% endif %}</td>
+            <td>{{ snap.platform_commission|default:"—" }}</td>
+            <td>{{ snap.restaurant_net_amount|default:"—" }}</td>
+            <td>{{ snap.platform_net_amount|default:"—" }}</td>
+            <td>{{ snap.fee_driver_amount|default:"—" }}</td>
+            <td>{{ snap.captured_at|date:"c" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="10" class="muted">{% if en %}No order snapshots match the current filter.{% else %}لا توجد لقطات طلبات تطابق التصفية الحالية.{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
