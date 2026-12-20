@@ -1,0 +1,352 @@
+{% extends "accounts/console_base.html" %}
+{% block content %}
+<div class="row split">
+  <div>
+    <h1>{% if en %}Restaurant performance{% else %}أداء المطاعم{% endif %}</h1>
+    <p class="muted" dir="ltr">UTC [{{ period.start }}, {{ period.end }})</p>
+  </div>
+  <a href="{{ json_url }}" dir="ltr">JSON</a>
+</div>
+
+<section class="panel">
+  <form method="get" action="/api/v1/staff/console/performance" class="row">
+    <label>{% if en %}Start (UTC ISO){% else %}البداية (UTC ISO){% endif %}
+      <input name="start" value="{{ form_start }}" dir="ltr">
+    </label>
+    <label>{% if en %}End (UTC ISO){% else %}النهاية (UTC ISO){% endif %}
+      <input name="end" value="{{ form_end }}" dir="ltr">
+    </label>
+    <label>{% if en %}Currency{% else %}العملة{% endif %}
+      <input name="currency" value="{{ filters.currency }}" maxlength="3" dir="ltr">
+    </label>
+    <label>{% if en %}Restaurant ID{% else %}معرّف المطعم{% endif %}
+      <input name="restaurant_id" value="{{ filters.restaurant_id }}" dir="ltr">
+    </label>
+    <label>{% if en %}Order reference{% else %}مرجع الطلب{% endif %}
+      <input name="reference" value="{{ filters.reference }}" maxlength="24" dir="ltr">
+    </label>
+    <button type="submit">{% if en %}Filter{% else %}تصفية{% endif %}</button>
+    <a href="/api/v1/staff/console/performance">{% if en %}Clear{% else %}مسح{% endif %}</a>
+  </form>
+</section>
+
+{% if totals_rows %}
+<section class="panel">
+  <h2>{% if en %}Totals by currency{% else %}الإجماليات حسب العملة{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Currency{% else %}العملة{% endif %}</th>
+          <th scope="col">{% if en %}Sales{% else %}المبيعات{% endif %}</th>
+          <th scope="col">{% if en %}Cancellations{% else %}الإلغاءات{% endif %}</th>
+          <th scope="col">{% if en %}Refunds{% else %}الاستردادات{% endif %}</th>
+          <th scope="col">{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th scope="col">{% if en %}Restaurant payable{% else %}مستحق المطعم{% endif %}</th>
+          <th scope="col">{% if en %}Eligible{% else %}المؤهل{% endif %}</th>
+          <th scope="col">{% if en %}Held{% else %}المعلّق{% endif %}</th>
+          <th scope="col">{% if en %}Unposted held{% else %}معلّق غير مرحّل{% endif %}</th>
+          <th scope="col">{% if en %}Outstanding{% else %}الرصيد المستحق{% endif %}</th>
+          <th scope="col">{% if en %}Reconciliation{% else %}المطابقة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in totals_rows %}
+          <tr>
+            <td dir="ltr"><strong>{{ row.currency }}</strong></td>
+            <td dir="ltr">{{ row.gross_sales }} ({{ row.delivered_order_count }})</td>
+            <td dir="ltr">{{ row.cancellation_amount }} ({{ row.cancellation_count }})</td>
+            <td dir="ltr">{{ row.refunds }}</td>
+            <td dir="ltr">{{ row.commission }}</td>
+            <td dir="ltr">{{ row.restaurant_payable }}</td>
+            <td dir="ltr">{{ row.eligible_balance }}</td>
+            <td dir="ltr">{{ row.held_amount }}</td>
+            <td dir="ltr">{{ row.unposted_held_amount }}</td>
+            <td dir="ltr">{{ row.outstanding_balance }}</td>
+            <td>
+              {% if row.reconciliation.math_balanced and not row.reconciliation.has_exceptions %}
+                <span class="badge success">{% if en %}Balanced{% else %}متوازن{% endif %}</span>
+              {% elif row.reconciliation.math_balanced %}
+                <span class="badge danger">{% if en %}Exceptions{% else %}استثناءات{% endif %} ({{ row.reconciliation.exception_count }})</span>
+              {% else %}
+                <span class="badge danger">{% if en %}Mismatch{% else %}فارق{% endif %}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>{% if en %}Restaurant comparison{% else %}مقارنة المطاعم{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Restaurant{% else %}المطعم{% endif %}</th>
+          <th scope="col">{% if en %}Currency{% else %}العملة{% endif %}</th>
+          <th scope="col">{% if en %}Sales{% else %}المبيعات{% endif %}</th>
+          <th scope="col">{% if en %}Cancellations{% else %}الإلغاءات{% endif %}</th>
+          <th scope="col">{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th scope="col">{% if en %}Driver earnings{% else %}أرباح السائق{% endif %}</th>
+          <th scope="col">{% if en %}Eligible{% else %}المؤهل{% endif %}</th>
+          <th scope="col">{% if en %}Held{% else %}المعلّق{% endif %}</th>
+          <th scope="col">{% if en %}Unposted{% else %}غير مرحّل{% endif %}</th>
+          <th scope="col">{% if en %}Outstanding{% else %}الرصيد المستحق{% endif %}</th>
+          <th scope="col">{% if en %}Status{% else %}الحالة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              <a href="{{ row.drilldown_url }}">{{ row.restaurant_title }}</a>
+              <div class="muted" dir="ltr">{{ row.restaurant_slug }}</div>
+            </td>
+            <td dir="ltr">{{ row.currency }}</td>
+            <td dir="ltr">{{ row.gross_sales }} ({{ row.delivered_order_count }})</td>
+            <td dir="ltr">{{ row.cancellation_amount }} ({{ row.cancellation_count }})</td>
+            <td dir="ltr">{{ row.commission }}</td>
+            <td dir="ltr">{{ row.driver_earnings }}</td>
+            <td dir="ltr">{{ row.eligible_balance }}</td>
+            <td dir="ltr">{{ row.held_amount }}</td>
+            <td dir="ltr">{{ row.unposted_held_amount }}</td>
+            <td dir="ltr">{{ row.outstanding_balance }}</td>
+            <td>
+              {% if row.reconciliation.math_balanced and not row.reconciliation.has_exceptions %}
+                <span class="badge success">{% if en %}Balanced{% else %}متوازن{% endif %}</span>
+              {% elif row.reconciliation.math_balanced %}
+                <span class="badge danger">{% if en %}Exceptions{% else %}استثناءات{% endif %} ({{ row.reconciliation.exception_count }})</span>
+              {% else %}
+                <span class="badge danger">{% if en %}Mismatch{% else %}فارق{% endif %}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="11">{% if en %}No activity in this period.{% else %}لا يوجد نشاط في هذه الفترة.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if exceptions %}
+<section class="panel">
+  <h2>{% if en %}Exceptions{% else %}الاستثناءات{% endif %}</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Type{% else %}النوع{% endif %}</th>
+          <th scope="col">{% if en %}Reason{% else %}السبب{% endif %}</th>
+          <th scope="col">{% if en %}Restaurant{% else %}المطعم{% endif %}</th>
+          <th scope="col">{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Entry{% else %}القيد{% endif %}</th>
+          <th scope="col">{% if en %}Amount{% else %}المبلغ{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exc in exceptions %}
+          <tr>
+            <td><span class="badge danger">{{ exc.code_label }}</span></td>
+            <td>{{ exc.reason_label }}</td>
+            <td dir="ltr">{{ exc.restaurant_slug }}</td>
+            <td dir="ltr"><a href="{{ exc.drilldown_url }}">{{ exc.order_reference }}</a></td>
+            <td dir="ltr">{{ exc.entry_reference|default:"—" }}</td>
+            <td dir="ltr">{{ exc.amount }} {{ exc.currency }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if restaurant_detail %}
+<section class="panel">
+  <div class="row split">
+    <h2>{% if en %}Orders for{% else %}طلبات{% endif %} {{ restaurant_detail.title }}</h2>
+    <a href="{{ all_restaurants_url }}">{% if en %}All restaurants{% else %}كل المطاعم{% endif %}</a>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Order{% else %}الطلب{% endif %}</th>
+          <th scope="col">{% if en %}Status{% else %}الحالة{% endif %}</th>
+          <th scope="col">{% if en %}Total{% else %}الإجمالي{% endif %}</th>
+          <th scope="col">{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th scope="col">{% if en %}Restaurant payable{% else %}مستحق المطعم{% endif %}</th>
+          <th scope="col">{% if en %}Payout{% else %}الصرف{% endif %}</th>
+          <th scope="col">{% if en %}Event (UTC){% else %}وقت الحدث (UTC){% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in restaurant_detail.orders %}
+          <tr>
+            <td dir="ltr"><a href="{{ item.drilldown_url }}"><strong>{{ item.reference }}</strong></a></td>
+            <td dir="ltr">{{ item.order_status }} / {{ item.payment_method }}</td>
+            <td dir="ltr">{{ item.total }} {{ item.currency }}</td>
+            <td dir="ltr">{{ item.commission }}</td>
+            <td dir="ltr">{{ item.restaurant_payable }}</td>
+            <td>
+              {% if item.payout_eligible %}
+                <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+              {% else %}
+                <span class="badge danger">{% if en %}Held{% else %}معلّق{% endif %}</span>
+                <div class="muted">{{ item.hold_label }}</div>
+              {% endif %}
+              {% if item.needs_payment_review %}
+                <span class="badge danger">{% if en %}Payment review{% else %}مراجعة دفع{% endif %}</span>
+              {% endif %}
+            </td>
+            <td dir="ltr">{{ item.event_timestamp|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7">{% if en %}No orders found.{% else %}لا توجد طلبات.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if order_detail %}
+<section class="panel">
+  <div class="row split">
+    <h2>{% if en %}Order drill-down{% else %}تفاصيل الطلب{% endif %} · <span dir="ltr">{{ order_detail.order.reference }}</span></h2>
+    <div class="row">
+      <a href="{{ order_detail.links.restaurant_drilldown }}">{% if en %}Restaurant orders{% else %}طلبات المطعم{% endif %}</a>
+      <a href="{{ order_detail.links.order_timeline }}">{% if en %}Order timeline{% else %}سجل الطلب{% endif %}</a>
+      <a href="{{ order_detail.links.payment_timeline }}">{% if en %}Payment timeline{% else %}سجل الدفع{% endif %}</a>
+    </div>
+  </div>
+  <div class="grid">
+    <div>
+      <strong>{% if en %}Status{% else %}الحالة{% endif %}:</strong>
+      <span dir="ltr">{{ order_detail.order.order_status }} / {{ order_detail.order.payment_status }}</span>
+    </div>
+    <div>
+      <strong>{% if en %}Total{% else %}الإجمالي{% endif %}:</strong>
+      <span dir="ltr">{{ order_detail.order.total }} {{ order_detail.order.currency }}</span>
+    </div>
+    <div>
+      <strong>{% if en %}Payout status{% else %}حالة الصرف{% endif %}:</strong>
+      {% if order_detail.order.payout_eligible %}
+        <span class="badge success">{% if en %}Eligible{% else %}مؤهل{% endif %}</span>
+      {% else %}
+        <span class="badge danger">{% if en %}Held{% else %}معلّق{% endif %}</span>
+        <span class="muted">{{ order_detail.hold_label }}</span>
+      {% endif %}
+    </div>
+    {% if order_detail.order.terms_snapshot %}
+      <div>
+        <strong>{% if en %}Frozen commission{% else %}العمولة المجمدة{% endif %}:</strong>
+        <span dir="ltr">{{ order_detail.order.terms_snapshot.commission_rate_percent|default:"—" }}%</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <h3>{% if en %}Order timeline{% else %}سجل الطلب{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time (UTC){% else %}الوقت (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Event{% else %}الحدث{% endif %}</th>
+          <th scope="col">{% if en %}Transition{% else %}التحول{% endif %}</th>
+          <th scope="col">{% if en %}Role{% else %}الدور{% endif %}</th>
+          <th scope="col">{% if en %}Reason{% else %}السبب{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in order_detail.order_events %}
+          <tr>
+            <td dir="ltr">{{ ev.created_at }}</td>
+            <td dir="ltr">{{ ev.event_type }}</td>
+            <td dir="ltr">{{ ev.from_status }} → {{ ev.to_status }}</td>
+            <td dir="ltr">{{ ev.actor_role }}</td>
+            <td>{{ ev.reason|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">{% if en %}No order events.{% else %}لا توجد أحداث.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3>{% if en %}Payment events{% else %}أحداث الدفع{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Time (UTC){% else %}الوقت (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Kind{% else %}النوع{% endif %}</th>
+          <th scope="col">{% if en %}Outcome{% else %}النتيجة{% endif %}</th>
+          <th scope="col">{% if en %}Review{% else %}مراجعة{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in order_detail.payment_events %}
+          <tr>
+            <td dir="ltr">{{ ev.created_at }}</td>
+            <td dir="ltr">{{ ev.kind }}</td>
+            <td dir="ltr">{{ ev.outcome }}</td>
+            <td>{% if ev.needs_review %}<span class="badge danger">{% if en %}Needs review{% else %}بحاجة لمراجعة{% endif %}</span>{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">{% if en %}No payment events.{% else %}لا توجد أحداث دفع.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3>{% if en %}Ledger entries{% else %}قيود الدفتر{% endif %}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{% if en %}Posted (UTC){% else %}وقت الترحيل (UTC){% endif %}</th>
+          <th scope="col">{% if en %}Kind{% else %}النوع{% endif %}</th>
+          <th scope="col">{% if en %}Period{% else %}الفترة{% endif %}</th>
+          <th scope="col">{% if en %}Cash{% else %}النقد{% endif %}</th>
+          <th scope="col">{% if en %}Processor{% else %}المعالج{% endif %}</th>
+          <th scope="col">{% if en %}Restaurant{% else %}المطعم{% endif %}</th>
+          <th scope="col">{% if en %}Platform{% else %}المنصة{% endif %}</th>
+          <th scope="col">{% if en %}Driver{% else %}السائق{% endif %}</th>
+          <th scope="col">{% if en %}Commission{% else %}العمولة{% endif %}</th>
+          <th scope="col">{% if en %}Reference{% else %}المرجع{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in order_detail.ledger_entries %}
+          <tr>
+            <td dir="ltr">{{ entry.posted_at }}</td>
+            <td dir="ltr">{{ entry.kind }}</td>
+            <td>
+              {% if entry.in_period %}
+                <span class="badge success">{% if en %}In period{% else %}ضمن الفترة{% endif %}</span>
+              {% else %}
+                <span class="badge">{% if en %}Outside{% else %}خارج الفترة{% endif %}</span>
+              {% endif %}
+            </td>
+            <td dir="ltr">{{ entry.cash }}</td>
+            <td dir="ltr">{{ entry.processor }}</td>
+            <td dir="ltr">{{ entry.restaurant }}</td>
+            <td dir="ltr">{{ entry.platform }}</td>
+            <td dir="ltr">{{ entry.driver_amount }}</td>
+            <td dir="ltr">{{ entry.commission }}</td>
+            <td dir="ltr">{{ entry.reference }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="10">{% if en %}No ledger entries.{% else %}لا توجد قيود دفتر.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
