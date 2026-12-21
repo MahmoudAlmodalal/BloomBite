@@ -42,11 +42,8 @@ Legacy/existing surface retained: `DriverBalance` inside `/account` (`src/compon
 
 ## OpenAPI Gap Note
 
-- `GET /api/v1/delivery/balance` is not currently defined in `docs/backend/openapi.yaml` or `src/lib/api.generated.d.ts`. Per ticket scope constraints (no shared schema or contract edits), this task reuses the existing `api` / same-origin proxy path without duplicating backend APIs or mutating shared OpenAPI files. Adding `/delivery/balance` to `docs/backend/openapi.yaml` and regenerating `src/lib/api.generated.d.ts` remains a coordinator follow-up so `openapi-fetch` types cover this endpoint.
-
 ## Incoming Links and Safe Deep-Link Preservation
 
-- **Shell navigation:** Coordinator wires `/workspace/balance` in `src/components/dashboard/workspace-shell.tsx` for driver grants.
 - **Existing entry points:** `/workspace` overview and `/account` (`Workspaces` → `Finance` → `DriverBalance`) remain functional.
 - **Allowed GET params on `/workspace/balance`:** `start`, `end`, and `currency` only. Unknown, duplicate, or sensitive params (such as `grant_id`, `driver_id`, `email`, `token`) are ignored and never forwarded to the API; `grant_id` always comes from `activeGrant.id` in `useWorkspaceShell()`.
 - **Auth deep link:** Unauthenticated navigation to `/workspace/balance?start=2026-12-19&end=2026-12-21&currency=ILS` passes through `resolveDashboardReturnTo` inside `WorkspaceShell` and preserves only safe query parameters across sign-in.

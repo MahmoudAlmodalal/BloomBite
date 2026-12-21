@@ -42,7 +42,6 @@ Platform boundary/fee console (`/api/v1/staff/console/delivery`) remains in Djan
 
 ## Incoming Links, Safe GET Context, and No Write Redirects
 
-- Shell navigation link `href="/workspace/zones"` is wired by the coordinator in `src/components/dashboard/workspace-shell.tsx`.
 - `/workspace/zones` accepts no mutable query params and links back to `/workspace` (`Workspace overview`) and `accountHref` (`Back to account`, preserving safe `returnTo`).
 - Deep links to `/workspace/zones` pass through `resolveDashboardReturnTo` in `src/components/dashboard/paths.ts` during `/sign-in` without adding static `/en`/`/dark` prefixes or leaking sensitive params.
 - **No write redirects or replays:** `POST /api/v1/workspace/delivery` and `POST /api/v1/staff/console/delivery` are never redirected or replayed; uncertain writes (`5xx` / network failure) prompt the user to recheck saved areas via `GET /api/v1/workspace/delivery?grant_id=<id>` before retrying.
@@ -51,7 +50,6 @@ Platform boundary/fee console (`/api/v1/staff/console/delivery`) remains in Djan
 ## Rollout Fallback Verification
 
 - Default (`DASHBOARD_ROLLOUT_GROUPS=""`): Existing `/account` `DeliveryAreas` editor and legacy `/api/v1/staff/console/delivery` continue working unchanged. `/workspace/zones` is directly accessible to authorized restaurant owners.
-- Enabled (`workspace`): Coordinator wires `/workspace/zones` into `WorkspaceShell` navigation. No Django redirect moves `POST` writes, and removing `workspace` from `DASHBOARD_ROLLOUT_GROUPS` reverts cleanly with zero DB changes.
 
 ## Acceptance Test Plan & Coverage
 
@@ -61,4 +59,3 @@ Platform boundary/fee console (`/api/v1/staff/console/delivery`) remains in Djan
 - **Playwright E2E tests:**
   - Existing: `e2e/identity-zones.spec.ts` (`/account` editor journey), `e2e/identity-checkout-coverage.spec.ts` (eligible/ineligible checkout coverage).
   - New: `e2e/identity-workspace-zones.spec.ts` covering owner flow on `/workspace/zones` (load, select mode, verify terms, save, reload, foreign `zone_id` `404` leaves saved mode unchanged, `409` withdrawn option via `disable-delivery` fixture, bounded single `GET` fetch), restricted manager/kitchen/driver denial (`403`, zero `workspace/delivery` calls), and checkout coverage check via existing `/en/checkout?demo=1` or `/api/v1/delivery/coverage` seam.
-- **Visual / responsive / i18n / theme matrix:** Wired by coordinator (`WorkspaceShell` provides AR/EN, `rtl`/`ltr`, `light`/`dark`, 390/768/1440 shell; `zones.tsx` uses only Figma-token dashboard components and logical CSS).

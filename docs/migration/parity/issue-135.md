@@ -53,7 +53,6 @@ No password hashes, session tokens, TOTP secrets, phone numbers, or unrelated us
 - `/admin` overview card and sidebar link (`staff` section in `backend/apps/accounts/overview.py`) resolve via `buildDashboardSectionHref` using rollout group `platform_admin`:
   - Off: `/api/v1/staff/console/admin`
   - On: `/admin/staff`
-- Legacy `GET /api/v1/staff/console/admin` redirect (to be wired by coordinator in `backend/apps/accounts/platform.py` under `platform_admin`) should redirect only `GET`/`HEAD` HTML requests to `/admin/staff` with `allowed_params=()` (zero sensitive params forwarded).
 - `/admin/staff` preserves only safe `status`, `page`, and `page_size` across deep links, reload, and `/sign-in?returnTo=...` redirects.
 - `/admin/staff` provides links to legacy console (`/api/v1/staff/console/admin`) and audit history (resolved from `overview.sections` `audit` entry, falling back to `/api/v1/staff/console/audit`).
 

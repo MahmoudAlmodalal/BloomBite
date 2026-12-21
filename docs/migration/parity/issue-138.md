@@ -58,7 +58,6 @@ No new backend endpoints, schema changes, or OpenAPI contract edits are introduc
 
 ## Incoming Links, Navigation, and Rollout Fallback
 
-- Coordinator wires `WorkspaceShell` sidebar navigation link `href="/workspace/menu"` for restaurant `owner`, `manager`, and `kitchen` grants (not `driver` or `platform`).
 - `/workspace/menu` preserves team and owner navigation with:
   - `<Link href="/workspace">` back to Workspace overview.
   - `<a href={accountHref}>` to Account (preserving `returnTo=/workspace/menu` via `resolveDashboardReturnTo` and preferred locale/theme root) where team, delivery areas, profile, reviews, dispatch, and kitchen order queues remain available.
@@ -84,7 +83,6 @@ No new backend endpoints, schema changes, or OpenAPI contract edits are introduc
 - **Existing catalog HTTP & OpenAPI tests:** `backend/apps/catalog/tests/api/test_workspace_menu.py`, `test_operations.py`, `test_hours.py`, `test_pause.py`, `test_photos.py`.
 - **New accounts security test:** `backend/apps/accounts/tests/test_workspace_menu.py` (`enforce_csrf_checks=True`, scope, MFA/platform/driver/customer denial, revoked grant mid-edit, `X-Identity-ID` mismatch, `Cache-Control: private, no-store`).
 - **New Playwright E2E spec:** `e2e/identity-workspace-menu.spec.ts` (real links via `/workspace`, owner/manager menu & option publish verified through customer menu & checkout after reload, kitchen stock-only flow verified through customer menu & checkout after reload, owner pause/resume verified through customer menu/checkout after reload, manager denied hours/pause UI, driver denied `403`, switching restaurants mid-edit clears unsaved draft, losing grant before save redirects without replay, team/owner navigation preserved, bounded requests, AR/EN + light/dark + 390/768/1440 overflow & keyboard focus checks).
-- **Remaining integration (coordinator):**
   - Wire `/workspace/menu` navigation link inside `src/components/dashboard/workspace-shell.tsx` for restaurant `owner`, `manager`, and `kitchen`.
   - Run `tsc`, `next build`, Playwright visual baselines/suite (`e2e/identity-workspace-menu.spec.ts` and existing `identity-menu*.spec.ts`), and isolated PostgreSQL pytest (`backend/apps/accounts/tests/test_workspace_menu.py`).
   - Confirm whether product wants `workspace/hours` and `workspace/pause` opened to `manager` in a follow-up backend/OpenAPI ticket.

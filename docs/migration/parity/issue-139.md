@@ -2,7 +2,6 @@
 
 Parent epic: **#121**
 Route: **`/workspace/kitchen`** (restaurant-only inside `WorkspaceShell`)
-Shell navigation & visuals: wired by coordinator (`href="/workspace/kitchen"` and visual baselines).
 Fallback retained during rollout: existing **`KitchenQueue`** mounted inside **`/account`** (and localized variants).
 
 ## Legacy Surface Mapped
@@ -44,7 +43,6 @@ All browser requests pass through the same-origin proxy (`src/app/api/v1/[...pat
 
 - `docs/backend/openapi.yaml` and `src/lib/api.generated.d.ts` do not currently declare `/workspace/orders*` or `/workspace/alerts*`.
 - Per #139 ownership limits, no schema or generated client files are modified here. `KitchenQueue` continues using `src/components/identity/api.ts` through the same-origin `/api/v1/[...path]` proxy.
-- Coordinator/follow-up ticket should register those existing endpoints in `docs/backend/openapi.yaml` and regenerate `src/lib/api.generated.d.ts` for full OpenAPI validation and Flutter compatibility review.
 
 ## Competing Decisions, Reconnect, and Never-Replay Rules
 
@@ -59,7 +57,6 @@ All browser requests pass through the same-origin proxy (`src/app/api/v1/[...pat
 - Unauthenticated navigation to `/workspace/kitchen?...` passes through `dashboardPathFromLocation` / `resolveDashboardReturnTo`, preserving only safe non-sensitive parameters and stripping `token`, `email`, `grant_id`, etc.
 - No server-side write redirects or replays exist for kitchen mutations.
 - `/workspace/kitchen` renders links to `/workspace` (overview) and `accountHref` (existing `/account` kitchen queue fallback preserving `?returnTo=/workspace/kitchen`).
-- Shell sidebar link (`href="/workspace/kitchen"`) and visual regression baselines are wired by the coordinator outside this slice.
 - Rollback requires no DB migration: staff continue operating the identical queue in `/account` at any time.
 
 ## Verification Coverage
