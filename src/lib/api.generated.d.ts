@@ -4,6 +4,546 @@
  */
 
 export interface paths {
+    "/staff/restaurants/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a private restaurant listing draft
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, operations capability (can_manage or operations), matching grant_id, and a valid Django CSRF token. Native bearer sessions and unauthorized roles are rejected. Newly created listings remain private and unavailable in customer discovery or direct links.
+         */
+        post: operations["createStaffRestaurantDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/restaurants/drafts/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save profile fields on a restaurant draft
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, operations capability (can_manage or operations), matching grant_id, optimistic revision, and a valid Django CSRF token. Validates profile fields without publishing the restaurant. Saving edits on an approved listing starts a new draft review cycle while keeping the last published listing unchanged.
+         */
+        post: operations["saveStaffRestaurantDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/restaurants/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite or remove a restaurant owner
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, operations capability (can_manage or operations), matching grant_id, and a valid Django CSRF token. Native bearer sessions and unauthorized roles are rejected. Delegates ownership rules, invitation delivery, session revocation, and redacted audit logging to onboarding.run_action.
+         */
+        post: operations["manageStaffRestaurantOwners"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/restaurants/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit, return, or approve a restaurant onboarding application
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, operations capability (can_manage or operations), matching grant_id, and optimistic revision check. Reuses onboarding.run_action so transitions lock the restaurant row, enforce state rules, keep publication controls separate on approve, and record redacted OperatorEvent audit entries.
+         */
+        post: operations["reviewStaffRestaurantApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/restaurants/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish, unpublish, suspend, or restore a restaurant listing
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, operations capability (can_manage or operations), matching grant_id, and optimistic revision check. Reuses onboarding.run_action so transitions lock the restaurant row, enforce state rules, and record OperatorEvent audit entries.
+         */
+        post: operations["changeStaffRestaurantVisibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a filtered, server-paginated list of platform staff grants
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and can_manage permission. Native bearer sessions and unauthorized roles are rejected.
+         */
+        get: operations["listStaffTeam"];
+        put?: never;
+        /**
+         * Update permissions, suspend, or restore a platform staff grant
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, can_manage permission, matching grant_id, and optimistic revision check. Reuses platform._update_staff so changes invalidate sessions, revoke pending invitations, and record OperatorEvent audit entries.
+         */
+        post: operations["updateStaffTeamMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read filtered, server-paginated platform audit history
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and can_manage permission. Returns operator event metadata and redacted diffs without emails, phones, names, password hashes, or session tokens. Native bearer sessions and unauthorized roles are rejected.
+         */
+        get: operations["listStaffAuditEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/customer-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up a single verified customer by exact ID or email with masked contact details
+         * @description Browser-only, CSRF-protected endpoint requiring an active platform grant, verified MFA, support capability (can_manage does not imply support), and matching grant_id in the request body. Exact match only against verified, non-closed users holding an active customer grant. Every validated lookup attempt (200, 400, 404) is audited without storing email, phone, name, or raw search query text.
+         */
+        post: operations["lookupStaffCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search and filter platform orders with embedded delivery case reports
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations). Native bearer sessions and support-only, finance-only, customer, restaurant, or driver sessions are rejected.
+         */
+        get: operations["listStaffOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/order-timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect an order lifecycle timeline and role-gated delivery case reports
+         * @description Browser-only endpoint requiring an active platform grant with verified MFA and either operations (can_manage or operations) or support capability. Private delivery case reports and customer_email are returned strictly to operations staff; support-only staff receive an empty cases array and null customer_email even with a direct order_id reference.
+         */
+        get: operations["getStaffOrderTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the platform dispatch queue, active deliveries, and eligible platform drivers
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, operations capability (can_manage or operations), and PLATFORM_DRIVERS_ENABLED. Customer contact details and delivery addresses are never returned.
+         */
+        get: operations["getStaffDispatchQueue"];
+        put?: never;
+        /**
+         * Offer, withdraw, release, or reassign a platform delivery trip
+         * @description Browser-only CSRF-protected endpoint reusing apps.orders.offers.dispatch_action. Concurrent mutations serialize on the Order and Driver rows; unavailable drivers and stale offers or assignments fail with 409.
+         */
+        post: operations["updateStaffDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/delivery-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List restaurants and configure platform delivery zones and mode fees
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations). Independent of PLATFORM_DRIVERS_ENABLED.
+         */
+        get: operations["getStaffDeliveryZones"];
+        put?: never;
+        /**
+         * Create or update a delivery zone and its approved mode fees
+         * @description Browser-only CSRF-protected endpoint reusing apps.delivery.console.save_zone. Enforces optimistic revision checks, per-restaurant priority uniqueness, and audit logging.
+         */
+        post: operations["saveStaffDeliveryZone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List driver roster grants with fleet/status filters and available fleets
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations). Native bearer sessions and support-only, finance-only, customer, restaurant, or driver sessions are rejected.
+         */
+        get: operations["listStaffDrivers"];
+        put?: never;
+        /**
+         * Approve, reassign fleet, or suspend a driver roster grant
+         * @description Browser-only CSRF-protected endpoint reusing apps.delivery.drivers._update. Enforces optimistic locking on grant.revision, prevents self-modification, resets availability to false, revokes only the target driver's sessions, and records an OperatorEvent audit entry.
+         */
+        post: operations["updateStaffDriver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/fleets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect platform and merchant fleet coverage and associated drivers
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations). When fleet is specified (pending, platform, or restaurant UUID), returns associated drivers and assignable candidates for direct association updates from the Fleets view.
+         */
+        get: operations["listStaffFleets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List unresolved payments or look up one order payment timeline by reference
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and either operations (can_manage or operations) or support capability. Operator reconciliation checks (evidence and resolution notes) are returned strictly to operations staff. Provider session URLs and full attempt identifiers are never exposed.
+         */
+        get: operations["listStaffPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/payments/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recheck an unresolved payment against the provider ledger and record an audit note
+         * @description Browser-only mutation requiring an active platform grant, verified MFA, operations capability (can_manage or operations), valid CSRF token, and matching tab grant_id. Reuses existing provider verification and refund recheck services under an order row lock. Never exposes provider session URLs or full attempt identifiers.
+         */
+        post: operations["reconcileStaffPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List electronic refunds with filters, deterministic sorting, and bounded pagination
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and finance permission. Native bearer sessions and non-finance roles are rejected.
+         */
+        get: operations["listStaffRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/refunds/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect one order's refund eligibility, prior refunds, customer-visible confirmation, and ledger entries
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and finance permission. Exactly one of reference or order_id must be provided.
+         */
+        get: operations["getStaffRefundOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/refunds/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue or idempotently retry an approved electronic refund claim
+         * @description Browser-only finance write endpoint protected by CSRF, MFA, grant_id scope recheck, and Order row locking. Reuses issue_refund without modifying accounting or payment rules.
+         */
+        post: operations["issueStaffRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cash-reimbursements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recorded cash reimbursements with actor history and balances
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and finance capability (grant.finance). Native bearer sessions and non-finance platform grants (including can_manage-only, operations-only, support-only, and cashier-only) are rejected.
+         */
+        get: operations["listStaffCashReimbursements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cash-reimbursements/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect an order's eligibility for cash reimbursement
+         * @description Browser-only finance endpoint returning cash collection evidence, reserved and available amounts, existing reimbursements, and optional promotion line caps for one order reference.
+         */
+        get: operations["getStaffCashReimbursementEligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cash-reimbursements/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or transition a cash reimbursement claim
+         * @description Browser-only finance mutation delegating directly to submit_cash_action inside a database transaction. Requires an active platform grant, verified MFA, grant.finance=true, matching grant_id, and a valid Django CSRF token. No money is transferred by BloomBite.
+         */
+        post: operations["submitStaffCashReimbursementAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read filtered, sorted, server-paginated support cases queue
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and support permission. Returns bounded queue rows without message bodies, internal notes, escalation rationales, or customer contact details. Native bearer sessions and unauthorized roles are rejected.
+         */
+        get: operations["listStaffSupportCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support-cases/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect one support case with internal details and permitted linkable orders
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and support permission. Includes internal messages, internal events, escalation rationale, and bounded candidate orders belonging exclusively to the case customer.
+         */
+        get: operations["getStaffSupportCaseDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support-cases/link-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Associate a permitted customer order with a support case
+         * @description Browser-only, CSRF-protected transactional mutation requiring an active platform grant, verified MFA, support permission, matching grant_id, optimistic revision, and idempotent submission_key. Rejects unrelated orders owned by other customers, non-open cases, and cases locked by an existing refund request.
+         */
+        post: operations["linkStaffSupportCaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/review-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List reported restaurant reviews and recent moderation audit decisions
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and support permission. Protects reporter and author identity by exposing only reporter_type (registered or anonymous) with no user ID, name, email, or phone.
+         */
+        get: operations["listStaffReviewReports"];
+        put?: never;
+        /**
+         * Retain or hide a reported restaurant review with audited rationale
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, support permission, and matching grant_id. Reuses apps.reports.services.record_decision to lock Review then ReviewReport, resolve all open reports on the same review, hide the review from public views when decision is hide, and persist ModerationDecision and OperatorEvent audit records.
+         */
+        post: operations["decideStaffReviewReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/session": {
         parameters: {
             query?: never;
@@ -199,6 +739,1346 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StaffRestaurantDraftCreateRequest: {
+            grant_id: number;
+            slug: components["schemas"]["Slug"];
+        };
+        StaffRestaurantDraftSaveRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            revision: number;
+            name_en?: string;
+            name_ar?: string;
+            description_en?: string;
+            description_ar?: string;
+            email?: string;
+            phone?: string;
+        };
+        /** @enum {string} */
+        StaffRestaurantDraftErrorCode: "invalid" | "invalid_slug" | "slug_taken" | "invalid_profile" | "invalid_email" | "invalid_phone" | "stale_revision" | "invalid_transition" | "retry";
+        StaffRestaurantDraftFieldErrors: {
+            slug?: string;
+            name_en?: string;
+            name_ar?: string;
+            description_en?: string;
+            description_ar?: string;
+            email?: string;
+            phone?: string;
+        };
+        StaffRestaurantDraftError: {
+            error: components["schemas"]["StaffRestaurantDraftErrorCode"];
+            message?: string;
+            field_errors?: components["schemas"]["StaffRestaurantDraftFieldErrors"];
+        };
+        StaffRestaurantOwnerInviteRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            /** @constant */
+            action: "invite_owner";
+            /** Format: email */
+            email: string;
+        };
+        StaffRestaurantOwnerRemoveRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            /** @constant */
+            action: "remove_owner";
+            member_id: number;
+            member_revision: number;
+        };
+        StaffRestaurantOwnersRequest: components["schemas"]["StaffRestaurantOwnerInviteRequest"] | components["schemas"]["StaffRestaurantOwnerRemoveRequest"];
+        /** @enum {string} */
+        StaffRestaurantOwnersErrorCode: "invalid" | "invalid_email" | "already_member" | "stale_revision" | "last_owner" | "delivery_failed" | "retry";
+        StaffRestaurantOwnersFieldErrors: {
+            email?: string;
+        };
+        StaffRestaurantOwnersError: {
+            error: components["schemas"]["StaffRestaurantOwnersErrorCode"];
+            message?: string;
+            field_errors?: components["schemas"]["StaffRestaurantOwnersFieldErrors"];
+        };
+        StaffRestaurantReviewSubmitRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            revision: number;
+            /** @constant */
+            action: "submit";
+        };
+        /** @enum {string} */
+        StaffRestaurantReviewDecisionAction: "return" | "approve";
+        StaffRestaurantReviewDecisionRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            revision: number;
+            action: components["schemas"]["StaffRestaurantReviewDecisionAction"];
+            reason: string;
+        };
+        StaffRestaurantReviewRequest: components["schemas"]["StaffRestaurantReviewSubmitRequest"] | components["schemas"]["StaffRestaurantReviewDecisionRequest"];
+        StaffRestaurantReviewError: {
+            /** @enum {string} */
+            error: "invalid" | "invalid_profile" | "incomplete_profile" | "invalid_reason" | "reason_required" | "invalid_transition" | "stale_revision" | "retry";
+            message?: string;
+        };
+        StaffRestaurantVisibilityPublishRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            revision: number;
+            /** @constant */
+            action: "publish";
+        };
+        /** @enum {string} */
+        StaffRestaurantVisibilityReasonAction: "unpublish" | "suspend" | "restore";
+        StaffRestaurantVisibilityReasonRequest: {
+            grant_id: number;
+            restaurant_id: components["schemas"]["ID"];
+            revision: number;
+            action: components["schemas"]["StaffRestaurantVisibilityReasonAction"];
+            reason: string;
+        };
+        StaffRestaurantVisibilityRequest: components["schemas"]["StaffRestaurantVisibilityPublishRequest"] | components["schemas"]["StaffRestaurantVisibilityReasonRequest"];
+        StaffRestaurantVisibilityError: {
+            /** @enum {string} */
+            error: "invalid" | "invalid_profile" | "invalid_reason" | "reason_required" | "invalid_transition" | "stale_revision" | "retry";
+            message?: string;
+        };
+        StaffPermissions: {
+            can_manage: boolean;
+            operations: boolean;
+            support: boolean;
+            finance: boolean;
+            cashier: boolean;
+            provider_reconcile: boolean;
+            settlement_prepare: boolean;
+            settlement_review: boolean;
+            payout_record: boolean;
+            payout_reconcile: boolean;
+        };
+        StaffTeamMember: {
+            id: number;
+            /** Format: email */
+            email: string;
+            active: boolean;
+            revision: number;
+            is_self: boolean;
+            permissions: components["schemas"]["StaffPermissions"];
+        };
+        /** @enum {string} */
+        StaffTeamStatusFilter: "" | "active" | "suspended";
+        StaffTeamList: {
+            current_grant_id: number;
+            items: components["schemas"]["StaffTeamMember"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            status: components["schemas"]["StaffTeamStatusFilter"];
+        };
+        /** @enum {string} */
+        StaffTeamAction: "permissions" | "suspend" | "restore";
+        StaffTeamPermissionsUpdateRequest: {
+            grant_id: number;
+            target: number;
+            revision: number;
+            /** @constant */
+            action: "permissions";
+            reason: string;
+            permissions: components["schemas"]["StaffPermissions"];
+        };
+        StaffTeamStatusUpdateRequest: {
+            grant_id: number;
+            target: number;
+            revision: number;
+            /** @enum {string} */
+            action: "suspend" | "restore";
+            reason: string;
+        };
+        StaffTeamUpdateRequest: components["schemas"]["StaffTeamPermissionsUpdateRequest"] | components["schemas"]["StaffTeamStatusUpdateRequest"];
+        StaffTeamUpdateResponse: {
+            item: components["schemas"]["StaffTeamMember"];
+            action: components["schemas"]["StaffTeamAction"];
+        };
+        /** @enum {string} */
+        StaffAuditOutcome: "success" | "failed";
+        StaffAuditEntry: {
+            key: string;
+            value: string;
+        };
+        StaffAuditEvent: {
+            id: number;
+            action: string;
+            status: number;
+            outcome: components["schemas"]["StaffAuditOutcome"];
+            /** Format: date-time */
+            created_at: string;
+            operator_id: number | null;
+            /** Format: uuid */
+            restaurant_id: string | null;
+            target_user_id: number | null;
+            target_session_id: number | null;
+            before: components["schemas"]["StaffAuditEntry"][];
+            after: components["schemas"]["StaffAuditEntry"][];
+            reason: string;
+        };
+        StaffAuditFilters: {
+            action: string;
+            /** @enum {string} */
+            outcome: "" | "success" | "failed";
+            status: number | null;
+            operator_id: number | null;
+            target_user_id: number | null;
+            target_session_id: number | null;
+            /** Format: uuid */
+            restaurant_id: string | null;
+            /** Format: date */
+            date_from: string | null;
+            /** Format: date */
+            date_to: string | null;
+        };
+        StaffAuditPage: {
+            items: components["schemas"]["StaffAuditEvent"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            filters: components["schemas"]["StaffAuditFilters"];
+            actions: string[];
+        };
+        CustomerLookupRequest: {
+            grant_id: number | string;
+            query: string;
+        };
+        CustomerLookupResult: {
+            customer_id: number;
+            active: boolean;
+            masked_email: string;
+            masked_phone: string;
+        };
+        StaffOrderFilterOption: {
+            value: string;
+            label: string;
+        };
+        StaffOrderCaseReport: {
+            /** Format: uuid */
+            id: string;
+            attempt: number;
+            /** @enum {string} */
+            reason: "unreachable" | "failed_handoff" | "cash_discrepancy";
+            reason_label: string;
+            details: string;
+            reported_by_id: number;
+            reported_by_email: string;
+            /** Format: date-time */
+            reported_at: string;
+            cash_due: string | null;
+            cash_offered: string | null;
+            can_approve: boolean;
+            /** Format: date-time */
+            resolved_at: string | null;
+            decision: string;
+            decision_label: string;
+            resolved_by_id: number | null;
+            resolved_by_email: string | null;
+            resolution_reason: string;
+            waiver_amount: string | null;
+        };
+        StaffOrderEvent: {
+            id: number;
+            event_type: string;
+            from_status: string;
+            to_status: string;
+            actor_id: number | null;
+            actor_email: string | null;
+            actor_role: string;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StaffOrderItemLinks: {
+            timeline: string;
+            legacy_timeline: string;
+        };
+        StaffOrderListItem: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            restaurant_title: string;
+            restaurant_slug: string;
+            customer_email: string;
+            order_status: string;
+            delivery_status: string;
+            payment_status: string;
+            payment_method: string;
+            total: string;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            acceptance_deadline_at: string | null;
+            /** Format: date-time */
+            cancellation_requested_at: string | null;
+            cancellation_request_reason: string;
+            is_overdue: boolean;
+            latest_event: components["schemas"]["StaffOrderEvent"] | null;
+            case_count: number;
+            open_case_count: number;
+            cases: components["schemas"]["StaffOrderCaseReport"][];
+            links: components["schemas"]["StaffOrderItemLinks"];
+        };
+        StaffOrderQueueSummary: {
+            open_cases: number;
+            overdue_orders: number;
+            cancellation_requests: number;
+            cash_orders: number;
+        };
+        StaffOrderActiveFilters: {
+            q: string;
+            status: string;
+            payment_status: string;
+            queue: string;
+            has_case: string;
+        };
+        StaffOrderList: {
+            items: components["schemas"]["StaffOrderListItem"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            summary: components["schemas"]["StaffOrderQueueSummary"];
+            filters: components["schemas"]["StaffOrderActiveFilters"];
+            statuses: components["schemas"]["StaffOrderFilterOption"][];
+            payment_statuses: components["schemas"]["StaffOrderFilterOption"][];
+        };
+        StaffOrderTimelineSummary: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            restaurant_title: string;
+            restaurant_slug: string;
+            customer_email: string | null;
+            order_status: string;
+            delivery_status: string;
+            payment_status: string;
+            payment_method: string;
+            total: string;
+            currency: string;
+            prep_time_minutes: number | null;
+            /** Format: date-time */
+            acceptance_deadline_at: string | null;
+            /** Format: date-time */
+            cancellation_requested_at: string | null;
+            cancellation_request_reason: string;
+            cancellation_reason: string;
+            decline_reason: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StaffOrderTimelineLinks: {
+            legacy_timeline: string;
+            orders_console: string | null;
+        };
+        StaffOrderTimeline: {
+            order: components["schemas"]["StaffOrderTimelineSummary"];
+            can_view_cases: boolean;
+            events: components["schemas"]["StaffOrderEvent"][];
+            cases: components["schemas"]["StaffOrderCaseReport"][];
+            links: components["schemas"]["StaffOrderTimelineLinks"];
+        };
+        StaffDispatchError: {
+            error: string;
+        };
+        StaffDispatchLocalizedName: {
+            en?: string;
+            ar?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        StaffDispatchDriver: {
+            id: number;
+            label: string;
+        };
+        StaffDispatchOffer: {
+            /** Format: uuid */
+            id: string;
+            driver_id: number;
+            label: string;
+            /** @enum {string} */
+            status: "offered" | "assigned";
+            /** Format: date-time */
+            expires_at: string;
+        };
+        StaffDispatchTrip: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            /** @enum {string} */
+            order_status: "accepted" | "preparing" | "ready";
+            /** @enum {string} */
+            delivery_status: "pending" | "assigned";
+            /** @enum {string} */
+            trip_status: "unassigned" | "assigned";
+            prep_time_minutes: number | null;
+            restaurant_name: components["schemas"]["StaffDispatchLocalizedName"];
+            restaurant_slug: string;
+            /** Format: date-time */
+            created_at: string;
+            offers: components["schemas"]["StaffDispatchOffer"][];
+            /** Format: uuid */
+            assignment: string | null;
+        };
+        StaffDispatchActiveDelivery: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            /** @enum {string} */
+            order_status: "out_for_delivery" | "delivery_review";
+            /** @enum {string} */
+            delivery_status: "picked_up";
+            /** @enum {string} */
+            trip_status: "picked_up";
+            restaurant_name: components["schemas"]["StaffDispatchLocalizedName"];
+            restaurant_slug: string;
+            driver_id: number | null;
+            driver_label: string | null;
+            /** Format: uuid */
+            offer_id: string | null;
+            delivery_attempt: number | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StaffDispatchLinks: {
+            legacy_dispatch_href: string;
+            drivers_href: string;
+            orders_href: string;
+        };
+        StaffDispatchQueue: {
+            current_grant_id: number;
+            platform_enabled: boolean;
+            status: string;
+            q: string;
+            trips: components["schemas"]["StaffDispatchTrip"][];
+            in_progress: components["schemas"]["StaffDispatchActiveDelivery"][];
+            drivers: components["schemas"]["StaffDispatchDriver"][];
+            links: components["schemas"]["StaffDispatchLinks"];
+        };
+        StaffDispatchActionRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            trip_id: string;
+            /** @enum {string} */
+            action: "offer" | "withdraw" | "release" | "reassign";
+            driver_id?: number;
+            /** Format: uuid */
+            offer_id?: string;
+        };
+        StaffDispatchActionResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            /** @enum {string} */
+            action: "offer" | "withdraw" | "release" | "reassign";
+            /** Format: uuid */
+            trip_id: string;
+            trip: components["schemas"]["StaffDispatchTrip"] | null;
+            current_grant_id: number;
+            platform_enabled: boolean;
+            status: string;
+            q: string;
+            trips: components["schemas"]["StaffDispatchTrip"][];
+            in_progress: components["schemas"]["StaffDispatchActiveDelivery"][];
+            drivers: components["schemas"]["StaffDispatchDriver"][];
+            links: components["schemas"]["StaffDispatchLinks"];
+        };
+        StaffDeliveryZoneRestaurantRef: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name_en: string;
+            name_ar: string;
+        };
+        StaffDeliveryZoneOption: {
+            enabled: boolean;
+            fee: string;
+            minimum_subtotal: string;
+            currency: string;
+        };
+        StaffDeliveryZoneOptions: {
+            platform: components["schemas"]["StaffDeliveryZoneOption"];
+            merchant: components["schemas"]["StaffDeliveryZoneOption"];
+        };
+        StaffDeliveryZone: {
+            id: number;
+            /** Format: uuid */
+            restaurant_id: string;
+            name: string;
+            priority: number;
+            enabled: boolean;
+            /** @enum {string} */
+            selected_mode: "" | "platform" | "merchant";
+            revision: number;
+            south: string;
+            north: string;
+            west: string;
+            east: string;
+            options: components["schemas"]["StaffDeliveryZoneOptions"];
+        };
+        StaffDeliveryZoneLinks: {
+            legacy_delivery_href: string | null;
+            restaurant_href: string | null;
+        };
+        StaffDeliveryZonesPayload: {
+            current_grant_id: number;
+            q: string;
+            restaurant: components["schemas"]["StaffDeliveryZoneRestaurantRef"] | null;
+            zones: components["schemas"]["StaffDeliveryZone"][];
+            restaurants: components["schemas"]["StaffDeliveryZoneRestaurantRef"][];
+            currencies: string[];
+            links: components["schemas"]["StaffDeliveryZoneLinks"];
+        };
+        StaffDeliveryZoneOptionInput: {
+            enabled: boolean;
+            fee?: string;
+            minimum_subtotal?: string;
+            currency?: string;
+        };
+        StaffDeliveryZoneOptionsInput: {
+            platform: components["schemas"]["StaffDeliveryZoneOptionInput"];
+            merchant: components["schemas"]["StaffDeliveryZoneOptionInput"];
+        };
+        StaffDeliveryZoneSaveRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            restaurant_id: string;
+            zone_id?: number;
+            revision?: number;
+            name: string;
+            priority: number;
+            enabled: boolean;
+            south: string;
+            north: string;
+            west: string;
+            east: string;
+            options: components["schemas"]["StaffDeliveryZoneOptionsInput"];
+        };
+        StaffDeliveryZoneSaveResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            zone: components["schemas"]["StaffDeliveryZone"];
+            current_grant_id: number;
+            q: string;
+            restaurant: components["schemas"]["StaffDeliveryZoneRestaurantRef"];
+            zones: components["schemas"]["StaffDeliveryZone"][];
+            restaurants: components["schemas"]["StaffDeliveryZoneRestaurantRef"][];
+            currencies: string[];
+            links: components["schemas"]["StaffDeliveryZoneLinks"];
+        };
+        StaffRosterFleetOption: {
+            key: string;
+            /** @enum {string} */
+            mode: "platform" | "merchant";
+            slug: string;
+            name_en: string;
+            name_ar: string;
+            is_visible: boolean;
+            enabled: boolean;
+        };
+        StaffRosterFleetSummary: {
+            key: string;
+            /** @enum {string} */
+            mode: "platform" | "merchant";
+            slug: string;
+            name_en: string;
+            name_ar: string;
+            is_visible: boolean;
+            enabled: boolean;
+            approved_count: number;
+            available_count: number;
+            unavailable_count: number;
+            suspended_count: number;
+            eligible_count: number;
+            delivery_console_href: string | null;
+            legacy_roster_href: string;
+        };
+        StaffRosterDriverItem: {
+            id: number;
+            email: string;
+            revision: number;
+            /** @enum {string} */
+            state: "pending" | "approved" | "suspended";
+            approved: boolean;
+            available: boolean;
+            eligible: boolean;
+            /** @enum {string|null} */
+            mode: "platform" | "merchant" | null;
+            fleet_key: string | null;
+            fleet_slug: string | null;
+            fleet_name_en: string | null;
+            fleet_name_ar: string | null;
+            is_self: boolean;
+        };
+        StaffRosterLinks: {
+            legacy_roster: string;
+            dispatch_console: string;
+        };
+        StaffRosterDriverList: {
+            current_grant_id: number;
+            current_user_id: number;
+            items: components["schemas"]["StaffRosterDriverItem"][];
+            fleets: components["schemas"]["StaffRosterFleetOption"][];
+            platform_enabled: boolean;
+            merchant_enabled: boolean;
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            fleet: string;
+            status: string;
+            links: components["schemas"]["StaffRosterLinks"];
+        };
+        StaffRosterFleetList: {
+            current_grant_id: number;
+            current_user_id: number;
+            platform_enabled: boolean;
+            merchant_enabled: boolean;
+            pending_count: number;
+            fleets: components["schemas"]["StaffRosterFleetSummary"][];
+            selected_fleet: components["schemas"]["StaffRosterFleetSummary"] | null;
+            selected_drivers: components["schemas"]["StaffRosterDriverItem"][];
+            assignable_drivers: components["schemas"]["StaffRosterDriverItem"][];
+            fleet: string;
+            links: components["schemas"]["StaffRosterLinks"];
+        };
+        StaffRosterUpdateRequest: {
+            grant_id: number;
+            driver_id: number;
+            revision: number;
+            /** @enum {string} */
+            action: "approve" | "suspend";
+            fleet: string;
+        };
+        StaffRosterUpdateResponse: {
+            item: components["schemas"]["StaffRosterDriverItem"];
+            /** @enum {string} */
+            action: "approve" | "suspend";
+            platform_enabled: boolean;
+            merchant_enabled: boolean;
+            target_fleet: components["schemas"]["StaffRosterFleetSummary"] | null;
+        };
+        StaffPaymentAttemptSummary: {
+            attempt_suffix: string;
+            method: string;
+            masked_reference: string;
+            amount: string;
+            currency: string;
+            status: string;
+            provider_status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StaffPaymentEvent: {
+            id: number;
+            /** Format: date-time */
+            created_at: string;
+            attempt_suffix: string;
+            masked_reference: string;
+            refund_suffix: string | null;
+            amount: string;
+            currency: string;
+            kind: string;
+            outcome: string;
+            needs_review: boolean;
+        };
+        StaffPaymentCheck: {
+            id: number;
+            /** Format: date-time */
+            created_at: string;
+            operator_id: number;
+            reason: string;
+            state: string;
+            /** @enum {integer} */
+            status: 200 | 202;
+            unresolved: boolean;
+        };
+        StaffPaymentReviewItem: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            order_status: string;
+            payment_status: string;
+            payment_method: string;
+            currency: string;
+            total: string;
+            unresolved: boolean;
+            /** Format: date-time */
+            created_at: string;
+            attempts: components["schemas"]["StaffPaymentAttemptSummary"][];
+            timeline: components["schemas"]["StaffPaymentEvent"][];
+            checks: components["schemas"]["StaffPaymentCheck"][];
+        };
+        StaffPaymentReviewList: {
+            can_check: boolean;
+            reference: string;
+            items: components["schemas"]["StaffPaymentReviewItem"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            /** @constant */
+            legacy_url: "/api/v1/staff/console/payments";
+        };
+        StaffPaymentReconcileRequest: {
+            grant_id: number;
+            reference: string;
+            evidence: string;
+            resolution: string;
+        };
+        StaffPaymentReconcileResponse: {
+            /** @enum {string} */
+            result: "resolved" | "open";
+            resolved: boolean;
+            reference: string;
+            order_status: string;
+            payment_status: string;
+            /** @enum {integer} */
+            audit_status: 200 | 202;
+            item: components["schemas"]["StaffPaymentReviewItem"];
+        };
+        /** @enum {string} */
+        StaffRefundStatus: "completed" | "pending" | "failed";
+        /** @enum {string} */
+        StaffRefundSort: "updated_desc" | "updated_asc" | "created_desc" | "created_asc";
+        StaffRefundLineAllocationItem: {
+            index: number | "fee";
+            amount: string;
+        };
+        StaffRefundItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            /** Format: uuid */
+            attempt_id: string;
+            masked_reference: string;
+            claim: string;
+            amount: string;
+            currency: string;
+            status: components["schemas"]["StaffRefundStatus"];
+            /** @enum {string} */
+            provider_status: "completed" | "failed";
+            order_payment_status: string;
+            order_status: string;
+            reason: string;
+            evidence: string;
+            actor_email: string | null;
+            is_system: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            line_allocations: components["schemas"]["StaffRefundLineAllocationItem"][];
+        };
+        StaffRefundFilters: {
+            q: string;
+            reference: string;
+            /** @enum {string} */
+            status: "" | "completed" | "pending" | "failed";
+            currency: string;
+            sort: components["schemas"]["StaffRefundSort"];
+            page: number;
+            page_size: number;
+        };
+        StaffRefundSummaryCounts: {
+            total: number;
+            completed: number;
+            pending: number;
+            failed: number;
+        };
+        StaffRefundListLinks: {
+            legacy_console: string;
+            ledger: string;
+            finance_refunds: string;
+            cash_reimbursements: string;
+        };
+        StaffRefundListResponse: {
+            items: components["schemas"]["StaffRefundItem"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            filters: components["schemas"]["StaffRefundFilters"];
+            currencies: string[];
+            summary: components["schemas"]["StaffRefundSummaryCounts"];
+            links: components["schemas"]["StaffRefundListLinks"];
+        };
+        StaffRefundAttemptSummary: {
+            /** Format: uuid */
+            id: string;
+            amount: string;
+            currency: string;
+            status: string;
+            provider_status: string;
+            masked_reference: string;
+            net_captured: string;
+        };
+        StaffRefundCustomerReturn: {
+            /** @constant */
+            kind: "electronic";
+            /** @enum {string} */
+            status: "completed" | "partial" | "pending" | "failed";
+            amount: string;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StaffRefundLedgerEntry: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            kind: "sale" | "refund" | "adjustment";
+            currency: string;
+            cash: string;
+            processor: string;
+            restaurant: string;
+            platform: string;
+            driver_amount: string;
+            commission: string;
+            /** Format: date-time */
+            posted_at: string;
+            actor_email: string | null;
+        };
+        StaffRefundLedgerTotals: {
+            currency: string;
+            sale_processor: string;
+            refunded_processor: string;
+            net_processor: string;
+            net_restaurant: string;
+            net_platform: string;
+            net_driver: string;
+            net_commission: string;
+        };
+        StaffRefundPromotionLine: {
+            index: number | "fee";
+            gross: string;
+            discount: string;
+            paid: string;
+            reserved: string;
+            remaining: string;
+        };
+        StaffRefundOrderLinks: {
+            legacy_console: string;
+            ledger_order: string;
+            finance_history: string;
+            adjustments_order: string;
+            finance_refunds: string;
+            orders_detail: string;
+        };
+        StaffRefundOrderDetail: {
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_name: {
+                [key: string]: unknown;
+            };
+            payment_method: string;
+            order_status: string;
+            payment_status: string;
+            currency: string;
+            subtotal: string;
+            fee: string;
+            discount: string;
+            total: string;
+            has_promotion: boolean;
+            promotion_code: string | null;
+            eligible: boolean;
+            /** @enum {string|null} */
+            ineligible_reason: "cash_on_delivery" | "no_captured_payment" | "amount_mismatch" | "currency_mismatch" | "fully_refunded" | "reserved_by_open_refunds" | null;
+            attempt: components["schemas"]["StaffRefundAttemptSummary"] | null;
+            captured_amount: string;
+            completed_refunded_amount: string;
+            reserved_refunded_amount: string;
+            remaining_refundable: string;
+            has_unresolved_refund: boolean;
+            refunds: components["schemas"]["StaffRefundItem"][];
+            customer_returns: components["schemas"]["StaffRefundCustomerReturn"][];
+            ledger_entries: components["schemas"]["StaffRefundLedgerEntry"][];
+            ledger_totals: components["schemas"]["StaffRefundLedgerTotals"] | null;
+            promotion_lines: components["schemas"]["StaffRefundPromotionLine"][];
+            links: components["schemas"]["StaffRefundOrderLinks"];
+        };
+        StaffRefundIssueRequest: {
+            grant_id: number | string;
+            reference: string;
+            claim: string;
+            amount: string;
+            reason: string;
+            evidence: string;
+            line_allocations?: string | null;
+        };
+        StaffRefundIssueResponse: {
+            refund: components["schemas"]["StaffRefundItem"];
+            replayed: boolean;
+            /** @enum {string|null} */
+            previous_status: "completed" | "pending" | "failed" | null;
+            order_payment_status: string;
+            currency: string;
+            remaining_refundable: string;
+            net_captured: string;
+            customer_returns: components["schemas"]["StaffRefundCustomerReturn"][];
+            ledger_entries: components["schemas"]["StaffRefundLedgerEntry"][];
+        };
+        /** @enum {string} */
+        StaffCashReimbursementStatus: "pending" | "failed" | "completed";
+        /** @enum {string} */
+        StaffCashReimbursementAction: "approve" | "complete" | "fail" | "retry";
+        /** @enum {string} */
+        StaffCashReimbursementTransitionAction: "complete" | "fail" | "retry";
+        StaffCashReimbursementEvent: {
+            id: number;
+            status: components["schemas"]["StaffCashReimbursementStatus"];
+            status_label: string;
+            actor_id: number;
+            actor_email: string;
+            evidence: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StaffCashReimbursementOrderSummary: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            currency: string;
+            payment_method: string;
+            payment_status: string;
+            order_status: string;
+            total: string;
+            cash_collected: string | null;
+            reserved_amount: string;
+            available_amount: string | null;
+            has_promotion: boolean;
+            promotion_code: string | null;
+            line_count: number;
+        };
+        StaffCashReimbursementLineAllocation: {
+            index: number | "fee";
+            amount: string;
+        };
+        StaffCashReimbursementItem: {
+            id: number;
+            claim: string;
+            amount: string;
+            currency: string;
+            reason: string;
+            status: components["schemas"]["StaffCashReimbursementStatus"];
+            status_label: string;
+            revision: number;
+            /** Format: date-time */
+            created_at: string;
+            order: components["schemas"]["StaffCashReimbursementOrderSummary"];
+            events: components["schemas"]["StaffCashReimbursementEvent"][];
+            allowed_actions: components["schemas"]["StaffCashReimbursementTransitionAction"][];
+            line_allocations: components["schemas"]["StaffCashReimbursementLineAllocation"][];
+            ledger_entry_reference: string | null;
+            no_transfer_notice: boolean;
+        };
+        StaffCashReimbursementSummary: {
+            total: number;
+            pending: number;
+            failed: number;
+            completed: number;
+        };
+        StaffCashReimbursementActiveFilters: {
+            q: string;
+            status: string;
+            reference: string;
+            claim: string;
+        };
+        StaffCashReimbursementList: {
+            items: components["schemas"]["StaffCashReimbursementItem"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            summary: components["schemas"]["StaffCashReimbursementSummary"];
+            filters: components["schemas"]["StaffCashReimbursementActiveFilters"];
+        };
+        StaffCashReimbursementExistingClaim: {
+            id: number;
+            claim: string;
+            amount: string;
+            status: components["schemas"]["StaffCashReimbursementStatus"];
+            status_label: string;
+            revision: number;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+            event_count: number;
+        };
+        StaffCashReimbursementPromotionLine: {
+            index: number | "fee";
+            paid: string;
+            already_reserved: string;
+            remaining: string;
+        };
+        StaffCashReimbursementEligibility: {
+            eligible: boolean;
+            /** @enum {string|null} */
+            reason_code: null | "not_cash_on_delivery" | "not_paid" | "no_cash_collected" | "currency_mismatch" | "no_available_cash";
+            order: components["schemas"]["StaffCashReimbursementOrderSummary"];
+            existing_reimbursements: components["schemas"]["StaffCashReimbursementExistingClaim"][];
+            promotion_lines: components["schemas"]["StaffCashReimbursementPromotionLine"][];
+        };
+        StaffCashReimbursementActionRequest: {
+            grant_id: number;
+            /** @constant */
+            action: "approve";
+            reference: string;
+            claim: string;
+            amount: string;
+            reason: string;
+            evidence: string;
+            line_allocations?: string | null;
+        } | {
+            grant_id: number;
+            action: components["schemas"]["StaffCashReimbursementTransitionAction"];
+            claim: string;
+            revision: number;
+            evidence: string;
+        };
+        StaffCashReimbursementActionResponse: {
+            item: components["schemas"]["StaffCashReimbursementItem"];
+            action: components["schemas"]["StaffCashReimbursementAction"];
+            /** @constant */
+            message_code: "recorded";
+            /** @constant */
+            no_transfer_notice: true;
+        };
+        /** @enum {string} */
+        StaffSupportCaseStatus: "open" | "investigating" | "waiting_customer" | "waiting_support" | "escalated" | "resolved" | "closed";
+        /** @enum {string} */
+        StaffSupportCaseTopic: "missing_item" | "wrong_order" | "quality" | "delivery_issue" | "payment_refund" | "other";
+        /** @enum {string} */
+        StaffSupportCasePriority: "normal" | "high" | "urgent";
+        /** @enum {string} */
+        StaffSupportCaseAssignmentFilter: "all" | "mine" | "unassigned";
+        /** @enum {string} */
+        StaffSupportCaseSort: "updated_desc" | "updated_asc" | "created_desc" | "created_asc" | "priority_desc";
+        StaffSupportCaseActor: {
+            id: number;
+            label: string;
+        };
+        StaffSupportCaseOrderSummary: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            restaurant_name: {
+                [key: string]: string;
+            };
+            restaurant_slug: string;
+            order_status: string;
+            total: string;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StaffSupportCaseCandidateOrder: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            restaurant_name: {
+                [key: string]: string;
+            };
+            restaurant_slug: string;
+            order_status: string;
+            total: string;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+            is_linked: boolean;
+        };
+        StaffSupportCaseMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            author_role: "customer" | "support" | "system";
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            visibility: "public" | "internal";
+            author_label: string;
+        };
+        StaffSupportCaseEvent: {
+            /** Format: uuid */
+            id: string;
+            event_type: string;
+            /** @enum {string} */
+            actor_role: "customer" | "support" | "system";
+            from_status: string;
+            to_status: string;
+            resolution_outcome: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            visibility: "public" | "internal";
+            actor: components["schemas"]["StaffSupportCaseActor"] | null;
+            assignee: components["schemas"]["StaffSupportCaseActor"] | null;
+            previous_assignee: components["schemas"]["StaffSupportCaseActor"] | null;
+            escalated_to: string;
+            internal_note: string;
+            metadata: {
+                [key: string]: unknown;
+            };
+        };
+        StaffSupportCaseQueueItem: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components["schemas"]["StaffSupportCaseStatus"];
+            status_label: string;
+            topic: components["schemas"]["StaffSupportCaseTopic"];
+            topic_label: string;
+            priority: components["schemas"]["StaffSupportCasePriority"];
+            subject: string;
+            order_reference: string;
+            order_status: string;
+            escalated_to: string;
+            escalated_label: string;
+            assigned_to: components["schemas"]["StaffSupportCaseActor"] | null;
+            reopen_count: number;
+            revision: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StaffSupportCaseQueueFilters: {
+            q: string;
+            status: string;
+            assignment: components["schemas"]["StaffSupportCaseAssignmentFilter"];
+            topic: string;
+            /** @enum {string} */
+            escalated: "" | "1";
+            priority: string;
+            sort: components["schemas"]["StaffSupportCaseSort"];
+        };
+        StaffSupportCaseQueuePage: {
+            items: components["schemas"]["StaffSupportCaseQueueItem"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            filters: components["schemas"]["StaffSupportCaseQueueFilters"];
+        };
+        StaffSupportCaseDetail: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components["schemas"]["StaffSupportCaseStatus"];
+            status_label: string;
+            topic: components["schemas"]["StaffSupportCaseTopic"];
+            topic_label: string;
+            subject: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            order: components["schemas"]["StaffSupportCaseOrderSummary"];
+            initial_message: components["schemas"]["StaffSupportCaseMessage"] | null;
+            messages: components["schemas"]["StaffSupportCaseMessage"][];
+            events: components["schemas"]["StaffSupportCaseEvent"][];
+            resolution_outcome: string;
+            outcome_label: string;
+            resolution_summary: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            reopened_at: string | null;
+            reopen_count: number;
+            can_reply: boolean;
+            can_reopen: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            customer_id: number;
+            priority: components["schemas"]["StaffSupportCasePriority"];
+            revision: number;
+            assigned_to: components["schemas"]["StaffSupportCaseActor"] | null;
+            /** Format: date-time */
+            assigned_at: string | null;
+            escalated_to: string;
+            escalated_label: string;
+            /** Format: date-time */
+            escalated_at: string | null;
+            escalation_reason: string;
+            resolved_by: components["schemas"]["StaffSupportCaseActor"] | null;
+            /** Format: date-time */
+            last_customer_reply_at: string | null;
+            /** Format: date-time */
+            last_support_reply_at: string | null;
+            order_link_locked: boolean;
+            can_link_order: boolean;
+            permitted_orders: components["schemas"]["StaffSupportCaseCandidateOrder"][];
+        };
+        StaffSupportCaseLinkOrderRequest: {
+            grant_id: number | string;
+            reference: string;
+            revision: number;
+            submission_key: string;
+            order_reference?: string;
+            /** Format: uuid */
+            order_id?: string;
+            reason?: string;
+        };
+        StaffSupportCaseLinkOrderResponse: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components["schemas"]["StaffSupportCaseStatus"];
+            status_label: string;
+            topic: components["schemas"]["StaffSupportCaseTopic"];
+            topic_label: string;
+            subject: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            order: components["schemas"]["StaffSupportCaseOrderSummary"];
+            initial_message: components["schemas"]["StaffSupportCaseMessage"] | null;
+            messages: components["schemas"]["StaffSupportCaseMessage"][];
+            events: components["schemas"]["StaffSupportCaseEvent"][];
+            resolution_outcome: string;
+            outcome_label: string;
+            resolution_summary: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            reopened_at: string | null;
+            reopen_count: number;
+            can_reply: boolean;
+            can_reopen: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            customer_id: number;
+            priority: components["schemas"]["StaffSupportCasePriority"];
+            revision: number;
+            assigned_to: components["schemas"]["StaffSupportCaseActor"] | null;
+            /** Format: date-time */
+            assigned_at: string | null;
+            escalated_to: string;
+            escalated_label: string;
+            /** Format: date-time */
+            escalated_at: string | null;
+            escalation_reason: string;
+            resolved_by: components["schemas"]["StaffSupportCaseActor"] | null;
+            /** Format: date-time */
+            last_customer_reply_at: string | null;
+            /** Format: date-time */
+            last_support_reply_at: string | null;
+            order_link_locked: boolean;
+            can_link_order: boolean;
+            permitted_orders: components["schemas"]["StaffSupportCaseCandidateOrder"][];
+            replayed: boolean;
+        };
+        /** @enum {string} */
+        ReviewReportReason: "spam" | "harassment" | "off_topic" | "personal_info" | "inappropriate" | "other";
+        /** @enum {string} */
+        ReviewReportStatusFilter: "open" | "resolved" | "all";
+        /** @enum {string} */
+        ReviewReportStatus: "open" | "resolved";
+        /** @enum {string} */
+        ReviewReportResolution: "retained" | "hidden";
+        /** @enum {string} */
+        ReviewReportReviewStatus: "published" | "hidden";
+        /** @enum {string} */
+        ReviewReportReporterType: "registered" | "anonymous";
+        /** @enum {string} */
+        ReviewReportDecisionAction: "retain" | "hide";
+        ReviewReportItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            review_id: string;
+            restaurant_slug: string;
+            restaurant_name_en: string;
+            restaurant_name_ar: string;
+            review_rating: number;
+            review_text: string;
+            review_status: components["schemas"]["ReviewReportReviewStatus"];
+            reason: components["schemas"]["ReviewReportReason"];
+            details: string;
+            reporter_type: components["schemas"]["ReviewReportReporterType"];
+            status: components["schemas"]["ReviewReportStatus"];
+            resolution: components["schemas"]["ReviewReportResolution"] | null;
+            resolved_by_id: number | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            rationale: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ReviewReportDecisionAuditItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            review_id: string;
+            /** Format: uuid */
+            report_id: string;
+            actor_id: number;
+            decision: components["schemas"]["ReviewReportResolution"];
+            previous_status: components["schemas"]["ReviewReportReviewStatus"];
+            resulting_status: components["schemas"]["ReviewReportReviewStatus"];
+            rationale: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ReviewReportQueueResponse: {
+            status: components["schemas"]["ReviewReportStatusFilter"];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            items: components["schemas"]["ReviewReportItem"][];
+            decisions: components["schemas"]["ReviewReportDecisionAuditItem"][];
+        };
+        ReviewReportDecisionRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            report_id: string;
+            decision: components["schemas"]["ReviewReportDecisionAction"];
+            rationale: string;
+        };
+        ReviewReportDecisionResponse: {
+            decision: components["schemas"]["ReviewReportDecisionAuditItem"];
+        };
         Session: {
             id: number;
             /** Format: email */
@@ -574,6 +2454,2804 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    createStaffRestaurantDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRestaurantDraftCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created private restaurant draft, never cached */
+            201: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDetail"];
+                };
+            };
+            /** @description Invalid payload or slug format */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDraftError"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing operations capability, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Duplicate slug or retryable transaction conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDraftError"];
+                };
+            };
+        };
+    };
+    saveStaffRestaurantDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRestaurantDraftSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved private restaurant draft, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDetail"];
+                };
+            };
+            /** @description Invalid payload or profile field validation failure */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDraftError"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing operations capability, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Restaurant draft not found or invalid UUID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Stale revision, locked submitted state, or retryable transaction conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDraftError"];
+                };
+            };
+        };
+    };
+    manageStaffRestaurantOwners: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRestaurantOwnersRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated restaurant detail including active owners and recalculated warnings, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDetail"];
+                };
+            };
+            /** @description Invalid payload, action, email, member_id, or member_revision */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantOwnersError"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing operations capability, grant mismatch, invalid CSRF token, or target member outside restaurant owner scope */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Restaurant not found or invalid UUID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Duplicate active owner, stale member revision, last active owner removal attempt, or retryable transaction conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantOwnersError"];
+                };
+            };
+            /** @description Invitation email delivery failed */
+            503: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantOwnersError"];
+                };
+            };
+        };
+    };
+    reviewStaffRestaurantApplication: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRestaurantReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated restaurant detail after review transition, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDetail"];
+                };
+            };
+            /** @description Invalid payload, disallowed action, incomplete profile, or missing/invalid reason */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantReviewError"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, non-platform workspace, unverified MFA, missing operations capability, or mismatched grant_id */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Restaurant not found or invalid UUID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Invalid state transition, stale revision conflict, or retryable transaction conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantReviewError"];
+                };
+            };
+        };
+    };
+    changeStaffRestaurantVisibility: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRestaurantVisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated restaurant visibility detail, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDetail"];
+                };
+            };
+            /** @description Invalid payload, disallowed action, or missing/invalid reason */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantVisibilityError"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, non-platform workspace, unverified MFA, missing operations capability, or mismatched grant_id */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Restaurant not found or invalid UUID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Invalid state transition, stale revision conflict, or retryable transaction conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantVisibilityError"];
+                };
+            };
+        };
+    };
+    listStaffTeam: {
+        parameters: {
+            query?: {
+                /** @description Filter by active/suspended state. Empty or omitted returns all staff. */
+                status?: "" | "active" | "suspended";
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of staff grants per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated platform staff list, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTeamList"];
+                };
+            };
+            /** @description Invalid or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_status" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing can_manage permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    updateStaffTeamMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffTeamUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Staff grant updated and all target sessions revoked */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTeamUpdateResponse"];
+                };
+            };
+            /** @description Invalid payload, invalid reason, or disallowed/no-op change */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_action" | "invalid_target" | "invalid_revision" | "invalid_reason" | "invalid_permissions" | "invalid_change";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, self-edit, or non-platform/closed target */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Stale revision conflict or concurrent transaction retry required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "conflict" | "retry";
+                    };
+                };
+            };
+        };
+    };
+    listStaffAuditEvents: {
+        parameters: {
+            query?: {
+                /** @description Exact event action identifier (lowercase ASCII letters, digits, underscores). */
+                action?: string;
+                /** @description Filter by HTTP outcome class (success = status < 400, failed = status >= 400). */
+                outcome?: "" | "success" | "failed";
+                /** @description Exact HTTP status code (100 to 599). */
+                status?: number;
+                /** @description Filter by actor user ID. */
+                operator_id?: number;
+                /** @description Filter by target user ID. */
+                target_user_id?: number;
+                /** @description Filter by target session ID. */
+                target_session_id?: number;
+                /** @description Filter by target restaurant UUID. */
+                restaurant_id?: string;
+                /** @description Inclusive UTC start date (YYYY-MM-DD). */
+                date_from?: string;
+                /** @description Inclusive UTC end date (YYYY-MM-DD). */
+                date_to?: string;
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of audit events per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated audit history, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAuditPage"];
+                };
+            };
+            /** @description Invalid or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_action" | "invalid_outcome" | "invalid_status" | "invalid_operator_id" | "invalid_target_user_id" | "invalid_target_session_id" | "invalid_restaurant_id" | "invalid_date" | "invalid_date_range" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing can_manage permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+        };
+    };
+    lookupStaffCustomer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token obtained from GET /api/v1/auth/csrf for cookie sessions. */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerLookupRequest"];
+            };
+        };
+        responses: {
+            /** @description Masked customer summary, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLookupResult"];
+                };
+            };
+            /** @description Malformed body, unexpected URL query params, or non-exact lookup criteria */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing support permission, wrong grant_id, or invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description No verified, non-closed active customer matches the exact ID or email */
+            404: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description Method not allowed (POST only) */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Transient serialization conflict; retry safely */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "retry";
+                    };
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "too_large";
+                    };
+                };
+            };
+        };
+    };
+    listStaffOrders: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive search across reference, customer email, restaurant slug/name, or exact order UUID. */
+                q?: string;
+                /** @description Filter by order_status. Empty or omitted returns all statuses. */
+                status?: "" | "awaiting_payment" | "awaiting_acceptance" | "accepted" | "preparing" | "ready" | "delivery_review" | "out_for_delivery" | "failed" | "delivered" | "rejected" | "cancelled" | "expired";
+                /** @description Filter by payment_status. Empty or omitted returns all payment statuses. */
+                payment_status?: "" | "uncollected" | "cash_due" | "pending_payment" | "paid" | "refunded" | "failed" | "partially_refunded" | "voided";
+                /** @description Filter by legacy console queue bucket. */
+                queue?: "" | "all" | "exceptions" | "overdue" | "cancellation_requests" | "cash_exceptions";
+                /** @description Filter by presence of delivery cases (open = unresolved case). */
+                has_case?: "" | "yes" | "no" | "open";
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of orders per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated order search results with embedded case reports, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrderList"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_status" | "invalid_payment_status" | "invalid_queue" | "invalid_has_case" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffOrderTimeline: {
+        parameters: {
+            query: {
+                /** @description UUID of the order to inspect. */
+                order_id: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private order timeline with role-gated delivery case reports, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrderTimeline"];
+                };
+            };
+            /** @description Unexpected or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations/support permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order not found or malformed order_id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffDispatchQueue: {
+        parameters: {
+            query?: {
+                /** @description Optional pre-pickup queue filter. */
+                status?: "" | "unassigned" | "offered" | "assigned" | "ready";
+                /** @description Case-insensitive filter on order reference, restaurant slug, or restaurant name. */
+                q?: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform dispatch queue, active deliveries, and eligible drivers */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    "X-Content-Type-Options": "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchQueue"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Missing, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Forbidden role/capability, unverified MFA, native session, or platform dispatch disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+        };
+    };
+    updateStaffDispatch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffDispatchActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Action applied and refreshed authoritative dispatch state returned */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    "X-Content-Type-Options": "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchActionResponse"];
+                };
+            };
+            /** @description Invalid payload or missing required fields for the action */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Missing, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Forbidden role/capability, grant mismatch, missing CSRF, unverified MFA, or dispatch disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Trip not found or outside eligible platform pre-pickup orders */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Conflict, unavailable driver, stale offer/assignment, or serialization retry required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+        };
+    };
+    getStaffDeliveryZones: {
+        parameters: {
+            query?: {
+                /** @description Optional restaurant UUID to load delivery zones for. */
+                restaurant_id?: string;
+                /** @description Optional restaurant slug/name search filter. */
+                q?: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restaurant directory and delivery zones for the selected restaurant */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    "X-Content-Type-Options": "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDeliveryZonesPayload"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Missing, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Forbidden role/capability, unverified MFA, or native session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Invalid or unknown restaurant_id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+        };
+    };
+    saveStaffDeliveryZone: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffDeliveryZoneSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Zone saved and refreshed delivery zones payload returned */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    "X-Content-Type-Options": "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDeliveryZoneSaveResponse"];
+                };
+            };
+            /** @description Invalid zone geometry, terms, or payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Missing, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Forbidden role/capability, grant mismatch, missing CSRF, or unverified MFA */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Restaurant or zone not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+            /** @description Stale revision, duplicate zone priority, or serialization retry required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDispatchError"];
+                };
+            };
+        };
+    };
+    listStaffDrivers: {
+        parameters: {
+            query?: {
+                /** @description Filter by fleet key (empty, pending, platform, or restaurant UUID). */
+                fleet?: string;
+                /** @description Filter by driver approval state. */
+                status?: "" | "pending" | "approved" | "suspended";
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of drivers per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated driver roster response, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRosterDriverList"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_fleet" | "invalid_status" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    updateStaffDriver: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRosterUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Driver roster grant updated with refreshed fleet coverage */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRosterUpdateResponse"];
+                };
+            };
+            /** @description Invalid payload, invalid fleet association, or disallowed state transition */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_action" | "invalid_fleet" | "invalid_change";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, missing CSRF, wrong grant_id scope, self-edit, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Stale grant revision conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "conflict";
+                    };
+                };
+            };
+        };
+    };
+    listStaffFleets: {
+        parameters: {
+            query?: {
+                /** @description Selected fleet key (empty, pending, platform, or restaurant UUID). */
+                fleet?: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private fleet coverage and optional selected fleet roster, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRosterFleetList"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_fleet";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Requested restaurant fleet does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "fleet_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    listStaffPayments: {
+        parameters: {
+            query?: {
+                /** @description Optional order reference (trimmed uppercase, up to 24 characters). When omitted, returns only orders with unresolved payment events. */
+                reference?: string;
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of orders per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated payment review records, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPaymentReviewList"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_query" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations/support permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    reconcileStaffPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPaymentReconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation check recorded (resolved or still open), never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPaymentReconcileResponse"];
+                };
+            };
+            /** @description Missing, blank, oversized, duplicate, or unexpected input fields */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing operations permission, invalid CSRF token, or mismatched grant_id */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Order not found, no unresolved events remain, or transient serialization conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "conflict" | "retry";
+                    };
+                };
+            };
+        };
+    };
+    listStaffRefunds: {
+        parameters: {
+            query?: {
+                /** @description Search by order reference, approved claim ID, or exact refund UUID. */
+                q?: string;
+                /** @description Filter by exact order reference (normalized uppercase). */
+                reference?: string;
+                /** @description Filter by refund status. */
+                status?: "" | "completed" | "pending" | "failed";
+                /** @description Filter by 3-letter ISO currency code (uppercase). */
+                currency?: string;
+                /** @description Deterministic server-side sort order (default matches legacy -updated_at). */
+                sort?: "" | "updated_desc" | "updated_asc" | "created_desc" | "created_asc";
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of refunds per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated electronic refunds list, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRefundListResponse"];
+                };
+            };
+            /** @description Unexpected, duplicate, oversized, or invalid query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffRefundOrder: {
+        parameters: {
+            query?: {
+                /** @description Exact order reference (normalized uppercase). Mutually exclusive with order_id. */
+                reference?: string;
+                /** @description Order UUID. Mutually exclusive with reference. */
+                order_id?: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private order refund inspection payload, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRefundOrderDetail"];
+                };
+            };
+            /** @description Missing, invalid, duplicate, or mutually exclusive query parameters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    issueStaffRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRefundIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description Refund issued, resolved, or idempotently replayed */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRefundIssueResponse"];
+                };
+            };
+            /** @description Invalid payload, missing/blank field, non-positive amount, auto claim prefix, or invalid line_allocations */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_payload" | "invalid_line_allocations";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing finance permission, mismatched grant_id, or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Claim conflict, excessive amount, ineligible order, line allocation mismatch/excess, or concurrent serialization conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "conflict" | "excess_amount" | "excess_line_refund" | "line_allocation_mismatch";
+                    };
+                };
+            };
+        };
+    };
+    listStaffCashReimbursements: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive search across claim reference, order reference, and reason. */
+                q?: string;
+                /** @description Filter by reimbursement status. Empty or omitted returns all statuses. */
+                status?: "" | "pending" | "failed" | "completed";
+                /** @description Exact order reference filter (case-insensitive, normalized uppercase). */
+                reference?: string;
+                /** @description Exact claim reference filter (case-insensitive, normalized uppercase). */
+                claim?: string;
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of reimbursements per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated cash reimbursements list, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashReimbursementList"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_status" | "invalid_reference" | "invalid_claim" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffCashReimbursementEligibility: {
+        parameters: {
+            query: {
+                /** @description Order reference to check (normalized uppercase). */
+                reference: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private cash reimbursement eligibility summary, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashReimbursementEligibility"];
+                };
+            };
+            /** @description Invalid, missing, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_reference";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order reference not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    submitStaffCashReimbursementAction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCashReimbursementActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded cash reimbursement approval or state transition, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashReimbursementActionResponse"];
+                };
+            };
+            /** @description Invalid payload, action, claim, evidence, amount, reason, or line allocations */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_payload" | "invalid_action";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing finance permission, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Ineligible order, duplicate claim, insufficient cash, stale revision, invalid transition, or transaction conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "conflict" | "retry";
+                    };
+                };
+            };
+        };
+    };
+    listStaffSupportCases: {
+        parameters: {
+            query?: {
+                /** @description Exact support case reference (e.g. SC-1A2B3C4D). Non-matching values return an empty page. */
+                q?: string;
+                /** @description Filter by case status. */
+                status?: "" | "open" | "investigating" | "waiting_customer" | "waiting_support" | "escalated" | "resolved" | "closed";
+                /** @description Filter by assignment scope. */
+                assignment?: "" | "all" | "mine" | "unassigned";
+                /** @description Filter by case topic. */
+                topic?: "" | "missing_item" | "wrong_order" | "quality" | "delivery_issue" | "payment_refund" | "other";
+                /** @description Pass "1" to include only escalated cases. */
+                escalated?: "" | "1";
+                /** @description Filter by case priority. */
+                priority?: "" | "normal" | "high" | "urgent";
+                /** @description Deterministic server-side sort order. */
+                sort?: "" | "updated_desc" | "updated_asc" | "created_desc" | "created_asc" | "priority_desc";
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of support cases per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated support case queue, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSupportCaseQueuePage"];
+                };
+            };
+            /** @description Invalid or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_status" | "invalid_assignment" | "invalid_topic" | "invalid_escalated" | "invalid_priority" | "invalid_sort" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing support permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffSupportCaseDetail: {
+        parameters: {
+            query: {
+                /** @description Exact support case reference (e.g. SC-1A2B3C4D). */
+                reference: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private support case detail including internal records, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSupportCaseDetail"];
+                };
+            };
+            /** @description Unexpected or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing support permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Missing or invalid case reference */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "case_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    linkStaffSupportCaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffSupportCaseLinkOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated support case detail with linked order and replay flag, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSupportCaseLinkOrderResponse"];
+                };
+            };
+            /** @description Invalid JSON payload or order selector */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_payload";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Unrelated order, missing support capability, unverified MFA, native session, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "forbidden" | "order_not_permitted";
+                    };
+                };
+            };
+            /** @description Support case or order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "case_not_found" | "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Revision conflict, idempotency mismatch, non-open case, already linked order, or refund lock */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "conflict" | "case_closed" | "invalid_transition" | "order_link_locked" | "already_linked";
+                    };
+                };
+            };
+        };
+    };
+    listStaffReviewReports: {
+        parameters: {
+            query?: {
+                /** @description Filter reports by status. Defaults to open. */
+                status?: components["schemas"]["ReviewReportStatusFilter"];
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of reports per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated moderation queue and latest 50 moderation decisions */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewReportQueueResponse"];
+                };
+            };
+            /** @description Invalid or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_status" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing support permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    decideStaffReviewReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewReportDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Moderation decision recorded and review status updated when hidden */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewReportDecisionResponse"];
+                };
+            };
+            /** @description Invalid JSON payload, invalid decision action, or invalid rationale */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_payload" | "invalid_decision" | "invalid_rationale";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing support permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Report not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "report_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Report or review has already been decided */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "already_decided";
+                    };
+                };
+            };
+        };
+    };
     readSession: {
         parameters: {
             query?: never;
