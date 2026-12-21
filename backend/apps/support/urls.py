@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from .console import case_detail_console, case_queue_console
+from .dashboard import agents, refund_options
 from .views import (
     case_reopen,
     case_reply,
@@ -18,6 +19,8 @@ urlpatterns = [
     path("account/support/cases/reopen", case_reopen),
     path("staff/support/cases", staff_cases_list),
     path("staff/support/cases/action", staff_case_action),
+    path("staff/support/agents", agents),
+    path("staff/support/refund-options", refund_options),
     path("staff/console/cases", case_queue_console),
     path("staff/console/cases/detail", case_detail_console),
 ]

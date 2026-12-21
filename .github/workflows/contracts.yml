@@ -63,7 +63,7 @@ jobs:
             uv run --locked python scripts/check_django_html.py
           fi
       - run: uv run --locked pytest -q scripts/test_check_django_html.py
-      - run: uv run --locked pytest -q apps/catalog/tests/api apps/accounts/tests/test_session_contract.py
+      - run: uv run --locked pytest -q apps/catalog/tests/api apps/*/tests/test_*contract.py
 
   product-html-guard:
     name: No new Django product HTML

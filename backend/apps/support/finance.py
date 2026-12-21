@@ -1250,7 +1250,11 @@ def staff_refunds(request):
         return core.error(err, 400)
     page = _request_page(qs, request)
 
-    return JsonResponse({"requests": [serialize_staff_request(row) for row in page]})
+    return JsonResponse({
+        "requests": [serialize_staff_request(row) for row in page],
+        "page": page.number,
+        "has_next": page.has_next(),
+    })
 
 
 @core.endpoint(method="POST", access="platform")

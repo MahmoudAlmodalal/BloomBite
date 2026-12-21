@@ -520,6 +520,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/support/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verified platform support only. Page through eligible assignees in groups of 50. */
+        get: operations["supportAgentOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support/cases/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verified platform support only. Submit one revision-checked case action with a unique submission key. */
+        post: operations["investigateSupportCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support/refund-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verified support only. Show the 50 most recent cases or one selected case and the linked payment limit. */
+        get: operations["supportRefundOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verified support or finance only. Read up to 25 requests with private history. */
+        get: operations["listSupportRefunds"];
+        put?: never;
+        /** Verified support only. Record one refund request for independent finance review. */
+        post: operations["submitSupportRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/support/refunds/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verified finance only. Apply a revision-checked decision or reconcile the existing payment. */
+        post: operations["decideSupportRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/review-reports": {
         parameters: {
             query?: never;
@@ -538,6 +624,445 @@ export interface paths {
          * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, support permission, and matching grant_id. Reuses apps.reports.services.record_decision to lock Review then ReviewReport, resolve all open reports on the same review, hide the review from public views when decision is hide, and persist ModerationDecision and OperatorEvent audit records.
          */
         post: operations["decideStaffReviewReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trace immutable ledger entries, held unposted deliveries, and exact totals by currency
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and finance capability. Supports exact filtering, stable ordering (posted_at, id), bounded paging, and cross-links to order and payment financial history. Returns exact decimal strings per currency. Never exposes customer or driver contact details.
+         */
+        get: operations["listStaffLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/ledger/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download filtered ledger output as a JSON attachment
+         * @description Browser-only download endpoint sharing the exact finance authorization, MFA verification, filters, exact decimal totals, and bounded payload of GET /staff/ledger, returned with Content-Disposition attachment. Error responses never attach a file.
+         */
+        get: operations["exportStaffLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/finance-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trace one order's financial, status, payment, and cash reimbursement history
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and either finance or provider_reconcile capability. Authorization runs before order UUID parsing or lookup so inaccessible callers cannot probe other accounts. Never exposes actor emails, customer contact details, full payment attempt UUIDs, provider session URLs, or private metadata. Ledger cross-links are emitted only when the caller holds finance capability.
+         */
+        get: operations["getStaffFinanceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List commercial finance terms versions with optional applicable lookup */
+        get: operations["listStaffFinanceTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a draft commercial finance terms version */
+        post: operations["createStaffFinanceTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update a draft commercial finance terms version */
+        post: operations["updateStaffFinanceTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms/sign-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record payout evidence sign-off on a draft finance terms version */
+        post: operations["signOffStaffFinanceTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve and activate a signed-off draft finance terms version */
+        post: operations["approveStaffFinanceTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List frozen checkout order terms snapshots */
+        get: operations["listStaffFinanceTermsOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/terms/settlement-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify whether an order has eligible frozen commercial terms for settlement */
+        get: operations["checkStaffFinanceTermsSettlement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List financial adjustments, refunds, currency totals, order balances, and exceptions
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and finance permission. Reuses apps.finance.adjustments query and serialization logic without mutating ledger or clearance state.
+         */
+        get: operations["listStaffAdjustments"];
+        put?: never;
+        /**
+         * Post a balanced immutable staff ledger adjustment
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, finance permission, and matching grant_id. Reuses apps.finance.adjustments._submit_adjustment under an order row lock with idempotent adjustment_ref handling and never alters clearance flags.
+         */
+        post: operations["postStaffAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List COD deliveries with cash handover history, disputes, and per-currency totals
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and cashier permission. Reuses apps.finance.handovers console filters, serialization, and exact per-currency decimal totals without modifying accounting or payment rules.
+         */
+        get: operations["listStaffHandovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/handovers/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a cashier-verified COD cash handover remittance
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, cashier permission, and matching grant_id. Exact replay of an existing handover reference with identical fields returns 200 with replayed=true without duplicating records.
+         */
+        post: operations["recordStaffCashHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/handovers/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a held COD cash discrepancy dispute
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, cashier permission, and matching grant_id. Exact replay of an existing dispute reference with identical fields returns 200 with replayed=true without duplicating records.
+         */
+        post: operations["openStaffCashDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/handovers/disputes/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve an open COD cash discrepancy dispute with audited rationale
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, cashier permission, and matching grant_id. Enforces optimistic revision locking and blocks clearing while a cash shortage remains. Exact replay of an already-resolved dispute returns 200 with replayed=true.
+         */
+        post: operations["resolveStaffCashDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/provider-reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List provider settlement reports, reconciled records, unreported expected items, and totals
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and provider_reconcile permission. Ledger drill-down links are restricted to staff whose active grant also holds finance permission.
+         */
+        get: operations["getStaffProviderReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/provider-reconciliation/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import and reconcile a provider settlement report idempotently
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, provider_reconcile permission, and matching grant_id. Re-importing the exact same report_key and canonical content returns 200 with reprocessed=true without creating duplicate reports, records, or clearance effects.
+         */
+        post: operations["importStaffProviderReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/provider-reconciliation/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a resolution or hold decision for a provider reconciliation record
+         * @description Browser-only CSRF-protected endpoint requiring an active platform grant, verified MFA, provider_reconcile permission, and matching grant_id. Enforces optimistic concurrency via revision and recomputes prepaid OrderClearance state atomically.
+         */
+        post: operations["resolveStaffProviderRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read settlement batches with verified platform MFA and the corresponding grant */
+        get: operations["getBatches"];
+        put?: never;
+        /** Update settlement batches with verified platform MFA and the corresponding grant */
+        post: operations["postBatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read settlement payouts with verified platform MFA and the corresponding grant */
+        get: operations["getPayouts"];
+        put?: never;
+        /** Update settlement payouts with verified platform MFA and the corresponding grant */
+        post: operations["postPayouts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the current restaurant's statement or order breakdown
+         * @description Owners and managers only. Django verifies the active grant before every read. Specify format=json for the workspace or format=csv for a complete report download. Omitted or html format retains the existing page during rollout. The optional order_id or reference selects a single order within this restaurant. Dates default to the current UTC month and must be supplied together, inclusive start and exclusive end. UTC calendar dates or offset-aware ISO timestamps are accepted. The server selects one currency per response and limits posted rows to 100 per page on the list.
+         */
+        get: operations["getRestaurantStatement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Filter platform financial performance reports with optional restaurant and order drill-down
+         * @description Browser-only read endpoint requiring an active platform grant, verified MFA, and can_manage capability (matching legacy console_denial("admin")). Reuses authoritative performance calculations, keeps currencies strictly separate, never exposes customer or driver contact details or payment URLs, and never mutates state.
+         */
+        get: operations["getStaffPerformanceReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/performance/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export filtered financial performance report as a JSON attachment
+         * @description Browser-only read endpoint enforcing identical scope, MFA, and validation checks as GET /staff/performance. Returns the exact same JSON payload with a sanitized Content-Disposition attachment header on 200 responses only.
+         */
+        get: operations["exportStaffPerformanceReport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2006,6 +2531,131 @@ export interface components {
             permitted_orders: components["schemas"]["StaffSupportCaseCandidateOrder"][];
             replayed: boolean;
         };
+        SupportDashboardError: {
+            error: string;
+        };
+        SupportAgentOptions: {
+            agents: components["schemas"]["StaffSupportCaseActor"][];
+            has_next: boolean;
+        };
+        SupportInvestigationAction: {
+            grant_id: number;
+            reference: string;
+            submission_key: string;
+            revision: number;
+            /** @enum {string} */
+            action: "assign" | "reassign" | "investigate" | "status" | "escalate" | "reply" | "note" | "resolve";
+            assignee_id?: string;
+            reason?: string;
+            status?: string;
+            escalated_to?: string;
+            body?: string;
+            next_status?: string;
+            outcome?: string;
+            summary?: string;
+        };
+        SupportInvestigationResult: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components["schemas"]["StaffSupportCaseStatus"];
+            revision: number;
+            messages: components["schemas"]["StaffSupportCaseMessage"][];
+            events: components["schemas"]["StaffSupportCaseEvent"][];
+            replayed: boolean;
+        };
+        SupportRefundMoney: string;
+        SupportRefundOptions: {
+            cases: {
+                reference: string;
+                order_reference: string;
+                status: components["schemas"]["StaffSupportCaseStatus"];
+                currency: string;
+                remaining: components["schemas"]["SupportRefundMoney"];
+                order_total: components["schemas"]["SupportRefundMoney"];
+                eligible: boolean;
+                payment_status: string;
+                payment_method: string;
+            }[];
+        };
+        SubmitSupportRefund: {
+            grant_id: number;
+            reference: string;
+            order_reference?: string;
+            amount: string;
+            rationale: string;
+            submission_key: string;
+            escalation_key?: string;
+            claim?: string;
+        };
+        SupportRefundPage: {
+            page: number;
+            has_next: boolean;
+            requests: components["schemas"]["SupportRefundRecord"][];
+        };
+        SupportRefundAgent: {
+            id: number;
+            email: string;
+        };
+        SupportRefundRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            case_id: string;
+            case_reference: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            order_payment_method: string;
+            order_payment_status: string;
+            order_total: components["schemas"]["SupportRefundMoney"];
+            remaining_refundable: components["schemas"]["SupportRefundMoney"];
+            eligible: boolean;
+            claim: string;
+            amount: components["schemas"]["SupportRefundMoney"];
+            currency: string;
+            rationale: string;
+            /** @enum {string} */
+            status: "requested" | "pending" | "failed" | "completed" | "rejected";
+            revision: number;
+            escalation_key: string;
+            requested_by: components["schemas"]["SupportRefundAgent"];
+            decided_by: components["schemas"]["SupportRefundAgent"] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            decision_evidence: string;
+            /** Format: date-time */
+            confirmed_at: string | null;
+            linked_record_id: string | null;
+            linked_record_kind: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            replayed?: boolean;
+            events: {
+                id: string;
+                event_type: string;
+                actor_role: string;
+                actor_email: string | null;
+                from_status: string;
+                to_status: string;
+                evidence: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+        };
+        SupportFinanceDecision: {
+            grant_id: number;
+            /** Format: uuid */
+            request_id: string;
+            submission_key: string;
+            revision: number;
+            /** @enum {string} */
+            action: "approve" | "reject" | "retry" | "complete" | "fail" | "reconcile";
+            evidence?: string;
+            amount?: string;
+        };
         /** @enum {string} */
         ReviewReportReason: "spam" | "harassment" | "off_topic" | "personal_info" | "inappropriate" | "other";
         /** @enum {string} */
@@ -2078,6 +2728,1685 @@ export interface components {
         };
         ReviewReportDecisionResponse: {
             decision: components["schemas"]["ReviewReportDecisionAuditItem"];
+        };
+        /** @enum {string} */
+        StaffLedgerEntryKind: "sale" | "refund" | "adjustment";
+        StaffLedgerClearance: {
+            cash_verified: boolean;
+            provider_verified: boolean;
+            disputed: boolean;
+        };
+        StaffLedgerLinks: {
+            order_timeline: string;
+            payment_timeline: string;
+            ledger_order: string;
+        };
+        StaffLedgerTotals: {
+            cash: string;
+            processor: string;
+            restaurant: string;
+            platform: string;
+            driver_amount: string;
+            commission: string;
+        };
+        StaffLedgerFilters: {
+            reference: string;
+            order_id: string;
+            restaurant_id: string;
+            currency: string;
+            kind: string;
+        };
+        StaffLedgerEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            driver_id: number | null;
+            currency: string;
+            kind: components["schemas"]["StaffLedgerEntryKind"];
+            reference: string;
+            /** Format: uuid */
+            original_id: string | null;
+            cash: string;
+            processor: string;
+            restaurant: string;
+            platform: string;
+            driver_amount: string;
+            commission: string;
+            /** Format: date-time */
+            posted_at: string;
+            actor_id: number | null;
+            reason: string;
+            evidence: string;
+            clearance: components["schemas"]["StaffLedgerClearance"];
+            payout_eligible: boolean;
+            hold_reason: string;
+            links: components["schemas"]["StaffLedgerLinks"];
+        };
+        StaffLedgerHeldOrder: {
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            payment_method: string;
+            payment_status: string;
+            currency: string;
+            total: string;
+            cash_collected: string | null;
+            processor_funds: string;
+            clearance: components["schemas"]["StaffLedgerClearance"];
+            payout_eligible: boolean;
+            hold_reason: string;
+            links: components["schemas"]["StaffLedgerLinks"];
+        };
+        StaffLedgerResponse: {
+            filters: components["schemas"]["StaffLedgerFilters"];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["StaffLedgerTotals"];
+            };
+            entries: components["schemas"]["StaffLedgerEntry"][];
+            held_orders: components["schemas"]["StaffLedgerHeldOrder"][];
+            held_orders_truncated: boolean;
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            legacy_console_url: string;
+            legacy_json_url: string;
+            export_url: string;
+        };
+        StaffFinanceHistoryOrder: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_slug: string;
+            restaurant_name_en: string;
+            restaurant_name_ar: string;
+            order_status: string;
+            delivery_status: string;
+            payment_method: string;
+            payment_status: string;
+            currency: string;
+            subtotal: string;
+            fee: string;
+            discount: string;
+            total: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StaffFinanceHistoryOrderEvent: {
+            id: number;
+            /** Format: date-time */
+            created_at: string;
+            event_type: string;
+            from_status: string;
+            to_status: string;
+            actor_role: string;
+            reason: string;
+        };
+        StaffFinanceHistoryPaymentEvent: {
+            id: number;
+            /** Format: date-time */
+            created_at: string;
+            kind: string;
+            outcome: string;
+            needs_review: boolean;
+            amount: string;
+            currency: string;
+            attempt_suffix: string;
+            masked_reference: string;
+            refund_suffix: string | null;
+        };
+        StaffFinanceHistoryCashReimbursement: {
+            id: number;
+            claim: string;
+            /** Format: date-time */
+            created_at: string;
+            status: string;
+            amount: string;
+            currency: string;
+            reason: string;
+        };
+        StaffFinanceHistoryLinks: {
+            ledger_order: string | null;
+            legacy_ledger_order: string | null;
+            legacy_history: string;
+        };
+        StaffFinanceHistoryResponse: {
+            order: components["schemas"]["StaffFinanceHistoryOrder"];
+            order_events: components["schemas"]["StaffFinanceHistoryOrderEvent"][];
+            order_events_truncated: boolean;
+            payment_events: components["schemas"]["StaffFinanceHistoryPaymentEvent"][];
+            payment_events_truncated: boolean;
+            cash_reimbursements: components["schemas"]["StaffFinanceHistoryCashReimbursement"][];
+            cash_reimbursements_truncated: boolean;
+            can_view_ledger: boolean;
+            links: components["schemas"]["StaffFinanceHistoryLinks"];
+        };
+        /** @enum {string} */
+        FinanceTermsStatus: "draft" | "approved";
+        /** @enum {string} */
+        FinanceTermsCommissionBasis: "merchandise_subtotal" | "net_merchandise" | "subtotal_plus_fee";
+        /** @enum {string} */
+        FinanceTermsDeliveryResponsibility: "platform" | "merchant" | "fulfillment_mode";
+        /** @enum {string} */
+        FinanceTermsFeeAllocation: "platform" | "restaurant" | "driver" | "delivery_owner";
+        /** @enum {string} */
+        FinanceTermsDiscountFunding: "restaurant" | "platform" | "shared";
+        /** @enum {string} */
+        FinanceTermsRoundingPolicy: "HALF_EVEN" | "HALF_UP" | "DOWN" | "HALF_DOWN";
+        FinanceTermsErrorResponse: {
+            error: string;
+        };
+        FinanceTermsRestaurantOption: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name_en: string;
+            name_ar: string;
+        };
+        FinanceTermsSummary: {
+            total: number;
+            draft: number;
+            approved: number;
+            pending_signoff: number;
+        };
+        FinanceTermsFilters: {
+            restaurant_id: string;
+            currency: string;
+            status: string;
+            at: string;
+        };
+        FinanceTermsRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_slug: string;
+            status: components["schemas"]["FinanceTermsStatus"];
+            revision: number;
+            currency: string;
+            commission_basis: components["schemas"]["FinanceTermsCommissionBasis"];
+            commission_rate_percent: string;
+            delivery_responsibility: components["schemas"]["FinanceTermsDeliveryResponsibility"];
+            fee_allocation: components["schemas"]["FinanceTermsFeeAllocation"];
+            discount_funding: components["schemas"]["FinanceTermsDiscountFunding"];
+            discount_platform_share_percent: string;
+            rounding_policy: components["schemas"]["FinanceTermsRoundingPolicy"];
+            effective_immediately: boolean;
+            /** Format: date-time */
+            effective_from: string | null;
+            /** Format: date-time */
+            effective_to: string | null;
+            payout_evidence_ref: string;
+            payout_evidence_note: string;
+            payout_evidence_signed_off_by_id: number | null;
+            /** Format: date-time */
+            payout_evidence_signed_off_at: string | null;
+            created_by_id: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            last_reason: string;
+            approved_by_id: number | null;
+            /** Format: date-time */
+            approved_at: string | null;
+        };
+        FinanceTermsListResponse: {
+            terms: components["schemas"]["FinanceTermsRecord"][];
+            total_count: number;
+            truncated: boolean;
+            summary: components["schemas"]["FinanceTermsSummary"];
+            applicable: components["schemas"]["FinanceTermsRecord"] | null;
+            restaurants: components["schemas"]["FinanceTermsRestaurantOption"][];
+            currencies: string[];
+            filters: components["schemas"]["FinanceTermsFilters"];
+        };
+        FinanceTermsMutationResponse: {
+            terms: components["schemas"]["FinanceTermsRecord"];
+        };
+        FinanceTermsCreateRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            restaurant_id: string;
+            currency: string;
+            commission_basis: components["schemas"]["FinanceTermsCommissionBasis"];
+            commission_rate_percent: string;
+            delivery_responsibility: components["schemas"]["FinanceTermsDeliveryResponsibility"];
+            fee_allocation: components["schemas"]["FinanceTermsFeeAllocation"];
+            discount_funding: components["schemas"]["FinanceTermsDiscountFunding"];
+            discount_platform_share_percent?: string;
+            rounding_policy?: components["schemas"]["FinanceTermsRoundingPolicy"];
+            effective_immediately?: boolean;
+            effective_from?: string | null;
+            effective_to?: string | null;
+            payout_evidence_ref?: string;
+            payout_evidence_note?: string;
+            reason: string;
+        };
+        FinanceTermsUpdateRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            terms_id: string;
+            revision: number;
+            currency?: string;
+            commission_basis?: components["schemas"]["FinanceTermsCommissionBasis"];
+            commission_rate_percent?: string;
+            delivery_responsibility?: components["schemas"]["FinanceTermsDeliveryResponsibility"];
+            fee_allocation?: components["schemas"]["FinanceTermsFeeAllocation"];
+            discount_funding?: components["schemas"]["FinanceTermsDiscountFunding"];
+            discount_platform_share_percent?: string;
+            rounding_policy?: components["schemas"]["FinanceTermsRoundingPolicy"];
+            effective_immediately?: boolean;
+            effective_from?: string | null;
+            effective_to?: string | null;
+            payout_evidence_ref?: string;
+            payout_evidence_note?: string;
+            reason: string;
+        };
+        FinanceTermsSignOffRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            terms_id: string;
+            revision: number;
+            payout_evidence_ref: string;
+            payout_evidence_note?: string;
+            reason: string;
+        };
+        FinanceTermsApproveRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            terms_id: string;
+            revision: number;
+            reason: string;
+        };
+        FinanceTermsOrderSnapshot: {
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            /** Format: uuid */
+            terms_id: string | null;
+            settlement_eligible: boolean;
+            ineligible_reason: string;
+            currency: string;
+            commission_basis: string;
+            commission_rate_percent: string | null;
+            delivery_responsibility: string;
+            effective_delivery_owner: string;
+            fee_allocation: string;
+            discount_funding: string;
+            discount_platform_share_percent: string | null;
+            rounding_policy: string;
+            /** Format: date-time */
+            terms_effective_from: string | null;
+            /** Format: date-time */
+            terms_effective_to: string | null;
+            /** Format: date-time */
+            terms_approved_at: string | null;
+            payout_evidence_ref: string;
+            /** Format: date-time */
+            payout_evidence_signed_off_at: string | null;
+            subtotal: string;
+            fee: string;
+            discount: string;
+            total: string;
+            commission_basis_amount: string | null;
+            platform_commission: string | null;
+            restaurant_merchandise_net: string | null;
+            fee_platform_amount: string | null;
+            fee_restaurant_amount: string | null;
+            fee_driver_amount: string | null;
+            discount_platform_amount: string | null;
+            discount_restaurant_amount: string | null;
+            restaurant_net_amount: string | null;
+            platform_net_amount: string | null;
+            promotion: Record<string, never>;
+            /** Format: date-time */
+            captured_at: string;
+        };
+        FinanceTermsOrdersResponse: {
+            orders: components["schemas"]["FinanceTermsOrderSnapshot"][];
+        };
+        FinanceTermsSettlementEligibleResponse: {
+            /** @constant */
+            eligible: true;
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            snapshot: components["schemas"]["FinanceTermsOrderSnapshot"];
+        };
+        FinanceTermsSettlementIneligibleResponse: {
+            /** @constant */
+            eligible: false;
+            /** @constant */
+            error: "settlement_ineligible";
+            reason: string;
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+        };
+        /** @enum {string} */
+        FinanceAdjustmentEntryKind: "refund" | "adjustment";
+        /** @enum {string} */
+        FinanceAdjustmentChannel: "processor" | "cash" | "adjustment";
+        FinanceAdjustmentSignedMoney: string;
+        FinanceAdjustmentMoneyMap: {
+            cash: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            processor: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            restaurant: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            platform: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            driver_amount: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            commission: components["schemas"]["FinanceAdjustmentSignedMoney"];
+        };
+        FinanceAdjustmentCurrencyBreakdown: {
+            processor_refunds: components["schemas"]["FinanceAdjustmentMoneyMap"];
+            cash_reimbursements: components["schemas"]["FinanceAdjustmentMoneyMap"];
+            staff_adjustments: components["schemas"]["FinanceAdjustmentMoneyMap"];
+        };
+        FinanceAdjustmentClearance: {
+            cash_verified: boolean;
+            provider_verified: boolean;
+            disputed: boolean;
+        };
+        FinanceAdjustmentLinks: {
+            order_timeline: string;
+            payment_timeline: string;
+            ledger_order: string;
+        };
+        FinanceAdjustmentOrderLinks: {
+            order_timeline: string;
+            payment_timeline: string;
+            ledger_order: string;
+            adjustments_order: string;
+        };
+        FinanceAdjustmentHistoryItem: {
+            status: string;
+            actor_email: string;
+            evidence: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FinanceAdjustmentEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            driver_id: number | null;
+            currency: string;
+            kind: components["schemas"]["FinanceAdjustmentEntryKind"];
+            reference: string;
+            /** Format: uuid */
+            original_id: string | null;
+            cash: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            processor: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            restaurant: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            platform: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            driver_amount: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            commission: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            /** Format: date-time */
+            posted_at: string;
+            actor_id: number | null;
+            reason: string;
+            evidence: string;
+            clearance: components["schemas"]["FinanceAdjustmentClearance"];
+            payout_eligible: boolean;
+            hold_reason: string;
+            links: components["schemas"]["FinanceAdjustmentLinks"];
+            channel: components["schemas"]["FinanceAdjustmentChannel"];
+            actor_email: string;
+            original_reference: string | null;
+            /** Format: date-time */
+            original_posted_at: string | null;
+            prior_period_correction: boolean;
+            unresolved_refund: boolean;
+            history: components["schemas"]["FinanceAdjustmentHistoryItem"][];
+        };
+        FinanceAdjustmentOriginalSale: {
+            cash: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            processor: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            restaurant: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            platform: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            driver_amount: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            commission: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            reference: string;
+            /** Format: date-time */
+            posted_at: string;
+        };
+        FinanceAdjustmentTermsSnapshot: {
+            commission_basis: string;
+            commission_rate_percent: string | null;
+            rounding_policy: string;
+            discount_funding: string;
+            fee_allocation: string;
+        };
+        FinanceAdjustmentOrderBalance: {
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            currency: string;
+            order_status: string;
+            payment_method: string;
+            payment_status: string;
+            original_sale: components["schemas"]["FinanceAdjustmentOriginalSale"] | null;
+            adjustments_net: components["schemas"]["FinanceAdjustmentMoneyMap"];
+            net_balance: components["schemas"]["FinanceAdjustmentMoneyMap"];
+            remaining_refundable: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            unresolved_refund: boolean;
+            payout_eligible: boolean;
+            hold_reason: string;
+            terms: components["schemas"]["FinanceAdjustmentTermsSnapshot"] | null;
+            links: components["schemas"]["FinanceAdjustmentOrderLinks"];
+        };
+        FinanceAdjustmentException: {
+            /** @enum {string} */
+            type: "unresolved_processor_refund" | "unresolved_cash_reimbursement" | "unposted_delivered_refund";
+            /** @enum {string} */
+            channel: "processor" | "cash";
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            currency: string;
+            claim: string;
+            amount: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            status: string;
+            provider_status: string | null;
+            reason: string;
+            evidence: string;
+            actor_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            earnings_impact?: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            payout_eligible: boolean;
+            hold_reason: string;
+            links: components["schemas"]["FinanceAdjustmentLinks"];
+            history: components["schemas"]["FinanceAdjustmentHistoryItem"][];
+        };
+        FinanceAdjustmentPreDeliveryReversal: {
+            /** @constant */
+            type: "pre_delivery_reversal";
+            /** @constant */
+            channel: "processor";
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            currency: string;
+            claim: string;
+            amount: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            status: string;
+            provider_status: string | null;
+            reason: string;
+            evidence: string;
+            actor_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            earnings_impact: components["schemas"]["FinanceAdjustmentSignedMoney"];
+            links: components["schemas"]["FinanceAdjustmentLinks"];
+            history: components["schemas"]["FinanceAdjustmentHistoryItem"][];
+        };
+        FinanceAdjustmentFilters: {
+            start: string;
+            end: string;
+            currency: string;
+            reference: string;
+            order_id: string;
+            restaurant_id: string;
+            kind: string;
+        };
+        FinanceAdjustmentListResponse: {
+            filters: components["schemas"]["FinanceAdjustmentFilters"];
+            entries: components["schemas"]["FinanceAdjustmentEntry"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["FinanceAdjustmentMoneyMap"];
+            };
+            breakdown_by_currency: {
+                [key: string]: components["schemas"]["FinanceAdjustmentCurrencyBreakdown"];
+            };
+            balances_by_order: components["schemas"]["FinanceAdjustmentOrderBalance"][];
+            exceptions: components["schemas"]["FinanceAdjustmentException"][];
+            pre_delivery_reversals: components["schemas"]["FinanceAdjustmentPreDeliveryReversal"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+        };
+        FinanceAdjustmentPostRequest: {
+            grant_id: number;
+            reference: string;
+            adjustment_ref: string;
+            original_id?: string;
+            cash?: string;
+            processor?: string;
+            restaurant?: string;
+            platform?: string;
+            driver_amount?: string;
+            commission?: string;
+            reason: string;
+            evidence: string;
+        };
+        FinanceAdjustmentPostResponse: {
+            adjustment: components["schemas"]["FinanceAdjustmentEntry"];
+            duplicate: boolean;
+        };
+        FinanceAdjustmentInvalidError: {
+            /** @constant */
+            error: "invalid";
+        };
+        FinanceAdjustmentPostBadRequestError: {
+            /** @enum {string} */
+            error: "invalid" | "invalid_amount" | "unbalanced";
+        };
+        FinanceAdjustmentUnauthorizedError: {
+            /** @constant */
+            error: "unauthorized";
+        };
+        FinanceAdjustmentForbiddenError: {
+            /** @constant */
+            error: "forbidden";
+        };
+        FinanceAdjustmentNotFoundError: {
+            /** @constant */
+            error: "order_not_found";
+        };
+        FinanceAdjustmentMethodNotAllowedError: {
+            /** @constant */
+            error: "method_not_allowed";
+        };
+        FinanceAdjustmentConflictError: {
+            /** @enum {string} */
+            error: "duplicate_adjustment" | "original_missing" | "excess_refund" | "unverified_collection" | "conflict";
+        };
+        /** @enum {string} */
+        StaffHandoverStatus: "pending" | "short" | "disputed" | "verified" | "not_applicable";
+        /** @enum {string} */
+        StaffHandoverEarningsStatus: "posted" | "pending_terms";
+        /** @enum {string} */
+        StaffCashDisputeStatus: "open" | "resolved";
+        /** @enum {string} */
+        StaffCashDisputeResolution: "upheld_owed" | "cleared";
+        StaffHandoverFilters: {
+            start: string;
+            end: string;
+            currency: string;
+            driver_id: string;
+            reference: string;
+        };
+        StaffHandoverClearance: {
+            cash_verified: boolean;
+            provider_verified: boolean;
+            disputed: boolean;
+        };
+        StaffHandoverLinks: {
+            order_timeline: string;
+            payment_timeline: string;
+            ledger_order: string;
+        };
+        StaffHandoverRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            driver_id: number;
+            reference: string;
+            currency: string;
+            amount: string;
+            /** Format: date-time */
+            received_at: string;
+            evidence: string;
+            notes: string;
+            recorded_by_id: number;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        StaffCashDisputeRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            driver_id: number;
+            reference: string;
+            currency: string;
+            amount: string;
+            status: components["schemas"]["StaffCashDisputeStatus"];
+            /** @enum {string} */
+            resolution: "" | "upheld_owed" | "cleared";
+            reason: string;
+            evidence: string;
+            opened_by_id: number;
+            /** Format: date-time */
+            opened_at: string;
+            resolution_reason: string;
+            resolution_evidence: string;
+            resolved_by_id: number | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            revision: number;
+        };
+        StaffHandoverCurrencyTotals: {
+            cash_collected: string;
+            cash_remitted: string;
+            cash_owed: string;
+            shortage: string;
+            disputed_amount: string;
+            driver_earnings: string;
+        };
+        StaffHandoverOrder: {
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            driver_id: number;
+            driver_name: string;
+            /** Format: date */
+            shift_date: string;
+            /** Format: date-time */
+            delivered_at: string;
+            currency: string;
+            cash_collected: string;
+            cash_remitted: string;
+            cash_owed: string;
+            shortage: string;
+            disputed_amount: string;
+            driver_earnings: string | null;
+            earnings_status: components["schemas"]["StaffHandoverEarningsStatus"];
+            handover_status: components["schemas"]["StaffHandoverStatus"];
+            clearance: components["schemas"]["StaffHandoverClearance"];
+            payout_eligible: boolean;
+            hold_reason: string;
+            handovers: components["schemas"]["StaffHandoverRecord"][];
+            disputes: components["schemas"]["StaffCashDisputeRecord"][];
+            links: components["schemas"]["StaffHandoverLinks"];
+        };
+        StaffHandoverListResponse: {
+            filters: components["schemas"]["StaffHandoverFilters"];
+            orders: components["schemas"]["StaffHandoverOrder"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["StaffHandoverCurrencyTotals"];
+            };
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+        };
+        StaffHandoverRecordRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            order_id?: string;
+            order_reference?: string;
+            handover_reference: string;
+            amount: string;
+            /** Format: date-time */
+            received_at: string;
+            evidence: string;
+            currency?: string;
+            notes?: string;
+        };
+        StaffHandoverRecordResponse: {
+            handover: components["schemas"]["StaffHandoverRecord"];
+            order: components["schemas"]["StaffHandoverOrder"];
+            replayed: boolean;
+        };
+        StaffCashDisputeOpenRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            order_id?: string;
+            order_reference?: string;
+            dispute_reference: string;
+            amount: string;
+            reason: string;
+            evidence: string;
+            currency?: string;
+        };
+        StaffCashDisputeResolveRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            dispute_id: string;
+            revision: number;
+            resolution: components["schemas"]["StaffCashDisputeResolution"];
+            reason: string;
+            evidence: string;
+        };
+        StaffCashDisputeMutationResponse: {
+            dispute: components["schemas"]["StaffCashDisputeRecord"];
+            order: components["schemas"]["StaffHandoverOrder"];
+            replayed: boolean;
+        };
+        /** @enum {string} */
+        ProviderReconRecordType: "payment" | "refund";
+        /** @enum {string} */
+        ProviderReconMatchStatus: "matched" | "missing" | "duplicated" | "mismatched" | "disputed";
+        /** @enum {string} */
+        ProviderReconStatusFilter: "matched" | "missing" | "duplicated" | "mismatched" | "disputed" | "unresolved" | "resolved";
+        /** @enum {string} */
+        ProviderReconResolutionChoice: "release" | "dismiss" | "hold";
+        /** @enum {string} */
+        ProviderReconReportedStatus: "settled" | "paid" | "completed" | "refunded" | "disputed" | "failed" | "pending";
+        ProviderReconFilters: {
+            start: string;
+            end: string;
+            currency: string;
+            status: string;
+            record_type: string;
+            reference: string;
+            report_id: string;
+        };
+        ProviderReconLinks: {
+            order_timeline: string;
+            payment_timeline: string;
+            ledger_order: string | null;
+        };
+        ProviderReconClearance: {
+            cash_verified: boolean;
+            provider_verified: boolean;
+            disputed: boolean;
+        };
+        ProviderReconDecisionItem: {
+            /** Format: uuid */
+            id: string;
+            decision: components["schemas"]["ProviderReconResolutionChoice"];
+            previous_status: string;
+            previous_resolution: string;
+            evidence: string;
+            reason: string;
+            actor_id: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProviderReconReport: {
+            /** Format: uuid */
+            id: string;
+            report_key: string;
+            provider_name: string;
+            currency: string;
+            /** Format: date-time */
+            period_start: string;
+            /** Format: date-time */
+            period_end: string;
+            row_count: number;
+            imported_by_id: number;
+            /** Format: date-time */
+            imported_at: string;
+        };
+        ProviderReconRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            report_key: string;
+            line_number: number;
+            record_type: components["schemas"]["ProviderReconRecordType"];
+            provider_reference: string;
+            /** Format: uuid */
+            order_id: string | null;
+            order_reference: string | null;
+            /** Format: uuid */
+            restaurant_id: string | null;
+            /** Format: uuid */
+            payment_attempt_id: string | null;
+            /** Format: uuid */
+            refund_id: string | null;
+            currency: string;
+            expected_currency: string;
+            reported_currency: string;
+            expected_amount: string | null;
+            reported_amount: string | null;
+            difference: string | null;
+            expected_status: string;
+            reported_status: string;
+            /** Format: date-time */
+            reported_at: string | null;
+            status: components["schemas"]["ProviderReconMatchStatus"];
+            detail_code: string;
+            revision: number;
+            /** @enum {string} */
+            resolution: "" | "release" | "dismiss" | "hold";
+            resolution_evidence: string;
+            resolution_reason: string;
+            resolved_by_id: number | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            resolved_effective: boolean;
+            payout_eligible: boolean | null;
+            hold_reason: string;
+            clearance: components["schemas"]["ProviderReconClearance"] | null;
+            links: components["schemas"]["ProviderReconLinks"] | null;
+            decisions: components["schemas"]["ProviderReconDecisionItem"][];
+        };
+        ProviderReconUnreportedItem: {
+            record_type: components["schemas"]["ProviderReconRecordType"];
+            provider_reference: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            currency: string;
+            expected_amount: string;
+            /** Format: date-time */
+            created_at: string;
+            payout_eligible: boolean;
+            hold_reason: string;
+            links: components["schemas"]["ProviderReconLinks"];
+        };
+        ProviderReconStatusCounts: {
+            matched: number;
+            missing: number;
+            duplicated: number;
+            mismatched: number;
+            disputed: number;
+            resolved: number;
+        };
+        ProviderReconCurrencyTotals: {
+            expected_payments: string;
+            reported_payments: string;
+            expected_refunds: string;
+            reported_refunds: string;
+            expected_net: string;
+            reported_net: string;
+            variance: string;
+            unresolved_count: number;
+            cross_currency_count: number;
+            counts: components["schemas"]["ProviderReconStatusCounts"];
+        };
+        ProviderReconResponse: {
+            filters: components["schemas"]["ProviderReconFilters"];
+            reports: components["schemas"]["ProviderReconReport"][];
+            records: components["schemas"]["ProviderReconRecord"][];
+            unreported_expected: components["schemas"]["ProviderReconUnreportedItem"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["ProviderReconCurrencyTotals"];
+            };
+            page: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            can_view_ledger: boolean;
+            legacy_url: string;
+        };
+        ProviderReconImportRow: {
+            record_type?: components["schemas"]["ProviderReconRecordType"];
+            provider_reference: string;
+            amount: string;
+            currency?: string;
+            status?: components["schemas"]["ProviderReconReportedStatus"];
+            /** Format: date-time */
+            reported_at?: string | null;
+        };
+        ProviderReconImportRequest: {
+            grant_id: number;
+            start: string;
+            end: string;
+            currency: string;
+            report_key?: string;
+            provider_name?: string;
+            records: components["schemas"]["ProviderReconImportRow"][];
+        };
+        ProviderReconImportResponse: {
+            filters: components["schemas"]["ProviderReconFilters"];
+            reports: components["schemas"]["ProviderReconReport"][];
+            records: components["schemas"]["ProviderReconRecord"][];
+            unreported_expected: components["schemas"]["ProviderReconUnreportedItem"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["ProviderReconCurrencyTotals"];
+            };
+            page: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            can_view_ledger: boolean;
+            legacy_url: string;
+            report: components["schemas"]["ProviderReconReport"];
+            reprocessed: boolean;
+            /** @enum {string} */
+            notice: "imported" | "reprocessed";
+        };
+        ProviderReconResolveRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            record_id: string;
+            revision: number;
+            decision: components["schemas"]["ProviderReconResolutionChoice"];
+            evidence: string;
+            reason: string;
+        };
+        ProviderReconResolveResponse: {
+            filters: components["schemas"]["ProviderReconFilters"];
+            reports: components["schemas"]["ProviderReconReport"][];
+            records: components["schemas"]["ProviderReconRecord"][];
+            unreported_expected: components["schemas"]["ProviderReconUnreportedItem"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["ProviderReconCurrencyTotals"];
+            };
+            page: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            can_view_ledger: boolean;
+            legacy_url: string;
+            record: components["schemas"]["ProviderReconRecord"];
+            /** @constant */
+            notice: "resolved";
+        };
+        SettlementBatch: {
+            /** Format: uuid */
+            id: string;
+            beneficiary_id: string;
+            beneficiary_label: string;
+            /** @enum {string} */
+            status: "pending_review" | "approved" | "returned";
+            revision: number;
+            total_amount: string;
+            currency: string;
+            return_reason: string;
+            notes?: string;
+            items?: {
+                /** Format: uuid */
+                ledger_entry_id: string;
+                order_reference: string;
+                amount: string;
+            }[];
+            decisions?: {
+                action: string;
+                reason?: string;
+            }[];
+            unpaid_approval?: boolean;
+        };
+        SettlementPreview: {
+            beneficiary_id: string;
+            beneficiary_type: string;
+            beneficiary_label: string;
+            currency: string;
+            eligible_total: string;
+            carry_in_total?: string;
+            already_included_total?: string;
+            eligible_entries: {
+                /** Format: uuid */
+                ledger_entry_id: string;
+                order_reference: string;
+                amount: string;
+            }[];
+            excluded: {
+                held_total: string;
+                disputed_total?: string;
+                unreconciled_total?: string;
+            };
+        };
+        BatchesCommand: {
+            grant_id: number;
+            /** Format: uuid */
+            batch_id?: string;
+            revision?: number;
+            reason?: string;
+            notes?: string;
+            entry_ids?: string[];
+            currency?: string;
+            start?: string;
+            end?: string;
+            beneficiary_type?: string;
+            beneficiary_id?: string;
+            /** @enum {string} */
+            action: "prepare" | "resubmit" | "approve" | "return";
+        };
+        BatchesList: {
+            page: number;
+            has_next: boolean;
+            filters: {
+                start: string;
+                end: string;
+            };
+            preview: components["schemas"]["SettlementPreview"][];
+            batches: components["schemas"]["SettlementBatch"][];
+            selected_batch: components["schemas"]["SettlementBatch"] | null;
+        };
+        SettlementPayout: {
+            /** Format: uuid */
+            batch_id: string;
+            reference: string;
+            beneficiary: string;
+            currency: string;
+            outstanding: string;
+            recorded: string;
+            reconciled: string;
+            checked: boolean;
+            recorded_by?: number | null;
+            discrepancy: boolean;
+            evidence?: string;
+            checks: {
+                amount: string;
+                evidence: string;
+                actor: number;
+                created_at: string;
+            }[];
+        };
+        PayoutsCommand: {
+            grant_id: number;
+            /** Format: uuid */
+            batch_id: string;
+            reference: string;
+            evidence: string;
+            amount?: string;
+            /** @enum {string} */
+            action: "record" | "reconcile";
+        };
+        PayoutsList: {
+            page: number;
+            has_next: boolean;
+            batches: components["schemas"]["SettlementPayout"][];
+        };
+        RestaurantStatementMoney: string;
+        RestaurantStatementRestaurant: {
+            /** Format: uuid */
+            id: string;
+            name_ar: string;
+            name_en: string;
+            slug: string;
+        };
+        RestaurantStatementPeriod: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @constant */
+            timezone: "UTC";
+            /** @constant */
+            cutoff: "[start, end)";
+        };
+        RestaurantStatementTotals: {
+            gross_sales: components["schemas"]["RestaurantStatementMoney"];
+            discount_restaurant: components["schemas"]["RestaurantStatementMoney"];
+            discount_platform: components["schemas"]["RestaurantStatementMoney"];
+            discounts_total: components["schemas"]["RestaurantStatementMoney"];
+            fee_restaurant: components["schemas"]["RestaurantStatementMoney"];
+            fee_platform: components["schemas"]["RestaurantStatementMoney"];
+            fee_driver: components["schemas"]["RestaurantStatementMoney"];
+            fees_total: components["schemas"]["RestaurantStatementMoney"];
+            commissions: components["schemas"]["RestaurantStatementMoney"];
+            commission_adjustments: components["schemas"]["RestaurantStatementMoney"];
+            net_commissions: components["schemas"]["RestaurantStatementMoney"];
+            refunds: components["schemas"]["RestaurantStatementMoney"];
+            adjustments: components["schemas"]["RestaurantStatementMoney"];
+            net_total: components["schemas"]["RestaurantStatementMoney"];
+            held_amount: components["schemas"]["RestaurantStatementMoney"];
+            net_payable: components["schemas"]["RestaurantStatementMoney"];
+            unposted_held_total: components["schemas"]["RestaurantStatementMoney"];
+            cash: components["schemas"]["RestaurantStatementMoney"];
+            processor: components["schemas"]["RestaurantStatementMoney"];
+            platform: components["schemas"]["RestaurantStatementMoney"];
+            driver_amount: components["schemas"]["RestaurantStatementMoney"];
+            entry_count: number;
+            unposted_held_count: number;
+        };
+        RestaurantStatementEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            entry_reference: string;
+            /** Format: uuid */
+            original_id: string | null;
+            /** @enum {string} */
+            kind: "sale" | "refund" | "adjustment";
+            currency: string;
+            payment_method: string;
+            /** Format: date-time */
+            posted_at: string;
+            gross_sales: components["schemas"]["RestaurantStatementMoney"];
+            discount_restaurant: components["schemas"]["RestaurantStatementMoney"];
+            discount_platform: components["schemas"]["RestaurantStatementMoney"];
+            fee_restaurant: components["schemas"]["RestaurantStatementMoney"];
+            fee_platform: components["schemas"]["RestaurantStatementMoney"];
+            fee_driver: components["schemas"]["RestaurantStatementMoney"];
+            commission: components["schemas"]["RestaurantStatementMoney"];
+            commission_memo: components["schemas"]["RestaurantStatementMoney"];
+            refunds: components["schemas"]["RestaurantStatementMoney"];
+            adjustments: components["schemas"]["RestaurantStatementMoney"];
+            restaurant_net: components["schemas"]["RestaurantStatementMoney"];
+            held_amount: components["schemas"]["RestaurantStatementMoney"];
+            net_payable: components["schemas"]["RestaurantStatementMoney"];
+            cash: components["schemas"]["RestaurantStatementMoney"];
+            processor: components["schemas"]["RestaurantStatementMoney"];
+            platform: components["schemas"]["RestaurantStatementMoney"];
+            driver_amount: components["schemas"]["RestaurantStatementMoney"];
+            payout_eligible: boolean;
+            hold_reason: string;
+        };
+        RestaurantStatementHeld: {
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            currency: string;
+            payment_method: string;
+            /** Format: date-time */
+            delivered_at: string;
+            total: components["schemas"]["RestaurantStatementMoney"];
+            cash_collected: components["schemas"]["RestaurantStatementMoney"] | null;
+            processor_funds: components["schemas"]["RestaurantStatementMoney"];
+            /** @constant */
+            payout_eligible: false;
+            hold_reason: string;
+        };
+        RestaurantStatementList: {
+            restaurant: components["schemas"]["RestaurantStatementRestaurant"];
+            period: components["schemas"]["RestaurantStatementPeriod"];
+            currency: string;
+            totals: components["schemas"]["RestaurantStatementTotals"];
+            unposted_held_orders: components["schemas"]["RestaurantStatementHeld"][];
+            available_currencies: string[];
+            rows: components["schemas"]["RestaurantStatementEntry"][];
+            page: number;
+            has_next: boolean;
+            has_previous: boolean;
+            links: components["schemas"]["RestaurantStatementListLinks"];
+        };
+        RestaurantStatementListLinks: {
+            html: string;
+            json: string;
+            csv: string;
+        };
+        RestaurantStatementDetailLinks: {
+            back: string;
+            json: string;
+            csv: string;
+        };
+        RestaurantStatementDetail: {
+            restaurant: components["schemas"]["RestaurantStatementRestaurant"];
+            period: components["schemas"]["RestaurantStatementPeriod"];
+            currency: string;
+            totals: components["schemas"]["RestaurantStatementTotals"];
+            unposted_held_orders: components["schemas"]["RestaurantStatementHeld"][];
+            order: components["schemas"]["RestaurantStatementOrder"];
+            terms_snapshot: components["schemas"]["RestaurantStatementTerms"] | null;
+            clearance: components["schemas"]["RestaurantStatementClearance"];
+            entries: components["schemas"]["RestaurantStatementEntry"][];
+            order_timeline: components["schemas"]["RestaurantStatementTimeline"][];
+            payment_history: components["schemas"]["RestaurantStatementPaymentHistory"];
+            links: components["schemas"]["RestaurantStatementDetailLinks"];
+        };
+        RestaurantStatementOrder: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            order_status: string;
+            delivery_status: string;
+            payment_status: string;
+            payment_method: string;
+            fulfillment_mode: string;
+            currency: string;
+            subtotal: components["schemas"]["RestaurantStatementMoney"];
+            fee: components["schemas"]["RestaurantStatementMoney"];
+            discount: components["schemas"]["RestaurantStatementMoney"];
+            total: components["schemas"]["RestaurantStatementMoney"];
+            promotion_code?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        RestaurantStatementTerms: {
+            currency: string;
+            settlement_eligible: boolean;
+            ineligible_reason: string;
+            commission_basis: string;
+            delivery_responsibility: string;
+            effective_delivery_owner: string;
+            fee_allocation: string;
+            discount_funding: string;
+            rounding_policy: string;
+            commission_rate_percent: string | null;
+            discount_platform_share_percent: string | null;
+            subtotal: components["schemas"]["RestaurantStatementMoney"];
+            fee: components["schemas"]["RestaurantStatementMoney"];
+            discount: components["schemas"]["RestaurantStatementMoney"];
+            total: components["schemas"]["RestaurantStatementMoney"];
+            commission_basis_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            platform_commission: components["schemas"]["RestaurantStatementMoney"] | null;
+            restaurant_merchandise_net: components["schemas"]["RestaurantStatementMoney"] | null;
+            fee_platform_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            fee_restaurant_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            fee_driver_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            discount_platform_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            discount_restaurant_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            restaurant_net_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            platform_net_amount: components["schemas"]["RestaurantStatementMoney"] | null;
+            promotion: Record<string, never>;
+            /** Format: date-time */
+            captured_at: string;
+        };
+        RestaurantStatementClearance: {
+            cash_verified: boolean;
+            provider_verified: boolean;
+            disputed: boolean;
+            payout_eligible: boolean;
+            hold_reason: string;
+        };
+        RestaurantStatementTimeline: {
+            event_type: string;
+            from_status: string;
+            to_status: string;
+            actor_role: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RestaurantStatementPaymentHistory: {
+            attempts: components["schemas"]["RestaurantStatementAttempt"][];
+            events: components["schemas"]["RestaurantStatementPaymentEvent"][];
+            refunds: components["schemas"]["RestaurantStatementRefund"][];
+            cash_reimbursements: components["schemas"]["RestaurantStatementReimbursement"][];
+            delivery_proof: components["schemas"]["RestaurantStatementProof"] | null;
+        };
+        RestaurantStatementProof: {
+            cash_collected: components["schemas"]["RestaurantStatementMoney"] | null;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RestaurantStatementAttempt: {
+            method: string;
+            amount: components["schemas"]["RestaurantStatementMoney"];
+            currency: string;
+            status: string;
+            provider_status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RestaurantStatementPaymentEvent: {
+            kind: string;
+            outcome: string;
+            needs_review: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RestaurantStatementRefund: {
+            amount: components["schemas"]["RestaurantStatementMoney"];
+            status: string;
+            provider_status: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        RestaurantStatementReimbursement: {
+            amount: components["schemas"]["RestaurantStatementMoney"];
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+            events: components["schemas"]["RestaurantStatementReimbursementEvent"][];
+        };
+        RestaurantStatementReimbursementEvent: {
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FinancePerfMoney: string;
+        FinancePerfInvalidError: {
+            /** @constant */
+            error: "invalid";
+        };
+        FinancePerfUnauthorizedError: {
+            /** @constant */
+            error: "unauthorized";
+        };
+        FinancePerfForbiddenError: {
+            /** @constant */
+            error: "forbidden";
+        };
+        FinancePerfNotFoundError: {
+            /** @constant */
+            error: "not_found";
+        };
+        FinancePerfMethodError: {
+            /** @constant */
+            error: "method_not_allowed";
+        };
+        FinancePerfBilingualName: {
+            en: string;
+            ar: string;
+        };
+        FinancePerfPeriod: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @constant */
+            timezone: "UTC";
+        };
+        FinancePerfFilters: {
+            start: string;
+            end: string;
+            currency: string;
+            restaurant_id: string;
+            order_id: string;
+            reference: string;
+        };
+        FinancePerfRestaurantOption: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: components["schemas"]["FinancePerfBilingualName"];
+        };
+        FinancePerfReconciliation: {
+            posted_sales_order_total: components["schemas"]["FinancePerfMoney"];
+            sale_entries_total: components["schemas"]["FinancePerfMoney"];
+            sales_delta: components["schemas"]["FinancePerfMoney"];
+            unposted_delivered_total: components["schemas"]["FinancePerfMoney"];
+            refund_entries_total: components["schemas"]["FinancePerfMoney"];
+            adjustment_entries_total: components["schemas"]["FinancePerfMoney"];
+            ledger_net_total: components["schemas"]["FinancePerfMoney"];
+            ledger_distribution_total: components["schemas"]["FinancePerfMoney"];
+            balance_delta: components["schemas"]["FinancePerfMoney"];
+            math_balanced: boolean;
+            has_exceptions: boolean;
+            exception_count: number;
+        };
+        FinancePerfBucket: {
+            delivered_order_count: number;
+            posted_sales_count: number;
+            unposted_delivered_count: number;
+            cancellation_count: number;
+            cancellation_amount: components["schemas"]["FinancePerfMoney"];
+            failed_order_count: number;
+            failed_amount: components["schemas"]["FinancePerfMoney"];
+            payment_review_count: number;
+            entry_count: number;
+            gross_sales: components["schemas"]["FinancePerfMoney"];
+            merchandise_subtotal: components["schemas"]["FinancePerfMoney"];
+            delivery_fees: components["schemas"]["FinancePerfMoney"];
+            discounts: components["schemas"]["FinancePerfMoney"];
+            refunds: components["schemas"]["FinancePerfMoney"];
+            adjustments: components["schemas"]["FinancePerfMoney"];
+            cash: components["schemas"]["FinancePerfMoney"];
+            processor: components["schemas"]["FinancePerfMoney"];
+            restaurant_payable: components["schemas"]["FinancePerfMoney"];
+            platform_revenue: components["schemas"]["FinancePerfMoney"];
+            driver_earnings: components["schemas"]["FinancePerfMoney"];
+            commission: components["schemas"]["FinancePerfMoney"];
+            paid_out: components["schemas"]["FinancePerfMoney"];
+            outstanding_balance: components["schemas"]["FinancePerfMoney"];
+            eligible_balance: components["schemas"]["FinancePerfMoney"];
+            held_amount: components["schemas"]["FinancePerfMoney"];
+            unposted_held_amount: components["schemas"]["FinancePerfMoney"];
+            reconciliation: components["schemas"]["FinancePerfReconciliation"];
+        };
+        FinancePerfRow: {
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_slug: string;
+            restaurant_name: components["schemas"]["FinancePerfBilingualName"];
+            currency: string;
+            drilldown_url: string;
+            delivered_order_count: number;
+            posted_sales_count: number;
+            unposted_delivered_count: number;
+            cancellation_count: number;
+            cancellation_amount: components["schemas"]["FinancePerfMoney"];
+            failed_order_count: number;
+            failed_amount: components["schemas"]["FinancePerfMoney"];
+            payment_review_count: number;
+            entry_count: number;
+            gross_sales: components["schemas"]["FinancePerfMoney"];
+            merchandise_subtotal: components["schemas"]["FinancePerfMoney"];
+            delivery_fees: components["schemas"]["FinancePerfMoney"];
+            discounts: components["schemas"]["FinancePerfMoney"];
+            refunds: components["schemas"]["FinancePerfMoney"];
+            adjustments: components["schemas"]["FinancePerfMoney"];
+            cash: components["schemas"]["FinancePerfMoney"];
+            processor: components["schemas"]["FinancePerfMoney"];
+            restaurant_payable: components["schemas"]["FinancePerfMoney"];
+            platform_revenue: components["schemas"]["FinancePerfMoney"];
+            driver_earnings: components["schemas"]["FinancePerfMoney"];
+            commission: components["schemas"]["FinancePerfMoney"];
+            paid_out: components["schemas"]["FinancePerfMoney"];
+            outstanding_balance: components["schemas"]["FinancePerfMoney"];
+            eligible_balance: components["schemas"]["FinancePerfMoney"];
+            held_amount: components["schemas"]["FinancePerfMoney"];
+            unposted_held_amount: components["schemas"]["FinancePerfMoney"];
+            reconciliation: components["schemas"]["FinancePerfReconciliation"];
+        };
+        /** @enum {string} */
+        FinancePerfExceptionCode: "unposted_delivered" | "held_ledger_entry" | "payment_review" | "failed_delivery" | "amount_mismatch" | "ledger_imbalance";
+        FinancePerfException: {
+            code: components["schemas"]["FinancePerfExceptionCode"];
+            reason: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_slug: string;
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            entry_reference: string;
+            currency: string;
+            amount: components["schemas"]["FinancePerfMoney"];
+        };
+        FinancePerfRestaurantOrder: {
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_slug: string;
+            order_status: string;
+            delivery_status: string;
+            payment_method: string;
+            payment_status: string;
+            currency: string;
+            subtotal: components["schemas"]["FinancePerfMoney"];
+            fee: components["schemas"]["FinancePerfMoney"];
+            discount: components["schemas"]["FinancePerfMoney"];
+            total: components["schemas"]["FinancePerfMoney"];
+            in_period_reasons: string[];
+            ledger_posted: boolean;
+            payout_eligible: boolean;
+            hold_reason: string;
+            needs_payment_review: boolean;
+            drilldown_url: string;
+            /** Format: date-time */
+            event_timestamp: string | null;
+            commission: components["schemas"]["FinancePerfMoney"];
+            restaurant_payable: components["schemas"]["FinancePerfMoney"];
+            platform_revenue: components["schemas"]["FinancePerfMoney"];
+            driver_earnings: components["schemas"]["FinancePerfMoney"];
+        };
+        FinancePerfRestaurantDetail: {
+            restaurant: components["schemas"]["FinancePerfRestaurantOption"];
+            orders: components["schemas"]["FinancePerfRestaurantOrder"][];
+        };
+        FinancePerfClearance: {
+            cash_verified: boolean;
+            provider_verified: boolean;
+            disputed: boolean;
+        };
+        FinancePerfTermsSnapshot: {
+            settlement_eligible: boolean;
+            ineligible_reason: string;
+            currency: string;
+            commission_basis: string;
+            commission_rate_percent: string | null;
+            delivery_responsibility: string;
+            fee_allocation: string;
+            discount_funding: string;
+            rounding_policy: string;
+            platform_commission: string | null;
+            restaurant_net_amount: string | null;
+            platform_net_amount: string | null;
+            fee_driver_amount: string | null;
+            payout_evidence_ref: string;
+            /** Format: date-time */
+            captured_at: string;
+        };
+        FinancePerfOrderSummary: {
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_slug: string;
+            restaurant_name: components["schemas"]["FinancePerfBilingualName"];
+            order_status: string;
+            delivery_status: string;
+            payment_method: string;
+            payment_status: string;
+            fulfillment_mode: string;
+            currency: string;
+            subtotal: components["schemas"]["FinancePerfMoney"];
+            fee: components["schemas"]["FinancePerfMoney"];
+            discount: components["schemas"]["FinancePerfMoney"];
+            total: components["schemas"]["FinancePerfMoney"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancellation_reason: string;
+            decline_reason: string;
+            cash_collected: string | null;
+            clearance: components["schemas"]["FinancePerfClearance"];
+            payout_eligible: boolean;
+            hold_reason: string;
+            terms_snapshot: components["schemas"]["FinancePerfTermsSnapshot"] | null;
+        };
+        FinancePerfOrderEvent: {
+            event_type: string;
+            from_status: string;
+            to_status: string;
+            actor_role: string;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FinancePerfPaymentAttempt: {
+            /** Format: uuid */
+            id: string;
+            method: string;
+            amount: components["schemas"]["FinancePerfMoney"];
+            currency: string;
+            status: string;
+            provider_status: string;
+            masked_reference: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FinancePerfPaymentEvent: {
+            id: number;
+            /** Format: uuid */
+            attempt_id: string;
+            /** Format: uuid */
+            refund_id: string | null;
+            kind: string;
+            outcome: string;
+            needs_review: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FinancePerfRefund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            attempt_id: string;
+            amount: components["schemas"]["FinancePerfMoney"];
+            status: string;
+            provider_status: string;
+            reason: string;
+            evidence: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FinancePerfLedgerEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "sale" | "refund" | "adjustment";
+            reference: string;
+            /** Format: uuid */
+            original_id: string | null;
+            currency: string;
+            cash: components["schemas"]["FinancePerfMoney"];
+            processor: components["schemas"]["FinancePerfMoney"];
+            restaurant: components["schemas"]["FinancePerfMoney"];
+            platform: components["schemas"]["FinancePerfMoney"];
+            driver_amount: components["schemas"]["FinancePerfMoney"];
+            commission: components["schemas"]["FinancePerfMoney"];
+            /** Format: date-time */
+            posted_at: string;
+            reason: string;
+            evidence: string;
+            in_period: boolean;
+            payout_eligible: boolean;
+            hold_reason: string;
+        };
+        FinancePerfLedgerSum: {
+            cash: components["schemas"]["FinancePerfMoney"];
+            processor: components["schemas"]["FinancePerfMoney"];
+            restaurant: components["schemas"]["FinancePerfMoney"];
+            platform: components["schemas"]["FinancePerfMoney"];
+            driver_amount: components["schemas"]["FinancePerfMoney"];
+            commission: components["schemas"]["FinancePerfMoney"];
+        };
+        FinancePerfOrderLinks: {
+            order_timeline: string;
+            payment_timeline: string;
+            ledger_order: string;
+            restaurant_drilldown: string;
+        };
+        FinancePerfOrderDetail: {
+            order: components["schemas"]["FinancePerfOrderSummary"];
+            order_events: components["schemas"]["FinancePerfOrderEvent"][];
+            payment_attempts: components["schemas"]["FinancePerfPaymentAttempt"][];
+            payment_events: components["schemas"]["FinancePerfPaymentEvent"][];
+            refunds: components["schemas"]["FinancePerfRefund"][];
+            ledger_entries: components["schemas"]["FinancePerfLedgerEntry"][];
+            ledger_totals: {
+                in_period: components["schemas"]["FinancePerfLedgerSum"];
+                all_time: components["schemas"]["FinancePerfLedgerSum"];
+            };
+            exceptions: string[];
+            links: components["schemas"]["FinancePerfOrderLinks"];
+        };
+        FinancePerfResponse: {
+            period: components["schemas"]["FinancePerfPeriod"];
+            filters: components["schemas"]["FinancePerfFilters"];
+            rows: components["schemas"]["FinancePerfRow"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["FinancePerfBucket"];
+            };
+            exceptions: components["schemas"]["FinancePerfException"][];
+            restaurant_detail?: components["schemas"]["FinancePerfRestaurantDetail"];
+            order_detail?: components["schemas"]["FinancePerfOrderDetail"];
+            restaurants: components["schemas"]["FinancePerfRestaurantOption"][];
+            currencies: string[];
+            legacy_url: string;
+            legacy_json_url: string;
+            export_url: string;
         };
         Session: {
             id: number;
@@ -5069,6 +7398,451 @@ export interface operations {
             };
         };
     };
+    supportAgentOptions: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful read, change or idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAgentOptions"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Session expired or wrong identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Permission, scope or MFA denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+        };
+    };
+    investigateSupportCase: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportInvestigationAction"];
+            };
+        };
+        responses: {
+            /** @description Successful read, change or idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportInvestigationResult"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportInvestigationResult"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Session expired or wrong identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Permission, scope or MFA denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Revision, policy or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+        };
+    };
+    supportRefundOptions: {
+        parameters: {
+            query?: {
+                reference?: string;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful read, change or idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRefundOptions"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Session expired or wrong identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Permission, scope or MFA denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+        };
+    };
+    listSupportRefunds: {
+        parameters: {
+            query?: {
+                reference?: string;
+                order?: string;
+                claim?: string;
+                status?: string;
+                page?: number;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful read, change or idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRefundPage"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Session expired or wrong identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Permission, scope or MFA denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+        };
+    };
+    submitSupportRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitSupportRefund"];
+            };
+        };
+        responses: {
+            /** @description Successful read, change or idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRefundRecord"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRefundRecord"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Session expired or wrong identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Permission, scope or MFA denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Revision, policy or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+        };
+    };
+    decideSupportRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportFinanceDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful read, change or idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRefundRecord"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Session expired or wrong identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Permission, scope or MFA denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+            /** @description Revision, policy or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDashboardError"];
+                };
+            };
+        };
+    };
     listStaffReviewReports: {
         parameters: {
             query?: {
@@ -5248,6 +8022,2382 @@ export interface operations {
                         /** @constant */
                         error: "already_decided";
                     };
+                };
+            };
+        };
+    };
+    listStaffLedger: {
+        parameters: {
+            query?: {
+                /** @description Optional order reference (trimmed uppercase, up to 24 characters). */
+                reference?: string;
+                /** @description Optional order UUID filter. */
+                order_id?: string;
+                /** @description Optional restaurant UUID filter. */
+                restaurant_id?: string;
+                /** @description Optional 3-letter uppercase ISO currency filter. */
+                currency?: string;
+                /** @description Optional ledger entry kind filter. */
+                kind?: components["schemas"]["StaffLedgerEntryKind"];
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of ledger entries per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated ledger entries and totals by currency, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLedgerResponse"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance capability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    exportStaffLedger: {
+        parameters: {
+            query?: {
+                /** @description Optional order reference (trimmed uppercase, up to 24 characters). */
+                reference?: string;
+                /** @description Optional order UUID filter. */
+                order_id?: string;
+                /** @description Optional restaurant UUID filter. */
+                restaurant_id?: string;
+                /** @description Optional 3-letter uppercase ISO currency filter. */
+                currency?: string;
+                /** @description Optional ledger entry kind filter. */
+                kind?: components["schemas"]["StaffLedgerEntryKind"];
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of ledger entries per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private downloadable JSON ledger output, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    /** @description Attachment filename for the filtered JSON ledger output. */
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLedgerResponse"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance capability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffFinanceHistory: {
+        parameters: {
+            query: {
+                /** @description Target order UUID. */
+                order: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private order financial history, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffFinanceHistoryResponse"];
+                };
+            };
+            /** @description Missing, invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance/provider_reconcile capability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    listStaffFinanceTerms: {
+        parameters: {
+            query?: {
+                restaurant_id?: string;
+                currency?: string;
+                status?: components["schemas"]["FinanceTermsStatus"];
+                /** @description UTC ISO-8601 instant to resolve the applicable approved version (requires restaurant_id and currency). */
+                at?: string;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bounded terms versions, restaurant/currency options, summary counts, and optional applicable version */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsListResponse"];
+                };
+            };
+            /** @description Invalid or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Native session, non-platform grant, unverified MFA, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+        };
+    };
+    createStaffFinanceTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTermsCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft agreement created */
+            201: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsMutationResponse"];
+                };
+            };
+            /** @description Invalid payload or policy field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Forbidden or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Restaurant not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Retroactive effective date or concurrent conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+        };
+    };
+    updateStaffFinanceTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTermsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft agreement updated */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsMutationResponse"];
+                };
+            };
+            /** @description Invalid payload or policy field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Forbidden or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Agreement not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Immutable, stale revision, retroactive date, or concurrent conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+        };
+    };
+    signOffStaffFinanceTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTermsSignOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Payout evidence signed off */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsMutationResponse"];
+                };
+            };
+            /** @description Invalid payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Forbidden or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Agreement not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Immutable, stale revision, or concurrent conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+        };
+    };
+    approveStaffFinanceTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTermsApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Agreement approved and frozen as immutable */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsMutationResponse"];
+                };
+            };
+            /** @description Invalid payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Forbidden or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Agreement not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Missing sign-off, overlap, retroactive date, stale revision, immutable, or concurrent conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+        };
+    };
+    listStaffFinanceTermsOrders: {
+        parameters: {
+            query?: {
+                restaurant_id?: string;
+                order_id?: string;
+                reference?: string;
+                settlement_eligible?: "true" | "false" | "1" | "0";
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bounded list of checkout terms snapshots (max 100) */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsOrdersResponse"];
+                };
+            };
+            /** @description Invalid query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+        };
+    };
+    checkStaffFinanceTermsSettlement: {
+        parameters: {
+            query?: {
+                order_id?: string;
+                reference?: string;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Order is eligible for settlement */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsSettlementEligibleResponse"];
+                };
+            };
+            /** @description Invalid query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsErrorResponse"];
+                };
+            };
+            /** @description Order is ineligible for settlement */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTermsSettlementIneligibleResponse"];
+                };
+            };
+        };
+    };
+    listStaffAdjustments: {
+        parameters: {
+            query?: {
+                /** @description Inclusive UTC ISO date (YYYY-MM-DD) or timezone-aware ISO datetime bound. */
+                start?: string;
+                /** @description Exclusive UTC ISO date (YYYY-MM-DD) or timezone-aware ISO datetime bound greater than start. */
+                end?: string;
+                /** @description 3-letter uppercase ISO currency code. */
+                currency?: string;
+                /** @description Order reference (case-insensitive input normalized to uppercase, max 24 chars). */
+                reference?: string;
+                /** @description Exact order UUID. */
+                order_id?: string;
+                /** @description Exact restaurant UUID. */
+                restaurant_id?: string;
+                /** @description Filter posted entries by ledger entry kind (refund or adjustment). */
+                kind?: components["schemas"]["FinanceAdjustmentEntryKind"];
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of posted entries per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated adjustments, totals by currency, order balances, and held exceptions */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentListResponse"];
+                };
+            };
+            /** @description Invalid, duplicate, or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentUnauthorizedError"];
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentForbiddenError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    postStaffAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceAdjustmentPostRequest"];
+            };
+        };
+        responses: {
+            /** @description Exact idempotent retry acknowledged without creating another ledger entry */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentPostResponse"];
+                };
+            };
+            /** @description Balanced immutable staff adjustment recorded */
+            201: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentPostResponse"];
+                };
+            };
+            /** @description Invalid payload, invalid signed amount, zero-value adjustment, or unbalanced entry */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentPostBadRequestError"];
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentUnauthorizedError"];
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing finance permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentForbiddenError"];
+                };
+            };
+            /** @description Referenced order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentNotFoundError"];
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentMethodNotAllowedError"];
+                };
+            };
+            /** @description Duplicate conflicting adjustment_ref, missing original entry, excess refund, unverified collection, or concurrency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAdjustmentConflictError"];
+                };
+            };
+        };
+    };
+    listStaffHandovers: {
+        parameters: {
+            query?: {
+                /** @description Inclusive UTC start date (YYYY-MM-DD). */
+                start?: string;
+                /** @description Exclusive UTC end date (YYYY-MM-DD, max 366-day span with start). */
+                end?: string;
+                /** @description ISO 4217 uppercase 3-letter currency filter. */
+                currency?: string;
+                /** @description Positive integer driver ID filter. */
+                driver_id?: number;
+                /** @description Exact order reference filter (case-insensitive, up to 24 chars). */
+                reference?: string;
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of deliveries per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated COD deliveries and exact per-currency totals */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandoverListResponse"];
+                };
+            };
+            /** @description Invalid, duplicate, or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing cashier permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    recordStaffCashHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffHandoverRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical cash handover already recorded */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandoverRecordResponse"];
+                };
+            };
+            /** @description Cash handover recorded and order clearance updated */
+            201: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandoverRecordResponse"];
+                };
+            };
+            /** @description Invalid JSON payload or field value */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing cashier permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Non-COD order, undelivered order, currency mismatch, reference conflict, or overpayment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "not_cod_order" | "not_delivered" | "currency_mismatch" | "handover_conflict" | "exceeds_cash_collected";
+                    };
+                };
+            };
+        };
+    };
+    openStaffCashDispute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCashDisputeOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical cash dispute already opened */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashDisputeMutationResponse"];
+                };
+            };
+            /** @description Cash dispute opened and order clearance marked disputed */
+            201: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashDisputeMutationResponse"];
+                };
+            };
+            /** @description Invalid JSON payload or field value */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing cashier permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Non-COD order, undelivered order, currency mismatch, reference conflict, or excess dispute amount */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "not_cod_order" | "not_delivered" | "currency_mismatch" | "dispute_conflict" | "exceeds_cash_collected";
+                    };
+                };
+            };
+        };
+    };
+    resolveStaffCashDispute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCashDisputeResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Cash dispute resolved (or exact idempotent replay) */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashDisputeMutationResponse"];
+                };
+            };
+            /** @description Invalid JSON payload or field value */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing cashier permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Dispute not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "dispute_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Non-COD order, undelivered order, dispute conflict, stale revision, or open shortage */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "not_cod_order" | "not_delivered" | "dispute_conflict" | "stale_revision" | "shortage_open";
+                    };
+                };
+            };
+        };
+    };
+    getStaffProviderReconciliation: {
+        parameters: {
+            query?: {
+                /** @description Inclusive UTC window start (YYYY-MM-DD or ISO-8601 datetime with offset). */
+                start?: string;
+                /** @description Exclusive UTC window end (YYYY-MM-DD or ISO-8601 datetime with offset). */
+                end?: string;
+                /** @description Filter by 3-letter uppercase ISO currency code. */
+                currency?: string;
+                /** @description Filter records by match status or resolution bucket. */
+                status?: components["schemas"]["ProviderReconStatusFilter"];
+                /** @description Filter by payment or refund record type. */
+                record_type?: components["schemas"]["ProviderReconRecordType"];
+                /** @description Filter by exact provider reference or order reference. */
+                reference?: string;
+                /** @description Filter to a specific imported provider report UUID. */
+                report_id?: string;
+                /** @description 1-based page number (25 records per page). */
+                page?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private provider reconciliation view with currency totals and pagination */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReconResponse"];
+                };
+            };
+            /** @description Invalid or unsupported query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing provider_reconcile permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    importStaffProviderReport: {
+        parameters: {
+            query?: {
+                start?: string;
+                end?: string;
+                currency?: string;
+                status?: components["schemas"]["ProviderReconStatusFilter"];
+                record_type?: components["schemas"]["ProviderReconRecordType"];
+                reference?: string;
+                report_id?: string;
+                page?: number;
+            };
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderReconImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Identical report already processed; totals and records unchanged */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReconImportResponse"];
+                };
+            };
+            /** @description New provider settlement report imported and reconciled */
+            201: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReconImportResponse"];
+                };
+            };
+            /** @description Invalid payload, query parameter, or provider report records */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_query" | "invalid_records";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing provider_reconcile permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Divergent report content for an existing report_key or concurrent write conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "report_conflict" | "conflict" | "retry";
+                    };
+                };
+            };
+        };
+    };
+    resolveStaffProviderRecord: {
+        parameters: {
+            query?: {
+                start?: string;
+                end?: string;
+                currency?: string;
+                status?: components["schemas"]["ProviderReconStatusFilter"];
+                record_type?: components["schemas"]["ProviderReconRecordType"];
+                reference?: string;
+                report_id?: string;
+                page?: number;
+            };
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderReconResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Decision recorded and prepaid order clearance recomputed */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReconResolveResponse"];
+                };
+            };
+            /** @description Invalid payload or query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description CSRF failure, native session, unverified MFA, mismatched grant_id, or missing provider_reconcile permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Provider record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "record_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Stale revision, already resolved record, or concurrent conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "stale_revision" | "already_resolved" | "conflict" | "retry";
+                    };
+                };
+            };
+        };
+    };
+    getBatches: {
+        parameters: {
+            query?: {
+                currency?: string;
+                start?: string;
+                end?: string;
+                beneficiary_type?: string;
+                beneficiary_id?: string;
+                status?: string;
+                batch_id?: string;
+                page?: number;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchesList"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Missing batch */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unsupported method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicting state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    postBatches: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchesCommand"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        batch: components["schemas"]["SettlementBatch"];
+                    };
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        batch: components["schemas"]["SettlementBatch"];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Missing batch */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unsupported method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicting state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    getPayouts: {
+        parameters: {
+            query?: {
+                batch_id?: string;
+                page?: number;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutsList"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Missing batch */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unsupported method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicting state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    postPayouts: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutsCommand"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        page: number;
+                        has_next: boolean;
+                        batches: components["schemas"]["SettlementPayout"][];
+                    };
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        page: number;
+                        has_next: boolean;
+                        batches: components["schemas"]["SettlementPayout"][];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Missing batch */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unsupported method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicting state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    getRestaurantStatement: {
+        parameters: {
+            query: {
+                grant_id: number;
+                format?: "json" | "csv" | "html";
+                restaurant_id?: string;
+                start?: string;
+                end?: string;
+                currency?: string;
+                page?: number;
+                order_id?: string;
+                reference?: string;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private statement list, order detail or full CSV download */
+            200: {
+                headers: {
+                    /** @description Attachment filename for CSV */
+                    "Content-Disposition"?: string;
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantStatementList"] | components["schemas"]["RestaurantStatementDetail"];
+                    "text/csv": string;
+                    "text/html": string;
+                };
+            };
+            /** @description invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description method_not_allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    getStaffPerformanceReport: {
+        parameters: {
+            query?: {
+                /** @description Inclusive UTC period start (YYYY-MM-DD or ISO-8601 datetime with offset). */
+                start?: string;
+                /** @description Exclusive UTC period end (YYYY-MM-DD or ISO-8601 datetime with offset). */
+                end?: string;
+                /** @description Optional 3-letter uppercase ISO currency code filter. */
+                currency?: string;
+                /** @description Optional restaurant UUID scope filter; attaches restaurant_detail when provided. */
+                restaurant_id?: string;
+                /** @description Optional order UUID drill-down filter; attaches order_detail when provided. */
+                order_id?: string;
+                /** @description Optional order reference drill-down filter (trimmed uppercase, up to 24 chars). */
+                reference?: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private financial performance report with separate currency totals */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfResponse"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfUnauthorizedError"];
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing can_manage capability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfForbiddenError"];
+                };
+            };
+            /** @description Restaurant, order, or reference not found within the requested scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfNotFoundError"];
+                };
+            };
+            /** @description Unsupported HTTP method (read-only endpoint) */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfMethodError"];
+                };
+            };
+        };
+    };
+    exportStaffPerformanceReport: {
+        parameters: {
+            query?: {
+                /** @description Inclusive UTC period start (YYYY-MM-DD or ISO-8601 datetime with offset). */
+                start?: string;
+                /** @description Exclusive UTC period end (YYYY-MM-DD or ISO-8601 datetime with offset). */
+                end?: string;
+                /** @description Optional 3-letter uppercase ISO currency code filter. */
+                currency?: string;
+                /** @description Optional restaurant UUID scope filter. */
+                restaurant_id?: string;
+                /** @description Optional order UUID drill-down filter. */
+                order_id?: string;
+                /** @description Optional order reference drill-down filter (trimmed uppercase, up to 24 chars). */
+                reference?: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Downloadable JSON financial performance export */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    /** @description Sanitized attachment filename for the exported JSON report. */
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfResponse"];
+                };
+            };
+            /** @description Invalid, unsupported, or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfUnauthorizedError"];
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing can_manage capability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfForbiddenError"];
+                };
+            };
+            /** @description Restaurant, order, or reference not found within the requested scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfNotFoundError"];
+                };
+            };
+            /** @description Unsupported HTTP method (read-only endpoint) */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePerfMethodError"];
                 };
             };
         };

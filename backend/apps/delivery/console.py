@@ -37,7 +37,7 @@ def _editor(zone, data=None):
     return ZoneForm(data, instance=zone, auto_id=False), options
 
 
-def _snapshot(zone):
+def zone_snapshot(zone):
     if not zone.pk:
         return {}
     return {
@@ -53,38 +53,48 @@ def _snapshot(zone):
     }
 
 
-@transaction.atomic
-def _save(request, zone):
-    data = request.data
+
+
+def save_zone(request, zone, data):
+    """Persist a delivery zone and its approved mode options using the legacy validation rules."""
     if zone.pk and str(zone.revision) != data.get("revision"):
-        return 409
+        return 409, False
     if any(
         data.get(key, "on") != "on" for key in ("enabled", "platform-enabled", "merchant-enabled")
     ):
-        return 400
-    before = _snapshot(zone)
+        return 400, False
+    before = zone_snapshot(zone)
     form, options = _editor(zone, data)
     approved = [opt for opt in options if opt.instance.enabled]
     if not form.is_valid() or not all(opt.is_valid() for opt in approved):
-        return 400
+        return 400, False
     if zone.pk:
         zone.revision += 1
     if not zone.enabled or zone.selected_mode not in {opt.prefix for opt in approved}:
         zone.selected_mode = ""
-    form.save()
-    for opt in options:
-        if opt.instance.enabled:
-            opt.save()
-        elif opt.instance.pk:
-            opt.instance.save(update_fields=["enabled"])
-    audit.record(
-        request,
-        "delivery_zone",
-        restaurant_id=zone.restaurant_id,
-        before=before,
-        after=_snapshot(zone),
-    )
-    return 200
+    try:
+        with transaction.atomic():
+            form.save()
+            for opt in options:
+                if opt.instance.enabled:
+                    opt.save()
+                elif opt.instance.pk:
+                    opt.instance.save(update_fields=["enabled"])
+            audit.record(
+                request,
+                "delivery_zone",
+                restaurant_id=zone.restaurant_id,
+                before=before,
+                after=zone_snapshot(zone),
+            )
+    except IntegrityError as exc:
+        if getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None) != (
+            "delivery_priority_per_restaurant"
+        ):
+            raise
+        return 409, True
+    return 200, False
+
 
 
 @core.endpoint(method=("GET", "POST"), access="platform")
@@ -111,13 +121,7 @@ def delivery_console(request):
                 )
             except (ValueError, DeliveryZone.DoesNotExist):
                 return core.error("not_found", 404)
-        try:
-            status = _save(request, zone)
-        except IntegrityError as exc:
-            if exc.__cause__.diag.constraint_name != "delivery_priority_per_restaurant":
-                raise
-            duplicate = True
-            status = 409
+        status, duplicate = save_zone(request, zone, data)
 
     zones = DeliveryZone.objects.filter(restaurant=restaurant).prefetch_related("options")
     editors = [_editor(zone) for zone in zones]

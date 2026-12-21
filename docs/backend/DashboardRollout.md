@@ -29,9 +29,9 @@ All 15 groups default to **`off`** until parity is verified for that group.
 
 | Group | Default | Legacy Django Routes | Legacy Templates / HTML | Target Next.js Group | Migration Issues |
 | --- | --- | --- | --- | --- | --- |
-| `overview` | `off` | `/api/v1/staff/console` (landing / workspace switch) | `accounts/console_base.html` (shared nav) | `/admin` | #127 | — **wired** for staff, audit and customer lookup
+| `overview` | `off` | `/api/v1/staff/console` (landing / workspace switch) | `accounts/console_base.html` (shared nav) | `/admin` | #127 |
 | `onboarding` | `off` | `/api/v1/staff/console` (GET queue & `?restaurant_id=<uuid>`) — **wired** | `accounts/console_queue.html`, `accounts/console_detail.html`, `accounts/console_fields.html` | `/admin/restaurants`, `/admin/restaurants/<uuid>` | #128, #131, #132, #133, #134 |
-| `platform_admin` | `off` | `/api/v1/staff/console/admin`, `/api/v1/staff/console/support`, `/api/v1/staff/console/audit` | `accounts/platform_admin.html`, `accounts/platform_support.html`, `accounts/platform_audit.html` | `/admin/staff`, `/admin/customers`, `/admin/audit` | #135, #136, #137 |
+| `platform_admin` | `off` | `/api/v1/staff/console/admin`, `/api/v1/staff/console/support`, `/api/v1/staff/console/audit` — **wired** | `accounts/platform_admin.html`, `accounts/platform_support.html`, `accounts/platform_audit.html` | `/admin/staff`, `/admin/customers`, `/admin/audit` | #135, #136, #137 |
 | `workspace` | `off` | `/api/v1/workspace/*` (menu, profile, team, hours, pause, orders, alerts, delivery, reviews, statements) | Shared console chrome / workspace APIs | `/workspace/*` | #138, #139, #140, #141 |
 | `orders` | `off` | `/api/v1/staff/console/orders`, `/api/v1/staff/console/orders/<uuid>/timeline` | `orders/console_orders.html`, `orders/console_timeline.html`, `orders/case_report.html` | `/admin/orders` | #142 |
 | `delivery` | `off` | `/api/v1/staff/console/dispatch`, `/api/v1/staff/console/delivery`, `/api/v1/staff/console/drivers` | `orders/dispatch.html`, `delivery/console.html`, `delivery/drivers.html`, `delivery/fleets.html` | `/admin/delivery`, `/admin/drivers` | #140, #143, #144 |

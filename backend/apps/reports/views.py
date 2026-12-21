@@ -5,6 +5,7 @@ from django.db import transaction
 from django.http import JsonResponse
 
 from apps.accounts.console import console_denial, render_console
+from apps.accounts.rollout import maybe_redirect_console
 from apps.accounts.core import endpoint, error
 
 from .models import ModerationDecision, ReviewReport
@@ -57,6 +58,9 @@ def moderation_console(request):
     if denial is not None:
         return denial
 
+    redirect = maybe_redirect_console(request, "reports", "/admin/reports", ("status", "page"))
+    if redirect is not None:
+        return redirect
     locale = 0 if request.identity.language == "en" else 1
     context = {}
     status_code = 200

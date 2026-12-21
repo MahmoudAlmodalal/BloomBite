@@ -6,6 +6,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 from uuid import UUID
 
+from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import F, OuterRef, Subquery, Sum
@@ -989,10 +990,22 @@ def _build_report(start, end, currency, *, restaurant=None):
 @core.endpoint(method="GET", access="platform")
 @transaction.atomic
 def performance_console(request):
+    return _performance(request, dashboard=False)
+
+
+@core.endpoint(method="GET", access="platform")
+@transaction.atomic
+def dashboard_performance(request):
+    return _performance(request, dashboard=True)
+
+
+def _performance(request, *, dashboard):
     denial = console_denial(request, "admin")
     if denial is not None:
         return denial
 
+    if dashboard and set(request.GET) - (set(_QUERY_KEYS) - {"format", "page"}):
+        return core.error("invalid", 400)
     try:
         filters, err = _parse_filters(request.GET)
     except OverflowError:
@@ -1024,6 +1037,29 @@ def performance_console(request):
         payload["restaurant_detail"] = restaurant_detail
     if order_detail is not None:
         payload["order_detail"] = order_detail
+
+    if dashboard:
+        query = {key: filters[key] for key in _QUERY_KEYS if key not in ("format", "page")}
+        encoded = urlencode({key: value for key, value in query.items() if value})
+        legacy = "/api/v1/staff/console/performance?"
+        payload.update(
+            filters=query, currencies=sorted(settings.CATALOG_CURRENCIES),
+            restaurants=[
+                {"id": str(pk), "slug": slug, "name": {"ar": ar, "en": en}}
+                for pk, slug, ar, en in Restaurant.objects.filter(
+                    pk__in=[row["restaurant_id"] for row in rows]
+                ).order_by("slug").values_list("pk", "slug", "name_ar", "name_en")
+            ],
+            legacy_url=legacy + "legacy=1&" + encoded,
+            legacy_json_url=legacy + "format=json&" + encoded,
+            export_url="/api/v1/staff/performance/export?" + encoded,
+        )
+        response = JsonResponse(payload)
+        response["Cache-Control"] = "private, no-store"
+        if request.path.endswith("/export"):
+            suffix = order.reference if order else f"{start.date()}-{end.date()}"
+            response["Content-Disposition"] = f'attachment; filename="performance-{suffix}.json"'
+        return response
 
     if filters["format"] == "json":
         return JsonResponse(payload)
@@ -1099,4 +1135,8 @@ def performance_console(request):
     )
 
 
-urlpatterns = [path("staff/console/performance", performance_console)]
+urlpatterns = [
+    path("staff/console/performance", performance_console),
+    path("staff/performance", dashboard_performance),
+    path("staff/performance/export", dashboard_performance),
+]

@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
+from apps.accounts.rollout import maybe_redirect_console
 
 from .cases import resolve_case
 from .delivery import parse_cash
@@ -109,6 +110,22 @@ def _authorize_cash(request):
         reason=reason.strip(),
     )
     return 200, None
+
+
+def display_restaurant_title(order, en):
+    """Return the localized restaurant title for console list and timeline views."""
+    if en:
+        return (
+            order.restaurant_name.get("en")
+            or order.restaurant.name_en
+            or order.restaurant_slug
+        )
+    return (
+        order.restaurant_name.get("ar")
+        or order.restaurant.name_ar
+        or order.restaurant_name.get("en")
+        or order.restaurant_slug
+    )
 
 
 def _queue_context(request, now):
@@ -257,6 +274,9 @@ def orders_console(request):
             return denial
 
     locale = 0 if request.identity.language == "en" else 1
+    redirect = maybe_redirect_console(request, "orders", "/admin/orders")
+    if redirect is not None:
+        return redirect
     context = _queue_context(request, now)
     context["saved"] = saved
     if error_key is not None:
@@ -279,16 +299,10 @@ def _order_timeline_dispatch(request):
         return core.error("order_not_found", 404)
 
     en = request.identity.language == "en"
-    restaurant_title = (
-        (order.restaurant_name.get("en") or order.restaurant.name_en or order.restaurant_slug)
-        if en
-        else (
-            order.restaurant_name.get("ar")
-            or order.restaurant.name_ar
-            or order.restaurant_name.get("en")
-            or order.restaurant_slug
-        )
-    )
+    redirect = maybe_redirect_console(request, "orders", f"/admin/orders?order_id={order.pk}")
+    if redirect is not None:
+        return redirect
+    restaurant_title = display_restaurant_title(order, en)
     events = list(order.events.select_related("actor").order_by("created_at", "id"))
     return render_console(
         request,

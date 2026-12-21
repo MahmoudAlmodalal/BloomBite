@@ -85,7 +85,7 @@ def platform_dispatch(request):
         return denial
     if not fleet_enabled("platform"):
         return core.error("dispatch_disabled", 403)
-    if request.GET:
+    if request.GET and not (request.method == "GET" and request.GET.urlencode() == "legacy=1"):
         return core.error("invalid")
 
     status = 200

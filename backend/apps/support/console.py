@@ -7,6 +7,7 @@ from django.db import transaction
 
 from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
+from apps.accounts.rollout import maybe_redirect_console
 
 from .models import SupportCase, SupportCaseEvent, SupportMessage
 from .notifications import OUTCOME_LABELS, STATUS_LABELS
@@ -120,6 +121,12 @@ def case_queue_console(request):
     if denial is not None:
         return denial
 
+    redirect = maybe_redirect_console(
+        request, "support", "/admin/support",
+        ("status", "assignment", "topic", "escalated", "page", "q"),
+    )
+    if redirect is not None:
+        return redirect
     idx = _locale_index(request)
     qs = SupportCase.objects.select_related("order", "assigned_to").order_by("-updated_at", "-id")
     status_filter = request.GET.get("status", "").strip()
@@ -289,4 +296,9 @@ def case_detail_console(request):
     )
     if case is None:
         return core.error("case_not_found", 404)
+    redirect = maybe_redirect_console(
+        request, "support", f"/admin/support/detail?reference={case.reference}"
+    )
+    if redirect is not None:
+        return redirect
     return _render_detail(request, case)

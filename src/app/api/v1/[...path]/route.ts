@@ -5,6 +5,26 @@ const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${orderId}$`);
 const staffRestaurantDetail = new RegExp(`^/api/v1/staff/restaurants/${orderId}$`);
 const restaurantTarget = new RegExp(`^/admin/restaurants(?:/${orderId})?$`);
 
+const consolePages: Record<string, [string, string[]]> = {
+  drivers: ["/admin/drivers", ["fleet"]],
+  delivery: ["/admin/delivery", ["restaurant_id"]],
+  dispatch: ["/admin/delivery", []],
+  payments: ["/admin/payments", ["reference"]],
+  refunds: ["/admin/refunds", ["reference", "page"]],
+  "cash-reimbursements": ["/admin/cash-reimbursements", ["page"]],
+  "support-refunds": ["/admin/support/refunds", ["reference", "page", "status", "order", "claim"]],
+  "finance-refunds": ["/admin/support/finance-refunds", ["reference", "page", "status", "order", "claim"]],
+  ledger: ["/admin/finance/ledger", ["reference", "restaurant_id", "order_id", "currency", "kind", "page"]],
+  "finance-history": ["/admin/finance/history", ["order"]],
+  terms: ["/admin/finance/terms", ["restaurant_id", "currency", "status", "at"]],
+  adjustments: ["/admin/finance/adjustments", ["start", "end", "currency", "reference", "restaurant_id", "order_id", "kind", "page"]],
+  handovers: ["/admin/finance/reconcile/handovers", ["start", "end", "currency", "driver_id", "reference", "page"]],
+  provider: ["/admin/finance/reconcile/provider", ["start", "end", "currency", "status", "record_type", "reference", "report_id", "page"]],
+  batches: ["/admin/finance/settlements/batches", ["start", "end", "currency", "beneficiary_type", "beneficiary_id", "status", "batch_id", "page"]],
+  payouts: ["/admin/finance/settlements/payouts", ["page"]],
+  performance: ["/admin/finance/reports", ["start", "end", "currency", "reference", "restaurant_id", "order_id"]],
+};
+
 function allowedConsoleRedirect(source: string, location: string) {
   const timeline = new RegExp(`^/api/v1/staff/console/orders/(${orderId})/timeline$`).exec(source);
   if (timeline) return location === "/admin/orders?order_id=" + timeline[1];
@@ -12,6 +32,16 @@ function allowedConsoleRedirect(source: string, location: string) {
     return /^\/admin\/support\/detail\?reference=SC-[A-F0-9]{8}$/.test(location);
   }
   const [path, query] = location.split("?");
+  const name = /^\/api\/v1\/staff\/console\/([a-z-]+)$/.exec(source)?.[1];
+  const page: readonly [string, readonly string[]] | null = source === "/api/v1/workspace/statements"
+    ? ["/workspace/statements", ["start", "end", "currency", "order_id", "reference", "page"]] as const
+    : name && Object.hasOwn(consolePages, name) ? consolePages[name] : null;
+  if (page) {
+    const params = new URLSearchParams(query);
+    return path === page[0] && !location.includes("#") && location.split("?").length <= 2 &&
+      [...params].every(([key, value]) => page[1].includes(key) &&
+        params.getAll(key).length === 1 && /^[a-z0-9_.:+-]{1,100}$/i.test(value));
+  }
   const targets: Record<string, string> = {
     "/api/v1/staff/console/admin": "/admin/staff",
     "/api/v1/staff/console/audit": "/admin/audit",
@@ -117,8 +147,9 @@ async function forward(request: NextRequest) {
       }
     }
     if (
-      pathname === "/api/v1/workspace/statements"
-      && (result.headers.get("content-type") || "").startsWith("text/csv")
+      (pathname === "/api/v1/workspace/statements" || pathname === "/api/v1/staff/ledger/export"
+       || pathname === "/api/v1/staff/performance/export")
+      && (result.headers.get("content-type") || "").match(/^(text\/csv|application\/json)/)
     ) {
       const disposition = result.headers.get("content-disposition");
       if (disposition) responseHeaders.set("Content-Disposition", disposition);

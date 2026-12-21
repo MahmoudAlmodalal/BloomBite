@@ -16,7 +16,7 @@ from apps.delivery.models import fleet_enabled
 
 from . import core
 from .onboarding import run_action
-from .rollout import maybe_redirect_console
+from .rollout import maybe_redirect_console, redirect_product_page
 
 STATES = {
     "draft": ("Draft", "مسودة"),
@@ -67,6 +67,10 @@ def console_denial(request, capability):
 
 
 def render_console(request, template, context, *, status=200):
+    if status == 200:
+        redirect = redirect_product_page(request, template)
+        if redirect is not None:
+            return redirect
     user = request.identity
     en = user.language == "en"
     prefix = f"/{user.language}/dark" if user.theme == "dark" else ("/en" if en else "")

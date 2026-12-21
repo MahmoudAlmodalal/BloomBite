@@ -52,6 +52,36 @@ SENSITIVE_QUERY_PARAMS: frozenset[str] = frozenset(
 
 _SETTING_NAME = "DASHBOARD_ROLLOUT_GROUPS"
 
+# Only reached when the authorized view is about to render HTML. API responses,
+# CSV downloads, denials and failed resource lookups never enter this mapping.
+_PERIOD = ("start", "end", "currency")
+_ORDER = ("reference", "restaurant_id", "order_id")
+_HTML_DESTINATIONS = {
+    "delivery/console.html": ("delivery", "/admin/delivery", ("restaurant_id",)),
+    "delivery/drivers.html": ("delivery", "/admin/drivers", ("fleet",)),
+    "orders/dispatch.html": ("delivery", "/admin/delivery", ()),
+    "orders/reconcile.html": ("payments_ops", "/admin/payments", ("reference",)),
+    "orders/refunds.html": ("payments_ops", "/admin/refunds", ("reference", "page")),
+    "orders/cash_reimbursements.html": ("payments_ops", "/admin/cash-reimbursements", ("page",)),
+    "finance/ledger.html": ("finance_core", "/admin/finance/ledger", (*_ORDER, "currency", "kind", "page")),
+    "finance/history.html": ("finance_core", "/admin/finance/history", ("order",)),
+    "finance/terms.html": ("finance_core", "/admin/finance/terms", ("restaurant_id", "currency", "status", "at")),
+    "finance/adjustments.html": ("finance_core", "/admin/finance/adjustments", (*_PERIOD, *_ORDER, "kind", "page")),
+    "finance/handovers.html": ("finance_reconcile", "/admin/finance/reconcile/handovers", (*_PERIOD, "driver_id", "reference", "page")),
+    "finance/provider.html": ("finance_reconcile", "/admin/finance/reconcile/provider", (*_PERIOD, "status", "record_type", "reference", "report_id", "page")),
+    "finance/batches.html": ("finance_settlement", "/admin/finance/settlements/batches", (*_PERIOD, "beneficiary_type", "beneficiary_id", "status", "batch_id", "page")),
+    "finance/payouts.html": ("finance_settlement", "/admin/finance/settlements/payouts", ("page",)),
+    "finance/performance.html": ("finance_reports", "/admin/finance/reports", (*_PERIOD, *_ORDER)),
+    "finance/statements.html": ("workspace", "/workspace/statements", (*_PERIOD, "order_id", "reference", "page")),
+}
+
+
+def redirect_product_page(request, template):
+    destination = _HTML_DESTINATIONS.get(template)
+    if destination:
+        return maybe_redirect_console(request, *destination)
+    return None
+
 
 def _has_control_chars(value: str) -> bool:
     return any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value)

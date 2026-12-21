@@ -6,6 +6,7 @@ from django.db import IntegrityError, OperationalError, transaction
 
 from apps.accounts import core
 from apps.accounts.console import console_denial, render_console
+from apps.accounts.rollout import maybe_redirect_console
 
 from .finance import (
     _decide_refund_request,
@@ -124,7 +125,15 @@ def _decorate_request(req: SupportRefundRequest, idx: int):
 def _console_action(request, capability, operation, idx):
     """Check the role under the same lock as the requested mutation."""
     if request.method == "GET":
-        return console_denial(request, capability), 200, None, None
+        denial = console_denial(request, capability)
+        if denial is not None:
+            return denial, denial.status_code, None, None
+        target = "refunds" if capability == "support" else "finance-refunds"
+        redirect = maybe_redirect_console(
+            request, "support", f"/admin/support/{target}",
+            ("reference", "order", "claim", "status", "page"),
+        )
+        return redirect, 200, None, None
     try:
         with transaction.atomic():
             denial = console_denial(request, capability)

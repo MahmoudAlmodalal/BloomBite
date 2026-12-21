@@ -39,6 +39,39 @@ def change_fixture(request, action):
     ):
         return HttpResponseNotFound()
 
+    if action == "seed-settlements":
+        from django.http import JsonResponse
+
+        from apps.finance.tests.test_settlements_contract import seed_settlements
+
+        return JsonResponse(seed_settlements())
+    if action == "seed-cash-reimbursements":
+        from django.http import JsonResponse
+
+        from apps.catalog.tests.conftest import _create_cafe
+        from apps.finance.tests.fixtures import approve_terms_via_http, finance_staff_client
+        from apps.finance.tests.journeys import deliver_order_via_http
+        from apps.orders.models import Order
+        from apps.orders.tests.test_expiry_and_console import _make_order
+
+        active_settings = type("TestSettings", (), {})()
+        paid = Order.objects.filter(restaurant__slug="olive-cafe", payment_status="paid").first()
+        if paid is None:
+            restaurant = _create_cafe(currency="ILS")
+            client, _, grant = finance_staff_client("cash-fixture@example.test")
+            approve_terms_via_http(
+                client, grant, restaurant, currency="ILS", commission_basis="merchandise_subtotal",
+                commission_rate_percent="10.00", delivery_responsibility="merchant",
+                fee_allocation="delivery_owner", discount_funding="restaurant",
+                rounding_policy="HALF_EVEN", effective_immediately=True,
+                payout_evidence_ref="EVD-CASH-147",
+            )
+            result = deliver_order_via_http(active_settings, restaurant, price="30.00", fee="5.00")
+            paid = Order.objects.get(pk=result["order"]["id"])
+        unpaid = _make_order(paid.customer, paid.restaurant)
+        return JsonResponse({
+            "eligible_reference": paid.reference, "ineligible_reference": unpaid.reference,
+        })
     if action == "seed-case-queue":
         from apps.support.tests.test_case_queue_contract import (
             _make_case,
@@ -440,9 +473,23 @@ def main():
             ("dispatch-agent", "operations"), ("dispatch-restricted", "support"),
             ("roster-agent", "operations"), ("roster-restricted", "support"),
             ("reconciliation-agent", "operations"), ("reconciliation-restricted", "support"),
-            ("refunds-agent", "finance"), ("refunds-restricted", "operations"),
+            ("refunds-agent", "finance"), ("refunds-restricted", "support"),
+            ("refunds-second", "finance"),
             ("cash_reimbursements-agent", "finance"), ("cash_reimbursements-ar", "finance"),
             ("cash_reimbursements-restricted", "operations"),
+            ("ledger_history-agent", "finance"), ("ledger_history-restricted", "operations"),
+            ("terms-agent", "finance"), ("terms-restricted", "operations"),
+            ("adjustments-agent", "finance"), ("adjustments-restricted", "operations"),
+            ("adjustments-second", "finance"),
+            ("handovers-agent", "cashier"), ("handovers-restricted", "operations"),
+            ("provider-agent", "provider_reconcile"), ("provider-restricted", "operations"),
+            ("batches-agent", "settlement_prepare"), ("batches-restricted", "operations"),
+            ("batches-reviewer", "settlement_review"), ("payouts-reviewer", "payout_reconcile"),
+            ("payouts-agent", "payout_record"), ("payouts-restricted", "operations"),
+            ("performance-agent", "can_manage"), ("performance-restricted", "operations"),
+            ("investigation-agent", "support"), ("investigation-restricted", "operations"),
+            ("escalations-agent", "support"), ("escalations-restricted", "operations"),
+            ("finance_review-agent", "finance"), ("finance_review-restricted", "support"),
         ):
             arabic = name.endswith("-ar")
             person = User.objects.create(
