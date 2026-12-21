@@ -205,6 +205,14 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
   const orderRefs = useRef<Map<string, HTMLLIElement>>(new Map());
   const scopeRef = useRef<Scope>(scope);
   const busyOrderIdRef = useRef<string | null>(busyOrderId);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     scopeRef.current = scope;
@@ -227,11 +235,11 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
           undefined,
           user.id,
         );
-        if (seq !== fetchSeqRef.current) return;
+        if (!mountedRef.current || seq !== fetchSeqRef.current) return;
         setOrders(result.orders);
         setLoadError("");
       } catch (err) {
-        if (seq !== fetchSeqRef.current) return;
+        if (!mountedRef.current || seq !== fetchSeqRef.current) return;
         if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
           replaceSession("/sign-in");
           return;
@@ -242,7 +250,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
           );
         }
       } finally {
-        if (seq === fetchSeqRef.current && !silent) setLoading(false);
+        if (mountedRef.current && seq === fetchSeqRef.current && !silent) setLoading(false);
       }
     },
     [en, grant.id, user.id],
@@ -260,7 +268,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         undefined,
         user.id,
       );
-      if (seq !== alertSeqRef.current) return;
+      if (!mountedRef.current || seq !== alertSeqRef.current) return;
       const unique = dedupeAlerts(Array.isArray(result.alerts) ? result.alerts : []);
       const hadNew =
         alertsLoadedRef.current && unique.some(item => !seenAlertIdsRef.current.has(item.id));
@@ -276,7 +284,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         void fetchOrders(scopeRef.current, { silent: true });
       }
     } catch (err) {
-      if (seq !== alertSeqRef.current) return;
+      if (!mountedRef.current || seq !== alertSeqRef.current) return;
       if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
         replaceSession("/sign-in");
         return;
@@ -330,6 +338,9 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     const handleOnline = () => {
       if (!active) return;
       void fetchAlerts();
+      if (!busyOrderIdRef.current) {
+        void fetchOrders(scopeRef.current, { silent: true });
+      }
     };
     const handleOffline = () => {
       if (!active) return;
@@ -353,7 +364,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("focus", handleFocus);
     };
-  }, [fetchAlerts]);
+  }, [fetchAlerts, fetchOrders]);
 
   useEffect(() => {
     if (!highlightedOrderId || !orders?.some(order => order.id === highlightedOrderId)) return;
@@ -384,15 +395,17 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         undefined,
         user.id,
       );
+      if (!mountedRef.current) return;
+      const activeScope = scopeRef.current;
       const targetOrder = result.order;
       const targetScope: Scope = result.actionable
-        ? ["active", "awaiting_acceptance", "all"].includes(scope)
-          ? scope
+        ? ["active", "awaiting_acceptance", "all"].includes(activeScope)
+          ? activeScope
           : "awaiting_acceptance"
         : PAST_STATUSES.includes(targetOrder.order_status)
           ? "past"
-          : ["active", "all", targetOrder.order_status].includes(scope)
-            ? scope
+          : ["active", "all", targetOrder.order_status].includes(activeScope)
+            ? activeScope
             : "active";
       if (!result.actionable) {
         dismissAlert(alert.id);
@@ -403,7 +416,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
             : "تم تحديث هذا الطلب مسبقًا. تم تحديث القائمة.",
         });
       }
-      if (targetScope !== scope) {
+      if (targetScope !== activeScope) {
         setScope(targetScope);
       } else {
         setOrders(current => upsertOrder(current, targetOrder, targetScope));
@@ -411,6 +424,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
       }
       setHighlightedOrderId(targetOrder.id);
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof RequestError && (err.status === 401 || err.status === 403)) {
         replaceSession("/sign-in");
         return;
@@ -421,7 +435,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
           ERROR_MESSAGES[err.message]?.[en ? 0 : 1] ??
           ERROR_MESSAGES.order_not_found[en ? 0 : 1];
         setAlertFeedback({ kind: "error", text });
-        await fetchOrders(scope);
+        await fetchOrders(scopeRef.current);
       } else {
         setAlertFeedback({
           kind: "error",
@@ -431,7 +445,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         });
       }
     } finally {
-      setOpeningAlertId(null);
+      if (mountedRef.current) setOpeningAlertId(null);
     }
   }
 
@@ -454,14 +468,16 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         { grant_id: grant.id, ...body },
         user.id,
       );
+      if (!mountedRef.current) return;
+      const activeScope = scopeRef.current;
       setOrders(current => {
         if (!current) return [updated];
         const next = current.map(item => (item.id === updated.id ? updated : item));
-        if (scope === "active" || scope === "all") return next;
+        if (activeScope === "active" || activeScope === "all") return next;
         return next.filter(item =>
-          scope === "past"
+          activeScope === "past"
             ? PAST_STATUSES.includes(item.order_status)
-            : item.order_status === scope,
+            : item.order_status === activeScope,
         );
       });
       if (updated.order_status !== "awaiting_acceptance") {
@@ -472,11 +488,25 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         [orderId]: { kind: "notice", text: successText },
       }));
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof RequestError && (err.status === 401 || err.message === "forbidden")) {
         replaceSession("/sign-in");
         return;
       }
       if (err instanceof RequestError) {
+        if (err.status >= 500) {
+          setOrderFeedback(current => ({
+            ...current,
+            [orderId]: {
+              kind: "error",
+              text: en
+                ? "Could not confirm this action. Check the refreshed queue before retrying."
+                : "تعذّر تأكيد هذا الإجراء. تحقّق من القائمة بعد التحديث قبل إعادة المحاولة.",
+            },
+          }));
+          void fetchOrders(scopeRef.current, { silent: true });
+          return;
+        }
         const message =
           ERROR_MESSAGES[err.message]?.[en ? 0 : 1] ??
           (err.status === 409
@@ -489,19 +519,22 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
           [orderId]: { kind: "error", text: message },
         }));
         if (err.status === 409 || err.status === 404) {
-          await fetchOrders(scope);
+          await fetchOrders(scopeRef.current);
         }
       } else {
         setOrderFeedback(current => ({
           ...current,
           [orderId]: {
             kind: "error",
-            text: en ? "Connection failed. Try again." : "تعذّر الاتصال. حاول مجددًا.",
+            text: en
+              ? "Could not confirm this action. Check the refreshed queue before retrying."
+              : "تعذّر تأكيد هذا الإجراء. تحقّق من القائمة بعد التحديث قبل إعادة المحاولة.",
           },
         }));
+        void fetchOrders(scopeRef.current, { silent: true });
       }
     } finally {
-      setBusyOrderId(null);
+      if (mountedRef.current) setBusyOrderId(null);
     }
   }
 

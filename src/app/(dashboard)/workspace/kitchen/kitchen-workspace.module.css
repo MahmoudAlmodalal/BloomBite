@@ -1,0 +1,118 @@
+/* Scoped design-system surface for the reused KitchenQueue component — Figma tokens & logical CSS only. */
+
+.surface {
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  padding-block: var(--spacing-bb-16);
+  padding-inline: var(--spacing-bb-16);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.surface :global([data-restaurant]) {
+  border-block-start: none;
+  padding-block-start: 0;
+}
+
+.surface h2 {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+}
+
+.surface :where(p) {
+  margin: 0;
+  color: var(--bb-text-secondary);
+}
+
+.surface label {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-label-medium--font-weight);
+}
+
+.surface input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+:where(.surface button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-16);
+  border: var(--bb-border-width-default) solid transparent;
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-action-secondary-default);
+  color: var(--bb-action-secondary-foreground);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :where(.surface button:not(:disabled):hover) {
+    filter: brightness(0.97);
+  }
+}
+
+:where(.surface button:disabled) {
+  opacity: var(--bb-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.surface button[aria-pressed="true"] {
+  outline: var(--bb-border-width-focus) solid var(--bb-border-focus);
+  outline-offset: 2px;
+}
+
+.surface :is(button, input, [tabindex]):focus-visible {
+  outline: var(--bb-border-width-focus) solid var(--bb-border-focus);
+  outline-offset: 2px;
+}
+
+:where(.surface [role="alert"], .surface [role="status"]) {
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-md);
+  font-weight: var(--bb-type-label-medium--font-weight);
+}
+
+:where(.surface [role="alert"]) {
+  background: var(--bb-status-error-background);
+  color: var(--bb-status-error-text);
+}
+
+:where(.surface [role="status"]) {
+  background: var(--bb-status-success-background);
+  color: var(--bb-status-success-text);
+}
+
+@media (min-width: 768px) {
+  .surface {
+    padding-block: var(--spacing-bb-20);
+    padding-inline: var(--spacing-bb-20);
+  }
+}
