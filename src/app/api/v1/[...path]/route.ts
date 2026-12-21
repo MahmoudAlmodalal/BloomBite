@@ -1,8 +1,20 @@
-import { type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 const orderId = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
 const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${orderId}$`);
 const staffRestaurantDetail = new RegExp(`^/api/v1/staff/restaurants/${orderId}$`);
+const restaurantTarget = new RegExp(`^/admin/restaurants(?:/${orderId})?$`);
+
+function allowedConsoleRedirect(source: string, location: string) {
+  const [path, query] = location.split("?");
+  if (source !== "/api/v1/staff/console" || !restaurantTarget.test(path)) return false;
+  const params = new URLSearchParams(query);
+  return !location.includes("#") && location.split("?").length <= 2 &&
+    [...params].every(([key, value]) => params.getAll(key).length === 1 && (
+      (key === "state" && /^(draft|submitted|returned|approved)$/.test(value)) ||
+      (key === "page" && /^[1-9]\d{0,4}$/.test(value))
+    ));
+}
 const orderRoutes = [
   new RegExp(`^/api/v1/payments/simulator/${orderId}$`),
   new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder|payment))?$`),
@@ -27,7 +39,7 @@ async function forward(request: NextRequest) {
   }
 
   const headers = new Headers();
-  for (const key of ["content-type", "origin", "referer", "x-csrftoken", "x-identity-id"]) {
+  for (const key of ["accept", "content-type", "origin", "referer", "x-csrftoken", "x-identity-id"]) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);
   }
@@ -60,10 +72,20 @@ async function forward(request: NextRequest) {
       method: request.method,
       headers,
       body: request.method === "POST" ? new Blob(chunks) : undefined,
-      redirect: "error",
+      redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(20000),
     });
+    if (result.status >= 300 && result.status < 400) {
+      const location = result.headers.get("location");
+      if (request.method !== "GET" || result.status !== 302 || !location ||
+          !allowedConsoleRedirect(pathname, location)) {
+        return Response.json({ error: "unavailable" }, { status: 503, headers: responseHeaders });
+      }
+      responseHeaders.set("Location", location);
+      responseHeaders.set("Referrer-Policy", "no-referrer");
+      return new Response(null, { status: 302, headers: responseHeaders });
+    }
     for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
     responseHeaders.set("Content-Type", result.headers.get("content-type") || "application/json");
     responseHeaders.set("X-Content-Type-Options", "nosniff");

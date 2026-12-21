@@ -39,6 +39,10 @@ def change_fixture(request, action):
     ):
         return HttpResponseNotFound()
 
+    if action in {"rollout-on", "rollout-off"}:
+        settings.DASHBOARD_ROLLOUT_GROUPS = "onboarding" if action == "rollout-on" else ""
+        return HttpResponse(status=204)
+
     if action in {"payments-mixed", "payments-off", "quote-reset"}:
         settings.CASH_ON_DELIVERY_ENABLED = action != "payments-off"
         settings.PAYMENT_PROVIDER = "simulator" if action == "payments-mixed" else ""

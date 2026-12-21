@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { GET, POST } from "../src/app/api/v1/[...path]/route.ts";
+
+test("the browser proxy returns safe console redirects only on reads", async t => {
+  const path = "/api/v1/staff/console";
+  let location = "/admin/restaurants?state=draft&page=2";
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    if (options.redirect !== "manual") throw new Error("redirect rejected");
+    return new Response(null, { status: 302, headers: { location } });
+  });
+  const request = (method, pathname = path) => ({
+    method, nextUrl: new URL(pathname, "https://example.test"),
+    headers: new Headers(), cookies: new Map(),
+  });
+  const response = await GET(request("GET"));
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("location"), location);
+  assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.equal((await POST(request("POST"))).status, 503);
+  assert.equal((await GET(request("GET", "/api/v1/auth/session"))).status, 503);
+  for (location of ["//outside.test", "/admin/../account", "/admin/restaurants?token=value"]) {
+    assert.equal((await GET(request("GET"))).status, 503);
+  }
+});

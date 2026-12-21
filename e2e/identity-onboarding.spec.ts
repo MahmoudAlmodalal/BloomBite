@@ -103,7 +103,19 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
     admin.on("request", recordWrite);
     await admin.getByLabel("English name").fill("Almond House Draft");
     await decide(admin, "save");
-    await admin.goto("/admin/restaurants/" + id);
+    const toggle = async (state: "on" | "off") => {
+      const response = await request.post("http://127.0.0.1:3211/fixtures/rollout-" + state, {
+        headers: { Authorization: "Bearer " + process.env.BB02_MAIL_KEY },
+      });
+      expect(response.status()).toBe(204);
+    };
+    await toggle("on");
+    try {
+      await admin.goto(consolePath + "?restaurant_id=" + id + "&token=discard");
+      await expect(admin).toHaveURL("/admin/restaurants/" + id);
+    } finally {
+      await toggle("off");
+    }
     await expect(admin.getByText("/" + slug, { exact: true })).toBeVisible();
     await expect(admin.getByText("Almond House Draft", { exact: true }).first()).toBeVisible();
     expect((await request.get("/api/v1/staff/restaurants/" + id)).status()).toBe(401);
