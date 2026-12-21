@@ -1,0 +1,204 @@
+/* Driver & fleet roster styles — strictly Figma tokens, logical CSS only. */
+
+.headerLead {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.pageHeading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h2);
+  line-height: var(--bb-type-heading-h2--line-height);
+  font-weight: var(--bb-type-heading-h2--font-weight);
+}
+
+.pageSubtitle {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+  max-inline-size: 65ch;
+}
+
+.viewNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-bb-8);
+  border-block-end: var(--bb-border-width-default) solid var(--bb-border-default);
+  padding-block-end: var(--spacing-bb-12);
+}
+
+.viewTab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+  text-decoration: none;
+}
+
+.viewTab[aria-current="page"] {
+  background: var(--bb-background-inverse);
+  border-color: var(--bb-background-inverse);
+  color: var(--bb-text-inverse);
+}
+
+.cardList {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.fleetGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.recordCard {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  padding-block: var(--spacing-bb-16);
+  padding-inline: var(--spacing-bb-16);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  min-inline-size: 0;
+}
+
+.recordCardSelected {
+  border-color: var(--bb-border-focus);
+}
+
+.recordHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.recordIdentity {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-inline-size: 0;
+}
+
+.recordTitle {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h4);
+  line-height: var(--bb-type-heading-h4--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+  overflow-wrap: anywhere;
+}
+
+.recordMeta {
+  margin: 0;
+  color: var(--bb-text-muted);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+  overflow-wrap: anywhere;
+}
+
+.metricsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-bb-8);
+  margin: 0;
+}
+
+.metricItem {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  min-inline-size: 0;
+}
+
+.metricTerm {
+  color: var(--bb-text-muted);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+}
+
+.metricValue {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h4);
+  line-height: var(--bb-type-heading-h4--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+}
+
+.actionForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.inlineField {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  flex: 1 1 200px;
+  min-inline-size: 0;
+}
+
+.inlineLabel {
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+}
+
+.actionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
+
+.sectionHeading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+}
+
+@media (min-width: 768px) {
+  .fleetGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recordCard {
+    padding-block: var(--spacing-bb-20);
+    padding-inline: var(--spacing-bb-20);
+  }
+
+  .pageHeading {
+    font-size: var(--bb-type-heading-h1);
+    line-height: var(--bb-type-heading-h1--line-height);
+  }
+}
+
+@media (min-width: 1024px) {
+  .fleetGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
