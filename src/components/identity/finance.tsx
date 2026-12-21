@@ -581,7 +581,7 @@ export function Finance({ grant, user }: { grant: Grant; user: Session }) {
   const en = user.language === "en";
   if (grant.role === "driver") return <DriverBalance grant={grant} user={user} />;
   if (grant.role === "restaurant" && (grant.member_role === "owner" || grant.member_role === "manager")) {
-    return <a href={`/api/v1/workspace/statements?grant_id=${grant.id}&format=html`}>{en ? "Restaurant statements" : "كشوف حساب المطعم"}</a>;
+    return <a href="/workspace/statements">{en ? "Restaurant statements" : "كشوف حساب المطعم"}</a>;
   }
   if (grant.role !== "platform" || !user.mfa_verified) return null;
   const pages = [
