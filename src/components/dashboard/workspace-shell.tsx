@@ -360,6 +360,25 @@ function WorkspaceShellInner({ children }: { children: ReactNode }) {
         icon: scope.role === "driver" ? "MapPin" : "Bag",
       },
     ];
+    const tools = scope.role === "driver"
+      ? [["balance", "Shift balance", "رصيد الوردية"]]
+      : [
+          ["menu", "Menu and service", "القائمة والخدمة"],
+          ["kitchen", "Kitchen", "المطبخ"],
+          ...(scope.member_role === "owner" || scope.member_role === "manager"
+            ? [["statements", "Restaurant statements", "كشوف حساب المطعم"]]
+            : []),
+          ...(scope.member_role === "owner"
+            ? [["zones", "Delivery zones", "مناطق التوصيل"]]
+            : []),
+        ];
+    for (const [id, english, arabic] of tools) {
+      const href = "/workspace/" + id;
+      items.push({
+        id, href, label: en ? english : arabic, active: pathname === href,
+        icon: id === "zones" || id === "balance" ? "MapPin" : "Bag",
+      });
+    }
     return items;
   }, [phase, scope, session, en, pathname, preferredRoot]);
 

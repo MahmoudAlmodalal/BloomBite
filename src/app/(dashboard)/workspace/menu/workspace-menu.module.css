@@ -1,0 +1,215 @@
+/* Scoped wrapper for reused MenuEditor and Operations inside /workspace/menu. */
+/* Uses strictly Figma design tokens and logical CSS properties. */
+
+.page {
+  display: grid;
+  gap: var(--spacing-bb-20);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.navLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.panel {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: var(--spacing-bb-20);
+  padding-inline: var(--spacing-bb-20);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  color: var(--bb-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.panel :is(section, fieldset, form, nav, ul, li, header, article, details) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.panel fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing-bb-16);
+}
+
+.panel header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+}
+
+.panel nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
+
+.panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing-bb-8);
+}
+
+.panel h2 {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+}
+
+.panel h3 {
+  margin: 0;
+  font-size: var(--bb-type-heading-h4);
+  line-height: var(--bb-type-heading-h4--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+}
+
+.panel p {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.panel small {
+  color: var(--bb-text-muted);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+}
+
+.panel label {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-label-medium--font-weight);
+  min-inline-size: 0;
+}
+
+.panel :is(input, select, textarea) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.panel textarea {
+  min-block-size: calc(var(--bb-size-touchtarget) * 2);
+  resize: vertical;
+}
+
+.panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-bb-8);
+  min-block-size: var(--bb-size-touchtarget);
+  min-inline-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-16);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-action-secondary-default);
+  color: var(--bb-action-secondary-foreground);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-label-medium--font-weight);
+  cursor: pointer;
+}
+
+.panel button[aria-pressed="true"] {
+  background: var(--bb-background-brand);
+  color: var(--bb-text-brand);
+  border-color: var(--bb-border-focus);
+}
+
+.panel button:disabled {
+  opacity: var(--bb-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.panel summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--bb-size-touchtarget);
+  cursor: pointer;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h4);
+  line-height: var(--bb-type-heading-h4--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+}
+
+.panel :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: var(--bb-border-width-focus) solid var(--bb-border-focus);
+  outline-offset: 2px;
+}
+
+.panel [role="alert"] {
+  color: var(--bb-status-error-text);
+  background: var(--bb-status-error-background);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+}
+
+.panel [role="status"] {
+  color: var(--bb-status-info-text);
+  background: var(--bb-status-info-background);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+}
+
+.panel a {
+  color: var(--bb-text-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.panel > section,
+.panel > fieldset {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+@media (max-width: 639px) {
+  .panel {
+    padding-block: var(--spacing-bb-16);
+    padding-inline: var(--spacing-bb-16);
+  }
+}
