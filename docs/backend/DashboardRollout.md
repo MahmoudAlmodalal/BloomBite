@@ -49,7 +49,7 @@ All 15 groups default to **`off`** until parity is verified for that group.
 
 1. **Auth, MFA, and capabilities run before redirect.** In `restaurant_console`, `console_denial(request, "operations")` and `restaurant_id` validation run first. Unauthenticated callers receive `401`, unauthorized / no-MFA / native Bearer callers receive `403`, and invalid/missing UUIDs receive `404` regardless of flag state.
 2. **Read-only redirects only.** `maybe_redirect_console` redirects only `GET` and `HEAD`. `POST`, `PUT`, `PATCH`, and `DELETE` are never redirected or replayed; mutations execute identically in both modes.
-3. **JSON and CSV clients are never redirected.** Requests with `?format=json`, `?format=csv`, or `Accept` containing `application/json` or `text/csv` (without `text/html`) bypass redirects. This preserves compatibility with `src/app/api/v1/[...path]/route.ts`, which intentionally sets `redirect: "error"`.
+3. **JSON and CSV clients are never redirected.** Requests with `?format=json`, `?format=csv`, or `Accept` containing `application/json` or `text/csv` (without `text/html`) bypass redirects. The web proxy uses manual redirect handling and accepts only explicitly mapped read destinations.
 4. **Open-redirect and traversal protection.** Both `backend/apps/accounts/rollout.py` and `src/lib/rollout.ts` accept only relative paths starting with a single `/` (rejecting `//`, `\`, schemes, ASCII control characters, and `..` path segments).
 5. **Query allowlisting and PII stripping.** Only explicit per-route non-sensitive query parameters are forwarded (for `onboarding` queue: `state`, `page`; for `onboarding` detail: none). Defense-in-depth blocks `email`, `phone`, `token`, `csrfmiddlewaretoken`, `password`, `secret`, `otp`, `totp`, `code`, `authorization`, `cookie`, `session`, `bb_session`, `grant_id`, `next`, `redirect`, and `return_to`.
 6. **Private cache and security headers on `302` redirects:**
@@ -88,7 +88,7 @@ Immediately remove the affected group from `DASHBOARD_ROLLOUT_GROUPS` if any of 
 1. Remove the affected group token from `DASHBOARD_ROLLOUT_GROUPS` (or set it to `""` to revert all groups to legacy mode) and reload application configuration. Do **not** roll back database migrations or drop saved records—both interfaces share the same PostgreSQL tables and transactional services.
 2. Verify `/api/v1/staff/console` (or the affected legacy endpoint) serves `200 text/html` with `Cache-Control: no-store` and `frame-ancestors 'none'`.
 3. Spot-check the most recently edited record(s) in the legacy view to confirm data written during the rollout is visible once, with no duplicates and intact audit entries (`/api/v1/staff/console/audit`).
-4. Check `src/app/api/v1/[...path]/route.ts` logs for any `redirect: "error"` failures that indicate a client accidentally hit a redirected HTML route with a JSON fetch.
+4. Check the web proxy for rejected redirects (503) and confirm that API requests ask for JSON.
 5. Fix the root cause, add a regression test covering the failure mode, and re-run the Rollout Checks above before re-enabling the group.
 
 ## Cutover Retirement Inventory (#163)
@@ -111,7 +111,7 @@ Once every group passes parity verification and #163 cuts over permanently:
 
 ### Inline Python HTML & Temporary CI Exceptions (#124) to Remove
 - Python-generated HTML in `backend/apps/orders/hosted_simulator.py` (retired with #162).
-- Every temporary allowlist exception registered in the CI product-HTML guard (#124) for the 36 templates above and `hosted_simulator.py`.
+- Every temporary allowlist exception registered in the CI product-HTML guard (#124) for the 36 templates above and `hosted_simulator.py`. Check both backend/django_html_legacy_exceptions.yaml and backend/scripts/legacy_html_allowlist.json.
 
 ### Runtime Switches to **Keep** (NOT rollout flags)
 Do **not** remove these operational product switches during #163:

@@ -164,6 +164,8 @@ def maybe_redirect_console(
     allowed_params: Iterable[str] = (),
 ) -> HttpResponse | None:
     """Return a private 302 redirect for safe GET/HEAD navigations when ``group`` is active."""
+    if request.GET.get("legacy") == "1":
+        return None
     if not is_rollout_enabled(group):
         return None
     if request.method not in ("GET", "HEAD"):

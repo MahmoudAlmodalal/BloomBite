@@ -106,16 +106,18 @@ function createJourneyRecorder(page: Page) {
   page.on("request", onRequest);
   page.on("requestfinished", finishInFlight);
   page.on("requestfailed", finishInFlight);
+  const pending: Promise<void>[] = [];
   page.on("response", res => {
-    void onResponse(res);
+    pending.push(onResponse(res));
   });
 
   return {
     start() {
       active = true;
     },
-    stop() {
+    async stop() {
       active = false;
+      await Promise.all(pending);
     },
     snapshot(): JourneyBudgetObservation & { duplicateKeys: string[] } {
       return {
@@ -198,9 +200,7 @@ test("seeded onboarding queue journey stays within numeric request, byte, and du
   await expect(page).toHaveURL("/admin/restaurants?state=draft&page=2&page_size=10");
   await expect(page.getByRole("link", { name: "Queue Draft 10" })).toBeVisible();
 
-  // Wait briefly for response body collectors to finish before evaluating.
-  await page.waitForTimeout(100);
-  recorder.stop();
+  await recorder.stop();
   const observation = recorder.snapshot();
   const result = evaluateRequestBudget(observation, QUEUE_BUDGETS);
 

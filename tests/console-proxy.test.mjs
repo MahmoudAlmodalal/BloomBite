@@ -17,9 +17,12 @@ test("the browser proxy returns safe console redirects only on reads", async t =
   assert.equal(response.status, 302);
   assert.equal(response.headers.get("location"), location);
   assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.equal(response.headers.get("vary"), "Accept, Cookie");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("referrer-policy"), "same-origin");
   assert.equal((await POST(request("POST"))).status, 503);
   assert.equal((await GET(request("GET", "/api/v1/auth/session"))).status, 503);
-  for (location of ["//outside.test", "/admin/../account", "/admin/restaurants?token=value"]) {
+  for (location of ["//outside.test", "/admin/../account", "/admin/restaurants?token=value", "/admin/restaurants?page=10001", "/admin/restaurants/12345678-1234-1234-1234-123456789012?page=2"]) {
     assert.equal((await GET(request("GET"))).status, 503);
   }
 });

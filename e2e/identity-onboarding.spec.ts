@@ -119,7 +119,8 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
     await expect(admin.getByText("/" + slug, { exact: true })).toBeVisible();
     await expect(admin.getByText("Almond House Draft", { exact: true }).first()).toBeVisible();
     expect((await request.get("/api/v1/staff/restaurants/" + id)).status()).toBe(401);
-    await admin.goto(consolePath + "?restaurant_id=" + id);
+    const fallback = await admin.goto(consolePath + "?restaurant_id=" + id);
+    expect(fallback?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
     admin.off("request", recordWrite);
     expect(writes).toHaveLength(1);
     await expect(admin.getByLabel("English name")).toHaveValue("Almond House Draft");

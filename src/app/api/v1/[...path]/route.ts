@@ -6,13 +6,32 @@ const staffRestaurantDetail = new RegExp(`^/api/v1/staff/restaurants/${orderId}$
 const restaurantTarget = new RegExp(`^/admin/restaurants(?:/${orderId})?$`);
 
 function allowedConsoleRedirect(source: string, location: string) {
+  const timeline = new RegExp(`^/api/v1/staff/console/orders/(${orderId})/timeline$`).exec(source);
+  if (timeline) return location === "/admin/orders?order_id=" + timeline[1];
+  if (source === "/api/v1/staff/console/cases/detail") {
+    return /^\/admin\/support\/detail\?reference=SC-[A-F0-9]{8}$/.test(location);
+  }
   const [path, query] = location.split("?");
-  if (source !== "/api/v1/staff/console" || !restaurantTarget.test(path)) return false;
+  const targets: Record<string, string> = {
+    "/api/v1/staff/console/admin": "/admin/staff",
+    "/api/v1/staff/console/audit": "/admin/audit",
+    "/api/v1/staff/console/support": "/admin/customers",
+    "/api/v1/staff/console/orders": "/admin/orders",
+    "/api/v1/staff/console/cases": "/admin/support",
+    "/api/v1/staff/console/review-reports": "/admin/reports",
+  };
+  const onboarding = source === "/api/v1/staff/console";
+  if (onboarding ? !restaurantTarget.test(path) : targets[source] !== path) return false;
+  if ((onboarding && path !== "/admin/restaurants") || path === "/admin/customers" || path === "/admin/orders") return location === path;
   const params = new URLSearchParams(query);
   return !location.includes("#") && location.split("?").length <= 2 &&
     [...params].every(([key, value]) => params.getAll(key).length === 1 && (
-      (key === "state" && /^(draft|submitted|returned|approved)$/.test(value)) ||
-      (key === "page" && /^[1-9]\d{0,4}$/.test(value))
+      (onboarding && key === "state" && /^(draft|submitted|returned|approved)$/.test(value)) ||
+      (path === "/admin/reports" && key === "status" && /^(open|resolved|all)$/.test(value)) ||
+      (path === "/admin/support" && key === "q" && /^SC-[A-F0-9]{8}$/i.test(value)) ||
+      (path === "/admin/support" && ["status", "topic", "assignment", "escalated"].includes(key)
+        && /^[a-z_]{1,32}$/.test(value)) ||
+      (key === "page" && /^([1-9]\d{0,3}|10000)$/.test(value))
     ));
 }
 const orderRoutes = [
@@ -83,7 +102,9 @@ async function forward(request: NextRequest) {
         return Response.json({ error: "unavailable" }, { status: 503, headers: responseHeaders });
       }
       responseHeaders.set("Location", location);
-      responseHeaders.set("Referrer-Policy", "no-referrer");
+      responseHeaders.set("Referrer-Policy", "same-origin");
+      responseHeaders.set("Vary", "Accept, Cookie");
+      responseHeaders.set("X-Content-Type-Options", "nosniff");
       return new Response(null, { status: 302, headers: responseHeaders });
     }
     for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
