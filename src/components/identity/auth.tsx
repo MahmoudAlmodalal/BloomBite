@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { api, appRoot, replaceSession, type Session } from "./api";
 import { useAction } from "./action";
+import { isDashboardRoute } from "@/components/dashboard/paths";
 import styles from "./identity.module.css";
 
 const titles = {
@@ -39,8 +40,9 @@ export function Auth({ initial, en, destination }: { initial: Scene; en: boolean
     void run(async () => {
       if (login) {
         const user = await api<Session>("auth/login", { email, password });
+        const target = (isDashboardRoute(destination) ? "" : appRoot(user.language, user.theme)) + destination;
         replaceSession(
-          appRoot(user.language, user.theme) + destination,
+          target,
           destination.startsWith("/checkout") || destination === "/cart",
           true,
         );

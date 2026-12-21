@@ -21,6 +21,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read authorized platform admin capabilities, rollout groups, and sections
+         * @description Browser-only endpoint requiring an active platform grant and verified MFA. Native bearer sessions and non-platform or unverified sessions are rejected.
+         */
+        get: operations["readAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/restaurants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a filtered, server-paginated platform restaurant onboarding queue
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations). Native bearer sessions and unauthorized roles are rejected.
+         */
+        get: operations["listStaffRestaurants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/restaurants/{restaurant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read authorized onboarding profile, warnings, and active owners for one restaurant
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations).
+         */
+        get: operations["readStaffRestaurant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/discovery/search": {
         parameters: {
             query?: never;
@@ -173,6 +233,96 @@ export interface components {
             settlement_review: boolean;
             payout_record: boolean;
             payout_reconcile: boolean;
+        };
+        /** @enum {string} */
+        RolloutGroup: "overview" | "onboarding" | "platform_admin" | "workspace" | "orders" | "delivery" | "payments_ops" | "support" | "reports" | "promotions" | "finance_core" | "finance_reconcile" | "finance_settlement" | "finance_reports" | "payment_simulator";
+        AdminCapabilities: {
+            can_manage: boolean;
+            operations: boolean;
+            support: boolean;
+            finance: boolean;
+            platform_dispatch: boolean;
+        };
+        AdminSection: {
+            key: string;
+            group: components["schemas"]["RolloutGroup"];
+            href: string;
+            legacy_href: string;
+        };
+        AdminOverview: {
+            rollout_groups: components["schemas"]["RolloutGroup"][];
+            platform_dispatch_enabled: boolean;
+            capabilities: components["schemas"]["AdminCapabilities"];
+            sections: components["schemas"]["AdminSection"][];
+        };
+        /** @enum {string} */
+        StaffRestaurantState: "draft" | "submitted" | "returned" | "approved";
+        StaffRestaurantStateOption: {
+            value: components["schemas"]["StaffRestaurantState"];
+            label: string;
+        };
+        StaffRestaurantQueueItem: {
+            id: components["schemas"]["ID"];
+            slug: components["schemas"]["Slug"];
+            name_en: string;
+            name_ar: string;
+            title: string;
+            state: components["schemas"]["StaffRestaurantState"];
+            state_label: string;
+            published: boolean;
+            suspended: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StaffRestaurantQueue: {
+            items: components["schemas"]["StaffRestaurantQueueItem"][];
+            page: number;
+            page_size: number;
+            total_count: number;
+            total_pages: number;
+            has_next: boolean;
+            has_previous: boolean;
+            /** @enum {string} */
+            state: "" | "draft" | "submitted" | "returned" | "approved";
+            states: components["schemas"]["StaffRestaurantStateOption"][];
+        };
+        StaffRestaurantWarning: {
+            code: string;
+            label: string;
+        };
+        StaffRestaurantOwner: {
+            id: number;
+            revision: number;
+            /** Format: email */
+            email: string;
+        };
+        StaffRestaurantServiceLinks: {
+            delivery_href: string;
+            drivers_href: string;
+            legacy_detail_href: string;
+        };
+        StaffRestaurantDetail: {
+            id: components["schemas"]["ID"];
+            slug: components["schemas"]["Slug"];
+            title: string;
+            state: components["schemas"]["StaffRestaurantState"];
+            state_label: string;
+            revision: number;
+            published: boolean;
+            suspended: boolean;
+            pending_publication: boolean;
+            reason: string;
+            warnings: components["schemas"]["StaffRestaurantWarning"][];
+            name_en: string;
+            name_ar: string;
+            description_en: string;
+            description_ar: string;
+            email: string;
+            phone: string;
+            /** Format: date-time */
+            updated_at: string;
+            owners: components["schemas"]["StaffRestaurantOwner"][];
+            service_links: components["schemas"]["StaffRestaurantServiceLinks"];
         };
         /** Format: uuid */
         ID: string;
@@ -466,6 +616,198 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         error: "forbidden";
+                    };
+                };
+            };
+        };
+    };
+    readAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private platform overview metadata, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, or unverified MFA */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+        };
+    };
+    listStaffRestaurants: {
+        parameters: {
+            query?: {
+                /** @description Filter by review state. Empty or omitted returns all states. */
+                state?: "" | "draft" | "submitted" | "returned" | "approved";
+                /** @description 1-based page index (1 to 10000). */
+                page?: number;
+                /** @description Bounded number of restaurants per page (1 to 50). */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private paginated onboarding queue, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantQueue"];
+                };
+            };
+            /** @description Invalid or unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid_query" | "invalid_state" | "invalid_page" | "invalid_page_size";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+        };
+    };
+    readStaffRestaurant: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path: {
+                restaurant_id: components["parameters"]["RestaurantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private restaurant onboarding detail, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRestaurantDetail"];
+                };
+            };
+            /** @description Unexpected query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Restaurant not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
                     };
                 };
             };

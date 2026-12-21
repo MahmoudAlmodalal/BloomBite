@@ -45,6 +45,196 @@ paths:
                 required: [error]
                 properties:
                   error: {type: string, const: forbidden}
+  /staff/overview:
+    get:
+      operationId: readAdminOverview
+      summary: Read authorized platform admin capabilities, rollout groups, and sections
+      description: >-
+        Browser-only endpoint requiring an active platform grant and verified MFA. Native bearer
+        sessions and non-platform or unverified sessions are rejected.
+      security:
+        - webSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Private platform overview metadata, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminOverview'}
+        '401':
+          description: Missing, invalid, revoked or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Native session, non-platform workspace, or unverified MFA
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+  /staff/restaurants:
+    get:
+      operationId: listStaffRestaurants
+      summary: Read a filtered, server-paginated platform restaurant onboarding queue
+      description: >-
+        Browser-only endpoint requiring an active platform grant, verified MFA, and operations
+        capability (can_manage or operations). Native bearer sessions and unauthorized roles are
+        rejected.
+      security:
+        - webSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: state
+          in: query
+          required: false
+          description: Filter by review state. Empty or omitted returns all states.
+          schema:
+            type: string
+            enum: ['', draft, submitted, returned, approved]
+        - name: page
+          in: query
+          required: false
+          description: 1-based page index (1 to 10000).
+          schema: {type: integer, minimum: 1, maximum: 10000, default: 1}
+        - name: page_size
+          in: query
+          required: false
+          description: Bounded number of restaurants per page (1 to 50).
+          schema: {type: integer, minimum: 1, maximum: 50, default: 30}
+      responses:
+        '200':
+          description: Private paginated onboarding queue, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StaffRestaurantQueue'}
+        '400':
+          description: Invalid or unexpected query parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid_query, invalid_state, invalid_page, invalid_page_size]}
+        '401':
+          description: Missing, invalid, revoked or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Native session, non-platform workspace, unverified MFA, or missing operations permission
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+  /staff/restaurants/{restaurant_id}:
+    get:
+      operationId: readStaffRestaurant
+      summary: Read authorized onboarding profile, warnings, and active owners for one restaurant
+      description: >-
+        Browser-only endpoint requiring an active platform grant, verified MFA, and operations
+        capability (can_manage or operations).
+      security:
+        - webSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - $ref: '#/components/parameters/RestaurantId'
+      responses:
+        '200':
+          description: Private restaurant onboarding detail, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StaffRestaurantDetail'}
+        '400':
+          description: Unexpected query parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid_query}
+        '401':
+          description: Missing, invalid, revoked or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Native session, non-platform workspace, unverified MFA, or missing operations permission
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '404':
+          description: Restaurant not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: not_found}
   /discovery/search:
     get:
       operationId: searchDiscovery
@@ -437,6 +627,173 @@ components:
         settlement_review: {type: boolean}
         payout_record: {type: boolean}
         payout_reconcile: {type: boolean}
+    RolloutGroup:
+      type: string
+      enum:
+        - overview
+        - onboarding
+        - platform_admin
+        - workspace
+        - orders
+        - delivery
+        - payments_ops
+        - support
+        - reports
+        - promotions
+        - finance_core
+        - finance_reconcile
+        - finance_settlement
+        - finance_reports
+        - payment_simulator
+    AdminCapabilities:
+      type: object
+      additionalProperties: false
+      required: [can_manage, operations, support, finance, platform_dispatch]
+      properties:
+        can_manage: {type: boolean}
+        operations: {type: boolean}
+        support: {type: boolean}
+        finance: {type: boolean}
+        platform_dispatch: {type: boolean}
+    AdminSection:
+      type: object
+      additionalProperties: false
+      required: [key, group, href, legacy_href]
+      properties:
+        key: {type: string, minLength: 1}
+        group: {$ref: '#/components/schemas/RolloutGroup'}
+        href: {type: string, pattern: '^/admin(?:/[a-z0-9-]+)*(?![\s\S])'}
+        legacy_href: {type: string, pattern: '^/api/v1/staff/console(?:/[a-z0-9-]+)*(?![\s\S])'}
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required: [rollout_groups, platform_dispatch_enabled, capabilities, sections]
+      properties:
+        rollout_groups:
+          type: array
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/RolloutGroup'}
+        platform_dispatch_enabled: {type: boolean}
+        capabilities: {$ref: '#/components/schemas/AdminCapabilities'}
+        sections:
+          type: array
+          items: {$ref: '#/components/schemas/AdminSection'}
+    StaffRestaurantState:
+      type: string
+      enum: [draft, submitted, returned, approved]
+    StaffRestaurantStateOption:
+      type: object
+      additionalProperties: false
+      required: [value, label]
+      properties:
+        value: {$ref: '#/components/schemas/StaffRestaurantState'}
+        label: {type: string, minLength: 1}
+    StaffRestaurantQueueItem:
+      type: object
+      additionalProperties: false
+      required: [id, slug, name_en, name_ar, title, state, state_label, published, suspended, updated_at]
+      properties:
+        id: {$ref: '#/components/schemas/ID'}
+        slug: {$ref: '#/components/schemas/Slug'}
+        name_en: {type: string}
+        name_ar: {type: string}
+        title: {type: string, minLength: 1}
+        state: {$ref: '#/components/schemas/StaffRestaurantState'}
+        state_label: {type: string, minLength: 1}
+        published: {type: boolean}
+        suspended: {type: boolean}
+        updated_at: {type: string, format: date-time}
+    StaffRestaurantQueue:
+      type: object
+      additionalProperties: false
+      required: [items, page, page_size, total_count, total_pages, has_next, has_previous, state, states]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: {$ref: '#/components/schemas/StaffRestaurantQueueItem'}
+        page: {type: integer, minimum: 1, maximum: 10000}
+        page_size: {type: integer, minimum: 1, maximum: 50}
+        total_count: {type: integer, minimum: 0}
+        total_pages: {type: integer, minimum: 0}
+        has_next: {type: boolean}
+        has_previous: {type: boolean}
+        state: {type: string, enum: ['', draft, submitted, returned, approved]}
+        states:
+          type: array
+          items: {$ref: '#/components/schemas/StaffRestaurantStateOption'}
+    StaffRestaurantWarning:
+      type: object
+      additionalProperties: false
+      required: [code, label]
+      properties:
+        code: {type: string, minLength: 1}
+        label: {type: string, minLength: 1}
+    StaffRestaurantOwner:
+      type: object
+      additionalProperties: false
+      required: [id, revision, email]
+      properties:
+        id: {type: integer}
+        revision: {type: integer, minimum: 1}
+        email: {type: string, format: email}
+    StaffRestaurantServiceLinks:
+      type: object
+      additionalProperties: false
+      required: [delivery_href, drivers_href, legacy_detail_href]
+      properties:
+        delivery_href: {type: string, pattern: '^/api/v1/staff/console/delivery\?restaurant_id=[0-9a-f-]+(?![\s\S])'}
+        drivers_href: {type: string, pattern: '^/api/v1/staff/console/drivers\?fleet=[0-9a-f-]+(?![\s\S])'}
+        legacy_detail_href: {type: string, pattern: '^/api/v1/staff/console\?restaurant_id=[0-9a-f-]+(?![\s\S])'}
+    StaffRestaurantDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slug
+        - title
+        - state
+        - state_label
+        - revision
+        - published
+        - suspended
+        - pending_publication
+        - reason
+        - warnings
+        - name_en
+        - name_ar
+        - description_en
+        - description_ar
+        - email
+        - phone
+        - updated_at
+        - owners
+        - service_links
+      properties:
+        id: {$ref: '#/components/schemas/ID'}
+        slug: {$ref: '#/components/schemas/Slug'}
+        title: {type: string, minLength: 1}
+        state: {$ref: '#/components/schemas/StaffRestaurantState'}
+        state_label: {type: string, minLength: 1}
+        revision: {type: integer, minimum: 1}
+        published: {type: boolean}
+        suspended: {type: boolean}
+        pending_publication: {type: boolean}
+        reason: {type: string}
+        warnings:
+          type: array
+          items: {$ref: '#/components/schemas/StaffRestaurantWarning'}
+        name_en: {type: string}
+        name_ar: {type: string}
+        description_en: {type: string}
+        description_ar: {type: string}
+        email: {type: string}
+        phone: {type: string}
+        updated_at: {type: string, format: date-time}
+        owners:
+          type: array
+          items: {$ref: '#/components/schemas/StaffRestaurantOwner'}
+        service_links: {$ref: '#/components/schemas/StaffRestaurantServiceLinks'}
     ID:
       type: string
       format: uuid

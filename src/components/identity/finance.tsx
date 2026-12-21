@@ -1,6 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  DataTable,
+  EmptyState,
+  ErrorRetryState,
+  LoadingState,
+  LtrValue,
+  Money,
+  NoticeBanner,
+  StatusBadge,
+  type DataTableColumn,
+} from "@/components/dashboard";
 import { api, type Grant, type Session } from "./api";
 
 type Balance = {
@@ -8,10 +19,11 @@ type Balance = {
   cash_owed: string;
   disputed_amount: string;
 };
+type ShiftTrip = Balance & { order_reference: string };
 type Shift = Balance & {
   currency: string;
   earnings_pending_count: number;
-  trips: (Balance & { order_reference: string })[];
+  trips: ShiftTrip[];
 };
 type Props = { grant: Grant; user: Session };
 
@@ -19,13 +31,14 @@ function DriverBalance({ grant, user }: Props) {
   const en = user.language === "en";
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [shifts, setShifts] = useState<Shift[] | null>();
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     api<{ shifts: Shift[] }>(`delivery/balance?grant_id=${grant.id}&start=${day}`, undefined, user.id)
       .then(data => { if (current) setShifts(data.shifts); })
       .catch(() => { if (current) setShifts(null); });
     return () => { current = false; };
-  }, [grant.id, user.id, day]);
+  }, [grant.id, user.id, day, attempt]);
 
   return <fieldset>
     <legend>{en ? "Shift balance" : "رصيد الوردية"}</legend>
@@ -35,27 +48,75 @@ function DriverBalance({ grant, user }: Props) {
         if (date && date !== day) { setShifts(undefined); setDay(date); }
       }} />
     </label>
-    {shifts === undefined ? <p role="status">{en ? "Loading…" : "جار التحميل…"}</p>
-      : shifts === null ? <p role="alert">{en ? "Balance unavailable" : "الرصيد غير متاح"}</p>
-      : !shifts.length ? <p>{en ? "No deliveries on this date" : "لا توجد توصيلات في هذا التاريخ"}</p>
-      : shifts.map(shift => <div key={shift.currency} style={{ overflowX: "auto" }}>
-        <table>
-          <caption>{shift.currency}</caption>
-          <thead><tr>
-            <th>{en ? "Order" : "الطلب"}</th><th>{en ? "Earnings" : "الأرباح"}</th>
-            <th>{en ? "Cash owed" : "النقد المستحق"}</th><th>{en ? "Disputed" : "متنازع عليه"}</th>
-          </tr></thead>
-          <tbody>{shift.trips.map(trip => <tr key={trip.order_reference}>
-            <th scope="row" dir="ltr">{trip.order_reference}</th>
-            <td>{trip.delivery_earnings ?? (en ? "Pending" : "معلق")}</td>
-            <td>{trip.cash_owed}</td><td>{trip.disputed_amount}</td>
-          </tr>)}</tbody>
-          <tfoot><tr><th>{en ? "Total" : "المجموع"}</th>
-            <td>{shift.delivery_earnings}</td><td>{shift.cash_owed}</td><td>{shift.disputed_amount}</td>
-          </tr></tfoot>
-        </table>
-        {shift.earnings_pending_count > 0 && <p>{en ? "Trips awaiting earnings" : "رحلات بانتظار الأرباح"} · {shift.earnings_pending_count}</p>}
-      </div>)}
+    {shifts === undefined ? (
+      <LoadingState label={en ? "Loading…" : "جار التحميل…"} rows={2} />
+    ) : shifts === null ? (
+      <ErrorRetryState
+        title={en ? "Balance unavailable" : "الرصيد غير متاح"}
+        retryLabel={en ? "Retry" : "إعادة المحاولة"}
+        onRetry={() => {
+          setShifts(undefined);
+          setAttempt(value => value + 1);
+        }}
+      />
+    ) : !shifts.length ? (
+      <EmptyState
+        title={en ? "No deliveries on this date" : "لا توجد توصيلات في هذا التاريخ"}
+        icon="Paper"
+      />
+    ) : shifts.map(shift => {
+      const columns: DataTableColumn<ShiftTrip>[] = [
+        {
+          key: "order",
+          header: en ? "Order" : "الطلب",
+          rowHeader: true,
+          dir: "ltr",
+          cell: trip => <LtrValue mono>{trip.order_reference}</LtrValue>,
+          footer: en ? "Total" : "المجموع",
+        },
+        {
+          key: "earnings",
+          header: en ? "Earnings" : "الأرباح",
+          align: "end",
+          cell: trip => trip.delivery_earnings === null
+            ? <StatusBadge tone="warning">{en ? "Pending" : "معلق"}</StatusBadge>
+            : <Money value={trip.delivery_earnings} />,
+          footer: <Money value={shift.delivery_earnings} />,
+        },
+        {
+          key: "cash_owed",
+          header: en ? "Cash owed" : "النقد المستحق",
+          align: "end",
+          cell: trip => <Money value={trip.cash_owed} />,
+          footer: <Money value={shift.cash_owed} />,
+        },
+        {
+          key: "disputed",
+          header: en ? "Disputed" : "متنازع عليه",
+          align: "end",
+          cell: trip => <Money value={trip.disputed_amount} />,
+          footer: <Money value={shift.disputed_amount} />,
+        },
+      ];
+      return (
+        <section key={shift.currency}>
+          <DataTable
+            caption={shift.currency}
+            columns={columns}
+            rows={shift.trips}
+            getRowKey={trip => trip.order_reference}
+            showFooter
+            wide
+            scrollHint={en ? "Scroll horizontally to see all columns" : "مرّر أفقيًا لعرض جميع الأعمدة"}
+          />
+          {shift.earnings_pending_count > 0 && (
+            <NoticeBanner tone="info">
+              {en ? "Trips awaiting earnings" : "رحلات بانتظار الأرباح"} · {shift.earnings_pending_count}
+            </NoticeBanner>
+          )}
+        </section>
+      );
+    })}
   </fieldset>;
 }
 

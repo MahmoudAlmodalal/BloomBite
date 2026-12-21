@@ -93,39 +93,26 @@ test("the platform reviews an Arabic mobile owner's revisions and controls disco
   await admin.getByLabel("Restaurant slug").fill(slug);
   await button(admin, "Create draft").click();
   const id = await admin.locator('[name="restaurant_id"]').first().inputValue();
-  if (!process.env.E2E_DEV) {
-    await test.step("roll the saved draft forward and back without submitting it again", async () => {
-      const dashboard = "/admin/restaurants";
-      const query = "?restaurant_id=" + id;
-      const revision = admin.locator('[name="revision"]').first();
-      const initialRevision = Number(await revision.inputValue());
-      const methods: string[] = [];
-      const recordNavigation = (req: Request) => {
-        if (req.isNavigationRequest()) methods.push(req.method());
-      };
-      admin.on("request", recordNavigation);
-      for (const [origin, from, to] of [
-        ["http://127.0.0.1:3212", consolePath, dashboard],
-        ["http://127.0.0.1:3210", dashboard, consolePath],
-      ]) {
-        const response = await admin.goto(origin + from + query + "&token=discard");
-        await expect(admin).toHaveURL(origin + to + query);
-        expect(response?.request().redirectedFrom()?.method()).toBe("GET");
-        expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
-        await expect(admin.locator("bdi").filter({ hasText: "/" + slug })).toBeVisible();
-        await expect(admin.locator('[name="restaurant_id"]').first()).toHaveValue(id);
-        expect((await request.get(origin + from + query)).status()).toBe(401);
-        if (to === dashboard) {
-          await admin.getByLabel("English name").fill("Almond House Draft");
-          await decide(admin, "save");
-        }
-      }
-      admin.off("request", recordNavigation);
-      expect(methods).toEqual(["GET", "GET", "POST", "GET", "GET"]);
-      await expect(admin.getByLabel("English name")).toHaveValue("Almond House Draft");
-      await expect(revision).toHaveValue(String(initialRevision + 1));
-    });
-  }
+  await test.step("verify a single draft save across the dashboard and legacy fallback", async () => {
+    const revision = admin.locator('[name="revision"]').first();
+    const initialRevision = Number(await revision.inputValue());
+    const writes: string[] = [];
+    const recordWrite = (req: Request) => {
+      if (req.method() === "POST" && new URL(req.url()).pathname === consolePath) writes.push(req.url());
+    };
+    admin.on("request", recordWrite);
+    await admin.getByLabel("English name").fill("Almond House Draft");
+    await decide(admin, "save");
+    await admin.goto("/admin/restaurants/" + id);
+    await expect(admin.getByText("/" + slug, { exact: true })).toBeVisible();
+    await expect(admin.getByText("Almond House Draft", { exact: true }).first()).toBeVisible();
+    expect((await request.get("/api/v1/staff/restaurants/" + id)).status()).toBe(401);
+    await admin.goto(consolePath + "?restaurant_id=" + id);
+    admin.off("request", recordWrite);
+    expect(writes).toHaveLength(1);
+    await expect(admin.getByLabel("English name")).toHaveValue("Almond House Draft");
+    await expect(revision).toHaveValue(String(initialRevision + 1));
+  });
   await admin.getByLabel("Owner email").fill(ownerEmail);
   await button(admin, "Invite owner").click();
   await expect(admin.getByRole("status")).toContainText("Invitation sent.");

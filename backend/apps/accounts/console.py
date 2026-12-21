@@ -16,6 +16,7 @@ from apps.delivery.models import fleet_enabled
 
 from . import core
 from .onboarding import run_action
+from .rollout import maybe_redirect_console
 
 STATES = {
     "draft": ("Draft", "مسودة"),
@@ -160,6 +161,13 @@ def restaurant_console(request):
             restaurant = Restaurant.objects.get(pk=UUID(str(data.get("restaurant_id"))))
         except (ValueError, Restaurant.DoesNotExist):
             return core.error("not_found", 404)
+
+    if not posting:
+        target = f"/admin/restaurants/{restaurant.pk}" if restaurant else "/admin/restaurants"
+        allowed = () if restaurant else ("state", "page")
+        redirect = maybe_redirect_console(request, "onboarding", target, allowed_params=allowed)
+        if redirect is not None:
+            return redirect
 
     context = {}
     status = 200
