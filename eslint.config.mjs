@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     "backend/scripts/generated/**",
     "mobile/.dart_tool/**",
     "mobile/build/**",
+    "playwright-report/**",
+    "test-results/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

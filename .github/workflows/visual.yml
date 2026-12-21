@@ -1,0 +1,68 @@
+name: Visual regression
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      demonstrate_regression:
+        description: Enable VISUAL_REGRESSION_MUTATION=1 to confirm CI fails and publishes a readable diff
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    name: Bilingual visual regression (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install pinned Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify visual fixture contracts
+        run: node --experimental-strip-types --test visual/visual-helpers.test.mjs
+      - name: Build Next.js production bundle
+        run: npm run build
+      - name: Run visual regression checks
+        env:
+          CI: "1"
+          VISUAL_REGRESSION_MUTATION: ${{ inputs.demonstrate_regression && '1' || '0' }}
+        run: npx playwright test --config=playwright.visual.config.ts --update-snapshots=none
+      - name: Write diff summary
+        if: failure()
+        env:
+          DEMONSTRATE_REGRESSION: ${{ inputs.demonstrate_regression && '1' || '0' }}
+        run: |
+          {
+            echo "## Visual regression check failed"
+            if [[ "$DEMONSTRATE_REGRESSION" == "1" ]]; then
+              echo "- Deliberate mutation drill (\`VISUAL_REGRESSION_MUTATION=1\`) failed as expected."
+            else
+              echo "- One or more screenshots differed from committed baselines (or baselines are missing)."
+            fi
+            echo "- Download artifact \`visual-regression-diff-${{ github.run_id }}-${{ github.run_attempt }}\` to inspect:"
+            echo "  - \`playwright-report/visual/\` (interactive expected/actual/diff slider)"
+            echo "  - \`test-results/visual/\` (raw diff PNGs and failure traces)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload readable diff report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-diff-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/visual/
+            test-results/visual/
+          retention-days: 14
+          if-no-files-found: warn
