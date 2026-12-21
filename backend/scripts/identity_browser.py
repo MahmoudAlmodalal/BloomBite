@@ -338,6 +338,17 @@ def main():
                 email, os.environ["BB02_PASSWORD"], is_verified=True, language="en"
             )
             dispatcher.grants.create(role="platform", operations=True)
+        for name, capability in (
+            ("budget-reviewer", "operations"),
+            ("budget-stale", "operations"),
+            ("budget-ar", "operations"),
+        ):
+            arabic = name.endswith("-ar")
+            person = User.objects.create(
+                email=f"{name}@example.test", password=reviewer.password, is_verified=True,
+                language="ar" if arabic else "en", theme="dark" if arabic else "light",
+            )
+            person.grants.create(role="platform", **{capability: True})
         admin_overview = User.objects.create_user(
             "admin-overview@example.test",
             os.environ["BB02_PASSWORD"],

@@ -57,11 +57,13 @@ def _complete(application):
     return all(getattr(application, key).strip() for key in PROFILE_FIELDS)
 
 
-def _warnings(restaurant, application):
+def _warnings(restaurant, application, has_owner):
     warnings = []
     if not _complete(application):
         warnings.append("incomplete_profile")
-    if not restaurant.grant_set.active_members().filter(member_role="owner").exists():
+    if has_owner is None:
+        has_owner = restaurant.grant_set.active_members().filter(member_role="owner").exists()
+    if not has_owner:
         warnings.append("no_owner")
     if not restaurant.sections.filter(is_visible=True, items__is_visible=True).exists():
         warnings.append("no_menu")
@@ -73,7 +75,7 @@ def _warnings(restaurant, application):
     return warnings
 
 
-def profile_data(restaurant):
+def profile_data(restaurant, *, has_owner=None):
     application = _application(restaurant)
     return {
         "id": str(restaurant.pk),
@@ -84,7 +86,7 @@ def profile_data(restaurant):
         "revision": application.revision,
         "reason": application.reason,
         "pending_publication": application.pending_publication,
-        "warnings": _warnings(restaurant, application),
+        "warnings": _warnings(restaurant, application, has_owner),
         **{key: getattr(application, key) for key in PROFILE_FIELDS},
     }
 

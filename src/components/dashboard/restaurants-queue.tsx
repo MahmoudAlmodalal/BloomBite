@@ -6,7 +6,11 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { clearDevice } from "@/components/identity/api";
 import { useAdminShell } from "./admin-shell";
 import {
+  buildIdentityScopeKey,
+  buildRestaurantsReadKey,
   isAbortError,
+  QUEUE_DEFAULT_PAGE_SIZE,
+  QUEUE_MAX_PAGE_SIZE,
   readStaffRestaurants,
   RequestError,
   type StaffRestaurantQueue,
@@ -40,13 +44,14 @@ const STATE_TONES: Record<StaffRestaurantState, StatusTone> = {
   approved: "success",
 };
 
+const DEFAULT_PAGE_SIZE = String(QUEUE_DEFAULT_PAGE_SIZE);
 const PAGE_SIZE_OPTIONS = ["10", "20", "30", "50"] as const;
 
 function buildQueueHref(params: { state?: string; page?: string; page_size?: string }): string {
   const sp = new URLSearchParams();
   if (params.state) sp.set("state", params.state);
   if (params.page && params.page !== "1") sp.set("page", params.page);
-  if (params.page_size && params.page_size !== "30") sp.set("page_size", params.page_size);
+  if (params.page_size && params.page_size !== DEFAULT_PAGE_SIZE) sp.set("page_size", params.page_size);
   const qs = sp.toString();
   return qs ? `/admin/restaurants?${qs}` : "/admin/restaurants";
 }
@@ -58,7 +63,7 @@ function buildDetailHref(
   const sp = new URLSearchParams();
   if (params.state) sp.set("state", params.state);
   if (params.page && params.page !== "1") sp.set("page", params.page);
-  if (params.page_size && params.page_size !== "30") sp.set("page_size", params.page_size);
+  if (params.page_size && params.page_size !== DEFAULT_PAGE_SIZE) sp.set("page_size", params.page_size);
   const qs = sp.toString();
   return qs ? `/admin/restaurants/${encodeURIComponent(id)}?${qs}` : `/admin/restaurants/${encodeURIComponent(id)}`;
 }
@@ -90,8 +95,8 @@ function errorMessage(code: string, en: boolean): string {
   }
   if (code === "invalid_page_size") {
     return en
-      ? "The requested page size must be between 1 and 50."
-      : "عدد العناصر في الصفحة يجب أن يكون بين 1 و50.";
+      ? `The requested page size must be between 1 and ${QUEUE_MAX_PAGE_SIZE}.`
+      : `عدد العناصر في الصفحة يجب أن يكون بين 1 و${QUEUE_MAX_PAGE_SIZE}.`;
   }
   if (code === "invalid_query") {
     return en
@@ -106,18 +111,17 @@ function errorMessage(code: string, en: boolean): string {
 export function RestaurantsQueue() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { session, overview, en } = useAdminShell();
+  const { session, overview, reads, en } = useAdminShell();
   const stateSelectId = useId();
   const pageSizeSelectId = useId();
 
   const canReview = overview.capabilities.operations;
-  const scopeKey = `${session.id}:${session.grant_id ?? "none"}`;
+  const scopeKey = buildIdentityScopeKey(session.id, session.grant_id);
 
   const stateParam = searchParams.get("state") ?? "";
   const pageParam = searchParams.get("page") ?? "1";
-  const pageSizeParam = searchParams.get("page_size") ?? "30";
+  const pageSizeParam = searchParams.get("page_size") ?? DEFAULT_PAGE_SIZE;
   const queryKey = `${stateParam}|${pageParam}|${pageSizeParam}`;
-
   const [stateDraftOverride, setStateDraftOverride] = useState<{
     forQuery: string;
     value: string;
@@ -159,14 +163,18 @@ export function RestaurantsQueue() {
     const epoch = ++epochRef.current;
 
     async function run() {
+      const requestQuery = {
+        state: stateParam || undefined,
+        page: pageParam && pageParam !== "1" ? pageParam : undefined,
+        page_size:
+          pageSizeParam && pageSizeParam !== DEFAULT_PAGE_SIZE ? pageSizeParam : undefined,
+      };
+      const resourceKey = buildRestaurantsReadKey(requestQuery);
       try {
-        const data = await readStaffRestaurants(
-          {
-            state: stateParam || undefined,
-            page: pageParam && pageParam !== "1" ? pageParam : undefined,
-            page_size: pageSizeParam && pageSizeParam !== "30" ? pageSizeParam : undefined,
-          },
-          session.id,
+        const data = await reads.read(
+          scopeKey,
+          resourceKey,
+          signal => readStaffRestaurants(requestQuery, session.id, signal),
           controller.signal,
         );
         if (controller.signal.aborted || epoch !== epochRef.current) return;
@@ -196,7 +204,7 @@ export function RestaurantsQueue() {
       controller.abort();
       epochRef.current += 1;
     };
-  }, [canReview, session.id, scopeKey, stateParam, pageParam, pageSizeParam, queryKey, refreshTick]);
+  }, [canReview, reads, session.id, scopeKey, stateParam, pageParam, pageSizeParam, queryKey, refreshTick]);
 
   const queue =
     loaded && loaded.scopeKey === scopeKey && loaded.queryKey === queryKey ? loaded.data : null;
@@ -421,6 +429,7 @@ export function RestaurantsQueue() {
           errorCode={activeError.status ? String(activeError.status) : undefined}
           retryLabel={en ? "Retry" : "إعادة المحاولة"}
           onRetry={() => {
+            reads.invalidate(scopeKey, "restaurants?");
             setFailure(null);
             setRefreshTick(tick => tick + 1);
           }}

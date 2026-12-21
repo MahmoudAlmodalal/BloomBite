@@ -17,6 +17,10 @@ import { appRoot, clearDevice, replaceSession, sessionChannel } from "@/componen
 import { DashboardShell, type DashboardNavItem } from "./shell";
 import { AccessDeniedState, ErrorRetryState, LoadingState, NoticeBanner } from "./feedback";
 import {
+  ADMIN_OVERVIEW_READ_KEY,
+  buildIdentityScopeKey,
+  createInFlightReadCoordinator,
+  DASHBOARD_SESSION_READ_KEY,
   isAbortError,
   logoutDashboardSession,
   readAdminOverview,
@@ -26,6 +30,7 @@ import {
   type AdminOverview,
   type DashboardGrant,
   type DashboardSession,
+  type InFlightReadCoordinator,
 } from "./api";
 import { buildDashboardSectionHref, dashboardPathFromLocation } from "./paths";
 import { getAdminSectionMeta } from "./admin-sections";
@@ -40,6 +45,8 @@ export type AdminShellContextValue = {
   session: DashboardSession;
   overview: AdminOverview;
   activeGrant: DashboardGrant;
+  scopeKey: string;
+  reads: InFlightReadCoordinator;
   en: boolean;
   lang: "ar" | "en";
   dir: "rtl" | "ltr";
@@ -83,23 +90,34 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
 
+  const reads = useMemo(() => createInFlightReadCoordinator(), []);
   const controllerRef = useRef<AbortController | null>(null);
   const epochRef = useRef(0);
   const expectedScopeRef = useRef<string | null>(null);
 
-  const abortAndClear = useCallback((nextPhase: AdminPhase = "loading") => {
-    controllerRef.current?.abort();
-    controllerRef.current = null;
-    epochRef.current += 1;
-    expectedScopeRef.current = null;
-    setSwitching(false);
-    setSession(null);
-    setOverview(null);
-    setPendingPlatformGrant(null);
-    setSwitchError(null);
-    setErrorCode(undefined);
-    setPhase(nextPhase);
-  }, []);
+  useEffect(() => {
+    return () => {
+      reads.clear();
+    };
+  }, [reads]);
+
+  const abortAndClear = useCallback(
+    (nextPhase: AdminPhase = "loading") => {
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      epochRef.current += 1;
+      expectedScopeRef.current = null;
+      reads.clear();
+      setSwitching(false);
+      setSession(null);
+      setOverview(null);
+      setPendingPlatformGrant(null);
+      setSwitchError(null);
+      setErrorCode(undefined);
+      setPhase(nextPhase);
+    },
+    [reads],
+  );
 
   const redirectToSignIn = useCallback(() => {
     abortAndClear("loading");
@@ -109,17 +127,21 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const load = useCallback((preserveSwitchError = false) => {
-    controllerRef.current?.abort();
-    epochRef.current += 1;
-    setSwitching(false);
-    if (!preserveSwitchError) setSwitchError(null);
-    setErrorCode(undefined);
-    setOverview(null);
-    setPendingPlatformGrant(null);
-    setPhase("loading");
-    setRefreshTick(tick => tick + 1);
-  }, []);
+  const load = useCallback(
+    (preserveSwitchError = false) => {
+      controllerRef.current?.abort();
+      epochRef.current += 1;
+      reads.clear();
+      setSwitching(false);
+      if (!preserveSwitchError) setSwitchError(null);
+      setErrorCode(undefined);
+      setOverview(null);
+      setPendingPlatformGrant(null);
+      setPhase("loading");
+      setRefreshTick(tick => tick + 1);
+    },
+    [reads],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,11 +150,17 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
     async function run() {
       try {
-        const nextSession = await readDashboardSession(controller.signal);
+        const nextSession = await reads.read(
+          "session:current",
+          DASHBOARD_SESSION_READ_KEY,
+          signal => readDashboardSession(signal),
+          controller.signal,
+        );
         if (controller.signal.aborted || epoch !== epochRef.current) return;
 
-        const scopeKey = `${nextSession.id}:${nextSession.grant_id ?? "none"}`;
+        const scopeKey = buildIdentityScopeKey(nextSession.id, nextSession.grant_id);
         if (expectedScopeRef.current && expectedScopeRef.current !== scopeKey) {
+          reads.clear();
           setSession(null);
           setOverview(null);
         }
@@ -155,7 +183,12 @@ function AdminShellInner({ children }: { children: ReactNode }) {
           return;
         }
 
-        const nextOverview = await readAdminOverview(nextSession.id, controller.signal);
+        const nextOverview = await reads.read(
+          scopeKey,
+          ADMIN_OVERVIEW_READ_KEY,
+          signal => readAdminOverview(nextSession.id, signal),
+          controller.signal,
+        );
         if (
           controller.signal.aborted ||
           epoch !== epochRef.current ||
@@ -192,7 +225,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       controller.abort();
       epochRef.current += 1;
     };
-  }, [refreshTick, abortAndClear]);
+  }, [refreshTick, abortAndClear, reads]);
 
   useEffect(() => {
     function handleStorage(event: StorageEvent) {
@@ -246,6 +279,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       }
 
       controllerRef.current?.abort();
+      reads.clear();
       const epoch = ++epochRef.current;
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -257,6 +291,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       try {
         await selectDashboardWorkspace(grantId, session.id, controller.signal);
         if (controller.signal.aborted || epoch !== epochRef.current) return;
+        reads.clear();
 
         // replaceSession clears device storage and broadcasts bloombite-session after POST commits.
         if (target.role === "customer") {
@@ -291,7 +326,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         }
       }
     },
-    [session, currentPath, en, load, redirectToSignIn],
+    [session, currentPath, en, load, reads, redirectToSignIn],
   );
 
   const handleSignOut = useCallback(async () => {
@@ -445,7 +480,9 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               en={en}
               onUnauthorized={redirectToSignIn}
               onVerified={async signal => {
+                reads.clear();
                 await selectDashboardWorkspace(pendingPlatformGrant.id, session.id, signal);
+                reads.clear();
                 replaceSession(currentPath);
               }}
               onCancel={() => {
@@ -493,6 +530,8 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             session,
             overview,
             activeGrant,
+            scopeKey: buildIdentityScopeKey(session.id, session.grant_id),
+            reads,
             en,
             lang,
             dir,

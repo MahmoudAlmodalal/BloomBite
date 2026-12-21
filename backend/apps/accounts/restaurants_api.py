@@ -152,8 +152,11 @@ def _restaurant_detail_dispatch(request):
     if restaurant is None:
         return core.error("not_found", 404)
 
+    return _private_json(restaurant_detail_payload(restaurant, request))
+
+
+def restaurant_detail_payload(restaurant, request):
     locale = 0 if request.identity.language == "en" else 1
-    profile = profile_data(restaurant)
     application = getattr(restaurant, "application", None)
     updated_at = application.updated_at if application else restaurant.updated_at
     owners = (
@@ -163,8 +166,9 @@ def _restaurant_detail_dispatch(request):
         .only("id", "revision", "user__email")
         .order_by("id")
     )
+    profile = profile_data(restaurant, has_owner=bool(owners))
     title = (profile["name_en"] if locale == 0 else profile["name_ar"]) or restaurant.slug
-    return _private_json(
+    return (
         {
             "id": profile["id"],
             "slug": profile["slug"],

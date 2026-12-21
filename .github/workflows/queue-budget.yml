@@ -1,0 +1,93 @@
+name: Queue budget
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  unit-budget:
+    name: Coalescing and budget unit checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --experimental-strip-types --test tests/queue-budget.test.mjs
+      - run: >-
+          npx eslint
+          src/components/dashboard/reads.ts
+          src/components/dashboard/api.ts
+          src/components/dashboard/admin-shell.tsx
+          src/components/dashboard/restaurants-queue.tsx
+          src/components/dashboard/restaurant-detail.tsx
+          e2e/identity-queue-budget.spec.ts
+          tests/queue-budget.test.mjs
+
+  django-budget:
+    name: Seeded Django queue budgets
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_ENV: test
+      DJANGO_SECRET_KEY: isolated-budget-tests
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run --locked pytest -q apps/accounts/tests/test_queue_budget.py apps/accounts/tests/test_restaurants_queue_contract.py
+
+  browser-budget:
+    name: Seeded browser queue journey budget
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_ENV: test
+      DJANGO_SECRET_KEY: isolated-budget-tests
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - working-directory: backend
+        run: uv sync --locked
+      - run: npm run build
+      - run: npx playwright test -c playwright.identity.config.ts e2e/identity-queue-budget.spec.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: queue-budget-playwright-results
+          path: test-results/
+          if-no-files-found: ignore

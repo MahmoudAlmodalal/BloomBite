@@ -6,7 +6,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { clearDevice } from "@/components/identity/api";
 import { useAdminShell } from "./admin-shell";
 import {
+  buildIdentityScopeKey,
+  buildRestaurantDetailReadKey,
   isAbortError,
+  QUEUE_DEFAULT_PAGE_SIZE,
+  QUEUE_MAX_PAGE,
+  QUEUE_MAX_PAGE_SIZE,
   readStaffRestaurant,
   RequestError,
   type StaffRestaurantDetail,
@@ -39,8 +44,13 @@ function buildBackHref(searchParams: URLSearchParams): string {
   const page = searchParams.get("page") ?? "";
   const pageSize = searchParams.get("page_size") ?? "";
   if (VALID_STATES.has(state)) sp.set("state", state);
-  if (/^\d+$/.test(page) && Number(page) > 1 && Number(page) <= 10000) sp.set("page", page);
-  if (/^\d+$/.test(pageSize) && Number(pageSize) >= 1 && Number(pageSize) <= 50 && pageSize !== "30") {
+  if (/^\d+$/.test(page) && Number(page) > 1 && Number(page) <= QUEUE_MAX_PAGE) sp.set("page", page);
+  if (
+    /^\d+$/.test(pageSize) &&
+    Number(pageSize) >= 1 &&
+    Number(pageSize) <= QUEUE_MAX_PAGE_SIZE &&
+    pageSize !== String(QUEUE_DEFAULT_PAGE_SIZE)
+  ) {
     sp.set("page_size", pageSize);
   }
   const qs = sp.toString();
@@ -54,11 +64,12 @@ function formatUtcTimestamp(iso: string): string {
 export function RestaurantDetail() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const { session, overview, en } = useAdminShell();
+  const { session, overview, reads, en } = useAdminShell();
 
   const restaurantId = typeof params?.id === "string" ? params.id : "";
   const canReview = overview.capabilities.operations;
-  const scopeKey = `${session.id}:${session.grant_id ?? "none"}`;
+  const scopeKey = buildIdentityScopeKey(session.id, session.grant_id);
+  const resourceKey = buildRestaurantDetailReadKey(restaurantId);
   const backHref = useMemo(() => buildBackHref(searchParams), [searchParams]);
   const backHrefRef = useRef(backHref);
   useEffect(() => {
@@ -87,7 +98,12 @@ export function RestaurantDetail() {
 
     async function run() {
       try {
-        const data = await readStaffRestaurant(restaurantId, session.id, controller.signal);
+        const data = await reads.read(
+          scopeKey,
+          resourceKey,
+          signal => readStaffRestaurant(restaurantId, session.id, signal),
+          controller.signal,
+        );
         if (controller.signal.aborted || epoch !== epochRef.current) return;
         setFailure(null);
         setLoaded({ scopeKey, restaurantId, data });
@@ -117,7 +133,7 @@ export function RestaurantDetail() {
       controller.abort();
       epochRef.current += 1;
     };
-  }, [canReview, isValidUuid, restaurantId, session.id, scopeKey, refreshTick]);
+  }, [canReview, isValidUuid, reads, resourceKey, restaurantId, session.id, scopeKey, refreshTick]);
 
   const detail =
     loaded && loaded.scopeKey === scopeKey && loaded.restaurantId === restaurantId
@@ -128,7 +144,6 @@ export function RestaurantDetail() {
       ? failure
       : null;
   const isLoading = canReview && isValidUuid && !detail && !activeError;
-
   if (!canReview) {
     return (
       <AccessDeniedState
@@ -213,6 +228,7 @@ export function RestaurantDetail() {
           errorCode={activeError.status ? String(activeError.status) : undefined}
           retryLabel={en ? "Retry" : "إعادة المحاولة"}
           onRetry={() => {
+            reads.invalidate(scopeKey, resourceKey);
             setFailure(null);
             setRefreshTick(tick => tick + 1);
           }}
