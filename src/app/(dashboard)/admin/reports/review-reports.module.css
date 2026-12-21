@@ -1,0 +1,166 @@
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.headingBlock {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h2);
+  line-height: var(--bb-type-heading-h2--line-height);
+  font-weight: var(--bb-type-heading-h2--font-weight);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.reportCard {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  padding-block: var(--spacing-bb-20);
+  padding-inline: var(--spacing-bb-20);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  min-inline-size: 0;
+}
+
+.reportHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.restaurantTitle {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+  overflow-wrap: anywhere;
+}
+
+.reportColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.subPanel {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  padding-block: var(--spacing-bb-16);
+  padding-inline: var(--spacing-bb-16);
+  background: var(--bb-background-secondary);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-lg);
+  min-inline-size: 0;
+  align-content: start;
+}
+
+.subHeading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-large);
+  line-height: var(--bb-type-label-large--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+}
+
+.bodyText {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+  overflow-wrap: anywhere;
+}
+
+.metaText {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-label-small);
+  line-height: var(--bb-type-label-small--line-height);
+  overflow-wrap: anywhere;
+}
+
+.decisionForm {
+  display: grid;
+  gap: var(--spacing-bb-12);
+  padding-block-start: var(--spacing-bb-12);
+  border-block-start: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  min-inline-size: 0;
+}
+
+.decisionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
+
+.textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: calc(var(--bb-size-touchtarget) * 1.75);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+  resize: vertical;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--bb-border-focus);
+  outline-offset: 2px;
+}
+
+.resolvedBox {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  padding-block-start: var(--spacing-bb-12);
+  border-block-start: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  min-inline-size: 0;
+}
+
+.auditSection {
+  display: grid;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.auditHeading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+}
+
+@media (min-width: 768px) {
+  .reportColumns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
