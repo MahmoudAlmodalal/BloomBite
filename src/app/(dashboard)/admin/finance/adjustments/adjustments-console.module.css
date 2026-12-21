@@ -1,0 +1,132 @@
+/* Admin financial adjustments console — strictly Figma tokens and logical CSS. */
+
+.stack {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.compactStack {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-inline-size: 0;
+}
+
+.sectionCard {
+  display: grid;
+  gap: var(--spacing-bb-12);
+  padding-block: var(--spacing-bb-16);
+  padding-inline: var(--spacing-bb-16);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  min-inline-size: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-8);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+}
+
+.controlInput {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.controlInput:focus-visible {
+  outline: 2px solid var(--bb-border-brand);
+  outline-offset: 2px;
+}
+
+.metaText {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+}
+
+.historyList {
+  margin: 0;
+  padding-inline-start: var(--spacing-bb-16);
+  display: grid;
+  gap: var(--spacing-bb-4);
+  font-size: var(--bb-type-body-small);
+  color: var(--bb-text-secondary);
+}
+
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
+
+.touchLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-inline: var(--spacing-bb-8);
+  border-radius: var(--radius-bb-md);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-small);
+  font-weight: var(--bb-type-label-small--font-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.touchLink:focus-visible {
+  outline: 2px solid var(--bb-border-brand);
+  outline-offset: 2px;
+}
+
+.balanceCheck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-8);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-background-secondary);
+  font-size: var(--bb-type-body-small);
+}
+
+.paginationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
