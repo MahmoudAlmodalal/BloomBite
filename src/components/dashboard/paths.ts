@@ -58,6 +58,7 @@ export function resolveDashboardReturnTo(raw: string | null): string | null {
   const isAdmin = normalizedPath === "/admin" || normalizedPath.startsWith("/admin/");
   const isWorkspace = normalizedPath === "/workspace" || normalizedPath.startsWith("/workspace/");
   if (!isAdmin && !isWorkspace) return null;
+  if (normalizedPath === "/admin/customers") return normalizedPath;
 
   const cleanParams = new URLSearchParams();
   for (const [key, value] of parsed.searchParams) {
