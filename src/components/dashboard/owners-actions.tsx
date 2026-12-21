@@ -322,7 +322,7 @@ export function OwnerActions({
                 {ownerCount > 1 && (
                   <Button
                     variant="destructive"
-                    size="sm"
+                    size="md"
                     width="content"
                     type="button"
                     disabled={busyAction !== null || !canMutate}

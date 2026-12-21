@@ -29,7 +29,7 @@ All 15 groups default to **`off`** until parity is verified for that group.
 
 | Group | Default | Legacy Django Routes | Legacy Templates / HTML | Target Next.js Group | Migration Issues |
 | --- | --- | --- | --- | --- | --- |
-| `overview` | `off` | `/api/v1/staff/console` (landing / workspace switch) | `accounts/console_base.html` (shared nav) | `/admin` | #127 |
+| `overview` | `off` | `/api/v1/staff/console` (landing / workspace switch) | `accounts/console_base.html` (shared nav) | `/admin` | #127 | — **wired** for staff, audit and customer lookup
 | `onboarding` | `off` | `/api/v1/staff/console` (GET queue & `?restaurant_id=<uuid>`) — **wired** | `accounts/console_queue.html`, `accounts/console_detail.html`, `accounts/console_fields.html` | `/admin/restaurants`, `/admin/restaurants/<uuid>` | #128, #131, #132, #133, #134 |
 | `platform_admin` | `off` | `/api/v1/staff/console/admin`, `/api/v1/staff/console/support`, `/api/v1/staff/console/audit` | `accounts/platform_admin.html`, `accounts/platform_support.html`, `accounts/platform_audit.html` | `/admin/staff`, `/admin/customers`, `/admin/audit` | #135, #136, #137 |
 | `workspace` | `off` | `/api/v1/workspace/*` (menu, profile, team, hours, pause, orders, alerts, delivery, reviews, statements) | Shared console chrome / workspace APIs | `/workspace/*` | #138, #139, #140, #141 |
@@ -46,6 +46,8 @@ All 15 groups default to **`off`** until parity is verified for that group.
 | `payment_simulator` | `off` | `/api/v1/payments/simulator/<uuid:attempt_id>` | Python-generated HTML in `backend/apps/orders/hosted_simulator.py` | `(payment)` simulator route | #162 |
 
 ## Safety Guarantees
+
+For a fallback rehearsal, add `legacy=1` to a legacy GET URL. This skips the redirect after Django checks the session and permissions. It does not change write handling.
 
 1. **Auth, MFA, and capabilities run before redirect.** In `restaurant_console`, `console_denial(request, "operations")` and `restaurant_id` validation run first. Unauthenticated callers receive `401`, unauthorized / no-MFA / native Bearer callers receive `403`, and invalid/missing UUIDs receive `404` regardless of flag state.
 2. **Read-only redirects only.** `maybe_redirect_console` redirects only `GET` and `HEAD`. `POST`, `PUT`, `PATCH`, and `DELETE` are never redirected or replayed; mutations execute identically in both modes.
