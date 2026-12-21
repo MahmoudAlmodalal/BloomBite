@@ -1,0 +1,190 @@
+/* Delayed payment reconciliation view — logical CSS & design tokens only. */
+
+.stack {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.compactStack {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.card {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  padding-block: var(--spacing-bb-16);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-surface-card);
+  min-inline-size: 0;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.cardTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h4);
+  line-height: var(--bb-type-heading-h4--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+  overflow-wrap: anywhere;
+}
+
+.sectionHeading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-label-medium--font-weight);
+}
+
+.timelineList {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.timelineItem {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-background-secondary);
+  min-inline-size: 0;
+}
+
+.timelineItemFlagged {
+  border-inline-start-width: 3px;
+  border-inline-start-color: var(--bb-border-brand);
+}
+
+.timelineMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+  overflow-wrap: anywhere;
+}
+
+.checksList {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.checkItem {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-background-secondary);
+  min-inline-size: 0;
+}
+
+.checkReason {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+  overflow-wrap: anywhere;
+}
+
+.reconcileForm {
+  display: grid;
+  gap: var(--spacing-bb-12);
+  padding-block-start: var(--spacing-bb-12);
+  border-block-start: var(--bb-border-width-default) solid var(--bb-border-default);
+  min-inline-size: 0;
+}
+
+.controlInput,
+.controlTextarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.controlTextarea {
+  min-block-size: 84px;
+  resize: vertical;
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  font-weight: var(--bb-type-label-medium--font-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
+
+.paginationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.mutedText {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+  overflow-wrap: anywhere;
+}
