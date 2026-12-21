@@ -1,5 +1,8 @@
 "use client";
 
+import { ReviewActions } from "./review-actions";
+import { OwnerActions } from "./owners-actions";
+import { VisibilityActions } from "./visibility-actions";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -144,6 +147,12 @@ export function RestaurantDetail() {
       ? failure
       : null;
   const isLoading = canReview && isValidUuid && !detail && !activeError;
+  function refreshDetail() {
+    reads.invalidate(scopeKey, resourceKey);
+    setFailure(null);
+    setRefreshTick(tick => tick + 1);
+  }
+
   if (!canReview) {
     return (
       <AccessDeniedState
@@ -188,7 +197,12 @@ export function RestaurantDetail() {
           {en ? "Back to queue" : "العودة إلى القائمة"}
         </Link>
         {detail && (
-          <a className={styles.utilityLink} href={detail.service_links.legacy_detail_href}>
+          <Link className={styles.utilityLink} href={`/admin/restaurants/drafts?restaurant_id=${detail.id}${backHref.replace("/admin/restaurants", "").replace("?", "&")}`}>
+            {en ? "Profile draft" : "مسودة الملف"}
+          </Link>
+        )}
+        {detail && (
+          <a className={styles.utilityLink} href={detail.service_links.legacy_detail_href + "&legacy=1"}>
             {en ? "Open in legacy console (actions)" : "فتح في اللوحة الحالية (إجراءات)"}
           </a>
         )}
@@ -280,8 +294,8 @@ export function RestaurantDetail() {
             title={en ? "Authorized profile details" : "تفاصيل الملف المصرّح بها"}
             description={
               en
-                ? "Read-only view for onboarding review. Editing, approval, and publication actions stay in the legacy console until migrated."
-                : "عرض للقراءة فقط لمراجعة الانضمام. تبقى إجراءات التعديل والاعتماد والنشر في اللوحة الحالية حتى اكتمال النقل."
+                ? "Open the profile draft to edit details. Use the controls below for review and publication."
+                : "افتح مسودة الملف لتعديل التفاصيل. استخدم الأدوات أدناه للمراجعة والنشر."
             }
             columns={3}
             items={[
@@ -362,29 +376,9 @@ export function RestaurantDetail() {
             </div>
           </section>
 
-          <section className={baseStyles.surfaceCard}>
-            <div className={baseStyles.cardHeader}>
-              <h2 className={baseStyles.cardTitle}>
-                {en ? "Active owners" : "الملاك النشطون"}
-              </h2>
-            </div>
-            {detail.owners.length > 0 ? (
-              <ul className={styles.detailList}>
-                {detail.owners.map(owner => (
-                  <li key={owner.id} className={styles.detailListItem}>
-                    <LtrValue>{owner.email}</LtrValue>
-                    <StatusBadge tone="neutral">
-                      <LtrValue mono>{`rev ${owner.revision}`}</LtrValue>
-                    </StatusBadge>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={baseStyles.cardDescription}>
-                {en ? "No active owner assigned yet." : "لا يوجد مالك نشط بعد."}
-              </p>
-            )}
-          </section>
+          <OwnerActions detail={detail} onRefresh={refreshDetail} />
+          <ReviewActions detail={detail} onRefresh={refreshDetail} />
+          <VisibilityActions detail={detail} onRefresh={refreshDetail} />
         </>
       )}
     </div>

@@ -122,6 +122,12 @@ export function RestaurantsQueue() {
   const pageParam = searchParams.get("page") ?? "1";
   const pageSizeParam = searchParams.get("page_size") ?? DEFAULT_PAGE_SIZE;
   const queryKey = `${stateParam}|${pageParam}|${pageSizeParam}`;
+  const draftHref = buildQueueHref({
+    state: VALID_STATES.find(state => state === stateParam),
+    page: /^[1-9]\d{0,3}$|^10000$/.test(pageParam) ? pageParam : undefined,
+    page_size: PAGE_SIZE_OPTIONS.find(size => size === pageSizeParam),
+  }).replace("/admin/restaurants", "/admin/restaurants/drafts");
+
   const [stateDraftOverride, setStateDraftOverride] = useState<{
     forQuery: string;
     value: string;
@@ -309,11 +315,9 @@ export function RestaurantsQueue() {
           <Link className={styles.utilityLink} href="/admin">
             {en ? "Admin overview" : "لوحة الإدارة"}
           </Link>
-          {/* Full-page navigation required for Django-proxied HTML (never RSC-prefetch). */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className={styles.utilityLink} href="/api/v1/staff/console">
-            {en ? "Legacy console (writes)" : "اللوحة الحالية (تعديل)"}
-          </a>
+          <Link className={styles.utilityLink} href={draftHref}>
+            {en ? "Create draft" : "إنشاء مسودة"}
+          </Link>
         </div>
       </div>
 
@@ -470,10 +474,6 @@ export function RestaurantsQueue() {
                         {en ? "Clear filters" : "مسح الفلاتر"}
                       </Link>
                     )}
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a className={styles.utilityLink} href="/api/v1/staff/console">
-                      {en ? "Create draft in legacy console" : "إنشاء مسودة في اللوحة الحالية"}
-                    </a>
                   </div>
                 }
               />
