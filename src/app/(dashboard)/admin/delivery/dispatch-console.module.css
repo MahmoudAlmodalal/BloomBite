@@ -1,0 +1,159 @@
+/* Admin dispatch and delivery zones console — Figma tokens, logical CSS only. */
+
+.tabRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.tabLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  font-weight: var(--bb-type-label-medium--font-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabLink[aria-current="page"] {
+  background: var(--bb-background-brand);
+  border-color: var(--bb-background-brand);
+  color: var(--bb-text-brand);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+}
+
+.tripList {
+  display: grid;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.tripCard {
+  display: grid;
+  gap: var(--spacing-bb-12);
+  padding-block: var(--spacing-bb-16);
+  padding-inline: var(--spacing-bb-16);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  min-inline-size: 0;
+}
+
+.tripRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.metaCluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.offerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-8);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-background-secondary);
+  min-inline-size: 0;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-inline-size: 0;
+  flex: 1 1 160px;
+}
+
+.fieldLabel {
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-label-small);
+  font-weight: var(--bb-type-label-small--font-weight);
+}
+
+.input,
+.select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+  min-block-size: var(--bb-size-touchtarget);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  cursor: pointer;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.optionGroup {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-background-secondary);
+  min-inline-size: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-small);
+}
+
+.heading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h3);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+}
