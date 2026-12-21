@@ -1,0 +1,116 @@
+/* Admin electronic refunds console — logical CSS and Figma design tokens only. */
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.summaryCard {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  text-decoration: none;
+  min-inline-size: 0;
+}
+
+.summaryCardActive {
+  border-color: var(--bb-border-brand);
+  background: var(--bb-background-secondary);
+}
+
+.summaryLabel {
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-label-small);
+  line-height: var(--bb-type-label-small--line-height);
+  font-weight: var(--bb-type-label-small--font-weight);
+}
+
+.summaryCount {
+  font-size: var(--bb-type-heading-h3);
+  line-height: var(--bb-type-heading-h3--line-height);
+  font-weight: var(--bb-type-heading-h3--font-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.compactStack {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-inline-size: 0;
+}
+
+.lookupForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.lookupField {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+
+.lookupInput {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
+  color: var(--bb-text-primary);
+  font-family: var(--bb-font);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-8);
+}
+
+.paginationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.mutedText {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+}
+
+.touchLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--bb-size-touchtarget);
+  color: var(--bb-text-primary);
+  font-weight: var(--bb-type-label-medium--font-weight);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
