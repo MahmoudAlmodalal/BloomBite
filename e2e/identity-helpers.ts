@@ -23,12 +23,12 @@ export async function signIn(page: Page, email: string, secret = process.env.BB0
 }
 
 // A test authenticator reading the enrollment key from the same UI a user sees.
-export function authenticator(key: string) {
+export function authenticator(key: string, time = Date.now()) {
   const bits = Array.from(key, c => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c)
     .toString(2).padStart(5, "0")).join("");
   const bytes = Buffer.from(bits.match(/.{8}/g)!.map(byte => parseInt(byte, 2)));
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  counter.writeBigUInt64BE(BigInt(Math.floor(time / 30000)));
   const hash = createHmac("sha1", bytes).update(counter).digest();
   return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000).padStart(6, "0");
 }

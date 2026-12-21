@@ -10,6 +10,7 @@ from . import audit, core
 from .console import console_denial, render_console
 from .models import Grant, Invitation, OperatorEvent, User
 from .models.core import FINANCE_PERMISSIONS
+from .rollout import maybe_redirect_console
 from .validators import account_email
 
 _PERMISSIONS = ("can_manage", "operations", "support", "finance", *FINANCE_PERMISSIONS)
@@ -80,6 +81,9 @@ def administration(request):
     denial = console_denial(request, "admin")
     if denial is not None:
         return denial
+    redirect = maybe_redirect_console(request, "platform_admin", "/admin/staff", ("page",))
+    if redirect is not None:
+        return redirect
     status = _update_staff(request) if request.method == "POST" else 200
     staff = (
         Grant.objects.filter(role="platform", user__is_active=True, user__closed_at=None)
@@ -108,6 +112,9 @@ def support(request):
         return denial
     template = "accounts/platform_support.html"
     if request.method == "GET":
+        redirect = maybe_redirect_console(request, "platform_admin", "/admin/customers")
+        if redirect is not None:
+            return redirect
         return render_console(request, template, {})
 
     query = request.POST.get("query", "").strip()
@@ -143,6 +150,9 @@ def history(request):
     denial = console_denial(request, "admin")
     if denial is not None:
         return denial
+    redirect = maybe_redirect_console(request, "platform_admin", "/admin/audit", ("page",))
+    if redirect is not None:
+        return redirect
     events = OperatorEvent.objects.order_by("-created_at", "-id")
     page = Paginator(events, 30).get_page(request.GET.get("page"))
     return render_console(request, "accounts/platform_audit.html", {"events": page})

@@ -15,6 +15,7 @@ export default defineConfig({
   webServer: [
     {
       command: "cd backend && .venv/bin/python -m scripts.identity_browser",
+      timeout: 180_000,
       url: "http://127.0.0.1:3211/health/ready",
       gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
     },

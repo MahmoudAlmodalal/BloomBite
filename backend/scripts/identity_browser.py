@@ -39,6 +39,85 @@ def change_fixture(request, action):
     ):
         return HttpResponseNotFound()
 
+    if action == "seed-case-queue":
+        from apps.support.tests.test_case_queue_contract import (
+            _make_case,
+            _make_customer,
+            _make_order,
+            _make_restaurant,
+        )
+
+        customer, _ = _make_customer("support-orders@example.test")
+        other, _ = _make_customer("unrelated@example.test")
+        restaurant = _make_restaurant()
+        _make_case(customer, _make_order(customer, restaurant))
+        _make_order(customer, restaurant)
+        _make_order(other, restaurant)
+        return HttpResponse(status=204)
+    if action == "seed-order-search":
+        from decimal import Decimal
+
+        from apps.orders.models import DeliveryCase
+        from apps.orders.tests.test_expiry_and_console import (
+            _make_order,
+            _make_restaurant,
+            _make_user,
+        )
+        from apps.orders.tests.test_order_search_contract import _attach_case
+
+        if not DeliveryCase.objects.filter(details="Private delivery instructions").exists():
+            restaurant = _make_restaurant("orders-bistro", name_en="Bistro", name_ar="بيسترو")
+            customer = _make_user("orders-customer@example.test")
+            order = _make_order(
+                customer, restaurant, order_status="delivery_review", delivery_status="picked_up"
+            )
+            _attach_case(
+                order, driver_user=_make_user("orders-driver@example.test"),
+                restaurant=restaurant, reason=DeliveryCase.Reason.CASH,
+                details="Private delivery instructions", cash_due=Decimal("35.00"),
+                cash_offered=Decimal("20.00"),
+            )
+            _make_order(customer, restaurant, order_status="accepted")
+        return HttpResponse(status=204)
+    if action == "seed-visibility":
+        from apps.catalog.models import Restaurant, RestaurantApplication
+
+        restaurant, created = Restaurant.objects.get_or_create(
+            slug="visibility-kitchen",
+            defaults={"name_en": "Visibility Kitchen", "name_ar": "مطبخ الظهور",
+                      "description_en": "Fresh meals", "description_ar": "وجبات طازجة"},
+        )
+        if created:
+            RestaurantApplication.objects.create(
+                restaurant=restaurant, state="approved", pending_publication=True,
+                name_en=restaurant.name_en, name_ar=restaurant.name_ar,
+                description_en="Fresh meals", description_ar="وجبات طازجة",
+                email="visibility@example.test", phone="+970591234567",
+            )
+            section = restaurant.sections.create(name_en="Mains", name_ar="أطباق", is_visible=True)
+            section.items.create(
+                name_en="Soup", name_ar="حساء", price_amount="15.00", currency="ILS",
+                description_en="Hot soup", description_ar="حساء ساخن", is_visible=True
+            )
+        return HttpResponse(status=204)
+    if action == "seed-audit-history":
+        from apps.accounts.models import OperatorEvent, User
+
+        actor = User.objects.get(email="audit-admin@example.test")
+        OperatorEvent.objects.bulk_create([
+            OperatorEvent(
+                operator_id=actor.pk, action="customer_lookup", status=404 if i % 2 else 200,
+                reason="private@example.test +970599123456",
+                before={"email": "leak-before@example.test", "password": "TopSecretPassword!"},
+            )
+            for i in range(40)
+        ])
+        return HttpResponse(status=204)
+    if action == "seed-staff-admin":
+        Grant.objects.filter(user__email="a-staff-target-fin@example.test").update(
+            finance=True, support=False
+        )
+        return HttpResponse(status=204)
     if action in {"rollout-on", "rollout-off"}:
         settings.DASHBOARD_ROLLOUT_GROUPS = "onboarding" if action == "rollout-on" else ""
         return HttpResponse(status=204)
@@ -339,9 +418,31 @@ def main():
             )
             dispatcher.grants.create(role="platform", operations=True)
         for name, capability in (
-            ("budget-reviewer", "operations"),
-            ("budget-stale", "operations"),
-            ("budget-ar", "operations"),
+            ("budget-reviewer", "operations"), ("budget-stale", "operations"),
+            ("budget-ar", "operations"), ("drafts-reviewer", "operations"),
+            ("drafts-ar", "operations"), ("drafts-locked", "operations"),
+            ("drafts-support", "support"), ("audit-admin", "can_manage"),
+            ("audit-ar", "can_manage"), ("audit-ops", "operations"),
+            ("lookup-support", "support"), ("lookup-support-ar", "support"),
+            ("lookup-admin-only", "can_manage"), ("a-staff-admin-en", "can_manage"),
+            ("staff-admin-ar", "can_manage"), ("staff-ops-only", "operations"),
+            ("a-staff-target-fin", "finance"), ("a-staff-target-ops", "operations"),
+            ("staff-revoke", "can_manage"),
+            ("owners-reviewer", "can_manage"), ("owners-second", "can_manage"),
+            ("owners-denied", "support"), ("visibility-reviewer", "can_manage"),
+            ("visibility-denied", "support"),
+            ("review-admin", "can_manage"), ("review-denied", "support"),
+            ("case_queue-agent", "support"), ("case_queue-second", "support"),
+            ("case_queue-ar", "support"), ("case_queue-restricted", "operations"),
+            ("order_search-agent", "operations"), ("order_search-second", "operations"),
+            ("order_search-restricted", "support"), ("review_reports-agent", "support"),
+            ("review_reports-restricted", "finance"),
+            ("dispatch-agent", "operations"), ("dispatch-restricted", "support"),
+            ("roster-agent", "operations"), ("roster-restricted", "support"),
+            ("reconciliation-agent", "operations"), ("reconciliation-restricted", "support"),
+            ("refunds-agent", "finance"), ("refunds-restricted", "operations"),
+            ("cash_reimbursements-agent", "finance"), ("cash_reimbursements-ar", "finance"),
+            ("cash_reimbursements-restricted", "operations"),
         ):
             arabic = name.endswith("-ar")
             person = User.objects.create(
@@ -349,6 +450,34 @@ def main():
                 language="ar" if arabic else "en", theme="dark" if arabic else "light",
             )
             person.grants.create(role="platform", **{capability: True})
+        from apps.catalog.models import RestaurantApplication
+
+        review_restaurant = Restaurant.objects.create(
+            slug="review-kitchen", name_en="Review Kitchen", name_ar="مطبخ المراجعة",
+            description_en="Fresh meals", description_ar="وجبات طازجة",
+        )
+        RestaurantApplication.objects.create(
+            restaurant=review_restaurant, name_en="Review Kitchen", name_ar="مطبخ المراجعة",
+            description_en="Fresh meals", description_ar="وجبات طازجة",
+            email="review-listing-owner@example.test", phone="+970591234567",
+        )
+        review_restaurant.sections.create(
+            name_en="Mains", name_ar="أطباق", is_visible=True
+        ).items.create(
+            name_en="Soup", name_ar="حساء", price_amount="15.00", currency="ILS",
+            description_en="Hot soup", description_ar="حساء ساخن", is_visible=True
+        )
+        review_owner = User.objects.create(
+            email="review-listing-owner@example.test", password=reviewer.password, is_verified=True,
+            language="en",
+        )
+        review_owner.grants.create(role="restaurant", restaurant=review_restaurant, member_role="owner")
+        for name, active in (("pat", True), ("suspended", False)):
+            person = User.objects.create(
+                email=f"{name}-lookup@example.test", is_verified=True, is_active=active,
+                phone="+970599123490" if active else "", name="Pat Lookup",
+            )
+            person.grants.create(role="customer")
         admin_overview = User.objects.create_user(
             "admin-overview@example.test",
             os.environ["BB02_PASSWORD"],

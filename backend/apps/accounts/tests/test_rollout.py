@@ -134,6 +134,27 @@ def test_maybe_redirect_console_methods_and_content_negotiation():
         )
 
 
+@override_settings(DASHBOARD_ROLLOUT_GROUPS="platform_admin")
+def test_platform_reads_redirect_after_authorization_and_keep_fallback(client, operator):
+    from apps.accounts.models import Grant
+
+    Grant.objects.filter(pk=operator).update(support=True)
+    for route, destination in (
+        ("admin", "/admin/staff?page=2"),
+        ("audit", "/admin/audit?page=2"),
+        ("support", "/admin/customers"),
+    ):
+        path = f"{CONSOLE}/{route}"
+        assert Client().get(path).status_code == 401
+        response = client.get(path, {"page": "2", "query": "private", "email": "private"})
+        assert response.status_code == 302
+        assert response["Location"] == destination
+        fallback = client.get(path, {"legacy": "1"})
+        assert fallback.status_code == 200
+        assert fallback["Content-Type"].startswith("text/html")
+        assert "Location" not in client.post(path, {"grant_id": operator})
+
+
 def test_default_off_renders_legacy_html(client):
     admin_login(client)
     response = client.get(CONSOLE)
