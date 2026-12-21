@@ -1,0 +1,171 @@
+/* Platform staff management styles — strictly Figma tokens, logical CSS only. */
+
+.memberList {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.memberCard {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  padding-block: var(--spacing-bb-20);
+  padding-inline: var(--spacing-bb-20);
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--shadow-bb-xs);
+  min-inline-size: 0;
+}
+
+.memberHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-bb-12);
+  min-inline-size: 0;
+}
+
+.memberIdentity {
+  display: grid;
+  gap: var(--spacing-bb-4);
+  min-inline-size: 0;
+}
+
+.memberEmail {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h4);
+  line-height: var(--bb-type-heading-h4--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+  overflow-wrap: anywhere;
+}
+
+.memberMeta {
+  margin: 0;
+  color: var(--bb-text-muted);
+  font-size: var(--bb-type-body-small);
+  line-height: var(--bb-type-body-small--line-height);
+}
+
+.memberForm {
+  display: grid;
+  gap: var(--spacing-bb-16);
+  min-inline-size: 0;
+}
+
+.permissionFieldset {
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-lg);
+  margin: 0;
+  padding-block: var(--spacing-bb-12);
+  padding-inline: var(--spacing-bb-16);
+  min-inline-size: 0;
+  background: var(--bb-background-secondary);
+}
+
+.permissionFieldset:disabled {
+  opacity: var(--bb-opacity-disabled);
+}
+
+.permissionLegend {
+  padding-inline: var(--spacing-bb-8);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  font-weight: var(--bb-type-heading-h4--font-weight);
+}
+
+.permissionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-bb-12);
+  min-block-size: var(--bb-size-touchtarget);
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-label-medium);
+  line-height: var(--bb-type-label-medium--line-height);
+  cursor: pointer;
+}
+
+.checkboxRow:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.checkboxInput {
+  inline-size: var(--bb-size-checkbox);
+  block-size: var(--bb-size-checkbox);
+  flex: none;
+  margin: 0;
+  accent-color: var(--bb-text-brand);
+}
+
+.readonlyNotice {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-bb-12);
+}
+
+.headerLead {
+  display: grid;
+  gap: var(--spacing-bb-8);
+  min-inline-size: 0;
+}
+
+.pageHeading {
+  margin: 0;
+  color: var(--bb-text-primary);
+  font-size: var(--bb-type-heading-h2);
+  line-height: var(--bb-type-heading-h2--line-height);
+  font-weight: var(--bb-type-heading-h2--font-weight);
+}
+
+.pageSubtitle {
+  margin: 0;
+  color: var(--bb-text-secondary);
+  font-size: var(--bb-type-body-medium);
+  line-height: var(--bb-type-body-medium--line-height);
+  max-inline-size: 65ch;
+}
+
+@media (min-width: 768px) {
+  .memberCard {
+    padding-block: var(--spacing-bb-24);
+    padding-inline: var(--spacing-bb-24);
+  }
+
+  .permissionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pageHeading {
+    font-size: var(--bb-type-heading-h1);
+    line-height: var(--bb-type-heading-h1--line-height);
+  }
+}
+
+@media (min-width: 1024px) {
+  .permissionGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
