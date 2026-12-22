@@ -1,0 +1,11 @@
+generatorName: typescript-axios
+inputSpec: /home/mahmoud/Desktop/O2/BloomBite/docs/backend/openapi.yaml
+outputDir: ../generated/ts-client
+packageName: bloombite
+npmName: "@bloombite/catalog-client"
+npmVersion: "1.2.0"
+supportsES6: true
+withInterfaces: true
+useSingleRequestParameter: true
+prependFormOrBodyParameters: false
+enumClassSuffix: Enum

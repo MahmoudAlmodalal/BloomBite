@@ -38,6 +38,13 @@ function formatUtcTimestamp(iso: string): string {
   return iso.replace("T", " ").replace(/\.\d+(?:\+00:00|Z)$/, "Z");
 }
 
+function withLegacyParam(href: string): string {
+  const [path, query = ""] = href.split("?");
+  const sp = new URLSearchParams(query);
+  sp.set("legacy", "1");
+  return `${path}?${sp.toString()}`;
+}
+
 export function HistoryView() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -111,11 +118,12 @@ export function HistoryView() {
     );
   }
 
-  const legacyHref =
+  const legacyHref = withLegacyParam(
     activePayload?.links.legacy_history ??
-    (orderParam
-      ? `/api/v1/staff/console/finance-history?order=${encodeURIComponent(orderParam)}`
-      : "/api/v1/staff/console/finance-history");
+      (orderParam
+        ? `/api/v1/staff/console/finance-history?order=${encodeURIComponent(orderParam)}`
+        : "/api/v1/staff/console/finance-history"),
+  );
 
   return (
     <div className={shellStyles.stack}>

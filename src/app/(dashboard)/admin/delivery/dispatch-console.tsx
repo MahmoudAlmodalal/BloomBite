@@ -467,7 +467,7 @@ function DispatchQueuePanel({ statusFilter, query }: { statusFilter: string; que
                       type="button"
                       variant="secondary"
                       width="content"
-                      size="sm"
+                      size="md"
                       loading={
                         busyKey ===
                         `${trip.id}:${hasAssignment ? "release" : "withdraw"}:${offer.id}`

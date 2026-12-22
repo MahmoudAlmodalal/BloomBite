@@ -77,6 +77,13 @@ function formatUtcTimestamp(iso: string): string {
   return iso.replace("T", " ").replace(/\.\d+(?:\+00:00|Z)$/, "Z");
 }
 
+function withLegacyParam(href: string): string {
+  const [path, query = ""] = href.split("?");
+  const sp = new URLSearchParams(query);
+  sp.set("legacy", "1");
+  return `${path}?${sp.toString()}`;
+}
+
 function buildLedgerHref(params: {
   reference?: string;
   order_id?: string;
@@ -501,7 +508,9 @@ export function LedgerView() {
     },
   ];
 
-  const legacyConsoleHref = payload?.legacy_console_url ?? "/api/v1/staff/console/ledger";
+  const legacyConsoleHref = withLegacyParam(
+    payload?.legacy_console_url ?? "/api/v1/staff/console/ledger",
+  );
   const legacyJsonHref = payload?.legacy_json_url ?? "/api/v1/staff/console/ledger?format=json";
 
   return (

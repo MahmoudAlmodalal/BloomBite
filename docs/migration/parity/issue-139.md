@@ -39,10 +39,19 @@ All browser requests pass through the same-origin proxy (`src/app/api/v1/[...pat
 | Decline order | `POST /api/v1/workspace/orders/{order_id}/decline` | Same as above | JSON: `{ grant_id, reason (1..500 trimmed) }` | Serialized `KitchenOrder` (`rejected`, `delivery_status: "cancelled"`, `auto_reverse`, `OrderEvent`) | `400` (`invalid`, `reason_required`), `401`, `403`, `404`, `405`, `409` (`invalid_transition`, `order_expired`, `conflict`) |
 | Advance stage | `POST /api/v1/workspace/orders/{order_id}/stage` | Same as above | JSON: `{ grant_id, status: "preparing" \| "ready" }` | Serialized `KitchenOrder` (with `pickup_code` when `ready` + `assigned`) | `400` (`invalid`, `invalid_stage`), `401`, `403`, `404`, `405`, `409` (`invalid_transition`, `conflict`) |
 
-### Shared Contract Gap Note (No Shared File Edits)
+### Contract Gap Closure (#121 / #139)
 
-- `docs/backend/openapi.yaml` and `src/lib/api.generated.d.ts` do not currently declare `/workspace/orders*` or `/workspace/alerts*`.
-- Per #139 ownership limits, no schema or generated client files are modified here. `KitchenQueue` continues using `src/components/identity/api.ts` through the same-origin `/api/v1/[...path]` proxy.
+- Documented all six existing kitchen/alert endpoints in `docs/backend/kitchen-workspace.yaml` (fragment with top-level `paths` and `components.schemas` only, no shared file edits):
+  - `GET /workspace/orders` (`listKitchenOrders`)
+  - `POST /workspace/orders/{order_id}/accept` (`acceptKitchenOrder`)
+  - `POST /workspace/orders/{order_id}/decline` (`declineKitchenOrder`)
+  - `POST /workspace/orders/{order_id}/stage` (`advanceKitchenOrderStage`)
+  - `GET /workspace/alerts` (`listKitchenAlerts`)
+  - `GET /workspace/alerts/open` (`openKitchenAlert`)
+- Added `src/components/identity/kitchen-api.ts` wrapping `createClient<paths>` from `openapi-fetch` and `@/lib/api.generated` for all six endpoints while preserving cookie credentials, `cache: "no-store"`, `X-Identity-ID`, `auth/csrf` -> `X-CSRFToken` on mutations, and `RequestError` semantics.
+- Updated `src/components/identity/kitchen-queue.tsx` to use `kitchen-api.ts` and generated schema types instead of local manual types and raw `api(...)` calls, keeping all polling, deduplication, stale-response guards, grant-switch isolation, 409 refresh, and uncertain-write no-replay behavior unchanged.
+- Added independent OpenAPI exchange tests using `SPEC` from `apps.catalog.tests.api.helpers` in `backend/apps/accounts/tests/test_workspace_kitchen.py` (`test_kitchen_orders_and_actions_openapi_contract` and `test_kitchen_alerts_openapi_contract`).
+- **Pending integrator step:** Merge `docs/backend/kitchen-workspace.yaml` into `docs/backend/openapi.yaml`, run `npm run api:generate`, and run integrated `tsc`, `lint`, build, Playwright, and pytest DB suites.
 
 ## Competing Decisions, Reconnect, and Never-Replay Rules
 
@@ -62,6 +71,6 @@ All browser requests pass through the same-origin proxy (`src/app/api/v1/[...pat
 ## Verification Coverage
 
 - **Existing Django suites:** `backend/apps/orders/tests/test_kitchen_queue.py`, `backend/apps/alerts/tests/test_alerts.py`, `backend/apps/orders/tests/test_cancellation.py`, `backend/apps/orders/tests/test_expiry_and_console.py`.
-- **Added Django suite:** `backend/apps/accounts/tests/test_workspace_kitchen.py` (driver/customer/platform/MFA denials, mismatched `X-Identity-ID` and `grant_id`, cross-restaurant isolation, cookie CSRF checks, `Cache-Control: private, no-store`, query/method validation).
+- **Added Django suite:** `backend/apps/accounts/tests/test_workspace_kitchen.py` (driver/customer/platform/MFA denials, mismatched `X-Identity-ID` and `grant_id`, cross-restaurant isolation, cookie CSRF checks, `Cache-Control: private, no-store`, query/method validation, and independent OpenAPI exchange tests using `SPEC`).
 - **Existing Playwright suites:** `e2e/identity-order-kitchen.spec.ts`, `e2e/identity-alerts.spec.ts`.
 - **Added Playwright suite:** `e2e/identity-workspace-kitchen.spec.ts` (deep-link returnTo sanitization, `/workspace` -> `/workspace/kitchen` permitted journey, customer tracking verification, reload & reconnect reconciliation, uncertain write no-replay, competing staff 409 & stale alert handling, driver 403 isolation, workspace grant switch clearing, bounded fetches, AR/EN + light/dark + 390/768/1440 checks).

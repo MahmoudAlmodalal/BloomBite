@@ -68,6 +68,28 @@ test("operations agent searches orders, inspects timeline and case reports, retu
     "/admin/orders?queue=exceptions&has_case=open&page_size=20",
   );
 
+  // Sensitive order search queries (emails, phone numbers, malformed order_id, duplicate q) stay out of returnTo.
+  await page.goto("/admin/orders?q=leak-customer@example.test&queue=exceptions&has_case=open&page_size=20");
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
+    "/admin/orders?queue=exceptions&has_case=open&page_size=20",
+  );
+
+  await page.goto("/admin/orders?q=%2B970599123456&page=2");
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/admin/orders?page=2");
+
+  await page.goto("/admin/orders?order_id=leak@example.test&q=BB-1234ABCD&q=leak@example.test&has_case=yes");
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/admin/orders?has_case=yes");
+
+  // Public order reference context and pagination stay preserved in returnTo.
+  await page.goto("/admin/orders?q=BB-1234ABCD&has_case=yes&page=2&token=secret-drop");
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
+    "/admin/orders?q=BB-1234ABCD&has_case=yes&page=2",
+  );
+
   await fixture(page, "seed-order-search");
   await signInAndVerifyMfa(page, AGENT_EMAIL, "/admin/orders", "en");
   await expect(page.getByRole("heading", { level: 1, name: /Orders|الطلبات/ })).toBeVisible();
@@ -127,6 +149,100 @@ test("operations agent searches orders, inspects timeline and case reports, retu
     await expect(page.getByText(noCase.reference)).toBeVisible();
     await expect(page.getByText(/No delivery case reports|لا توجد بلاغات توصيل/)).toBeVisible();
   }
+
+  // Direct arrival with sensitive query params scrubs the URL and never forwards them.
+  const directArrivalStart = ordersGets.length;
+  await page.goto("/admin/orders?q=leak-direct@example.test&has_case=yes&phone=0599123456");
+  await expect(page).toHaveURL(/\/admin\/orders\?has_case=yes$/);
+  const searchInput = page.getByLabel(/Search \(ref, email, restaurant, ID\)|بحث/);
+  await expect(searchInput).toHaveValue("");
+  await expect.poll(() => ordersGets.length).toBeGreaterThan(directArrivalStart);
+  const directRequestUrl = ordersGets[ordersGets.length - 1];
+  expect(directRequestUrl).not.toContain("leak-direct");
+  expect(directRequestUrl).not.toContain("0599123456");
+  expect(directRequestUrl).not.toContain("phone=");
+
+  // Ephemeral email search executes via typed GET proxy while keeping email out of URL and links.
+  const emailSearchStart = ordersGets.length;
+  const emailQuery = String(withCase.customer_email);
+  await searchInput.fill(emailQuery);
+  await button(page, "Apply").click();
+  await expect
+    .poll(() =>
+      ordersGets
+        .slice(emailSearchStart)
+        .some(rawUrl => new URL(rawUrl).searchParams.get("q") === emailQuery),
+    )
+    .toBe(true);
+  await expect(page.getByText(withCase.reference).first()).toBeVisible();
+  expect(page.url()).not.toContain("q=");
+  expect(page.url()).not.toContain(emailQuery);
+  expect(page.url()).not.toContain(encodeURIComponent(emailQuery));
+  const leakedHrefs = await page.locator("a[href]").evaluateAll((links, needle) =>
+    links
+      .map(link => link.getAttribute("href") ?? "")
+      .filter(
+        href =>
+          href.includes("q=") ||
+          href.includes(needle) ||
+          href.includes(encodeURIComponent(needle)),
+      ),
+    emailQuery,
+  );
+  expect(leakedHrefs).toEqual([]);
+
+  // Opening timeline and returning keep the email out of navigation URLs.
+  await page.getByRole("link", { name: withCase.reference }).first().click();
+  await expect(page).toHaveURL(new RegExp(`order_id=${withCase.id}`));
+  expect(page.url()).not.toContain("q=");
+  expect(page.url()).not.toContain(emailQuery);
+  expect(page.url()).not.toContain(encodeURIComponent(emailQuery));
+  await page.getByRole("link", { name: /Back to orders|العودة إلى الطلبات/ }).click();
+  await expect(page).not.toHaveURL(/order_id=/);
+  expect(page.url()).not.toContain("q=");
+  expect(page.url()).not.toContain(emailQuery);
+  expect(page.url()).not.toContain(encodeURIComponent(emailQuery));
+
+  // Reload drops ephemeral email search state.
+  await page.reload();
+  await expect(searchInput).toHaveValue("");
+  expect(page.url()).not.toContain("q=");
+  expect(page.url()).not.toContain(emailQuery);
+
+  // Ephemeral phone search stays out of URL and links, and clears cleanly.
+  const phoneQuery = "+970599123456";
+  const phoneSearchStart = ordersGets.length;
+  await searchInput.fill(phoneQuery);
+  await button(page, "Apply").click();
+  await expect
+    .poll(() =>
+      ordersGets
+        .slice(phoneSearchStart)
+        .some(rawUrl => new URL(rawUrl).searchParams.get("q") === phoneQuery),
+    )
+    .toBe(true);
+  expect(page.url()).not.toContain("q=");
+  expect(page.url()).not.toContain("970599123456");
+  const phoneHrefs = await page.locator("a[href]").evaluateAll(links =>
+    links
+      .map(link => link.getAttribute("href") ?? "")
+      .filter(href => href.includes("q=") || href.includes("970599123456")),
+  );
+  expect(phoneHrefs).toEqual([]);
+  await button(page, "Clear").click();
+  await expect(searchInput).toHaveValue("");
+  await expect(page).toHaveURL(/\/admin\/orders$/);
+
+  // Public order reference search remains shareable across timeline navigation and return.
+  await searchInput.fill(withCase.reference);
+  await button(page, "Apply").click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(withCase.reference);
+  await page.getByRole("link", { name: withCase.reference }).first().click();
+  await expect(page).toHaveURL(new RegExp(`order_id=${withCase.id}`));
+  expect(new URL(page.url()).searchParams.get("q")).toBe(withCase.reference);
+  await page.getByRole("link", { name: /Back to orders|العودة إلى الطلبات/ }).click();
+  await expect(page).not.toHaveURL(/order_id=/);
+  expect(new URL(page.url()).searchParams.get("q")).toBe(withCase.reference);
 
   // Empty search state.
   await page.goto("/admin/orders?q=BB-DOES-NOT-EXIST-9999");

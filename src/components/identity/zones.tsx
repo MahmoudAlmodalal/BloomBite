@@ -1,7 +1,9 @@
 "use client";
 
+import createClient from "openapi-fetch";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import type { components, paths } from "@/lib/api.generated";
 import {
   AccessDeniedState,
   ConflictBanner,
@@ -18,26 +20,86 @@ import {
 } from "@/components/dashboard";
 import shellStyles from "@/components/dashboard/shell-views.module.css";
 import { Button } from "@/components/ui/button";
-import { api, replaceSession, RequestError, type Grant, type Session } from "./api";
+import { replaceSession, RequestError, type Grant, type Session } from "./api";
 
-export type DeliveryZoneOption = {
-  mode: "platform" | "merchant";
-  fee: string;
-  minimum_subtotal: string;
-  currency: string;
-};
+export type DeliveryZoneOption = components["schemas"]["WorkspaceDeliveryOption"];
+export type DeliveryZone = components["schemas"]["WorkspaceDeliveryZone"];
+type DeliveryZoneMode = DeliveryZone["selected_mode"];
+type ZonesResponse = components["schemas"]["WorkspaceDeliveryResponse"];
+type DeliveryZoneSelectRequest = components["schemas"]["WorkspaceDeliverySelectRequest"];
 
-export type DeliveryZone = {
-  id: number;
-  name: string;
-  revision: number;
-  selected_mode: string;
-  options: DeliveryZoneOption[];
-};
+const client = createClient<paths>({
+  baseUrl: "/api/v1",
+  credentials: "same-origin",
+  cache: "no-store",
+});
 
-type ZonesResponse = {
-  zones: DeliveryZone[];
-};
+function toRequestError(status: number, body: unknown): RequestError {
+  const details = body && typeof body === "object" ? (body as Record<string, unknown>) : undefined;
+  const code = details && typeof details.error === "string" ? details.error : "failed";
+  return new RequestError(status, code, details);
+}
+
+async function fetchCsrfToken(): Promise<string> {
+  const response = await fetch("/api/v1/auth/csrf", {
+    method: "GET",
+    cache: "no-store",
+    credentials: "same-origin",
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw toRequestError(response.status, payload);
+  }
+  if (
+    !payload ||
+    typeof payload !== "object" ||
+    !("csrfToken" in payload) ||
+    typeof payload.csrfToken !== "string" ||
+    !payload.csrfToken
+  ) {
+    throw new Error("Unexpected response");
+  }
+  return payload.csrfToken;
+}
+
+async function readZones(grantId: number, userId: number): Promise<ZonesResponse> {
+  const { data, error, response } = await client.GET("/workspace/delivery", {
+    params: {
+      query: { grant_id: grantId },
+      header: { "X-Identity-ID": userId },
+    },
+  });
+  if (!response.ok) {
+    throw toRequestError(response.status, error);
+  }
+  if (!data || !Array.isArray(data.zones)) {
+    throw new RequestError(502, "invalid_response");
+  }
+  return data;
+}
+
+async function saveZoneSelection(
+  body: DeliveryZoneSelectRequest,
+  userId: number,
+): Promise<ZonesResponse> {
+  const csrfToken = await fetchCsrfToken();
+  const { data, error, response } = await client.POST("/workspace/delivery", {
+    params: {
+      header: {
+        "X-Identity-ID": userId,
+        "X-CSRFToken": csrfToken,
+      },
+    },
+    body,
+  });
+  if (!response.ok) {
+    throw toRequestError(response.status, error);
+  }
+  if (!data || !Array.isArray(data.zones)) {
+    throw new RequestError(502, "invalid_response");
+  }
+  return data;
+}
 
 type LoadPhase = "loading" | "ready" | "denied" | "error";
 
@@ -59,11 +121,11 @@ function ZoneSelectionCard({
   zone: DeliveryZone;
   en: boolean;
   busy: boolean;
-  onSave: (zone: DeliveryZone, mode: string) => void;
+  onSave: (zone: DeliveryZone, mode: DeliveryZoneMode) => void;
   onEdit: () => void;
 }) {
   const selectId = useId();
-  const [mode, setMode] = useState(zone.selected_mode);
+  const [mode, setMode] = useState<DeliveryZoneMode>(zone.selected_mode);
   const terms = zone.options.find(option => option.mode === mode);
   const savedTone = zone.selected_mode ? "success" : "neutral";
 
@@ -104,7 +166,7 @@ function ZoneSelectionCard({
             value={mode}
             onChange={event => {
               onEdit();
-              setMode(event.target.value);
+              setMode(event.target.value as DeliveryZoneMode);
             }}
           >
             <option value="">{modeLabel("", en)}</option>
@@ -179,7 +241,7 @@ export function DeliveryZonesEditor({
     let active = true;
     const seq = ++loadSeqRef.current;
 
-    api<ZonesResponse>(`workspace/delivery?grant_id=${encodeURIComponent(String(grant.id))}`, undefined, user.id)
+    readZones(grant.id, user.id)
       .then(data => {
         if (!active || seq !== loadSeqRef.current) return;
         setZones(data.zones);
@@ -210,7 +272,7 @@ export function DeliveryZonesEditor({
   }, [isOwner, grant.id, user.id, refreshTick]);
 
   const handleSave = useCallback(
-    async (zone: DeliveryZone, mode: string) => {
+    async (zone: DeliveryZone, mode: DeliveryZoneMode) => {
       if (!isOwner || savingRef.current) return;
       savingRef.current = true;
       clearFeedback();
@@ -218,8 +280,7 @@ export function DeliveryZonesEditor({
       const seq = ++loadSeqRef.current;
 
       try {
-        const result = await api<ZonesResponse>(
-          "workspace/delivery",
+        const result = await saveZoneSelection(
           {
             grant_id: grant.id,
             zone_id: zone.id,
@@ -256,11 +317,7 @@ export function DeliveryZonesEditor({
                   : "تغيّرت إعدادات التوصيل أثناء التعديل. راجع النسخة الحالية قبل إعادة المحاولة.",
             );
             try {
-              const latest = await api<ZonesResponse>(
-                `workspace/delivery?grant_id=${encodeURIComponent(String(grant.id))}`,
-                undefined,
-                user.id,
-              );
+              const latest = await readZones(grant.id, user.id);
               if (seq === loadSeqRef.current) {
                 setZones(latest.zones);
               }

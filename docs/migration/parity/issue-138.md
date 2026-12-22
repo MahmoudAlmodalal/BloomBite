@@ -3,16 +3,18 @@
 Parent epic: **#121**
 Route: **`/workspace/menu`** (`src/app/(dashboard)/workspace/menu/`)
 Legacy surface retained in Account (`/account`, `/en/account`, `/ar/dark/account`, `/en/dark/account`) until cutover **#163**.
-No new backend endpoints, schema changes, or OpenAPI contract edits are introduced in this ticket.
+No new backend endpoints, schema changes, or backend policy edits are introduced in this ticket.
+The existing menu, photo, stock, hours, and pause endpoints are documented in the OpenAPI fragment [`docs/backend/menu-workspace.yaml`](../../backend/menu-workspace.yaml) (ready to merge into `docs/backend/openapi.yaml` and regenerate `src/lib/api.generated.d.ts`).
 
 ## Legacy Surface Mapped
 
 | Legacy Artifact | Role in Legacy Account View | Next.js Replacement / Reuse |
 | --- | --- | --- |
 | `src/components/identity/workspaces.tsx` | Mounts `MenuEditor` (`owner`/`manager`) and `Operations` (`owner`/`manager`/`kitchen`) alongside `RestaurantWorkspace`, `DispatchQueue`, `KitchenQueue`, `OwnerReviews`, and `Finance` | Reused directly inside `/workspace/menu` (`src/app/(dashboard)/workspace/menu/workspace-menu.tsx`) under `WorkspaceShell` (`useWorkspaceShell()`) |
-| `src/components/identity/menu-editor.tsx` | Draft loading, bilingual editing, section/dish reordering, hide/show & archive/restore, option groups/choices (`menu-choices.tsx`), private dish photo upload, AR/EN preview, save & publish | Reused unchanged via `session` and `scope` (`activeGrant`) keyed by `${session.id}:${scope.id}:${scope.member_role}` |
-| `src/components/identity/operations.tsx` | `Pause` (`owner`), `Hours` (`owner`), and `KitchenStock` (`owner`/`manager`/`kitchen`) | Reused unchanged; `KitchenStock` remounts on `publishedRevision` scoped to the active restaurant grant while preserving unsaved `Hours` edits |
-| `src/components/identity/restaurant.tsx` (`useWorkspaceData`) | Scoped GET reads for `stock`, `hours`, `pause` with loading, retry, and `401`/`403` sign-in redirect | Reused unchanged (stale response guarded via `current` flag) |
+| `src/components/identity/menu-api.ts` | Generated `openapi-fetch` client helper for `/workspace/menu`, `/workspace/menu/publish`, `/workspace/menu/photo`, `/workspace/stock`, `/workspace/hours`, and `/workspace/pause` | Sends `X-Identity-ID`, fresh `X-CSRFToken` (for POSTs), `credentials: "same-origin"`, `cache: "no-store"`, `AbortSignal`, and throws `RequestError` so `useAction` / redirect / conflict handling remain unchanged |
+| `src/components/identity/menu-editor.tsx` | Draft loading, bilingual editing, section/dish reordering, hide/show & archive/restore, option groups/choices (`menu-choices.tsx`), private dish photo upload, AR/EN preview, save & publish | Updated to call `menu-api.ts` generated client helpers (`readWorkspaceMenu`, `saveWorkspaceMenu`, `publishWorkspaceMenu`, `uploadWorkspaceMenuPhoto`, `workspaceMenuPhotoUrl`) while preserving all browser semantics, keys, and callbacks |
+| `src/components/identity/operations.tsx` | `Pause` (`owner`), `Hours` (`owner`), and `KitchenStock` (`owner`/`manager`/`kitchen`) | Updated to call `menu-api.ts` generated client helpers via local `useOperationData` (`AbortController` + `401`/`403` sign-in redirect + retry placeholder) while preserving `KitchenStock` remount on `publishedRevision` and unsaved `Hours` edits |
+| `src/components/identity/restaurant.tsx` (`useWorkspaceData`) | Shared GET helper for restaurant profile, delivery zones, and team | Unchanged (outside #138 menu/operations client scope) |
 | `src/components/identity/action.tsx` (`useAction`) | Single-flight POST wrapper (`busy` guard, `401`/`forbidden` redirect, `409` conflict banner with link to open current version, Arabic/English messages) | Reused unchanged; never automatically replays or retries writes |
 
 ## Roles, Workspaces, and Access Control (Django Source of Truth)
@@ -34,19 +36,19 @@ No new backend endpoints, schema changes, or OpenAPI contract edits are introduc
 - **Missing or invalid CSRF token on cookie session `POST`:** `403` from Django `csrf_protect`.
 - **Platform MFA:** Platform grants (verified or unverified) are denied `403` on restaurant endpoints and denied by `WorkspaceShell` / `/workspace/menu` access gate.
 - **Caching:** All responses carry `Cache-Control: private, no-store` through Django `@never_cache` and the same-origin proxy `src/app/api/v1/[...path]/route.ts`.
-- **Flutter/native compatibility:** Zero backend, schema, or OpenAPI changes. Existing customer, restaurant, driver, and native APIs are untouched.
+- **Flutter/native compatibility:** Zero backend policy or DB schema changes; `docs/backend/menu-workspace.yaml` only documents existing endpoints. Existing customer, restaurant, driver, and native APIs are untouched.
 
 ## Reads, Actions, Filters, and Outputs
 
 | Operation | Endpoint | Inputs | Outputs | Errors / Recovery |
 | --- | --- | --- | --- | --- |
-| Draft read | `GET /api/v1/workspace/menu?grant_id=<id>` | Query `grant_id` (loaded on demand via **Edit menu** button) | `{ revision, sections }` | `400`, `401`, `403`, `405` |
-| Draft save | `POST /api/v1/workspace/menu` | JSON `{ grant_id, revision, sections }` + `X-CSRFToken` + `X-Identity-ID` | `{ revision, sections }` | `400`, `401`, `403`, `409` (`retry` / `stale_revision`) |
-| Menu publish | `POST /api/v1/workspace/menu/publish` | JSON `{ grant_id, revision }` + `X-CSRFToken` + `X-Identity-ID` | `{ revision, sections }` | `400`, `401`, `403` (draft/suspended), `409` |
-| Draft photo | `GET/POST /api/v1/workspace/menu/photo` | `GET`: `grant_id`, `item_id`; `POST`: multipart `grant_id`, `revision`, `item_id`, `photo` | JPEG bytes / updated draft | `400`, `401`, `403`, `404`, `409`, `413`, `503` |
-| Stock read/toggle | `GET/POST /api/v1/workspace/stock` | `GET`: `grant_id`; `POST`: `{ grant_id, item_id, in_stock }` | `{ items: [{ id, name, in_stock }] }` | `400`, `401`, `403`, `404`, `409` |
-| Hours read/save | `GET/POST /api/v1/workspace/hours` | `GET`: `grant_id`; `POST`: `{ grant_id, revision, timezone, weekly, exceptions }` | `{ revision, timezone, weekly, exceptions }` | `400`, `401`, `403`, `409` |
-| Pause read/toggle | `GET/POST /api/v1/workspace/pause` | `GET`: `grant_id`; `POST`: `{ grant_id, paused }` | `{ paused }` | `400`, `401`, `403`, `409` |
+| Draft read | `GET /api/v1/workspace/menu?grant_id=<id>` | Query `grant_id` (loaded on demand via **Edit menu** button) | `WorkspaceMenuDraft`: `{ revision, sections }` | `400` (`invalid`), `401` (`unauthorized`), `403` (`forbidden`), `405` (`method_not_allowed`) |
+| Draft save | `POST /api/v1/workspace/menu` | JSON `WorkspaceMenuSaveRequest`: `{ grant_id, revision, sections }` + `X-CSRFToken` + `X-Identity-ID` | `WorkspaceMenuDraft`: `{ revision, sections }` | `400` (`invalid`, `invalid_menu`, `invalid_price`), `401`, `403`, `405`, `409` (`stale_revision`, `retry`), `413` (`too_large`) |
+| Menu publish | `POST /api/v1/workspace/menu/publish` | JSON `WorkspaceMenuPublishRequest`: `{ grant_id, revision }` + `X-CSRFToken` + `X-Identity-ID` | `WorkspaceMenuDraft`: `{ revision, sections }` | `400` (`invalid`, `incomplete_menu`, `invalid_menu`, `invalid_price`, `invalid_photo`), `401`, `403` (`forbidden`, `not_approved`), `405`, `409` (`stale_revision`, `retry`), `413` |
+| Draft photo | `GET/POST /api/v1/workspace/menu/photo` | `GET`: `grant_id`, `item_id`; `POST`: multipart `WorkspaceMenuPhotoRequest` (`grant_id`, `revision`, `item_id`, `photo`) | `GET`: `image/jpeg` (`nosniff`); `POST`: `WorkspaceMenuDraft` | `400` (`invalid`, `invalid_photo`, `invalid_menu`, `invalid_price`), `401`, `403`, `404` (`not_found`), `405`, `409` (`stale_revision`, `retry`), `413`, `503` (`media_unavailable`) |
+| Stock read/toggle | `GET/POST /api/v1/workspace/stock` | `GET`: `grant_id`; `POST`: `WorkspaceStockUpdateRequest` (`{ grant_id, item_id, in_stock }`) | `WorkspaceStockResponse`: `{ items: [{ id, name, in_stock }] }` | `400`, `401`, `403`, `404` (`not_found`), `405`, `409` (`retry`), `413` |
+| Hours read/save | `GET/POST /api/v1/workspace/hours` | `GET`: `grant_id`; `POST`: `WorkspaceHoursUpdateRequest` (`{ grant_id, revision, timezone, weekly, exceptions }`) | `WorkspaceHoursResponse`: `{ revision, timezone, weekly, exceptions }` | `400`, `401`, `403`, `405`, `409` (`stale_revision`, `retry`), `413` |
+| Pause read/toggle | `GET/POST /api/v1/workspace/pause` | `GET`: `grant_id`; `POST`: `WorkspacePauseUpdateRequest` (`{ grant_id, paused }`) | `WorkspacePauseResponse`: `{ paused }` | `400`, `401`, `403`, `405`, `409` (`retry`), `413` |
 
 - **Filters:** None (menu editor, hours, pause, and stock operate on the active restaurant's full scope).
 - **Bounded requests on mount:**
@@ -81,7 +83,8 @@ No new backend endpoints, schema changes, or OpenAPI contract edits are introduc
 ## Acceptance Tests
 
 - **Existing catalog HTTP & OpenAPI tests:** `backend/apps/catalog/tests/api/test_workspace_menu.py`, `test_operations.py`, `test_hours.py`, `test_pause.py`, `test_photos.py`.
-- **New accounts security test:** `backend/apps/accounts/tests/test_workspace_menu.py` (`enforce_csrf_checks=True`, scope, MFA/platform/driver/customer denial, revoked grant mid-edit, `X-Identity-ID` mismatch, `Cache-Control: private, no-store`).
+- **Accounts security & OpenAPI `SPEC` contract test:** `backend/apps/accounts/tests/test_workspace_menu.py` (`enforce_csrf_checks=True`, scope, MFA/platform/driver/customer denial, revoked grant mid-edit, `X-Identity-ID` mismatch, `Cache-Control: private, no-store`, `GET/POST /workspace/menu/photo`, `400`/`401`/`403`/`404`/`405`/`409`/`503` error shapes, and Draft 2020-12 request/response validation via `SPEC`).
+- **OpenAPI fragment:** `docs/backend/menu-workspace.yaml` (merge into `docs/backend/openapi.yaml` and regenerate `src/lib/api.generated.d.ts` via `npm run api:generate` before integrated `tsc`, `lint`, `build`, and `pytest` runs).
 - **New Playwright E2E spec:** `e2e/identity-workspace-menu.spec.ts` (real links via `/workspace`, owner/manager menu & option publish verified through customer menu & checkout after reload, kitchen stock-only flow verified through customer menu & checkout after reload, owner pause/resume verified through customer menu/checkout after reload, manager denied hours/pause UI, driver denied `403`, switching restaurants mid-edit clears unsaved draft, losing grant before save redirects without replay, team/owner navigation preserved, bounded requests, AR/EN + light/dark + 390/768/1440 overflow & keyboard focus checks).
   - Wire `/workspace/menu` navigation link inside `src/components/dashboard/workspace-shell.tsx` for restaurant `owner`, `manager`, and `kitchen`.
   - Run `tsc`, `next build`, Playwright visual baselines/suite (`e2e/identity-workspace-menu.spec.ts` and existing `identity-menu*.spec.ts`), and isolated PostgreSQL pytest (`backend/apps/accounts/tests/test_workspace_menu.py`).

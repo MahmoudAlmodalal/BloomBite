@@ -598,7 +598,7 @@ export function CashReimbursementsView() {
         });
         return;
       }
-      if (!AMOUNT_RE.test(amount) || Number(amount) <= 0) {
+      if (!AMOUNT_RE.test(amount) || !/[1-9]/.test(amount)) {
         setApproveError({
           en: "Enter a positive amount with up to two decimal places.",
           ar: "أدخل مبلغًا موجبًا بحد أقصى منزلتين عشريتين.",

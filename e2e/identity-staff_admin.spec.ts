@@ -126,6 +126,8 @@ test("admin updates permissions, suspends and restores staff with MFA, handles c
   await suspendedCard.getByRole("button", { name: "Restore platform access" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm restoration" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Staff access updated." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No staff match this filter" })).toBeVisible();
+  await expect(suspendedCard).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "No staff match this filter" })).toBeVisible();
 

@@ -1,6 +1,7 @@
 """Bounded, paginated JSON read API for platform restaurant onboarding review."""
 
 import math
+import re
 
 from django.db.models import Case, Value, When
 from django.http import JsonResponse
@@ -10,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.catalog.models import Restaurant
 from apps.catalog.services.onboarding import profile_data
+from apps.catalog.validators.catalog import SLUG_PATTERN
 
 from . import core
 from .console import STATES, WARNINGS, console_denial
@@ -17,7 +19,7 @@ from .console import STATES, WARNINGS, console_denial
 DEFAULT_PAGE_SIZE = 30
 MAX_PAGE_SIZE = 50
 MAX_PAGE = 10_000
-_ALLOWED_QUEUE_PARAMS = frozenset({"state", "page", "page_size"})
+_ALLOWED_QUEUE_PARAMS = frozenset({"state", "slug", "page", "page_size"})
 
 
 def _parse_positive_int(raw: str, *, default: int, minimum: int, maximum: int) -> int | None:
@@ -92,6 +94,11 @@ def restaurants_queue(request):
     )
     if state:
         queryset = queryset.filter(review_state=state)
+    if "slug" in request.GET:
+        slug = request.GET["slug"]
+        if len(slug) > 80 or not re.fullmatch(SLUG_PATTERN, slug):
+            return core.error("invalid_query", 400)
+        queryset = queryset.filter(slug=slug)
 
     total_count = queryset.count()
     total_pages = math.ceil(total_count / page_size) if total_count > 0 else 0

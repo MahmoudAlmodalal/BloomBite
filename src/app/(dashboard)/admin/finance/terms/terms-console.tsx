@@ -685,7 +685,7 @@ export function TermsConsole() {
       cell: row => (
         <Button
           variant="outline"
-          size="sm"
+          size="md"
           width="content"
           loading={busyKey === `check:${row.reference}`}
           onClick={() => void checkOrderEligibility(row.reference)}
@@ -713,7 +713,7 @@ export function TermsConsole() {
           <Button variant="outline" size="md" width="content" onClick={refresh}>
             {en ? "Refresh" : "تحديث"}
           </Button>
-          <Link href="/api/v1/staff/console/terms" prefetch={false}>
+          <Link href="/api/v1/staff/console/terms?legacy=1" prefetch={false}>
             <Button variant="ghost" size="md" width="content">
               {en ? "Legacy view" : "الواجهة القديمة"}
             </Button>

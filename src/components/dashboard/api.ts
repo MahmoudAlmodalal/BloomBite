@@ -73,12 +73,13 @@ export async function readAdminOverview(
 }
 
 export async function readStaffRestaurants(
-  query: { state?: string; page?: string; page_size?: string },
+  query: { state?: string; slug?: string; page?: string; page_size?: string },
   userId: number,
   signal?: AbortSignal,
 ): Promise<StaffRestaurantQueue> {
   const params: Record<string, string> = {};
   if (query.state) params.state = query.state;
+  if (query.slug) params.slug = query.slug;
   if (query.page) params.page = query.page;
   if (query.page_size) params.page_size = query.page_size;
 

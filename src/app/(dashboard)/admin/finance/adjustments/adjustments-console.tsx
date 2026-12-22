@@ -766,7 +766,7 @@ export function AdjustmentsConsole() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             width="content"
             onClick={() => prefillForOrder(item.order_reference, item.original_id)}
           >
@@ -841,7 +841,7 @@ export function AdjustmentsConsole() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="md"
               width="content"
               onClick={() => prefillForOrder(row.order_reference, null)}
             >

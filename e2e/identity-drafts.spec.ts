@@ -100,8 +100,9 @@ test("operations staff creates a private draft, validates without clearing valid
   await expect(page.getByRole("alert").filter({ hasText: "Create outcome is uncertain" })).toBeVisible();
   await expect(slugInput).toHaveValue(slug);
   expect(createWrites).toHaveLength(1);
+  await expect(button(page, "Create private draft")).toBeDisabled();
   await button(page, "Check draft status").click();
-  await expect(page.getByRole("status").filter({ hasText: "not found on the first page" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "No listing found for this slug" })).toBeVisible();
   await page.unroute("**/api/v1/staff/restaurants/drafts");
 
   // Invalid slug shows field error without clearing input.

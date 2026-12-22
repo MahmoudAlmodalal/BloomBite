@@ -1,33 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { api, replaceSession, RequestError, type Grant, type Session } from "./api";
+import { replaceSession, RequestError, type Grant, type Session } from "./api";
+import {
+  listKitchenAlerts,
+  listKitchenOrders,
+  mutateKitchenOrder,
+  openKitchenAlert,
+  type KitchenAlert,
+  type KitchenOrder,
+  type KitchenOrderMutation,
+  type KitchenOrderStatus,
+  type KitchenQueueScope,
+} from "./kitchen-api";
 import styles from "./kitchen-queue.module.css";
 
-type LocalizedText = { ar: string; en: string };
-
-type KitchenAlert = {
-  id: string;
-  kind: "new_order";
-  order_id: string;
-  reference: string;
-  title: string;
-  message: string;
-  order_status: string;
-  fulfillment_mode: string;
-  total: string;
-  currency: string;
-  created_at: string;
-  expires_at: string | null;
-};
-
-type OpenAlertResponse = {
-  alert: KitchenAlert;
-  order: KitchenOrder;
-  actionable: boolean;
-};
-
-const PAST_STATUSES = ["failed", "delivered", "rejected", "cancelled", "expired"];
+const PAST_STATUSES: readonly KitchenOrderStatus[] = [
+  "failed",
+  "delivered",
+  "rejected",
+  "cancelled",
+  "expired",
+];
 const ALERT_POLL_MS = 5_000;
 
 function dedupeAlerts(items: KitchenAlert[]): KitchenAlert[] {
@@ -49,51 +43,7 @@ function upsertOrder(list: KitchenOrder[] | undefined, order: KitchenOrder, scop
   );
 }
 
-type OrderLine = {
-  item_id: string;
-  quantity: number;
-  name: LocalizedText;
-  choice_names?: LocalizedText[];
-  amount: string;
-  currency: string;
-};
-
-type Destination = {
-  name?: string;
-  address?: string;
-  instructions?: string;
-};
-
-type KitchenOrder = {
-  id: string;
-  reference: string;
-  order_status: string;
-  pickup_code?: string;
-  delivery_status: string;
-  payment_status: string;
-  payment_method: string;
-  fulfillment_mode: string;
-  notes: string;
-  lines: OrderLine[];
-  destination: Destination;
-  total: string;
-  currency: string;
-  prep_time_minutes: number | null;
-  decline_reason: string;
-  cancellation_requested_at: string | null;
-  cancellation_request_reason: string;
-  acceptance_deadline_at: string | null;
-  created_at: string;
-};
-
-type Scope =
-  | "active"
-  | "awaiting_acceptance"
-  | "accepted"
-  | "preparing"
-  | "ready"
-  | "past"
-  | "all";
+type Scope = KitchenQueueScope;
 
 const SCOPES: { id: Scope; label: [string, string] }[] = [
   { id: "active", label: ["Active", "النشطة"] },
@@ -230,13 +180,9 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
         setLoadError("");
       }
       try {
-        const result = await api<{ orders: KitchenOrder[] }>(
-          `workspace/orders?grant_id=${grant.id}&scope=${targetScope}`,
-          undefined,
-          user.id,
-        );
+        const nextOrders = await listKitchenOrders(grant.id, targetScope, user.id);
         if (!mountedRef.current || seq !== fetchSeqRef.current) return;
-        setOrders(result.orders);
+        setOrders(nextOrders);
         setLoadError("");
       } catch (err) {
         if (!mountedRef.current || seq !== fetchSeqRef.current) return;
@@ -263,13 +209,9 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     }
     const seq = ++alertSeqRef.current;
     try {
-      const result = await api<{ alerts: KitchenAlert[] }>(
-        `workspace/alerts?grant_id=${grant.id}&locale=${lang}`,
-        undefined,
-        user.id,
-      );
+      const nextAlerts = await listKitchenAlerts(grant.id, lang, user.id);
       if (!mountedRef.current || seq !== alertSeqRef.current) return;
-      const unique = dedupeAlerts(Array.isArray(result.alerts) ? result.alerts : []);
+      const unique = dedupeAlerts(Array.isArray(nextAlerts) ? nextAlerts : []);
       const hadNew =
         alertsLoadedRef.current && unique.some(item => !seenAlertIdsRef.current.has(item.id));
       seenAlertIdsRef.current = new Set(unique.map(item => item.id));
@@ -296,14 +238,10 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
   useEffect(() => {
     const seq = ++fetchSeqRef.current;
     let current = true;
-    api<{ orders: KitchenOrder[] }>(
-      `workspace/orders?grant_id=${grant.id}&scope=${scope}`,
-      undefined,
-      user.id,
-    )
-      .then(result => {
+    listKitchenOrders(grant.id, scope, user.id)
+      .then(nextOrders => {
         if (!current || seq !== fetchSeqRef.current) return;
-        setOrders(result.orders);
+        setOrders(nextOrders);
         setLoadError("");
       })
       .catch(err => {
@@ -390,11 +328,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     setOpeningAlertId(alert.id);
     setAlertFeedback(null);
     try {
-      const result = await api<OpenAlertResponse>(
-        `workspace/alerts/open?grant_id=${grant.id}&order_id=${encodeURIComponent(alert.order_id)}&locale=${lang}`,
-        undefined,
-        user.id,
-      );
+      const result = await openKitchenAlert(grant.id, alert.order_id, lang, user.id);
       if (!mountedRef.current) return;
       const activeScope = scopeRef.current;
       const targetOrder = result.order;
@@ -451,8 +385,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
 
   async function mutateOrder(
     orderId: string,
-    path: string,
-    body: object,
+    mutation: KitchenOrderMutation,
     successText: string,
   ) {
     if (busyOrderId) return;
@@ -463,11 +396,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
       return next;
     });
     try {
-      const updated = await api<KitchenOrder>(
-        `workspace/orders/${orderId}/${path}`,
-        { grant_id: grant.id, ...body },
-        user.id,
-      );
+      const updated = await mutateKitchenOrder(orderId, grant.id, mutation, user.id);
       if (!mountedRef.current) return;
       const activeScope = scopeRef.current;
       setOrders(current => {
@@ -556,8 +485,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     }
     void mutateOrder(
       orderId,
-      "accept",
-      { prep_time_minutes: prepTime, pickup_address: address },
+      { action: "accept", prep_time_minutes: prepTime, pickup_address: address },
       en ? "Order accepted." : "تم قبول الطلب.",
     );
   }
@@ -577,8 +505,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
     }
     void mutateOrder(
       orderId,
-      "decline",
-      { reason },
+      { action: "decline", reason },
       en ? "Order declined." : "تم رفض الطلب.",
     );
   }
@@ -871,8 +798,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
                       onClick={() =>
                         void mutateOrder(
                           order.id,
-                          "stage",
-                          { status: "preparing" },
+                          { action: "stage", status: "preparing" },
                           en ? "Marked as preparing." : "تم البدء بالتحضير.",
                         )
                       }
@@ -891,8 +817,7 @@ export function KitchenQueue({ user, grant }: { user: Session; grant: Grant }) {
                       onClick={() =>
                         void mutateOrder(
                           order.id,
-                          "stage",
-                          { status: "ready" },
+                          { action: "stage", status: "ready" },
                           en ? "Marked ready for pickup." : "تم تحديد الطلب كجاهز للاستلام.",
                         )
                       }

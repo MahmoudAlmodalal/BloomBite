@@ -185,9 +185,11 @@ def payouts_console(request):
         for permission in ("payout_record", "payout_reconcile")
     ):
         return core.error("forbidden", 403)
-    if set(request.GET) - {"format", "page"} or request.GET.get("format", "html") not in (
-        "html",
-        "json",
+    legacy_values = request.GET.getlist("legacy")
+    if (
+        set(request.GET) - {"format", "page", "legacy"}
+        or (legacy_values and legacy_values != ["1"])
+        or request.GET.get("format", "html") not in ("html", "json")
     ):
         return core.error("invalid")
     return _listing(request)

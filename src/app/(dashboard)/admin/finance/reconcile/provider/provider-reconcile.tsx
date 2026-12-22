@@ -664,7 +664,11 @@ export function ProviderReconcile() {
     );
   }
 
-  const legacyHref = buildHref(data?.legacy_url ?? LEGACY_URL, currentFilters);
+  const legacyBaseHref = buildHref(data?.legacy_url ?? LEGACY_URL, currentFilters);
+  const [legacyPath, legacyQuery = ""] = legacyBaseHref.split("?");
+  const legacyParams = new URLSearchParams(legacyQuery);
+  legacyParams.set("legacy", "1");
+  const legacyHref = `${legacyPath}?${legacyParams.toString()}`;
 
   const totalsRows: TotalsRow[] = data
     ? Object.entries(data.totals_by_currency).map(([currency, vals]) => ({
@@ -900,7 +904,7 @@ export function ProviderReconcile() {
                     {resolveErrors[row.id]}
                   </p>
                 )}
-                <Button type="submit" variant="primary" size="sm" disabled={busy}>
+                <Button type="submit" variant="primary" size="md" disabled={busy}>
                   {busy
                     ? en
                       ? "Saving…"
@@ -1037,7 +1041,7 @@ export function ProviderReconcile() {
           </p>
         </div>
         <div className={styles.linkGroup}>
-          <Button type="button" variant="outline" size="sm" width="content" onClick={refresh}>
+          <Button type="button" variant="outline" size="md" width="content" onClick={refresh}>
             {en ? "Refresh" : "تحديث"}
           </Button>
           <a href={legacyHref} className={styles.inlineLink}>
@@ -1233,7 +1237,7 @@ export function ProviderReconcile() {
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       onClick={() =>
                         router.push(
                           buildHref(BASE_PATH, {
@@ -1250,7 +1254,7 @@ export function ProviderReconcile() {
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       onClick={() =>
                         router.push(
                           buildHref(BASE_PATH, {

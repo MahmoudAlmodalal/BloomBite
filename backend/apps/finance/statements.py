@@ -78,6 +78,7 @@ _ALLOWED_PARAMS = frozenset(
         "order_id",
         "reference",
         "restaurant_id",
+        "legacy",
     }
 )
 
@@ -161,6 +162,8 @@ def _parse_params(params):
         parsed[key] = value.strip()
 
     if parsed["format"] not in ("", "html", "json", "csv"):
+        return None, "invalid"
+    if "legacy" in params and parsed["legacy"] != "1":
         return None, "invalid"
 
     if parsed["page"]:
@@ -838,6 +841,8 @@ def _order_detail_response(request, restaurant, parsed):
             }
         )
 
+    if parsed["legacy"] == "1":
+        links["back"] = _query(grant_id, **period_params, legacy="1")
     locale = 0 if request.identity.language == "en" else 1
     for item in serialized_rows:
         item["kind_label"] = _KIND_LABELS[item["kind"]][locale]
@@ -963,6 +968,9 @@ def statements(request):
             }
         )
 
+    html_extra = {"legacy": "1"} if parsed["legacy"] == "1" else {}
+    if html_extra:
+        links["html"] = _query(grant_id, **period_params, **html_extra)
     locale = 0 if request.identity.language == "en" else 1
     for item in serialized_rows:
         item["kind_label"] = _KIND_LABELS[item["kind"]][locale]
@@ -973,12 +981,16 @@ def statements(request):
             if item["hold_reason"]
             else ""
         )
-        item["detail_query"] = _query(grant_id, **period_params, order_id=item["order_id"])
+        item["detail_query"] = _query(
+            grant_id, **period_params, order_id=item["order_id"], **html_extra
+        )
     for item in serialized_held:
         item["hold_label"] = _HOLD_LABELS.get(
             item["hold_reason"], (item["hold_reason"], item["hold_reason"])
         )[locale]
-        item["detail_query"] = _query(grant_id, **period_params, order_id=item["order_id"])
+        item["detail_query"] = _query(
+            grant_id, **period_params, order_id=item["order_id"], **html_extra
+        )
 
     return render_console(
         request,
@@ -996,10 +1008,14 @@ def statements(request):
             "unposted_held_orders": serialized_held,
             "page": page,
             "links": links,
-            "prev_query": _query(grant_id, **period_params, page=page.previous_page_number())
+            "prev_query": _query(
+                grant_id, **period_params, page=page.previous_page_number(), **html_extra
+            )
             if page.has_previous()
             else "",
-            "next_query": _query(grant_id, **period_params, page=page.next_page_number())
+            "next_query": _query(
+                grant_id, **period_params, page=page.next_page_number(), **html_extra
+            )
             if page.has_next()
             else "",
         },

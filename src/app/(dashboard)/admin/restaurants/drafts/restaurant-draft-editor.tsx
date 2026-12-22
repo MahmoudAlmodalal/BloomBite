@@ -312,7 +312,7 @@ export function RestaurantDraftEditor() {
 
   async function handleCreateSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlightRef.current || activeGrantId == null) return;
+    if (inFlightRef.current || activeGrantId == null || createBanner?.uncertain) return;
     inFlightRef.current = true;
     setCreateBusy(true);
     setCreateErrors({});
@@ -400,10 +400,10 @@ export function RestaurantDraftEditor() {
       }
       setCreateBanner({
         tone: "info",
-        title: en ? "Draft not found on the first page" : "لم يُعثر على المسودة في الصفحة الأولى",
+        title: en ? "No listing found for this slug" : "لم يُعثر على مطعم بهذا المعرّف",
         description: en
-          ? "No matching draft appeared on page 1. You can check the queue or retry creating this slug safely — duplicate slugs are rejected by the server."
-          : "لم تظهر مسودة مطابقة في الصفحة الأولى. يمكنك مراجعة القائمة أو إعادة المحاولة بأمان، حيث يرفض الخادم المعرّفات المكررة.",
+          ? "You can retry creating the draft. Duplicate slugs are rejected."
+          : "يمكنك إعادة إنشاء المسودة. لا يُسمح بتكرار المعرّف.",
       });
     } catch (error) {
       if (error instanceof RequestError && error.status === 401) {
@@ -413,6 +413,7 @@ export function RestaurantDraftEditor() {
       setCreateBanner({
         tone: "error",
         title: en ? "Unable to verify draft status" : "تعذّر التحقق من حالة المسودة",
+        uncertain: true,
         description: en
           ? "Retry the status check before submitting again."
           : "أعد محاولة التحقق من الحالة قبل الإرسال مجددًا.",
@@ -638,6 +639,7 @@ export function RestaurantDraftEditor() {
               width="content"
               type="submit"
               loading={createBusy}
+              disabled={Boolean(createBanner?.uncertain)}
             >
               {en ? "Create private draft" : "إنشاء مسودة خاصة"}
             </Button>
@@ -664,6 +666,7 @@ export function RestaurantDraftEditor() {
                 maxLength={80}
                 placeholder="olive-cafe"
                 value={slugValue}
+                readOnly={Boolean(createBanner?.uncertain)}
                 onChange={event => {
                   setSlugValue(event.target.value);
                   if (createErrors.slug) {

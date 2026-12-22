@@ -1,0 +1,642 @@
+paths:
+  /delivery/balance:
+    get:
+      operationId: getDriverBalance
+      summary: Read the active approved driver's shift balances and cash figures
+      description: >-
+        Requires an active driver grant and an approved driver profile. Accepts browser cookie
+        sessions or native bearer tokens. Enforces matching grant_id in the query string and
+        optional X-Identity-ID header validation. Dates are interpreted as UTC calendar days
+        (inclusive start, exclusive end, maximum 366-day window). When both start and end are
+        omitted, defaults to the current UTC day. When only one bound is supplied, uses a
+        single-day window around it. Unknown or duplicate query parameters return 400 invalid.
+        All responses are private and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active driver grant ID matching the current login session.
+          schema: {type: integer, minimum: 1}
+        - name: start
+          in: query
+          required: false
+          description: Inclusive UTC start date (YYYY-MM-DD).
+          schema: {type: string, format: date}
+        - name: end
+          in: query
+          required: false
+          description: Exclusive UTC end date (YYYY-MM-DD).
+          schema: {type: string, format: date}
+        - name: currency
+          in: query
+          required: false
+          description: Optional ISO 4217 uppercase 3-letter currency filter.
+          schema: {type: string, pattern: '^[A-Z]{3}$'}
+      responses:
+        '200':
+          description: Private driver shift balances and exact per-currency totals
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DriverBalanceResponse'}
+        '400':
+          description: Invalid, duplicate, or unexpected query parameter
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, expired, or mismatched session
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Non-driver workspace, grant mismatch, or unapproved driver profile
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [forbidden, driver_not_approved]}
+        '405':
+          description: Unsupported HTTP method
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Retryable serialization conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: retry}
+        '413':
+          description: Request exceeds maximum allowed size
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: too_large}
+
+  /workspace/delivery:
+    get:
+      operationId: getWorkspaceDelivery
+      summary: Read approved delivery zones and mode options for the active restaurant owner
+      description: >-
+        Restaurant owner access only. Accepts browser cookie sessions or native bearer tokens.
+        Requires matching grant_id as the sole query parameter and enforces optional X-Identity-ID
+        header validation. Returns only enabled zones for the active restaurant that have at least
+        one available delivery option in configured catalog currencies. All responses are private
+        and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant owner grant ID matching the current login session.
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Approved delivery zones and available mode options
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceDeliveryResponse'}
+        '400':
+          description: Duplicate or unexpected query parameter
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, expired, or mismatched session
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Non-owner role, non-restaurant workspace, or grant mismatch
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '405':
+          description: Unsupported HTTP method
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Retryable serialization conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: retry}
+        '413':
+          description: Request exceeds maximum allowed size
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: too_large}
+    post:
+      operationId: selectWorkspaceDelivery
+      summary: Save the restaurant owner's delivery mode selection for an approved zone
+      description: >-
+        Restaurant owner access only. Accepts browser cookie sessions (requiring a valid Django
+        X-CSRFToken header from GET /api/v1/auth/csrf; missing/invalid CSRF returns Django's 403
+        HTML failure response) or native bearer tokens. Requires grant_id, zone_id, revision, and
+        mode in the JSON body with no URL query parameters. Enforces optimistic concurrency on
+        revision; stale revisions return 409 delivery_changed, and disabled, unconfigured, or
+        unknown string modes return 409 delivery_unavailable. Setting mode to empty string stops
+        delivery for the zone. All responses are private and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: CSRF token obtained from GET /api/v1/auth/csrf for cookie sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceDeliverySelectRequest'}
+      responses:
+        '200':
+          description: Updated list of approved delivery zones and available mode options
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceDeliveryResponse'}
+        '400':
+          description: Unexpected query parameters or invalid request body
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, expired, or mismatched session
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Non-owner role, non-restaurant workspace, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '404':
+          description: Zone does not exist for the active restaurant
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: not_found}
+        '405':
+          description: Unsupported HTTP method
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Delivery mode unavailable, stale zone revision, or retryable serialization conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [delivery_unavailable, delivery_changed, retry]}
+        '413':
+          description: Request exceeds maximum allowed size
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: too_large}
+
+components:
+  schemas:
+    DriverBalanceMoney:
+      type: string
+      pattern: '^-?\d{1,12}\.\d{2}$'
+    DriverBalanceTotals:
+      type: object
+      additionalProperties: false
+      required:
+        - trips_count
+        - delivery_earnings
+        - earnings_pending_count
+        - cash_collected
+        - cash_remitted
+        - cash_owed
+        - shortage
+        - disputed_amount
+      properties:
+        trips_count: {type: integer, minimum: 0}
+        delivery_earnings: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        earnings_pending_count: {type: integer, minimum: 0}
+        cash_collected: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_remitted: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_owed: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        shortage: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        disputed_amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+    DriverBalanceHandover:
+      type: object
+      additionalProperties: false
+      required: [reference, amount, received_at]
+      properties:
+        reference: {type: string, minLength: 1, maxLength: 128}
+        amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        received_at: {type: string, format: date-time}
+    DriverBalanceDispute:
+      type: object
+      additionalProperties: false
+      required: [reference, amount, status, resolution]
+      properties:
+        reference: {type: string, minLength: 1, maxLength: 128}
+        amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        status: {type: string, enum: [open, resolved]}
+        resolution: {type: string, enum: ['', upheld_owed, cleared]}
+    DriverBalanceTrip:
+      type: object
+      additionalProperties: false
+      required:
+        - order_id
+        - order_reference
+        - delivered_at
+        - payment_method
+        - currency
+        - delivery_earnings
+        - earnings_status
+        - cash_collected
+        - cash_remitted
+        - cash_owed
+        - shortage
+        - disputed_amount
+        - handover_status
+        - cash_verified
+        - disputed
+        - handovers
+        - disputes
+      properties:
+        order_id: {type: string, format: uuid}
+        order_reference: {type: string, minLength: 1, maxLength: 24}
+        delivered_at: {type: string, format: date-time}
+        payment_method: {type: string, enum: [cash_on_delivery, electronic, apple_pay]}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        delivery_earnings: {type: [string, 'null'], pattern: '^-?\d{1,12}\.\d{2}$'}
+        earnings_status: {type: string, enum: [posted, pending_terms]}
+        cash_collected: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_remitted: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_owed: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        shortage: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        disputed_amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        handover_status: {type: string, enum: [not_applicable, pending, short, disputed, verified]}
+        cash_verified: {type: boolean}
+        disputed: {type: boolean}
+        handovers:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceHandover'}
+        disputes:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceDispute'}
+    DriverBalanceShift:
+      type: object
+      additionalProperties: false
+      required:
+        - shift_date
+        - currency
+        - trips_count
+        - delivery_earnings
+        - earnings_pending_count
+        - cash_collected
+        - cash_remitted
+        - cash_owed
+        - shortage
+        - disputed_amount
+        - trips
+      properties:
+        shift_date: {type: string, format: date}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        trips_count: {type: integer, minimum: 0}
+        delivery_earnings: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        earnings_pending_count: {type: integer, minimum: 0}
+        cash_collected: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_remitted: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_owed: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        shortage: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        disputed_amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        trips:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceTrip'}
+    DriverBalanceResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - driver_id
+        - grant_id
+        - timezone
+        - start
+        - end
+        - currency
+        - shifts
+        - totals_by_currency
+      properties:
+        driver_id: {type: integer, minimum: 1}
+        grant_id: {type: integer, minimum: 1}
+        timezone: {type: string, const: UTC}
+        start: {type: string, format: date}
+        end: {type: string, format: date}
+        currency: {type: [string, 'null'], pattern: '^[A-Z]{3}$'}
+        shifts:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceShift'}
+        totals_by_currency:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/DriverBalanceTotals'}
+    WorkspaceDeliveryMode:
+      type: string
+      enum: [platform, merchant]
+    WorkspaceDeliverySelectedMode:
+      type: string
+      enum: ['', platform, merchant]
+    WorkspaceDeliveryOption:
+      type: object
+      additionalProperties: false
+      required: [mode, fee, minimum_subtotal, currency]
+      properties:
+        mode: {$ref: '#/components/schemas/WorkspaceDeliveryMode'}
+        fee: {type: string, pattern: '^\d{1,10}\.\d{2}$'}
+        minimum_subtotal: {type: string, pattern: '^\d{1,10}\.\d{2}$'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+    WorkspaceDeliveryZone:
+      type: object
+      additionalProperties: false
+      required: [id, name, revision, selected_mode, options]
+      properties:
+        id: {type: integer, minimum: 1}
+        name: {type: string, maxLength: 100}
+        revision: {type: integer, minimum: 1}
+        selected_mode: {$ref: '#/components/schemas/WorkspaceDeliverySelectedMode'}
+        options:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/WorkspaceDeliveryOption'}
+    WorkspaceDeliveryResponse:
+      type: object
+      additionalProperties: false
+      required: [zones]
+      properties:
+        zones:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceDeliveryZone'}
+    WorkspaceDeliverySelectRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, zone_id, revision, mode]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        zone_id: {type: integer, minimum: 1, maximum: 9223372036854775807}
+        revision: {type: integer, minimum: 0}
+        mode: {$ref: '#/components/schemas/WorkspaceDeliverySelectedMode'}

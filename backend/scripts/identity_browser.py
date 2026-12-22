@@ -87,6 +87,33 @@ def change_fixture(request, action):
         _make_order(customer, restaurant)
         _make_order(other, restaurant)
         return HttpResponse(status=204)
+    if action == "seed-order-actions":
+        from django.http import JsonResponse
+
+        from apps.orders.models import Trip
+        from apps.orders.tests.test_expiry_and_console import (
+            _make_order, _make_restaurant, _make_user,
+        )
+        from apps.orders.tests.test_order_search_contract import _attach_case
+
+        tag = secrets.token_hex(5)
+        restaurant = _make_restaurant(f"orders-{tag}", name_en="Cafe", name_ar="مقهى")
+        customer = _make_user(f"customer-{tag}@example.test")
+        preparing = _make_order(customer, restaurant, order_status="preparing")
+        cash = _make_order(
+            customer, restaurant, order_status="out_for_delivery", delivery_status="picked_up"
+        )
+        Trip.objects.create(order=cash, status=Trip.Status.PICKED_UP)
+        reported = _make_order(
+            customer, restaurant, order_status="delivery_review", delivery_status="picked_up"
+        )
+        case = _attach_case(reported, restaurant=restaurant, driver_user=_make_user(
+            f"driver-{tag}@example.test"
+        ))
+        return JsonResponse({
+            "cancellable_order_id": preparing.pk, "cash_order_id": cash.pk,
+            "case_order_id": reported.pk, "case_id": case.pk,
+        })
     if action == "seed-order-search":
         from decimal import Decimal
 
@@ -468,6 +495,7 @@ def main():
             ("case_queue-agent", "support"), ("case_queue-second", "support"),
             ("case_queue-ar", "support"), ("case_queue-restricted", "operations"),
             ("order_search-agent", "operations"), ("order_search-second", "operations"),
+            ("order_actions-ops", "operations"), ("order_actions-support", "support"),
             ("order_search-restricted", "support"), ("review_reports-agent", "support"),
             ("review_reports-restricted", "finance"),
             ("dispatch-agent", "operations"), ("dispatch-restricted", "support"),

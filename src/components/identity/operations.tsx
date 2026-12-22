@@ -1,13 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAction } from "./action";
-import { api, type Grant, type Session } from "./api";
-import { useWorkspaceData } from "./restaurant";
+import { replaceSession, RequestError, type Grant, type Session } from "./api";
+import {
+  readWorkspaceHours,
+  readWorkspacePause,
+  readWorkspaceStock,
+  updateWorkspaceHours,
+  updateWorkspacePause,
+  updateWorkspaceStock,
+  type WorkspaceHoursResponse,
+  type WorkspaceHoursWindow,
+  type WorkspacePauseResponse,
+} from "./menu-api";
 import styles from "./restaurant.module.css";
 
 type Props = { user: Session; grant: Grant };
-type Stock = { items: { id: string; name: { ar: string; en: string }; in_stock: boolean }[] };
+
+function useOperationData<T>(
+  load: (grantId: number, userId: number, signal: AbortSignal) => Promise<T>,
+  { user, grant }: Props,
+) {
+  const [data, setData] = useState<T>();
+  const [offline, setOffline] = useState(false);
+  const en = user.language === "en";
+  useEffect(() => {
+    const controller = new AbortController();
+    let current = true;
+    load(grant.id, user.id, controller.signal)
+      .then(value => { if (current) setData(value); })
+      .catch(error => {
+        if (!current || (error instanceof Error && error.name === "AbortError")) return;
+        if (error instanceof RequestError && [401, 403].includes(error.status)) {
+          replaceSession("/sign-in");
+        } else setOffline(true);
+      });
+    return () => {
+      current = false;
+      controller.abort();
+    };
+  }, [load, grant.id, user.id]);
+  const placeholder = offline ?
+    <button type="button" onClick={() => location.reload()}>{en ? "Retry" : "حاول مجددًا"}</button> :
+    <p>{en ? "Loading…" : "جارٍ التحميل…"}</p>;
+  return { data, setData, placeholder };
+}
 
 export function Operations({ user, grant, publishedRevision }: Props & { publishedRevision: number }) {
   return <section className={styles.workspace} data-restaurant="">
@@ -21,7 +59,7 @@ export function Operations({ user, grant, publishedRevision }: Props & { publish
 
 function KitchenStock({ user, grant }: Props) {
   const en = user.language === "en";
-  const { data, setData, placeholder } = useWorkspaceData<Stock>("stock", { user, grant });
+  const { data, setData, placeholder } = useOperationData(readWorkspaceStock, { user, grant });
   const { run, busy, feedback } = useAction(en, true);
   if (!data) return placeholder;
 
@@ -35,7 +73,7 @@ function KitchenStock({ user, grant }: Props) {
             <p>{item.in_stock ? (en ? "In stock" : "متوفر") : (en ? "Sold out" : "نفدت الكمية")}</p>
           </div>
           <button type="button" onClick={() => run(async () => {
-            setData(await api<Stock>("workspace/stock", {
+            setData(await updateWorkspaceStock({
               grant_id: grant.id, item_id: item.id, in_stock: !item.in_stock,
             }, user.id));
           })}>
@@ -49,7 +87,7 @@ function KitchenStock({ user, grant }: Props) {
 
 function Pause({ user, grant }: Props) {
   const en = user.language === "en";
-  const { data, setData, placeholder } = useWorkspaceData<{ paused: boolean }>("pause", { user, grant });
+  const { data, setData, placeholder } = useOperationData<WorkspacePauseResponse>(readWorkspacePause, { user, grant });
   const { run, busy, feedback } = useAction(en, true);
   if (!data) return placeholder;
 
@@ -59,7 +97,7 @@ function Pause({ user, grant }: Props) {
     <p>{en ? "Customers can still browse. Resuming keeps your hours and stock settings." :
       "يمكن للعملاء تصفح القائمة دائمًا. عند الاستئناف تظل ساعات العمل وحالة المخزون كما هي."}</p>
     <button type="button" onClick={() => run(async () => {
-      setData(await api<{ paused: boolean }>("workspace/pause", {
+      setData(await updateWorkspacePause({
         grant_id: grant.id, paused: !data.paused,
       }, user.id));
     })}>
@@ -69,8 +107,8 @@ function Pause({ user, grant }: Props) {
   </fieldset>;
 }
 
-type Window = { start: string; end: string } | null;
-type Schedule = { timezone: string; weekly: Window[]; exceptions: Record<string, Window>; revision: number };
+type Window = WorkspaceHoursWindow | null;
+type Schedule = WorkspaceHoursResponse;
 const weekdays = {
   en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
   ar: ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"],
@@ -104,7 +142,7 @@ function Service({ label, value, onChange, en }: {
 }
 
 function Hours({ user, grant }: Props) {
-  const { data, setData, placeholder } = useWorkspaceData<Schedule>("hours", { user, grant });
+  const { data, setData, placeholder } = useOperationData(readWorkspaceHours, { user, grant });
   const en = user.language === "en";
   return <details>
     <summary>{en ? "Opening hours" : "ساعات العمل"}</summary>
@@ -123,9 +161,9 @@ function HoursEditor({ user, grant, initial, onSaved }: Props & {
   return <form onSubmit={event => {
     event.preventDefault();
     if (duplicate) return;
-    const timezone = new FormData(event.currentTarget).get("timezone");
+    const timezone = String(new FormData(event.currentTarget).get("timezone") ?? "");
     void run(async () => {
-      onSaved(await api<Schedule>("workspace/hours", {
+      onSaved(await updateWorkspaceHours({
         grant_id: grant.id, revision: initial.revision, timezone, weekly,
         exceptions: Object.fromEntries(dates.map(({ day, hours }) => [day, hours])),
       }, user.id));

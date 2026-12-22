@@ -4,6 +4,334 @@
  */
 
 export interface paths {
+    "/delivery/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the active approved driver's shift balances and cash figures
+         * @description Requires an active driver grant and an approved driver profile. Accepts browser cookie sessions or native bearer tokens. Enforces matching grant_id in the query string and optional X-Identity-ID header validation. Dates are interpreted as UTC calendar days (inclusive start, exclusive end, maximum 366-day window). When both start and end are omitted, defaults to the current UTC day. When only one bound is supplied, uses a single-day window around it. Unknown or duplicate query parameters return 400 invalid. All responses are private and never cached.
+         */
+        get: operations["getDriverBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read approved delivery zones and mode options for the active restaurant owner
+         * @description Restaurant owner access only. Accepts browser cookie sessions or native bearer tokens. Requires matching grant_id as the sole query parameter and enforces optional X-Identity-ID header validation. Returns only enabled zones for the active restaurant that have at least one available delivery option in configured catalog currencies. All responses are private and never cached.
+         */
+        get: operations["getWorkspaceDelivery"];
+        put?: never;
+        /**
+         * Save the restaurant owner's delivery mode selection for an approved zone
+         * @description Restaurant owner access only. Accepts browser cookie sessions (requiring a valid Django X-CSRFToken header from GET /api/v1/auth/csrf; missing/invalid CSRF returns Django's 403 HTML failure response) or native bearer tokens. Requires grant_id, zone_id, revision, and mode in the JSON body with no URL query parameters. Enforces optimistic concurrency on revision; stale revisions return 409 delivery_changed, and disabled, unconfigured, or unknown string modes return 409 delivery_unavailable. Setting mode to empty string stops delivery for the zone. All responses are private and never cached.
+         */
+        post: operations["selectWorkspaceDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/order-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect eligible operations write actions for a single order
+         * @description Browser-only endpoint requiring an active platform grant, verified MFA, and operations capability (can_manage or operations). Native bearer sessions and support-only, finance-only, customer, restaurant, or driver sessions are rejected. Returns exact eligibility derived from the legacy orders console rules for cancel, authorize_cash, and resolve_case without mutating state.
+         */
+        get: operations["getStaffOrderActions"];
+        put?: never;
+        /**
+         * Execute a staff order console action (cancel, authorize_cash, or resolve_case)
+         * @description Browser-only mutation facade delegating directly to the legacy Django command functions (_perform_cancel, _authorize_cash, resolve_case) inside a database transaction. Requires an active platform grant, verified MFA, operations capability (can_manage or operations), matching grant_id, and a valid Django CSRF token. Preserves all legacy role, field, after_pickup, one-time cash waiver, delivery attempt, idempotent case resolution, and audit rules.
+         */
+        post: operations["submitStaffOrderAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the active restaurant's private menu draft
+         * @description Restaurant owner or manager only. Requires an active restaurant grant matching grant_id. Returns the saved private draft, or the live published menu seeded at revision 1 when no draft exists yet. Responses are private and never cached.
+         */
+        get: operations["getWorkspaceMenu"];
+        put?: never;
+        /**
+         * Save the active restaurant's private menu draft
+         * @description Restaurant owner or manager only. Replaces the private draft sections while checking the expected revision and preserving live published menus until publish. Requires X-CSRFToken on cookie-authenticated browser requests; missing or invalid CSRF tokens return 403 from Django CSRF middleware. New sections, dishes, groups, and choices pass id as null and receive server-assigned UUIDs.
+         */
+        post: operations["saveWorkspaceMenu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/menu/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the saved private menu draft to customers
+         * @description Restaurant owner or manager only. Requires an approved, unsuspended restaurant listing and an exact matching draft revision. Validates non-blank bilingual text, prices, option group bounds, and approved photo origins before writing live menu records. Requires X-CSRFToken on cookie-authenticated browser requests.
+         */
+        post: operations["publishWorkspaceMenu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/menu/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a private draft dish photo
+         * @description Restaurant owner or manager only. Returns the normalized metadata-free JPEG referenced by the requested draft item. Unpublished photos remain private and return 404 on public photo routes.
+         */
+        get: operations["getWorkspaceMenuPhoto"];
+        put?: never;
+        /**
+         * Upload a private dish photo into the active menu draft
+         * @description Restaurant owner or manager only. Accepts multipart/form-data containing grant_id, revision, item_id, and a single JPEG, PNG, or WebP photo up to 5 MB. Normalizes the image to a metadata-free JPEG and saves it on the draft revision without changing live photos until publish. Requires X-CSRFToken on cookie-authenticated browser requests.
+         */
+        post: operations["uploadWorkspaceMenuPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List live stock state for visible published dishes
+         * @description Restaurant owner, manager, or kitchen staff. Returns published visible dishes ordered by section and dish sort order along with their independent live in_stock state.
+         */
+        get: operations["getWorkspaceStock"];
+        put?: never;
+        /**
+         * Mark a visible published dish sold out or restore stock
+         * @description Restaurant owner, manager, or kitchen staff. Updates live sold-out state independently of draft menu publication. Requires X-CSRFToken on cookie-authenticated browser requests.
+         */
+        post: operations["updateWorkspaceStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the active restaurant's opening hours schedule
+         * @description Restaurant owner only. Managers and kitchen staff receive 403. Defaults to UTC, open all day every day, no exceptions, and revision 0 when no schedule has been saved yet.
+         */
+        get: operations["getWorkspaceHours"];
+        put?: never;
+        /**
+         * Update the active restaurant's opening hours schedule
+         * @description Restaurant owner only. Validates IANA timezone, 7 weekly day slots (Monday..Sunday), and ISO date exceptions while checking the expected revision. Requires X-CSRFToken on cookie-authenticated browser requests.
+         */
+        post: operations["updateWorkspaceHours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read whether order intake is temporarily paused
+         * @description Restaurant owner only. Managers and kitchen staff receive 403. Pause state is independent of opening hours, stock, and draft menu publication.
+         */
+        get: operations["getWorkspacePause"];
+        put?: never;
+        /**
+         * Pause or resume order intake for the active restaurant
+         * @description Restaurant owner only. Pausing keeps customer browsing active and resuming preserves hours and stock settings. Requires X-CSRFToken on cookie-authenticated browser requests.
+         */
+        post: operations["updateWorkspacePause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List restaurant kitchen queue orders
+         * @description Requires an active restaurant grant with owner, manager, or kitchen member_role and matching grant_id. Orders unreleased orders out of the queue, sorts awaiting_acceptance first then created_at/id, and attaches pickup_code only when order_status is ready and delivery_status is assigned.
+         */
+        get: operations["listKitchenOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/orders/{order_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an awaiting kitchen order
+         * @description Requires an active restaurant grant with owner, manager, or kitchen member_role and matching grant_id. Cookie-session requests must include X-CSRFToken from GET /api/v1/auth/csrf. Serializes competing actions with select_for_update(), creates a Trip and OrderEvent, and returns the updated order with timeline.
+         */
+        post: operations["acceptKitchenOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/orders/{order_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an awaiting kitchen order
+         * @description Requires an active restaurant grant with owner, manager, or kitchen member_role and matching grant_id. Cookie-session requests must include X-CSRFToken from GET /api/v1/auth/csrf. Marks the order rejected, cancels delivery, triggers auto_reverse, and returns the updated order with timeline.
+         */
+        post: operations["declineKitchenOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/orders/{order_id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Advance a kitchen order preparation stage
+         * @description Requires an active restaurant grant with owner, manager, or kitchen member_role and matching grant_id. Cookie-session requests must include X-CSRFToken from GET /api/v1/auth/csrf. Allows accepted -> preparing and preparing -> ready only. Includes pickup_code when ready and assigned to a driver.
+         */
+        post: operations["advanceKitchenOrderStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List live incoming kitchen order alerts
+         * @description Read-only, grant-scoped alerts derived from committed awaiting_acceptance orders whose acceptance window has not expired.
+         */
+        get: operations["listKitchenAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/alerts/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open and re-check a kitchen order alert live
+         * @description Re-checks the referenced order inside this restaurant grant and returns the localized alert, current order payload, and whether the order is still actionable (awaiting_acceptance).
+         */
+        get: operations["openKitchenAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/restaurants/drafts": {
         parameters: {
             query?: never;
@@ -1264,6 +1592,581 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DriverBalanceMoney: string;
+        DriverBalanceTotals: {
+            trips_count: number;
+            delivery_earnings: components["schemas"]["DriverBalanceMoney"];
+            earnings_pending_count: number;
+            cash_collected: components["schemas"]["DriverBalanceMoney"];
+            cash_remitted: components["schemas"]["DriverBalanceMoney"];
+            cash_owed: components["schemas"]["DriverBalanceMoney"];
+            shortage: components["schemas"]["DriverBalanceMoney"];
+            disputed_amount: components["schemas"]["DriverBalanceMoney"];
+        };
+        DriverBalanceHandover: {
+            reference: string;
+            amount: components["schemas"]["DriverBalanceMoney"];
+            /** Format: date-time */
+            received_at: string;
+        };
+        DriverBalanceDispute: {
+            reference: string;
+            amount: components["schemas"]["DriverBalanceMoney"];
+            /** @enum {string} */
+            status: "open" | "resolved";
+            /** @enum {string} */
+            resolution: "" | "upheld_owed" | "cleared";
+        };
+        DriverBalanceTrip: {
+            /** Format: uuid */
+            order_id: string;
+            order_reference: string;
+            /** Format: date-time */
+            delivered_at: string;
+            /** @enum {string} */
+            payment_method: "cash_on_delivery" | "electronic" | "apple_pay";
+            currency: string;
+            delivery_earnings: string | null;
+            /** @enum {string} */
+            earnings_status: "posted" | "pending_terms";
+            cash_collected: components["schemas"]["DriverBalanceMoney"];
+            cash_remitted: components["schemas"]["DriverBalanceMoney"];
+            cash_owed: components["schemas"]["DriverBalanceMoney"];
+            shortage: components["schemas"]["DriverBalanceMoney"];
+            disputed_amount: components["schemas"]["DriverBalanceMoney"];
+            /** @enum {string} */
+            handover_status: "not_applicable" | "pending" | "short" | "disputed" | "verified";
+            cash_verified: boolean;
+            disputed: boolean;
+            handovers: components["schemas"]["DriverBalanceHandover"][];
+            disputes: components["schemas"]["DriverBalanceDispute"][];
+        };
+        DriverBalanceShift: {
+            /** Format: date */
+            shift_date: string;
+            currency: string;
+            trips_count: number;
+            delivery_earnings: components["schemas"]["DriverBalanceMoney"];
+            earnings_pending_count: number;
+            cash_collected: components["schemas"]["DriverBalanceMoney"];
+            cash_remitted: components["schemas"]["DriverBalanceMoney"];
+            cash_owed: components["schemas"]["DriverBalanceMoney"];
+            shortage: components["schemas"]["DriverBalanceMoney"];
+            disputed_amount: components["schemas"]["DriverBalanceMoney"];
+            trips: components["schemas"]["DriverBalanceTrip"][];
+        };
+        DriverBalanceResponse: {
+            driver_id: number;
+            grant_id: number;
+            /** @constant */
+            timezone: "UTC";
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            currency: string | null;
+            shifts: components["schemas"]["DriverBalanceShift"][];
+            totals_by_currency: {
+                [key: string]: components["schemas"]["DriverBalanceTotals"];
+            };
+        };
+        /** @enum {string} */
+        WorkspaceDeliveryMode: "platform" | "merchant";
+        /** @enum {string} */
+        WorkspaceDeliverySelectedMode: "" | "platform" | "merchant";
+        WorkspaceDeliveryOption: {
+            mode: components["schemas"]["WorkspaceDeliveryMode"];
+            fee: string;
+            minimum_subtotal: string;
+            currency: string;
+        };
+        WorkspaceDeliveryZone: {
+            id: number;
+            name: string;
+            revision: number;
+            selected_mode: components["schemas"]["WorkspaceDeliverySelectedMode"];
+            options: components["schemas"]["WorkspaceDeliveryOption"][];
+        };
+        WorkspaceDeliveryResponse: {
+            zones: components["schemas"]["WorkspaceDeliveryZone"][];
+        };
+        WorkspaceDeliverySelectRequest: {
+            grant_id: number;
+            zone_id: number;
+            revision: number;
+            mode: components["schemas"]["WorkspaceDeliverySelectedMode"];
+        };
+        /** @enum {string} */
+        StaffOrderActionDecision: "retry" | "approve_cash" | "fail" | "cancel";
+        StaffOrderCancelEligibility: {
+            allowed: boolean;
+            requires_after_pickup: boolean;
+            /** @enum {string|null} */
+            reason_code: "invalid_transition" | null;
+        };
+        StaffOrderCashEligibility: {
+            allowed: boolean;
+            max_exclusive_amount: string | null;
+            has_cash_exception: boolean;
+            /** @enum {string|null} */
+            reason_code: "already_authorized" | "not_eligible" | null;
+        };
+        StaffOrderActionableCase: {
+            /** Format: uuid */
+            id: string;
+            attempt: number;
+            /** @enum {string} */
+            reason: "unreachable" | "failed_handoff" | "cash_discrepancy";
+            reason_label: string;
+            details: string;
+            reported_by_email: string;
+            /** Format: date-time */
+            reported_at: string;
+            cash_due: string | null;
+            cash_offered: string | null;
+            can_approve: boolean;
+            decisions: components["schemas"]["StaffOrderActionDecision"][];
+        };
+        StaffOrderActionsEligibility: {
+            cancel: components["schemas"]["StaffOrderCancelEligibility"];
+            authorize_cash: components["schemas"]["StaffOrderCashEligibility"];
+            open_case: null | components["schemas"]["StaffOrderActionableCase"];
+        };
+        StaffOrderActionsState: {
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            order_status: string;
+            delivery_status: string;
+            payment_status: string;
+            payment_method: string;
+            total: string;
+            currency: string;
+            /** Format: date-time */
+            updated_at: string;
+            actions: components["schemas"]["StaffOrderActionsEligibility"];
+        };
+        StaffOrderCancelRequest: {
+            grant_id: number;
+            /** @constant */
+            action: "cancel";
+            /** Format: uuid */
+            order_id: string;
+            reason: string;
+            after_pickup?: string;
+        };
+        StaffOrderAuthorizeCashRequest: {
+            grant_id: number;
+            /** @constant */
+            action: "authorize_cash";
+            /** Format: uuid */
+            order_id: string;
+            amount: string;
+            reason: string;
+        };
+        StaffOrderResolveCaseRequest: {
+            grant_id: number;
+            /** @constant */
+            action: "resolve_case";
+            /** Format: uuid */
+            case_id: string;
+            decision: components["schemas"]["StaffOrderActionDecision"];
+            reason: string;
+            /** @constant */
+            after_pickup: "yes";
+        };
+        StaffOrderActionRequest: components["schemas"]["StaffOrderCancelRequest"] | components["schemas"]["StaffOrderAuthorizeCashRequest"] | components["schemas"]["StaffOrderResolveCaseRequest"];
+        StaffOrderActionResponse: {
+            /** @enum {string} */
+            action: "cancel" | "authorize_cash" | "resolve_case";
+            /** @enum {string} */
+            message_code: "order_cancelled" | "cash_authorized" | "case_resolved";
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            order_status: string;
+            delivery_status: string;
+            payment_status: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            case_id: string | null;
+            decision: null | components["schemas"]["StaffOrderActionDecision"];
+            waiver_amount: string | null;
+        };
+        WorkspaceMenuText: {
+            ar: string;
+            en: string;
+        };
+        WorkspaceMenuPrice: {
+            amount: string;
+            currency: string;
+        };
+        WorkspaceMenuChoice: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["WorkspaceMenuText"];
+            available: boolean;
+            delta: string;
+        };
+        WorkspaceMenuChoiceInput: {
+            /** Format: uuid */
+            id: string | null;
+            name: components["schemas"]["WorkspaceMenuText"];
+            available: boolean;
+            delta: string;
+        };
+        WorkspaceMenuGroup: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["WorkspaceMenuText"];
+            min: number;
+            max: number;
+            choices: components["schemas"]["WorkspaceMenuChoice"][];
+        };
+        WorkspaceMenuGroupInput: {
+            /** Format: uuid */
+            id: string | null;
+            name: components["schemas"]["WorkspaceMenuText"];
+            min: number;
+            max: number;
+            choices: components["schemas"]["WorkspaceMenuChoiceInput"][];
+        };
+        WorkspaceMenuItem: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["WorkspaceMenuText"];
+            description: components["schemas"]["WorkspaceMenuText"];
+            price: components["schemas"]["WorkspaceMenuPrice"];
+            /** Format: uri */
+            image_url: string | null;
+            visible: boolean;
+            groups: components["schemas"]["WorkspaceMenuGroup"][];
+        };
+        WorkspaceMenuItemInput: {
+            /** Format: uuid */
+            id: string | null;
+            name: components["schemas"]["WorkspaceMenuText"];
+            description: components["schemas"]["WorkspaceMenuText"];
+            price: components["schemas"]["WorkspaceMenuPrice"];
+            /** Format: uri */
+            image_url: string | null;
+            visible: boolean;
+            groups: components["schemas"]["WorkspaceMenuGroupInput"][];
+        };
+        WorkspaceMenuSection: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["WorkspaceMenuText"];
+            visible: boolean;
+            archived: boolean;
+            items: components["schemas"]["WorkspaceMenuItem"][];
+        };
+        WorkspaceMenuSectionInput: {
+            /** Format: uuid */
+            id: string | null;
+            name: components["schemas"]["WorkspaceMenuText"];
+            visible: boolean;
+            archived: boolean;
+            items: components["schemas"]["WorkspaceMenuItemInput"][];
+        };
+        WorkspaceMenuDraft: {
+            revision: number;
+            sections: components["schemas"]["WorkspaceMenuSection"][];
+        };
+        WorkspaceMenuSaveRequest: {
+            grant_id: number;
+            revision: number;
+            sections: components["schemas"]["WorkspaceMenuSectionInput"][];
+        };
+        WorkspaceMenuPublishRequest: {
+            grant_id: number;
+            revision: number;
+        };
+        WorkspaceMenuPhotoRequest: {
+            grant_id: number;
+            revision: number;
+            /** Format: uuid */
+            item_id: string;
+            /** Format: binary */
+            photo: string;
+        };
+        WorkspaceStockItem: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["WorkspaceMenuText"];
+            in_stock: boolean;
+        };
+        WorkspaceStockResponse: {
+            items: components["schemas"]["WorkspaceStockItem"][];
+        };
+        WorkspaceStockUpdateRequest: {
+            grant_id: number;
+            /** Format: uuid */
+            item_id: string;
+            in_stock: boolean;
+        };
+        WorkspaceHoursWindow: {
+            start: string;
+            end: string;
+        };
+        WorkspaceHoursResponse: {
+            revision: number;
+            timezone: string;
+            weekly: (components["schemas"]["WorkspaceHoursWindow"] | null)[];
+            exceptions: {
+                [key: string]: components["schemas"]["WorkspaceHoursWindow"] | null;
+            };
+        };
+        WorkspaceHoursUpdateRequest: {
+            grant_id: number;
+            revision: number;
+            timezone: string;
+            weekly: (components["schemas"]["WorkspaceHoursWindow"] | null)[];
+            exceptions: {
+                [key: string]: components["schemas"]["WorkspaceHoursWindow"] | null;
+            };
+        };
+        WorkspacePauseResponse: {
+            paused: boolean;
+        };
+        WorkspacePauseUpdateRequest: {
+            grant_id: number;
+            paused: boolean;
+        };
+        WorkspaceMenuInvalidError: {
+            /** @constant */
+            error: "invalid";
+        };
+        WorkspaceMenuUnauthorizedError: {
+            /** @constant */
+            error: "unauthorized";
+        };
+        WorkspaceMenuForbiddenError: {
+            /** @constant */
+            error: "forbidden";
+        };
+        WorkspaceMenuNotFoundError: {
+            /** @constant */
+            error: "not_found";
+        };
+        WorkspaceMenuMethodNotAllowedError: {
+            /** @constant */
+            error: "method_not_allowed";
+        };
+        WorkspaceMenuTooLargeError: {
+            /** @constant */
+            error: "too_large";
+        };
+        WorkspaceMenuRetryError: {
+            /** @constant */
+            error: "retry";
+        };
+        WorkspaceMenuConflictError: {
+            /** @enum {string} */
+            error: "stale_revision" | "retry";
+        };
+        WorkspaceMenuSaveBadRequestError: {
+            /** @enum {string} */
+            error: "invalid" | "invalid_menu" | "invalid_price";
+        };
+        WorkspaceMenuPublishBadRequestError: {
+            /** @enum {string} */
+            error: "invalid" | "incomplete_menu" | "invalid_menu" | "invalid_price" | "invalid_photo";
+        };
+        WorkspaceMenuPublishForbiddenError: {
+            /** @enum {string} */
+            error: "forbidden" | "not_approved";
+        };
+        WorkspaceMenuPhotoBadRequestError: {
+            /** @enum {string} */
+            error: "invalid" | "invalid_photo" | "invalid_menu" | "invalid_price";
+        };
+        WorkspaceMenuPhotoUnavailableError: {
+            /** @constant */
+            error: "media_unavailable";
+        };
+        /** @enum {string} */
+        KitchenQueueScope: "active" | "awaiting_acceptance" | "accepted" | "preparing" | "ready" | "past" | "all";
+        /** @enum {string} */
+        KitchenAlertLocale: "en" | "ar";
+        /** @enum {string} */
+        KitchenFulfillmentMode: "platform" | "merchant";
+        /** @enum {string} */
+        KitchenPaymentMethod: "cash_on_delivery" | "electronic" | "apple_pay";
+        /** @enum {string} */
+        KitchenOrderStatus: "awaiting_acceptance" | "accepted" | "preparing" | "ready" | "delivery_review" | "out_for_delivery" | "failed" | "delivered" | "rejected" | "cancelled" | "expired";
+        /** @enum {string} */
+        KitchenDeliveryStatus: "pending" | "assigned" | "picked_up" | "failed" | "delivered" | "cancelled";
+        /** @enum {string} */
+        KitchenPaymentStatus: "uncollected" | "cash_due" | "pending_payment" | "paid" | "refunded" | "failed" | "partially_refunded" | "voided";
+        KitchenMoney: string;
+        KitchenLocalizedText: {
+            ar: string;
+            en: string;
+        };
+        KitchenOrderSelection: {
+            group_id: string;
+            choice_id: string;
+        };
+        KitchenOrderLine: {
+            /** Format: uuid */
+            restaurant_id?: string;
+            restaurant_slug?: string;
+            /** Format: uuid */
+            item_id: string;
+            quantity: number;
+            selections?: components["schemas"]["KitchenOrderSelection"][];
+            name: components["schemas"]["KitchenLocalizedText"];
+            choice_names?: components["schemas"]["KitchenLocalizedText"][];
+            amount: components["schemas"]["KitchenMoney"];
+            currency: string;
+        };
+        KitchenOrderDestination: {
+            /** Format: uuid */
+            address_id?: string;
+            name?: string;
+            address?: string;
+            instructions?: string;
+            latitude?: string;
+            longitude?: string;
+        };
+        KitchenOrderEvent: {
+            id: number;
+            event_type: string;
+            from_status: string;
+            to_status: string;
+            actor_id: number | null;
+            actor_role: string;
+            reason: string;
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        KitchenOrder: {
+            promotion_code?: string;
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            customer_id: number;
+            /** Format: uuid */
+            restaurant_id: string;
+            restaurant_name: components["schemas"]["KitchenLocalizedText"];
+            restaurant_slug: string;
+            payment_method: components["schemas"]["KitchenPaymentMethod"];
+            order_status: components["schemas"]["KitchenOrderStatus"];
+            delivery_status: components["schemas"]["KitchenDeliveryStatus"];
+            payment_status: components["schemas"]["KitchenPaymentStatus"];
+            notes: string;
+            lines: components["schemas"]["KitchenOrderLine"][];
+            destination: components["schemas"]["KitchenOrderDestination"];
+            fulfillment_mode: components["schemas"]["KitchenFulfillmentMode"];
+            subtotal: components["schemas"]["KitchenMoney"];
+            fee: components["schemas"]["KitchenMoney"];
+            discount: components["schemas"]["KitchenMoney"];
+            total: components["schemas"]["KitchenMoney"];
+            minimum_subtotal: components["schemas"]["KitchenMoney"];
+            currency: string;
+            prep_time_minutes: number | null;
+            decline_reason: string;
+            cancellation_reason: string;
+            /** Format: date-time */
+            cancellation_requested_at: string | null;
+            cancellation_request_reason: string;
+            /** Format: date-time */
+            acceptance_deadline_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            timeline: components["schemas"]["KitchenOrderEvent"][];
+            pickup_code?: string;
+        };
+        KitchenOrdersResponse: {
+            orders: components["schemas"]["KitchenOrder"][];
+        };
+        KitchenOrderAcceptRequest: {
+            grant_id: number;
+            prep_time_minutes: number;
+            pickup_address?: string;
+        };
+        KitchenOrderDeclineRequest: {
+            grant_id: number;
+            reason: string;
+        };
+        KitchenOrderStageRequest: {
+            grant_id: number;
+            /** @enum {string} */
+            status: "preparing" | "ready";
+        };
+        KitchenAlert: {
+            id: string;
+            /** @constant */
+            kind: "new_order";
+            /** Format: uuid */
+            order_id: string;
+            reference: string;
+            title: string;
+            message: string;
+            order_status: components["schemas"]["KitchenOrderStatus"];
+            fulfillment_mode: components["schemas"]["KitchenFulfillmentMode"];
+            total: components["schemas"]["KitchenMoney"];
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        KitchenAlertsResponse: {
+            alerts: components["schemas"]["KitchenAlert"][];
+            /** Format: date-time */
+            server_time: string;
+        };
+        KitchenOpenAlertResponse: {
+            alert: components["schemas"]["KitchenAlert"];
+            order: components["schemas"]["KitchenOrder"];
+            actionable: boolean;
+        };
+        KitchenUnauthorizedError: {
+            /** @constant */
+            error: "unauthorized";
+        };
+        KitchenForbiddenError: {
+            /** @constant */
+            error: "forbidden";
+        };
+        KitchenOrderNotFoundError: {
+            /** @constant */
+            error: "order_not_found";
+        };
+        KitchenMethodNotAllowedError: {
+            /** @constant */
+            error: "method_not_allowed";
+        };
+        KitchenTooLargeError: {
+            /** @constant */
+            error: "too_large";
+        };
+        KitchenConflictError: {
+            /** @enum {string} */
+            error: "invalid_transition" | "order_expired" | "conflict" | "retry";
+            order_status?: components["schemas"]["KitchenOrderStatus"];
+        };
+        KitchenStageConflictError: {
+            /** @enum {string} */
+            error: "invalid_transition" | "conflict" | "retry";
+            order_status?: components["schemas"]["KitchenOrderStatus"];
+        };
+        KitchenAlertExpiredError: {
+            /** @constant */
+            error: "order_expired";
+            /** @constant */
+            order_status: "expired";
+            /** @constant */
+            actionable: false;
+        };
         StaffRestaurantDraftCreateRequest: {
             grant_id: number;
             slug: components["schemas"]["Slug"];
@@ -4783,6 +5686,2031 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getDriverBalance: {
+        parameters: {
+            query: {
+                /** @description Active driver grant ID matching the current login session. */
+                grant_id: number;
+                /** @description Inclusive UTC start date (YYYY-MM-DD). */
+                start?: string;
+                /** @description Exclusive UTC end date (YYYY-MM-DD). */
+                end?: string;
+                /** @description Optional ISO 4217 uppercase 3-letter currency filter. */
+                currency?: string;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private driver shift balances and exact per-currency totals */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverBalanceResponse"];
+                };
+            };
+            /** @description Invalid, duplicate, or unexpected query parameter */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, expired, or mismatched session */
+            401: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Non-driver workspace, grant mismatch, or unapproved driver profile */
+            403: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "forbidden" | "driver_not_approved";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Retryable serialization conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "retry";
+                    };
+                };
+            };
+            /** @description Request exceeds maximum allowed size */
+            413: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "too_large";
+                    };
+                };
+            };
+        };
+    };
+    getWorkspaceDelivery: {
+        parameters: {
+            query: {
+                /** @description Active restaurant owner grant ID matching the current login session. */
+                grant_id: number;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved delivery zones and available mode options */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceDeliveryResponse"];
+                };
+            };
+            /** @description Duplicate or unexpected query parameter */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, expired, or mismatched session */
+            401: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Non-owner role, non-restaurant workspace, or grant mismatch */
+            403: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Retryable serialization conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "retry";
+                    };
+                };
+            };
+            /** @description Request exceeds maximum allowed size */
+            413: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "too_large";
+                    };
+                };
+            };
+        };
+    };
+    selectWorkspaceDelivery: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description CSRF token obtained from GET /api/v1/auth/csrf for cookie sessions. */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceDeliverySelectRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated list of approved delivery zones and available mode options */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceDeliveryResponse"];
+                };
+            };
+            /** @description Unexpected query parameters or invalid request body */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, expired, or mismatched session */
+            401: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Non-owner role, non-restaurant workspace, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Zone does not exist for the active restaurant */
+            404: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Delivery mode unavailable, stale zone revision, or retryable serialization conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "delivery_unavailable" | "delivery_changed" | "retry";
+                    };
+                };
+            };
+            /** @description Request exceeds maximum allowed size */
+            413: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "too_large";
+                    };
+                };
+            };
+        };
+    };
+    getStaffOrderActions: {
+        parameters: {
+            query: {
+                /** @description UUID of the order to inspect. */
+                order_id: string;
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private eligibility snapshot for staff order actions, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrderActionsState"];
+                };
+            };
+            /** @description Unexpected or duplicate query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_query";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, or missing operations permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order not found or malformed UUID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+        };
+    };
+    submitStaffOrderAction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrderActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Action committed (or idempotently replayed for resolve_case), never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOrderActionResponse"];
+                };
+            };
+            /** @description Invalid payload, action, amount, decision, case_id, after_pickup, or missing/oversized reason */
+            400: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "reason_required";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "unauthorized";
+                    };
+                };
+            };
+            /** @description Native session, non-platform workspace, unverified MFA, missing operations permission, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "forbidden";
+                    };
+                };
+            };
+            /** @description Order or delivery case not found */
+            404: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "order_not_found";
+                    };
+                };
+            };
+            /** @description Unsupported HTTP method */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "method_not_allowed";
+                    };
+                };
+            };
+            /** @description Order state transition denied, missing after_pickup confirmation, cash waiver already authorized or ineligible, stale attempt, or concurrent conflict */
+            409: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "conflict" | "invalid_transition";
+                    };
+                };
+            };
+        };
+    };
+    getWorkspaceMenu: {
+        parameters: {
+            query: {
+                /** @description Active restaurant grant ID matching the current session grant. */
+                grant_id: number;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private restaurant menu draft */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuDraft"];
+                };
+            };
+            /** @description Missing, duplicate, or unexpected query parameters */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant session, kitchen role, platform session, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    saveWorkspaceMenu: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions). */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceMenuSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved private restaurant menu draft at the incremented revision */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuDraft"];
+                };
+            };
+            /** @description Invalid payload, menu structure, translation encoding, option bounds, image URL change, or price format */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuSaveBadRequestError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant session, kitchen role, platform session, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+            /** @description Stale draft revision or concurrent serialization retry conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuConflictError"];
+                };
+            };
+            /** @description Request body exceeds configured upload limit */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuTooLargeError"];
+                };
+            };
+        };
+    };
+    publishWorkspaceMenu: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions). */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceMenuPublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Published menu draft at the incremented revision */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuDraft"];
+                };
+            };
+            /** @description Invalid payload, blank translations, invalid menu/options, invalid price, or unapproved photo origin */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuPublishBadRequestError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Unauthorized role, grant mismatch, invalid CSRF token, unapproved listing, or suspended restaurant */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuPublishForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+            /** @description Stale draft revision or concurrent serialization retry conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuConflictError"];
+                };
+            };
+            /** @description Request body exceeds configured upload limit */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuTooLargeError"];
+                };
+            };
+        };
+    };
+    getWorkspaceMenuPhoto: {
+        parameters: {
+            query: {
+                /** @description Active restaurant grant ID matching the current session grant. */
+                grant_id: number;
+                /** @description Draft dish UUID belonging to the active restaurant. */
+                item_id: string;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private draft dish photo (JPEG, metadata stripped) */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    "X-Content-Type-Options": "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Missing, duplicate, or unexpected query parameters */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant session, kitchen role, platform session, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Draft dish or photo not found in the active restaurant scope */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuNotFoundError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    uploadWorkspaceMenuPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions). */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["WorkspaceMenuPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated private menu draft referencing the uploaded photo */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuDraft"];
+                };
+            };
+            /** @description Invalid multipart fields, unsupported or oversized image, or draft validation error */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuPhotoBadRequestError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant session, kitchen role, platform session, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Draft dish not found in the active restaurant scope */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuNotFoundError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+            /** @description Stale draft revision or concurrent serialization retry conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuConflictError"];
+                };
+            };
+            /** @description Upload exceeds server request size limit */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuTooLargeError"];
+                };
+            };
+            /** @description Catalog media origin is not configured with a valid HTTPS origin */
+            503: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuPhotoUnavailableError"];
+                };
+            };
+        };
+    };
+    getWorkspaceStock: {
+        parameters: {
+            query: {
+                /** @description Active restaurant grant ID matching the current session grant. */
+                grant_id: number;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published visible dishes and stock status */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceStockResponse"];
+                };
+            };
+            /** @description Missing, duplicate, or unexpected query parameters */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant session, platform session, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    updateWorkspaceStock: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions). */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceStockUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated stock list for visible published dishes */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceStockResponse"];
+                };
+            };
+            /** @description Invalid payload or UUID format */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant session, platform session, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Dish is hidden, unpublished, or outside the active restaurant scope */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuNotFoundError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+            /** @description Concurrent stock hold conflict; retry after reviewing the latest list */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuRetryError"];
+                };
+            };
+            /** @description Request body exceeds configured upload limit */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuTooLargeError"];
+                };
+            };
+        };
+    };
+    getWorkspaceHours: {
+        parameters: {
+            query: {
+                /** @description Active restaurant grant ID matching the current session grant. */
+                grant_id: number;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current opening hours schedule */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceHoursResponse"];
+                };
+            };
+            /** @description Missing, duplicate, or unexpected query parameters */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-owner role, non-restaurant session, platform session, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    updateWorkspaceHours: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions). */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceHoursUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved opening hours schedule at the incremented revision */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceHoursResponse"];
+                };
+            };
+            /** @description Invalid timezone, weekly slots, exception date, or time window */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-owner role, non-restaurant session, platform session, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+            /** @description Stale schedule revision or concurrent serialization retry conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuConflictError"];
+                };
+            };
+            /** @description Request body exceeds configured upload limit */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuTooLargeError"];
+                };
+            };
+        };
+    };
+    getWorkspacePause: {
+        parameters: {
+            query: {
+                /** @description Active restaurant grant ID matching the current session grant. */
+                grant_id: number;
+            };
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current ordering pause state */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePauseResponse"];
+                };
+            };
+            /** @description Missing, duplicate, or unexpected query parameters */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-owner role, non-restaurant session, platform session, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    updateWorkspacePause: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request with 401 if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions). */
+                "X-CSRFToken"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspacePauseUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated ordering pause state */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePauseResponse"];
+                };
+            };
+            /** @description Invalid payload or non-boolean paused value */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuInvalidError"];
+                };
+            };
+            /** @description Missing, invalid, expired, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuUnauthorizedError"];
+                };
+            };
+            /** @description Non-owner role, non-restaurant session, platform session, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuForbiddenError"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuMethodNotAllowedError"];
+                };
+            };
+            /** @description Concurrent pause update conflict; retry after reviewing the latest state */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuRetryError"];
+                };
+            };
+            /** @description Request body exceeds configured upload limit */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMenuTooLargeError"];
+                };
+            };
+        };
+    };
+    listKitchenOrders: {
+        parameters: {
+            query: {
+                grant_id: number;
+                /** @description Queue filter scope (defaults to active). */
+                scope?: components["schemas"]["KitchenQueueScope"];
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restaurant kitchen queue orders, never cached */
+            200: {
+                headers: {
+                    /** @description Private response that must never be stored in any cache. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrdersResponse"];
+                };
+            };
+            /** @description Missing or invalid query parameters */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant workspace, insufficient member role, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenForbiddenError"];
+                };
+            };
+            /** @description HTTP method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    acceptKitchenOrder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions. */
+                "X-CSRFToken"?: string;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitchenOrderAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted kitchen order, never cached */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrder"];
+                };
+            };
+            /** @description Invalid payload or prep time outside 1..240 minutes */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_prep_time";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenForbiddenError"];
+                };
+            };
+            /** @description Order not found or belongs to another restaurant */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrderNotFoundError"];
+                };
+            };
+            /** @description HTTP method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenMethodNotAllowedError"];
+                };
+            };
+            /** @description Order status changed, acceptance window expired, or concurrent conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenConflictError"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenTooLargeError"];
+                };
+            };
+        };
+    };
+    declineKitchenOrder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions. */
+                "X-CSRFToken"?: string;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitchenOrderDeclineRequest"];
+            };
+        };
+        responses: {
+            /** @description Declined kitchen order, never cached */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrder"];
+                };
+            };
+            /** @description Invalid payload or missing/oversized decline reason */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "reason_required";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenForbiddenError"];
+                };
+            };
+            /** @description Order not found or belongs to another restaurant */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrderNotFoundError"];
+                };
+            };
+            /** @description HTTP method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenMethodNotAllowedError"];
+                };
+            };
+            /** @description Order status changed, acceptance window expired, or concurrent conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenConflictError"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenTooLargeError"];
+                };
+            };
+        };
+    };
+    advanceKitchenOrderStage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+                /** @description Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions. */
+                "X-CSRFToken"?: string;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitchenOrderStageRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated kitchen order, never cached */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrder"];
+                };
+            };
+            /** @description Invalid payload or disallowed preparation stage */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_stage";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenForbiddenError"];
+                };
+            };
+            /** @description Order not found or belongs to another restaurant */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrderNotFoundError"];
+                };
+            };
+            /** @description HTTP method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenMethodNotAllowedError"];
+                };
+            };
+            /** @description Invalid transition from current order status or concurrent conflict */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenStageConflictError"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenTooLargeError"];
+                };
+            };
+        };
+    };
+    listKitchenAlerts: {
+        parameters: {
+            query: {
+                grant_id: number;
+                /** @description Response copy locale (defaults to user language, falling back to ar). */
+                locale?: components["schemas"]["KitchenAlertLocale"];
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active kitchen order alerts, never cached */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenAlertsResponse"];
+                };
+            };
+            /** @description Invalid query parameters or unsupported locale */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_locale";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant workspace, insufficient member role, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenForbiddenError"];
+                };
+            };
+            /** @description HTTP method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenMethodNotAllowedError"];
+                };
+            };
+        };
+    };
+    openKitchenAlert: {
+        parameters: {
+            query: {
+                grant_id: number;
+                order_id: string;
+                /** @description Response copy locale (defaults to user language, falling back to ar). */
+                locale?: components["schemas"]["KitchenAlertLocale"];
+            };
+            header?: {
+                /** @description Reject the request if the signed-in user changed. */
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Live alert and current kitchen order state, never cached */
+            200: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOpenAlertResponse"];
+                };
+            };
+            /** @description Invalid query parameters, malformed order_id, or unsupported locale */
+            400: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "invalid" | "invalid_locale";
+                    };
+                };
+            };
+            /** @description Missing, invalid, revoked, or mismatched session */
+            401: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenUnauthorizedError"];
+                };
+            };
+            /** @description Non-restaurant workspace, insufficient member role, or grant mismatch */
+            403: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenForbiddenError"];
+                };
+            };
+            /** @description Order not found or belongs to another restaurant */
+            404: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenOrderNotFoundError"];
+                };
+            };
+            /** @description HTTP method not allowed */
+            405: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenMethodNotAllowedError"];
+                };
+            };
+            /** @description Acceptance window for the alerted order has expired */
+            409: {
+                headers: {
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenAlertExpiredError"];
+                };
+            };
+        };
+    };
     createStaffRestaurantDraft: {
         parameters: {
             query?: never;
@@ -10503,6 +13431,8 @@ export interface operations {
             query?: {
                 /** @description Filter by review state. Empty or omitted returns all states. */
                 state?: "" | "draft" | "submitted" | "returned" | "approved";
+                /** @description Exact listing slug for checking a draft after a lost response. */
+                slug?: string;
                 /** @description 1-based page index (1 to 10000). */
                 page?: number;
                 /** @description Bounded number of restaurants per page (1 to 50). */

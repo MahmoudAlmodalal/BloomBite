@@ -4,9 +4,11 @@ from datetime import UTC, datetime
 
 import pytest
 from django.test import Client
+from jsonschema import Draft202012Validator, FormatChecker
 
 from apps.accounts.models import User
 from apps.catalog.tests import conftest as catalog_conftest
+from apps.catalog.tests.api.helpers import SPEC
 from apps.delivery.models import Driver
 from apps.finance.tests.fixtures import (
     approve_terms_via_http,
@@ -27,6 +29,24 @@ seeded = catalog_conftest.seeded
 
 DRIVER_BALANCE_URL = "/api/v1/delivery/balance"
 WORKSPACE_SELECT_URL = "/api/v1/workspace/select"
+SPEC_BALANCE = "/delivery/balance"
+
+
+def _check_schema(payload, schema):
+    Draft202012Validator(
+        {"components": SPEC["components"], **schema}, format_checker=FormatChecker()
+    ).validate(payload)
+
+
+def _validate_response(response, status):
+    assert response.status_code == status, response.content
+    assert response["Content-Type"] == "application/json", response["Content-Type"]
+    cache_directives = {d.strip() for d in response["Cache-Control"].split(",")}
+    assert {"private", "no-store"} <= cache_directives, response["Cache-Control"]
+    definition = SPEC["paths"][SPEC_BALANCE]["get"]["responses"][str(status)]
+    data = response.json()
+    _check_schema(data, definition["content"]["application/json"]["schema"])
+    return data
 
 
 @pytest.fixture(autouse=True)
@@ -144,9 +164,7 @@ def test_utc_date_boundaries_multi_currency_exact_decimals_and_pending(settings,
             "end": "2026-12-22",
         },
     )
-    assert resp.status_code == 200, resp.content
-    assert "no-store" in resp["Cache-Control"]
-    data = resp.json()
+    data = _validate_response(resp, 200)
     assert data["timezone"] == "UTC"
     assert data["grant_id"] == driver.grant_id
     assert data["start"] == "2026-12-20"
@@ -181,9 +199,9 @@ def test_utc_date_boundaries_multi_currency_exact_decimals_and_pending(settings,
             "currency": "USD",
         },
     )
-    assert usd_only.status_code == 200, usd_only.content
-    assert [s["currency"] for s in usd_only.json()["shifts"]] == ["USD"]
-    assert set(usd_only.json()["totals_by_currency"]) == {"USD"}
+    usd_only_data = _validate_response(usd_only, 200)
+    assert [s["currency"] for s in usd_only_data["shifts"]] == ["USD"]
+    assert set(usd_only_data["totals_by_currency"]) == {"USD"}
 
     # Empty date window returns empty shifts and totals.
     empty = native_client.get(
@@ -194,9 +212,16 @@ def test_utc_date_boundaries_multi_currency_exact_decimals_and_pending(settings,
             "end": "2026-12-26",
         },
     )
-    assert empty.status_code == 200, empty.content
-    assert empty.json()["shifts"] == []
-    assert empty.json()["totals_by_currency"] == {}
+    empty_data = _validate_response(empty, 200)
+    assert empty_data["shifts"] == []
+    assert empty_data["totals_by_currency"] == {}
+
+    # Unknown query parameter rejected 400.
+    bad_query = native_client.get(
+        DRIVER_BALANCE_URL,
+        {"grant_id": driver.grant_id, "extra": "1"},
+    )
+    assert _validate_response(bad_query, 400) == {"error": "invalid"}
 
 
 def test_browser_scope_identity_header_csrf_mfa_and_method_checks(settings, seeded):
@@ -214,9 +239,8 @@ def test_browser_scope_identity_header_csrf_mfa_and_method_checks(settings, seed
         {"grant_id": driver_grant.pk, "start": "2026-12-20"},
         HTTP_X_IDENTITY_ID=str(user.pk),
     )
-    assert ok.status_code == 200, ok.content
-    assert "no-store" in ok["Cache-Control"]
-    assert ok.json()["driver_id"] == driver.pk
+    ok_data = _validate_response(ok, 200)
+    assert ok_data["driver_id"] == driver.pk
 
     # Mismatched X-Identity-ID returns 401.
     wrong_id = client.get(
@@ -224,7 +248,7 @@ def test_browser_scope_identity_header_csrf_mfa_and_method_checks(settings, seed
         {"grant_id": driver_grant.pk},
         HTTP_X_IDENTITY_ID=str(user.pk + 999),
     )
-    assert wrong_id.status_code == 401
+    assert _validate_response(wrong_id, 401) == {"error": "unauthorized"}
 
     # Another driver's grant_id is denied 403.
     cross_driver = client.get(
@@ -232,19 +256,18 @@ def test_browser_scope_identity_header_csrf_mfa_and_method_checks(settings, seed
         {"grant_id": other_driver.grant_id},
         HTTP_X_IDENTITY_ID=str(user.pk),
     )
-    assert cross_driver.status_code == 403
+    assert _validate_response(cross_driver, 403) == {"error": "forbidden"}
 
     # Unapproved driver grant is denied 403 driver_not_approved.
     denied_unapproved = unapproved_client.get(
         DRIVER_BALANCE_URL, {"grant_id": unapproved.grant_id}
     )
-    assert denied_unapproved.status_code == 403
-    assert denied_unapproved.json()["error"] == "driver_not_approved"
+    assert _validate_response(denied_unapproved, 403) == {"error": "driver_not_approved"}
 
     # Non-GET methods rejected 405.
     for method in (client.post, client.put, client.delete):
         resp = method(DRIVER_BALANCE_URL)
-        assert resp.status_code == 405
+        assert _validate_response(resp, 405) == {"error": "method_not_allowed"}
 
     # Platform admin (with and without MFA) and restaurant owner are denied 403.
     platform_no_mfa, _, _ = staff_cookie_client("plat-nomfa-141@example.test", mfa=False)
@@ -253,20 +276,22 @@ def test_browser_scope_identity_header_csrf_mfa_and_method_checks(settings, seed
         "owner-141@example.test", role="restaurant", restaurant=seeded, member_role="owner"
     )
     for blocked in (platform_no_mfa, platform_mfa, owner):
-        assert blocked.get(DRIVER_BALANCE_URL, {"grant_id": driver_grant.pk}).status_code == 403
+        assert _validate_response(
+            blocked.get(DRIVER_BALANCE_URL, {"grant_id": driver_grant.pk}), 403
+        ) == {"error": "forbidden"}
 
     # Switching from driver grant to customer grant revokes access to the old driver grant_id
     # and enforces CSRF on cookie POST /api/v1/workspace/select.
     customer_grant = user.grants.create(role="customer")
     csrf_client = Client(enforce_csrf_checks=True)
     csrf_client.cookies.update(client.cookies)
-    assert (
+    _validate_response(
         csrf_client.get(
             DRIVER_BALANCE_URL,
             {"grant_id": driver_grant.pk},
             HTTP_X_IDENTITY_ID=str(user.pk),
-        ).status_code
-        == 200
+        ),
+        200,
     )
     no_csrf = csrf_client.post(
         WORKSPACE_SELECT_URL,
@@ -289,4 +314,4 @@ def test_browser_scope_identity_header_csrf_mfa_and_method_checks(settings, seed
         {"grant_id": driver_grant.pk},
         HTTP_X_IDENTITY_ID=str(user.pk),
     )
-    assert after_switch.status_code == 403
+    assert _validate_response(after_switch, 403) == {"error": "forbidden"}

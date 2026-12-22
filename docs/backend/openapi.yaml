@@ -7,6 +7,2162 @@ security: []
 servers:
   - url: /api/v1
 paths:
+  /delivery/balance:
+    get:
+      operationId: getDriverBalance
+      summary: Read the active approved driver's shift balances and cash figures
+      description: >-
+        Requires an active driver grant and an approved driver profile. Accepts browser cookie
+        sessions or native bearer tokens. Enforces matching grant_id in the query string and
+        optional X-Identity-ID header validation. Dates are interpreted as UTC calendar days
+        (inclusive start, exclusive end, maximum 366-day window). When both start and end are
+        omitted, defaults to the current UTC day. When only one bound is supplied, uses a
+        single-day window around it. Unknown or duplicate query parameters return 400 invalid.
+        All responses are private and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active driver grant ID matching the current login session.
+          schema: {type: integer, minimum: 1}
+        - name: start
+          in: query
+          required: false
+          description: Inclusive UTC start date (YYYY-MM-DD).
+          schema: {type: string, format: date}
+        - name: end
+          in: query
+          required: false
+          description: Exclusive UTC end date (YYYY-MM-DD).
+          schema: {type: string, format: date}
+        - name: currency
+          in: query
+          required: false
+          description: Optional ISO 4217 uppercase 3-letter currency filter.
+          schema: {type: string, pattern: '^[A-Z]{3}$'}
+      responses:
+        '200':
+          description: Private driver shift balances and exact per-currency totals
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DriverBalanceResponse'}
+        '400':
+          description: Invalid, duplicate, or unexpected query parameter
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, expired, or mismatched session
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Non-driver workspace, grant mismatch, or unapproved driver profile
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [forbidden, driver_not_approved]}
+        '405':
+          description: Unsupported HTTP method
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Retryable serialization conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: retry}
+        '413':
+          description: Request exceeds maximum allowed size
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: too_large}
+
+  /workspace/delivery:
+    get:
+      operationId: getWorkspaceDelivery
+      summary: Read approved delivery zones and mode options for the active restaurant owner
+      description: >-
+        Restaurant owner access only. Accepts browser cookie sessions or native bearer tokens.
+        Requires matching grant_id as the sole query parameter and enforces optional X-Identity-ID
+        header validation. Returns only enabled zones for the active restaurant that have at least
+        one available delivery option in configured catalog currencies. All responses are private
+        and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant owner grant ID matching the current login session.
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Approved delivery zones and available mode options
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceDeliveryResponse'}
+        '400':
+          description: Duplicate or unexpected query parameter
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, expired, or mismatched session
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Non-owner role, non-restaurant workspace, or grant mismatch
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '405':
+          description: Unsupported HTTP method
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Retryable serialization conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: retry}
+        '413':
+          description: Request exceeds maximum allowed size
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: too_large}
+    post:
+      operationId: selectWorkspaceDelivery
+      summary: Save the restaurant owner's delivery mode selection for an approved zone
+      description: >-
+        Restaurant owner access only. Accepts browser cookie sessions (requiring a valid Django
+        X-CSRFToken header from GET /api/v1/auth/csrf; missing/invalid CSRF returns Django's 403
+        HTML failure response) or native bearer tokens. Requires grant_id, zone_id, revision, and
+        mode in the JSON body with no URL query parameters. Enforces optimistic concurrency on
+        revision; stale revisions return 409 delivery_changed, and disabled, unconfigured, or
+        unknown string modes return 409 delivery_unavailable. Setting mode to empty string stops
+        delivery for the zone. All responses are private and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: CSRF token obtained from GET /api/v1/auth/csrf for cookie sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceDeliverySelectRequest'}
+      responses:
+        '200':
+          description: Updated list of approved delivery zones and available mode options
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceDeliveryResponse'}
+        '400':
+          description: Unexpected query parameters or invalid request body
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, expired, or mismatched session
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Non-owner role, non-restaurant workspace, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '404':
+          description: Zone does not exist for the active restaurant
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: not_found}
+        '405':
+          description: Unsupported HTTP method
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Delivery mode unavailable, stale zone revision, or retryable serialization conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [delivery_unavailable, delivery_changed, retry]}
+        '413':
+          description: Request exceeds maximum allowed size
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: too_large}
+  /staff/order-actions:
+    get:
+      operationId: getStaffOrderActions
+      summary: Inspect eligible operations write actions for a single order
+      description: >-
+        Browser-only endpoint requiring an active platform grant, verified MFA, and operations
+        capability (can_manage or operations). Native bearer sessions and support-only,
+        finance-only, customer, restaurant, or driver sessions are rejected. Returns exact
+        eligibility derived from the legacy orders console rules for cancel, authorize_cash,
+        and resolve_case without mutating state.
+      security:
+        - webSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: order_id
+          in: query
+          required: true
+          description: UUID of the order to inspect.
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Private eligibility snapshot for staff order actions, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StaffOrderActionsState'}
+        '400':
+          description: Unexpected or duplicate query parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid_query}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Native session, non-platform workspace, unverified MFA, or missing operations permission
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '404':
+          description: Order not found or malformed UUID
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: order_not_found}
+        '405':
+          description: Unsupported HTTP method
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+
+    post:
+      operationId: submitStaffOrderAction
+      summary: Execute a staff order console action (cancel, authorize_cash, or resolve_case)
+      description: >-
+        Browser-only mutation facade delegating directly to the legacy Django command functions
+        (_perform_cancel, _authorize_cash, resolve_case) inside a database transaction. Requires
+        an active platform grant, verified MFA, operations capability (can_manage or operations),
+        matching grant_id, and a valid Django CSRF token. Preserves all legacy role, field,
+        after_pickup, one-time cash waiver, delivery attempt, idempotent case resolution, and
+        audit rules.
+      security:
+        - webSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: true
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StaffOrderActionRequest'}
+      responses:
+        '200':
+          description: Action committed (or idempotently replayed for resolve_case), never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StaffOrderActionResponse'}
+        '400':
+          description: Invalid payload, action, amount, decision, case_id, after_pickup, or missing/oversized reason
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                    enum: [invalid, reason_required]
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: unauthorized}
+        '403':
+          description: Native session, non-platform workspace, unverified MFA, missing operations permission, grant mismatch, or invalid CSRF token
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: forbidden}
+        '404':
+          description: Order or delivery case not found
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: order_not_found}
+        '405':
+          description: Unsupported HTTP method
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: method_not_allowed}
+        '409':
+          description: Order state transition denied, missing after_pickup confirmation, cash waiver already authorized or ineligible, stale attempt, or concurrent conflict
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                    enum: [conflict, invalid_transition]
+  /workspace/menu:
+    get:
+      operationId: getWorkspaceMenu
+      summary: Read the active restaurant's private menu draft
+      description: >-
+        Restaurant owner or manager only. Requires an active restaurant grant matching grant_id.
+        Returns the saved private draft, or the live published menu seeded at revision 1 when no
+        draft exists yet. Responses are private and never cached.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant grant ID matching the current session grant.
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Private restaurant menu draft
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuDraft'}
+        '400':
+          description: Missing, duplicate, or unexpected query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-restaurant session, kitchen role, platform session, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+    post:
+      operationId: saveWorkspaceMenu
+      summary: Save the active restaurant's private menu draft
+      description: >-
+        Restaurant owner or manager only. Replaces the private draft sections while checking the
+        expected revision and preserving live published menus until publish. Requires X-CSRFToken
+        on cookie-authenticated browser requests; missing or invalid CSRF tokens return 403 from
+        Django CSRF middleware. New sections, dishes, groups, and choices pass id as null and
+        receive server-assigned UUIDs.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions).
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceMenuSaveRequest'}
+      responses:
+        '200':
+          description: Saved private restaurant menu draft at the incremented revision
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuDraft'}
+        '400':
+          description: Invalid payload, menu structure, translation encoding, option bounds, image URL change, or price format
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuSaveBadRequestError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-restaurant session, kitchen role, platform session, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+        '409':
+          description: Stale draft revision or concurrent serialization retry conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuConflictError'}
+        '413':
+          description: Request body exceeds configured upload limit
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuTooLargeError'}
+  /workspace/menu/publish:
+    post:
+      operationId: publishWorkspaceMenu
+      summary: Publish the saved private menu draft to customers
+      description: >-
+        Restaurant owner or manager only. Requires an approved, unsuspended restaurant listing and
+        an exact matching draft revision. Validates non-blank bilingual text, prices, option group
+        bounds, and approved photo origins before writing live menu records. Requires X-CSRFToken
+        on cookie-authenticated browser requests.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions).
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceMenuPublishRequest'}
+      responses:
+        '200':
+          description: Published menu draft at the incremented revision
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuDraft'}
+        '400':
+          description: Invalid payload, blank translations, invalid menu/options, invalid price, or unapproved photo origin
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuPublishBadRequestError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Unauthorized role, grant mismatch, invalid CSRF token, unapproved listing, or suspended restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuPublishForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+        '409':
+          description: Stale draft revision or concurrent serialization retry conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuConflictError'}
+        '413':
+          description: Request body exceeds configured upload limit
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuTooLargeError'}
+  /workspace/menu/photo:
+    get:
+      operationId: getWorkspaceMenuPhoto
+      summary: Preview a private draft dish photo
+      description: >-
+        Restaurant owner or manager only. Returns the normalized metadata-free JPEG referenced by
+        the requested draft item. Unpublished photos remain private and return 404 on public photo
+        routes.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant grant ID matching the current session grant.
+          schema: {type: integer, minimum: 1}
+        - name: item_id
+          in: query
+          required: true
+          description: Draft dish UUID belonging to the active restaurant.
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Private draft dish photo (JPEG, metadata stripped)
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+            X-Content-Type-Options:
+              required: true
+              schema: {type: string, const: nosniff}
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        '400':
+          description: Missing, duplicate, or unexpected query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-restaurant session, kitchen role, platform session, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '404':
+          description: Draft dish or photo not found in the active restaurant scope
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuNotFoundError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+    post:
+      operationId: uploadWorkspaceMenuPhoto
+      summary: Upload a private dish photo into the active menu draft
+      description: >-
+        Restaurant owner or manager only. Accepts multipart/form-data containing grant_id,
+        revision, item_id, and a single JPEG, PNG, or WebP photo up to 5 MB. Normalizes the image
+        to a metadata-free JPEG and saves it on the draft revision without changing live photos
+        until publish. Requires X-CSRFToken on cookie-authenticated browser requests.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions).
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/WorkspaceMenuPhotoRequest'}
+      responses:
+        '200':
+          description: Updated private menu draft referencing the uploaded photo
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuDraft'}
+        '400':
+          description: Invalid multipart fields, unsupported or oversized image, or draft validation error
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuPhotoBadRequestError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-restaurant session, kitchen role, platform session, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '404':
+          description: Draft dish not found in the active restaurant scope
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuNotFoundError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+        '409':
+          description: Stale draft revision or concurrent serialization retry conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuConflictError'}
+        '413':
+          description: Upload exceeds server request size limit
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuTooLargeError'}
+        '503':
+          description: Catalog media origin is not configured with a valid HTTPS origin
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuPhotoUnavailableError'}
+  /workspace/stock:
+    get:
+      operationId: getWorkspaceStock
+      summary: List live stock state for visible published dishes
+      description: >-
+        Restaurant owner, manager, or kitchen staff. Returns published visible dishes ordered by
+        section and dish sort order along with their independent live in_stock state.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant grant ID matching the current session grant.
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Published visible dishes and stock status
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceStockResponse'}
+        '400':
+          description: Missing, duplicate, or unexpected query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-restaurant session, platform session, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+    post:
+      operationId: updateWorkspaceStock
+      summary: Mark a visible published dish sold out or restore stock
+      description: >-
+        Restaurant owner, manager, or kitchen staff. Updates live sold-out state independently of
+        draft menu publication. Requires X-CSRFToken on cookie-authenticated browser requests.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions).
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceStockUpdateRequest'}
+      responses:
+        '200':
+          description: Updated stock list for visible published dishes
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceStockResponse'}
+        '400':
+          description: Invalid payload or UUID format
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-restaurant session, platform session, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '404':
+          description: Dish is hidden, unpublished, or outside the active restaurant scope
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuNotFoundError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+        '409':
+          description: Concurrent stock hold conflict; retry after reviewing the latest list
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuRetryError'}
+        '413':
+          description: Request body exceeds configured upload limit
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuTooLargeError'}
+  /workspace/hours:
+    get:
+      operationId: getWorkspaceHours
+      summary: Read the active restaurant's opening hours schedule
+      description: >-
+        Restaurant owner only. Managers and kitchen staff receive 403. Defaults to UTC, open all
+        day every day, no exceptions, and revision 0 when no schedule has been saved yet.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant grant ID matching the current session grant.
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Current opening hours schedule
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceHoursResponse'}
+        '400':
+          description: Missing, duplicate, or unexpected query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-owner role, non-restaurant session, platform session, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+    post:
+      operationId: updateWorkspaceHours
+      summary: Update the active restaurant's opening hours schedule
+      description: >-
+        Restaurant owner only. Validates IANA timezone, 7 weekly day slots (Monday..Sunday), and
+        ISO date exceptions while checking the expected revision. Requires X-CSRFToken on
+        cookie-authenticated browser requests.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions).
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceHoursUpdateRequest'}
+      responses:
+        '200':
+          description: Saved opening hours schedule at the incremented revision
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceHoursResponse'}
+        '400':
+          description: Invalid timezone, weekly slots, exception date, or time window
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-owner role, non-restaurant session, platform session, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+        '409':
+          description: Stale schedule revision or concurrent serialization retry conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuConflictError'}
+        '413':
+          description: Request body exceeds configured upload limit
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuTooLargeError'}
+  /workspace/pause:
+    get:
+      operationId: getWorkspacePause
+      summary: Read whether order intake is temporarily paused
+      description: >-
+        Restaurant owner only. Managers and kitchen staff receive 403. Pause state is independent
+        of opening hours, stock, and draft menu publication.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          description: Active restaurant grant ID matching the current session grant.
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Current ordering pause state
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspacePauseResponse'}
+        '400':
+          description: Missing, duplicate, or unexpected query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-owner role, non-restaurant session, platform session, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+    post:
+      operationId: updateWorkspacePause
+      summary: Pause or resume order intake for the active restaurant
+      description: >-
+        Restaurant owner only. Pausing keeps customer browsing active and resuming preserves hours
+        and stock settings. Requires X-CSRFToken on cookie-authenticated browser requests.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request with 401 if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          description: Django CSRF token obtained from GET /api/v1/auth/csrf (required for cookie sessions).
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspacePauseUpdateRequest'}
+      responses:
+        '200':
+          description: Updated ordering pause state
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspacePauseResponse'}
+        '400':
+          description: Invalid payload or non-boolean paused value
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuInvalidError'}
+        '401':
+          description: Missing, invalid, expired, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuUnauthorizedError'}
+        '403':
+          description: Non-owner role, non-restaurant session, platform session, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuForbiddenError'}
+        '405':
+          description: Method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuMethodNotAllowedError'}
+        '409':
+          description: Concurrent pause update conflict; retry after reviewing the latest state
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuRetryError'}
+        '413':
+          description: Request body exceeds configured upload limit
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceMenuTooLargeError'}
+  /workspace/orders:
+    get:
+      operationId: listKitchenOrders
+      summary: List restaurant kitchen queue orders
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Orders unreleased orders out of the queue, sorts awaiting_acceptance
+        first then created_at/id, and attaches pickup_code only when order_status is ready and
+        delivery_status is assigned.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+        - name: scope
+          in: query
+          required: false
+          description: Queue filter scope (defaults to active).
+          schema: {$ref: '#/components/schemas/KitchenQueueScope'}
+      responses:
+        '200':
+          description: Restaurant kitchen queue orders, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrdersResponse'}
+        '400':
+          description: Missing or invalid query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+  /workspace/orders/{order_id}/accept:
+    post:
+      operationId: acceptKitchenOrder
+      summary: Accept an awaiting kitchen order
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Cookie-session requests must include X-CSRFToken from GET
+        /api/v1/auth/csrf. Serializes competing actions with select_for_update(), creates a Trip
+        and OrderEvent, and returns the updated order with timeline.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenOrderAcceptRequest'}
+      responses:
+        '200':
+          description: Accepted kitchen order, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrder'}
+        '400':
+          description: Invalid payload or prep time outside 1..240 minutes
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_prep_time]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Order status changed, acceptance window expired, or concurrent conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenConflictError'}
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenTooLargeError'}
+  /workspace/orders/{order_id}/decline:
+    post:
+      operationId: declineKitchenOrder
+      summary: Decline an awaiting kitchen order
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Cookie-session requests must include X-CSRFToken from GET
+        /api/v1/auth/csrf. Marks the order rejected, cancels delivery, triggers auto_reverse, and
+        returns the updated order with timeline.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenOrderDeclineRequest'}
+      responses:
+        '200':
+          description: Declined kitchen order, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrder'}
+        '400':
+          description: Invalid payload or missing/oversized decline reason
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, reason_required]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Order status changed, acceptance window expired, or concurrent conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenConflictError'}
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenTooLargeError'}
+  /workspace/orders/{order_id}/stage:
+    post:
+      operationId: advanceKitchenOrderStage
+      summary: Advance a kitchen order preparation stage
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Cookie-session requests must include X-CSRFToken from GET
+        /api/v1/auth/csrf. Allows accepted -> preparing and preparing -> ready only. Includes
+        pickup_code when ready and assigned to a driver.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenOrderStageRequest'}
+      responses:
+        '200':
+          description: Updated kitchen order, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrder'}
+        '400':
+          description: Invalid payload or disallowed preparation stage
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_stage]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Invalid transition from current order status or concurrent conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenStageConflictError'}
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenTooLargeError'}
+  /workspace/alerts:
+    get:
+      operationId: listKitchenAlerts
+      summary: List live incoming kitchen order alerts
+      description: >-
+        Read-only, grant-scoped alerts derived from committed awaiting_acceptance orders whose
+        acceptance window has not expired.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+        - name: locale
+          in: query
+          required: false
+          description: Response copy locale (defaults to user language, falling back to ar).
+          schema: {$ref: '#/components/schemas/KitchenAlertLocale'}
+      responses:
+        '200':
+          description: Active kitchen order alerts, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenAlertsResponse'}
+        '400':
+          description: Invalid query parameters or unsupported locale
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_locale]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+  /workspace/alerts/open:
+    get:
+      operationId: openKitchenAlert
+      summary: Open and re-check a kitchen order alert live
+      description: >-
+        Re-checks the referenced order inside this restaurant grant and returns the localized
+        alert, current order payload, and whether the order is still actionable
+        (awaiting_acceptance).
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+        - name: order_id
+          in: query
+          required: true
+          schema: {type: string, format: uuid}
+        - name: locale
+          in: query
+          required: false
+          description: Response copy locale (defaults to user language, falling back to ar).
+          schema: {$ref: '#/components/schemas/KitchenAlertLocale'}
+      responses:
+        '200':
+          description: Live alert and current kitchen order state, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOpenAlertResponse'}
+        '400':
+          description: Invalid query parameters, malformed order_id, or unsupported locale
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_locale]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Acceptance window for the alerted order has expired
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenAlertExpiredError'}
   /staff/restaurants/drafts:
     post:
       operationId: createStaffRestaurantDraft
@@ -5780,6 +7936,10 @@ paths:
           schema:
             type: string
             enum: ['', draft, submitted, returned, approved]
+        - name: slug
+          in: query
+          description: Exact listing slug for checking a draft after a lost response.
+          schema: {type: string, maxLength: 80, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
         - name: page
           in: query
           required: false
@@ -6254,6 +8414,992 @@ components:
                         const: catalog_unavailable
           example: {error: {code: catalog_unavailable, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
   schemas:
+    DriverBalanceMoney:
+      type: string
+      pattern: '^-?\d{1,12}\.\d{2}$'
+    DriverBalanceTotals:
+      type: object
+      additionalProperties: false
+      required:
+        - trips_count
+        - delivery_earnings
+        - earnings_pending_count
+        - cash_collected
+        - cash_remitted
+        - cash_owed
+        - shortage
+        - disputed_amount
+      properties:
+        trips_count: {type: integer, minimum: 0}
+        delivery_earnings: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        earnings_pending_count: {type: integer, minimum: 0}
+        cash_collected: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_remitted: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_owed: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        shortage: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        disputed_amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+    DriverBalanceHandover:
+      type: object
+      additionalProperties: false
+      required: [reference, amount, received_at]
+      properties:
+        reference: {type: string, minLength: 1, maxLength: 128}
+        amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        received_at: {type: string, format: date-time}
+    DriverBalanceDispute:
+      type: object
+      additionalProperties: false
+      required: [reference, amount, status, resolution]
+      properties:
+        reference: {type: string, minLength: 1, maxLength: 128}
+        amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        status: {type: string, enum: [open, resolved]}
+        resolution: {type: string, enum: ['', upheld_owed, cleared]}
+    DriverBalanceTrip:
+      type: object
+      additionalProperties: false
+      required:
+        - order_id
+        - order_reference
+        - delivered_at
+        - payment_method
+        - currency
+        - delivery_earnings
+        - earnings_status
+        - cash_collected
+        - cash_remitted
+        - cash_owed
+        - shortage
+        - disputed_amount
+        - handover_status
+        - cash_verified
+        - disputed
+        - handovers
+        - disputes
+      properties:
+        order_id: {type: string, format: uuid}
+        order_reference: {type: string, minLength: 1, maxLength: 24}
+        delivered_at: {type: string, format: date-time}
+        payment_method: {type: string, enum: [cash_on_delivery, electronic, apple_pay]}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        delivery_earnings: {type: [string, 'null'], pattern: '^-?\d{1,12}\.\d{2}$'}
+        earnings_status: {type: string, enum: [posted, pending_terms]}
+        cash_collected: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_remitted: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_owed: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        shortage: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        disputed_amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        handover_status: {type: string, enum: [not_applicable, pending, short, disputed, verified]}
+        cash_verified: {type: boolean}
+        disputed: {type: boolean}
+        handovers:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceHandover'}
+        disputes:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceDispute'}
+    DriverBalanceShift:
+      type: object
+      additionalProperties: false
+      required:
+        - shift_date
+        - currency
+        - trips_count
+        - delivery_earnings
+        - earnings_pending_count
+        - cash_collected
+        - cash_remitted
+        - cash_owed
+        - shortage
+        - disputed_amount
+        - trips
+      properties:
+        shift_date: {type: string, format: date}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        trips_count: {type: integer, minimum: 0}
+        delivery_earnings: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        earnings_pending_count: {type: integer, minimum: 0}
+        cash_collected: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_remitted: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        cash_owed: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        shortage: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        disputed_amount: {$ref: '#/components/schemas/DriverBalanceMoney'}
+        trips:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceTrip'}
+    DriverBalanceResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - driver_id
+        - grant_id
+        - timezone
+        - start
+        - end
+        - currency
+        - shifts
+        - totals_by_currency
+      properties:
+        driver_id: {type: integer, minimum: 1}
+        grant_id: {type: integer, minimum: 1}
+        timezone: {type: string, const: UTC}
+        start: {type: string, format: date}
+        end: {type: string, format: date}
+        currency: {type: [string, 'null'], pattern: '^[A-Z]{3}$'}
+        shifts:
+          type: array
+          items: {$ref: '#/components/schemas/DriverBalanceShift'}
+        totals_by_currency:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/DriverBalanceTotals'}
+    WorkspaceDeliveryMode:
+      type: string
+      enum: [platform, merchant]
+    WorkspaceDeliverySelectedMode:
+      type: string
+      enum: ['', platform, merchant]
+    WorkspaceDeliveryOption:
+      type: object
+      additionalProperties: false
+      required: [mode, fee, minimum_subtotal, currency]
+      properties:
+        mode: {$ref: '#/components/schemas/WorkspaceDeliveryMode'}
+        fee: {type: string, pattern: '^\d{1,10}\.\d{2}$'}
+        minimum_subtotal: {type: string, pattern: '^\d{1,10}\.\d{2}$'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+    WorkspaceDeliveryZone:
+      type: object
+      additionalProperties: false
+      required: [id, name, revision, selected_mode, options]
+      properties:
+        id: {type: integer, minimum: 1}
+        name: {type: string, maxLength: 100}
+        revision: {type: integer, minimum: 1}
+        selected_mode: {$ref: '#/components/schemas/WorkspaceDeliverySelectedMode'}
+        options:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/WorkspaceDeliveryOption'}
+    WorkspaceDeliveryResponse:
+      type: object
+      additionalProperties: false
+      required: [zones]
+      properties:
+        zones:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceDeliveryZone'}
+    WorkspaceDeliverySelectRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, zone_id, revision, mode]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        zone_id: {type: integer, minimum: 1, maximum: 9223372036854775807}
+        revision: {type: integer, minimum: 0}
+        mode: {$ref: '#/components/schemas/WorkspaceDeliverySelectedMode'}
+    StaffOrderActionDecision:
+      type: string
+      enum: [retry, approve_cash, fail, cancel]
+
+    StaffOrderCancelEligibility:
+      type: object
+      additionalProperties: false
+      required: [allowed, requires_after_pickup, reason_code]
+      properties:
+        allowed: {type: boolean}
+        requires_after_pickup: {type: boolean}
+        reason_code:
+          type: ['string', 'null']
+          enum: [invalid_transition, null]
+
+    StaffOrderCashEligibility:
+      type: object
+      additionalProperties: false
+      required: [allowed, max_exclusive_amount, has_cash_exception, reason_code]
+      properties:
+        allowed: {type: boolean}
+        max_exclusive_amount: {type: ['string', 'null']}
+        has_cash_exception: {type: boolean}
+        reason_code:
+          type: ['string', 'null']
+          enum: [already_authorized, not_eligible, null]
+
+    StaffOrderActionableCase:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - attempt
+        - reason
+        - reason_label
+        - details
+        - reported_by_email
+        - reported_at
+        - cash_due
+        - cash_offered
+        - can_approve
+        - decisions
+      properties:
+        id: {type: string, format: uuid}
+        attempt: {type: integer, minimum: 1}
+        reason: {type: string, enum: [unreachable, failed_handoff, cash_discrepancy]}
+        reason_label: {type: string}
+        details: {type: string}
+        reported_by_email: {type: string}
+        reported_at: {type: string, format: date-time}
+        cash_due: {type: ['string', 'null']}
+        cash_offered: {type: ['string', 'null']}
+        can_approve: {type: boolean}
+        decisions:
+          type: array
+          items: {$ref: '#/components/schemas/StaffOrderActionDecision'}
+
+    StaffOrderActionsEligibility:
+      type: object
+      additionalProperties: false
+      required: [cancel, authorize_cash, open_case]
+      properties:
+        cancel: {$ref: '#/components/schemas/StaffOrderCancelEligibility'}
+        authorize_cash: {$ref: '#/components/schemas/StaffOrderCashEligibility'}
+        open_case:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/StaffOrderActionableCase'}
+
+    StaffOrderActionsState:
+      type: object
+      additionalProperties: false
+      required:
+        - order_id
+        - reference
+        - order_status
+        - delivery_status
+        - payment_status
+        - payment_method
+        - total
+        - currency
+        - updated_at
+        - actions
+      properties:
+        order_id: {type: string, format: uuid}
+        reference: {type: string}
+        order_status: {type: string}
+        delivery_status: {type: string}
+        payment_status: {type: string}
+        payment_method: {type: string}
+        total: {type: string}
+        currency: {type: string}
+        updated_at: {type: string, format: date-time}
+        actions: {$ref: '#/components/schemas/StaffOrderActionsEligibility'}
+
+    StaffOrderCancelRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, action, order_id, reason]
+      properties:
+        grant_id: {type: integer}
+        action: {type: string, const: cancel}
+        order_id: {type: string, format: uuid}
+        reason: {type: string, minLength: 1, maxLength: 500}
+        after_pickup: {type: string}
+
+    StaffOrderAuthorizeCashRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, action, order_id, amount, reason]
+      properties:
+        grant_id: {type: integer}
+        action: {type: string, const: authorize_cash}
+        order_id: {type: string, format: uuid}
+        amount:
+          type: string
+          pattern: '^[0-9]{1,8}(?:\.[0-9]{1,2})?$'
+        reason: {type: string, minLength: 1, maxLength: 500}
+
+    StaffOrderResolveCaseRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, action, case_id, decision, reason, after_pickup]
+      properties:
+        grant_id: {type: integer}
+        action: {type: string, const: resolve_case}
+        case_id: {type: string, format: uuid}
+        decision: {$ref: '#/components/schemas/StaffOrderActionDecision'}
+        reason: {type: string, minLength: 1, maxLength: 500}
+        after_pickup: {type: string, const: 'yes'}
+
+    StaffOrderActionRequest:
+      oneOf:
+        - {$ref: '#/components/schemas/StaffOrderCancelRequest'}
+        - {$ref: '#/components/schemas/StaffOrderAuthorizeCashRequest'}
+        - {$ref: '#/components/schemas/StaffOrderResolveCaseRequest'}
+
+    StaffOrderActionResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - action
+        - message_code
+        - order_id
+        - reference
+        - order_status
+        - delivery_status
+        - payment_status
+        - updated_at
+        - case_id
+        - decision
+        - waiver_amount
+      properties:
+        action:
+          type: string
+          enum: [cancel, authorize_cash, resolve_case]
+        message_code:
+          type: string
+          enum: [order_cancelled, cash_authorized, case_resolved]
+        order_id: {type: string, format: uuid}
+        reference: {type: string}
+        order_status: {type: string}
+        delivery_status: {type: string}
+        payment_status: {type: string}
+        updated_at: {type: string, format: date-time}
+        case_id: {type: ['string', 'null'], format: uuid}
+        decision:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/StaffOrderActionDecision'}
+        waiver_amount: {type: ['string', 'null']}
+    WorkspaceMenuText:
+      type: object
+      additionalProperties: false
+      required: [ar, en]
+      properties:
+        ar: {type: string}
+        en: {type: string}
+    WorkspaceMenuPrice:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}(?![\s\S])'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}(?![\s\S])'
+    WorkspaceMenuChoice:
+      type: object
+      additionalProperties: false
+      required: [id, name, available, delta]
+      properties:
+        id: {type: string, format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        available: {type: boolean}
+        delta:
+          type: string
+          pattern: '^(?:0|[1-9][0-9]{0,5})\.[0-9]{2}(?![\s\S])'
+    WorkspaceMenuChoiceInput:
+      type: object
+      additionalProperties: false
+      required: [id, name, available, delta]
+      properties:
+        id: {type: [string, 'null'], format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        available: {type: boolean}
+        delta:
+          type: string
+          pattern: '^(?:0|[1-9][0-9]{0,5})\.[0-9]{2}(?![\s\S])'
+    WorkspaceMenuGroup:
+      type: object
+      additionalProperties: false
+      required: [id, name, min, max, choices]
+      properties:
+        id: {type: string, format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        min: {type: integer, minimum: 0, maximum: 40}
+        max: {type: integer, minimum: 1, maximum: 40}
+        choices:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: {$ref: '#/components/schemas/WorkspaceMenuChoice'}
+    WorkspaceMenuGroupInput:
+      type: object
+      additionalProperties: false
+      required: [id, name, min, max, choices]
+      properties:
+        id: {type: [string, 'null'], format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        min: {type: integer, minimum: 0, maximum: 40}
+        max: {type: integer, minimum: 1, maximum: 40}
+        choices:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: {$ref: '#/components/schemas/WorkspaceMenuChoiceInput'}
+    WorkspaceMenuItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, price, image_url, visible, groups]
+      properties:
+        id: {type: string, format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        description: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        price: {$ref: '#/components/schemas/WorkspaceMenuPrice'}
+        image_url:
+          type: [string, 'null']
+          format: uri
+          pattern: '^https://[^/?#@\s]+(?:[/?#][^\s]*)?(?![\s\S])'
+        visible: {type: boolean}
+        groups:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/WorkspaceMenuGroup'}
+    WorkspaceMenuItemInput:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, price, image_url, visible, groups]
+      properties:
+        id: {type: [string, 'null'], format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        description: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        price: {$ref: '#/components/schemas/WorkspaceMenuPrice'}
+        image_url:
+          type: [string, 'null']
+          format: uri
+          pattern: '^https://[^/?#@\s]+(?:[/?#][^\s]*)?(?![\s\S])'
+        visible: {type: boolean}
+        groups:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/WorkspaceMenuGroupInput'}
+    WorkspaceMenuSection:
+      type: object
+      additionalProperties: false
+      required: [id, name, visible, archived, items]
+      properties:
+        id: {type: string, format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        visible: {type: boolean}
+        archived: {type: boolean}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceMenuItem'}
+    WorkspaceMenuSectionInput:
+      type: object
+      additionalProperties: false
+      required: [id, name, visible, archived, items]
+      properties:
+        id: {type: [string, 'null'], format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        visible: {type: boolean}
+        archived: {type: boolean}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceMenuItemInput'}
+    WorkspaceMenuDraft:
+      type: object
+      additionalProperties: false
+      required: [revision, sections]
+      properties:
+        revision: {type: integer, minimum: 1}
+        sections:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceMenuSection'}
+    WorkspaceMenuSaveRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, revision, sections]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        revision: {type: integer, minimum: 1}
+        sections:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceMenuSectionInput'}
+    WorkspaceMenuPublishRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, revision]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        revision: {type: integer, minimum: 1}
+    WorkspaceMenuPhotoRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, revision, item_id, photo]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        revision: {type: integer, minimum: 1}
+        item_id: {type: string, format: uuid}
+        photo: {type: string, format: binary}
+    WorkspaceStockItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, in_stock]
+      properties:
+        id: {type: string, format: uuid}
+        name: {$ref: '#/components/schemas/WorkspaceMenuText'}
+        in_stock: {type: boolean}
+    WorkspaceStockResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceStockItem'}
+    WorkspaceStockUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, item_id, in_stock]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        item_id: {type: string, format: uuid}
+        in_stock: {type: boolean}
+    WorkspaceHoursWindow:
+      type: object
+      additionalProperties: false
+      required: [start, end]
+      properties:
+        start:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?![\s\S])'
+        end:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?![\s\S])'
+    WorkspaceHoursResponse:
+      type: object
+      additionalProperties: false
+      required: [revision, timezone, weekly, exceptions]
+      properties:
+        revision: {type: integer, minimum: 0}
+        timezone: {type: string, minLength: 1, maxLength: 100}
+        weekly:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            oneOf:
+              - {$ref: '#/components/schemas/WorkspaceHoursWindow'}
+              - {type: 'null'}
+        exceptions:
+          type: object
+          propertyNames:
+            pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])'
+          additionalProperties:
+            oneOf:
+              - {$ref: '#/components/schemas/WorkspaceHoursWindow'}
+              - {type: 'null'}
+    WorkspaceHoursUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, revision, timezone, weekly, exceptions]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        revision: {type: integer, minimum: 0}
+        timezone: {type: string, minLength: 1, maxLength: 100}
+        weekly:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            oneOf:
+              - {$ref: '#/components/schemas/WorkspaceHoursWindow'}
+              - {type: 'null'}
+        exceptions:
+          type: object
+          propertyNames:
+            pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])'
+          additionalProperties:
+            oneOf:
+              - {$ref: '#/components/schemas/WorkspaceHoursWindow'}
+              - {type: 'null'}
+    WorkspacePauseResponse:
+      type: object
+      additionalProperties: false
+      required: [paused]
+      properties:
+        paused: {type: boolean}
+    WorkspacePauseUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, paused]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        paused: {type: boolean}
+    WorkspaceMenuInvalidError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: invalid}
+    WorkspaceMenuUnauthorizedError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: unauthorized}
+    WorkspaceMenuForbiddenError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: forbidden}
+    WorkspaceMenuNotFoundError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: not_found}
+    WorkspaceMenuMethodNotAllowedError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: method_not_allowed}
+    WorkspaceMenuTooLargeError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: too_large}
+    WorkspaceMenuRetryError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: retry}
+    WorkspaceMenuConflictError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [stale_revision, retry]}
+    WorkspaceMenuSaveBadRequestError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid, invalid_menu, invalid_price]}
+    WorkspaceMenuPublishBadRequestError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid, incomplete_menu, invalid_menu, invalid_price, invalid_photo]}
+    WorkspaceMenuPublishForbiddenError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [forbidden, not_approved]}
+    WorkspaceMenuPhotoBadRequestError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid, invalid_photo, invalid_menu, invalid_price]}
+    WorkspaceMenuPhotoUnavailableError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: media_unavailable}
+    KitchenQueueScope:
+      type: string
+      enum: [active, awaiting_acceptance, accepted, preparing, ready, past, all]
+    KitchenAlertLocale:
+      type: string
+      enum: [en, ar]
+    KitchenFulfillmentMode:
+      type: string
+      enum: [platform, merchant]
+    KitchenPaymentMethod:
+      type: string
+      enum: [cash_on_delivery, electronic, apple_pay]
+    KitchenOrderStatus:
+      type: string
+      enum:
+        - awaiting_acceptance
+        - accepted
+        - preparing
+        - ready
+        - delivery_review
+        - out_for_delivery
+        - failed
+        - delivered
+        - rejected
+        - cancelled
+        - expired
+    KitchenDeliveryStatus:
+      type: string
+      enum: [pending, assigned, picked_up, failed, delivered, cancelled]
+    KitchenPaymentStatus:
+      type: string
+      enum:
+        - uncollected
+        - cash_due
+        - pending_payment
+        - paid
+        - refunded
+        - failed
+        - partially_refunded
+        - voided
+    KitchenMoney:
+      type: string
+      pattern: '^(?:0|[1-9][0-9]*)\.[0-9]{2}(?![\s\S])'
+    KitchenLocalizedText:
+      type: object
+      additionalProperties: false
+      required: [ar, en]
+      properties:
+        ar: {type: string}
+        en: {type: string}
+    KitchenOrderSelection:
+      type: object
+      additionalProperties: false
+      required: [group_id, choice_id]
+      properties:
+        group_id: {type: string}
+        choice_id: {type: string}
+    KitchenOrderLine:
+      type: object
+      additionalProperties: false
+      required: [item_id, quantity, name, amount, currency]
+      properties:
+        restaurant_id: {type: string, format: uuid}
+        restaurant_slug: {type: string, maxLength: 120}
+        item_id: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+        selections:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrderSelection'}
+        name: {$ref: '#/components/schemas/KitchenLocalizedText'}
+        choice_names:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenLocalizedText'}
+        amount: {$ref: '#/components/schemas/KitchenMoney'}
+        currency: {type: string, pattern: '^[A-Z]{3}(?![\s\S])'}
+    KitchenOrderDestination:
+      type: object
+      additionalProperties: false
+      properties:
+        address_id: {type: string, format: uuid}
+        name: {type: string}
+        address: {type: string}
+        instructions: {type: string}
+        latitude: {type: string}
+        longitude: {type: string}
+    KitchenOrderEvent:
+      type: object
+      additionalProperties: false
+      required: [id, event_type, from_status, to_status, actor_id, actor_role, reason, metadata, created_at]
+      properties:
+        id: {type: integer}
+        event_type: {type: string}
+        from_status: {type: string}
+        to_status: {type: string}
+        actor_id: {type: [integer, 'null']}
+        actor_role: {type: string}
+        reason: {type: string}
+        metadata: {type: object, additionalProperties: true}
+        created_at: {type: string, format: date-time}
+    KitchenOrder:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - reference
+        - customer_id
+        - restaurant_id
+        - restaurant_name
+        - restaurant_slug
+        - payment_method
+        - order_status
+        - delivery_status
+        - payment_status
+        - notes
+        - lines
+        - destination
+        - fulfillment_mode
+        - subtotal
+        - fee
+        - discount
+        - total
+        - minimum_subtotal
+        - currency
+        - prep_time_minutes
+        - decline_reason
+        - cancellation_reason
+        - cancellation_requested_at
+        - cancellation_request_reason
+        - acceptance_deadline_at
+        - created_at
+        - updated_at
+        - timeline
+      properties:
+        promotion_code: {type: string, minLength: 1}
+        id: {type: string, format: uuid}
+        reference: {type: string, maxLength: 24}
+        customer_id: {type: integer}
+        restaurant_id: {type: string, format: uuid}
+        restaurant_name: {$ref: '#/components/schemas/KitchenLocalizedText'}
+        restaurant_slug: {type: string, maxLength: 120}
+        payment_method: {$ref: '#/components/schemas/KitchenPaymentMethod'}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+        delivery_status: {$ref: '#/components/schemas/KitchenDeliveryStatus'}
+        payment_status: {$ref: '#/components/schemas/KitchenPaymentStatus'}
+        notes: {type: string, maxLength: 500}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrderLine'}
+        destination: {$ref: '#/components/schemas/KitchenOrderDestination'}
+        fulfillment_mode: {$ref: '#/components/schemas/KitchenFulfillmentMode'}
+        subtotal: {$ref: '#/components/schemas/KitchenMoney'}
+        fee: {$ref: '#/components/schemas/KitchenMoney'}
+        discount: {$ref: '#/components/schemas/KitchenMoney'}
+        total: {$ref: '#/components/schemas/KitchenMoney'}
+        minimum_subtotal: {$ref: '#/components/schemas/KitchenMoney'}
+        currency: {type: string, pattern: '^[A-Z]{3}(?![\s\S])'}
+        prep_time_minutes: {type: [integer, 'null'], minimum: 1, maximum: 240}
+        decline_reason: {type: string, maxLength: 500}
+        cancellation_reason: {type: string, maxLength: 500}
+        cancellation_requested_at: {type: [string, 'null'], format: date-time}
+        cancellation_request_reason: {type: string, maxLength: 500}
+        acceptance_deadline_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        timeline:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrderEvent'}
+        pickup_code: {type: string, pattern: '^[0-9]{6}(?![\s\S])'}
+    KitchenOrdersResponse:
+      type: object
+      additionalProperties: false
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrder'}
+    KitchenOrderAcceptRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, prep_time_minutes]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        prep_time_minutes: {type: integer, minimum: 1, maximum: 240}
+        pickup_address: {type: string, maxLength: 240}
+    KitchenOrderDeclineRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, reason]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        reason: {type: string, minLength: 1, maxLength: 500}
+    KitchenOrderStageRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, status]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        status: {type: string, enum: [preparing, ready]}
+    KitchenAlert:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - order_id
+        - reference
+        - title
+        - message
+        - order_status
+        - fulfillment_mode
+        - total
+        - currency
+        - created_at
+        - expires_at
+      properties:
+        id: {type: string, pattern: '^new-order:[0-9a-f-]{36}(?![\s\S])'}
+        kind: {type: string, const: new_order}
+        order_id: {type: string, format: uuid}
+        reference: {type: string, maxLength: 24}
+        title: {type: string}
+        message: {type: string}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+        fulfillment_mode: {$ref: '#/components/schemas/KitchenFulfillmentMode'}
+        total: {$ref: '#/components/schemas/KitchenMoney'}
+        currency: {type: string, pattern: '^[A-Z]{3}(?![\s\S])'}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: [string, 'null'], format: date-time}
+    KitchenAlertsResponse:
+      type: object
+      additionalProperties: false
+      required: [alerts, server_time]
+      properties:
+        alerts:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenAlert'}
+        server_time: {type: string, format: date-time}
+    KitchenOpenAlertResponse:
+      type: object
+      additionalProperties: false
+      required: [alert, order, actionable]
+      properties:
+        alert: {$ref: '#/components/schemas/KitchenAlert'}
+        order: {$ref: '#/components/schemas/KitchenOrder'}
+        actionable: {type: boolean}
+    KitchenUnauthorizedError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: unauthorized}
+    KitchenForbiddenError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: forbidden}
+    KitchenOrderNotFoundError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: order_not_found}
+    KitchenMethodNotAllowedError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: method_not_allowed}
+    KitchenTooLargeError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: too_large}
+    KitchenConflictError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid_transition, order_expired, conflict, retry]}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+    KitchenStageConflictError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid_transition, conflict, retry]}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+    KitchenAlertExpiredError:
+      type: object
+      additionalProperties: false
+      required: [error, order_status, actionable]
+      properties:
+        error: {type: string, const: order_expired}
+        order_status: {type: string, const: expired}
+        actionable: {type: boolean, const: false}
     StaffRestaurantDraftCreateRequest:
       type: object
       additionalProperties: false

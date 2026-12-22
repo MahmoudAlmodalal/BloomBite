@@ -410,6 +410,10 @@ export function StaffTeamManager() {
         }
 
         const result = data as StaffTeamUpdateResponse;
+        if (statusParam && (statusParam === "active") !== result.item.active) {
+          // Django owns page membership, counts and ordering after a status change.
+          setRefreshTick(tick => tick + 1);
+        }
         setLoaded(prev => {
           if (!prev || prev.scopeKey !== scopeKey || prev.queryKey !== queryKey) return prev;
           return {

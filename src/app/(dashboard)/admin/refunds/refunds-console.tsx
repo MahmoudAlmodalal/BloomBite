@@ -543,7 +543,7 @@ export function RefundsConsole() {
       !claim ||
       claim.startsWith("auto:") ||
       !AMOUNT_RE.test(amount) ||
-      Number(amount) <= 0 ||
+      !/[1-9]/.test(amount) ||
       !reason ||
       !evidence
     ) {

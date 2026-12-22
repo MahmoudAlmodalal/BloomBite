@@ -1,4 +1,5 @@
 "use client";
+import { OrderActions } from "@/components/dashboard/order-actions";
 
 import createClient from "openapi-fetch";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import type { components, paths } from "@/lib/api.generated";
 import { clearDevice } from "@/components/identity/api";
 import { useAdminShell } from "@/components/dashboard/admin-shell";
 import { isAbortError } from "@/components/dashboard/api";
+import { isOrderUuid, isPublicOrderReference } from "@/components/dashboard/paths";
 import {
   DetailGrid,
   LtrValue,
@@ -42,6 +44,78 @@ const client = createClient<paths>({
 
 const PAGE_SIZE_OPTIONS = ["10", "20", "30", "50"] as const;
 
+type StaffOrdersQuery = NonNullable<paths["/staff/orders"]["get"]["parameters"]["query"]>;
+type StaffOrderStatus = Exclude<NonNullable<StaffOrdersQuery["status"]>, "">;
+type StaffPaymentStatus = Exclude<NonNullable<StaffOrdersQuery["payment_status"]>, "">;
+type StaffOrderQueue = Exclude<NonNullable<StaffOrdersQuery["queue"]>, "">;
+type StaffOrderHasCase = Exclude<NonNullable<StaffOrdersQuery["has_case"]>, "">;
+
+const ORDER_STATUS_VALUES = new Set<StaffOrderStatus>([
+  "awaiting_payment",
+  "awaiting_acceptance",
+  "accepted",
+  "preparing",
+  "ready",
+  "delivery_review",
+  "out_for_delivery",
+  "failed",
+  "delivered",
+  "rejected",
+  "cancelled",
+  "expired",
+]);
+
+const PAYMENT_STATUS_VALUES = new Set<StaffPaymentStatus>([
+  "uncollected",
+  "cash_due",
+  "pending_payment",
+  "paid",
+  "refunded",
+  "failed",
+  "partially_refunded",
+  "voided",
+]);
+
+const QUEUE_VALUES = new Set<StaffOrderQueue>([
+  "all",
+  "exceptions",
+  "overdue",
+  "cancellation_requests",
+  "cash_exceptions",
+]);
+
+const HAS_CASE_VALUES = new Set<StaffOrderHasCase>(["yes", "no", "open"]);
+
+function parseBoundedInt(raw: string, min: number, max: number): number | null {
+  if (!/^[1-9]\d{0,4}$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : null;
+}
+
+function asOrderStatus(value: string | undefined): StaffOrderStatus | "" {
+  return value && ORDER_STATUS_VALUES.has(value as StaffOrderStatus)
+    ? (value as StaffOrderStatus)
+    : "";
+}
+
+function asPaymentStatus(value: string | undefined): StaffPaymentStatus | "" {
+  return value && PAYMENT_STATUS_VALUES.has(value as StaffPaymentStatus)
+    ? (value as StaffPaymentStatus)
+    : "";
+}
+
+function asQueue(value: string | undefined): StaffOrderQueue {
+  return value && QUEUE_VALUES.has(value as StaffOrderQueue)
+    ? (value as StaffOrderQueue)
+    : "all";
+}
+
+function asHasCase(value: string | undefined): StaffOrderHasCase | "" {
+  return value && HAS_CASE_VALUES.has(value as StaffOrderHasCase)
+    ? (value as StaffOrderHasCase)
+    : "";
+}
+
 type FilterDraft = {
   q: string;
   status: string;
@@ -55,16 +129,47 @@ function buildOrdersHref(
   params: Partial<FilterDraft> & { page?: string; order_id?: string },
 ): string {
   const sp = new URLSearchParams();
-  if (params.order_id) sp.set("order_id", params.order_id);
-  if (params.q) sp.set("q", params.q);
-  if (params.status) sp.set("status", params.status);
-  if (params.payment_status) sp.set("payment_status", params.payment_status);
-  if (params.queue && params.queue !== "all") sp.set("queue", params.queue);
-  if (params.has_case) sp.set("has_case", params.has_case);
-  if (params.page && params.page !== "1") sp.set("page", params.page);
-  if (params.page_size && params.page_size !== "20") sp.set("page_size", params.page_size);
+  const orderId = params.order_id?.trim() ?? "";
+  if (orderId && isOrderUuid(orderId)) sp.set("order_id", orderId);
+  const q = params.q?.trim() ?? "";
+  if (q && isPublicOrderReference(q)) sp.set("q", q);
+  const status = asOrderStatus(params.status);
+  if (status) sp.set("status", status);
+  const paymentStatus = asPaymentStatus(params.payment_status);
+  if (paymentStatus) sp.set("payment_status", paymentStatus);
+  const queue = asQueue(params.queue);
+  if (queue !== "all") sp.set("queue", queue);
+  const hasCase = asHasCase(params.has_case);
+  if (hasCase) sp.set("has_case", hasCase);
+  const page = parseBoundedInt(params.page ?? "", 1, 10_000);
+  if (page !== null && page !== 1) sp.set("page", String(page));
+  const pageSize = parseBoundedInt(params.page_size ?? "", 1, 50);
+  if (pageSize !== null && pageSize !== 20) sp.set("page_size", String(pageSize));
   const qs = sp.toString();
   return qs ? `/admin/orders?${qs}` : "/admin/orders";
+}
+
+function buildOrdersApiQuery(
+  activeQ: string,
+  filters: FilterDraft,
+  pageStr: string,
+): StaffOrdersQuery {
+  const query: StaffOrdersQuery = {};
+  const trimmedQ = activeQ.trim();
+  if (trimmedQ) query.q = trimmedQ.slice(0, 120);
+  const status = asOrderStatus(filters.status);
+  if (status) query.status = status;
+  const paymentStatus = asPaymentStatus(filters.payment_status);
+  if (paymentStatus) query.payment_status = paymentStatus;
+  const queue = asQueue(filters.queue);
+  if (queue !== "all") query.queue = queue;
+  const hasCase = asHasCase(filters.has_case);
+  if (hasCase) query.has_case = hasCase;
+  const page = parseBoundedInt(pageStr, 1, 10_000);
+  if (page !== null && page !== 1) query.page = page;
+  const pageSize = parseBoundedInt(filters.page_size, 1, 50);
+  if (pageSize !== null && pageSize !== 20) query.page_size = pageSize;
+  return query;
 }
 
 function errorCodeFromBody(body: unknown): string {
@@ -224,16 +329,29 @@ export function OrdersSearchView() {
   const searchParams = useSearchParams();
   const { session, overview, scopeKey, en } = useAdminShell();
 
-  const orderId = searchParams.get("order_id") ?? "";
-  const urlQ = searchParams.get("q") ?? "";
-  const urlStatus = searchParams.get("status") ?? "";
-  const urlPaymentStatus = searchParams.get("payment_status") ?? "";
-  const urlQueue = searchParams.get("queue") ?? "all";
-  const urlHasCase = searchParams.get("has_case") ?? "";
-  const urlPage = searchParams.get("page") ?? "1";
-  const urlPageSize = searchParams.get("page_size") ?? "20";
+  const rawSearch = searchParams.toString();
+  const rawOrderId = searchParams.get("order_id") ?? "";
+  const orderId = isOrderUuid(rawOrderId) ? rawOrderId.trim() : "";
+  const rawUrlQ = searchParams.get("q") ?? "";
+  const urlQ = isPublicOrderReference(rawUrlQ) ? rawUrlQ.trim() : "";
+  const urlStatus = asOrderStatus(searchParams.get("status") ?? undefined);
+  const urlPaymentStatus = asPaymentStatus(searchParams.get("payment_status") ?? undefined);
+  const urlQueue = asQueue(searchParams.get("queue") ?? undefined);
+  const urlHasCase = asHasCase(searchParams.get("has_case") ?? undefined);
+  const parsedUrlPage = parseBoundedInt(searchParams.get("page") ?? "", 1, 10_000);
+  const urlPage = parsedUrlPage !== null ? String(parsedUrlPage) : "1";
+  const parsedUrlPageSize = parseBoundedInt(searchParams.get("page_size") ?? "", 1, 50);
+  const urlPageSize = parsedUrlPageSize !== null ? String(parsedUrlPageSize) : "20";
 
-  const activeFilters = useMemo<FilterDraft>(
+  // Keep sensitive free-text search queries (emails, phone numbers) strictly in memory.
+  const [ephemeralSearch, setEphemeralSearch] = useState<{
+    scopeKey: string;
+    q: string;
+  } | null>(null);
+  const activeEphemeralQ = ephemeralSearch?.scopeKey === scopeKey ? ephemeralSearch.q : "";
+  const activeQ = activeEphemeralQ || urlQ;
+
+  const urlFilters = useMemo<FilterDraft>(
     () => ({
       q: urlQ,
       status: urlStatus,
@@ -245,7 +363,37 @@ export function OrdersSearchView() {
     [urlQ, urlStatus, urlPaymentStatus, urlQueue, urlHasCase, urlPageSize],
   );
 
-  const filterKey = `${urlQ}|${urlStatus}|${urlPaymentStatus}|${urlQueue}|${urlHasCase}|${urlPageSize}`;
+  const activeFilters = useMemo<FilterDraft>(
+    () => ({
+      q: activeQ,
+      status: urlStatus,
+      payment_status: urlPaymentStatus,
+      queue: urlQueue,
+      has_case: urlHasCase,
+      page_size: urlPageSize,
+    }),
+    [activeQ, urlStatus, urlPaymentStatus, urlQueue, urlHasCase, urlPageSize],
+  );
+
+  const cleanCurrentHref = useMemo(
+    () =>
+      buildOrdersHref({
+        ...urlFilters,
+        page: urlPage,
+        order_id: orderId || undefined,
+      }),
+    [urlFilters, urlPage, orderId],
+  );
+
+  // Scrub sensitive, unknown, or malformed query params from direct arrivals without extra fetches.
+  useEffect(() => {
+    const current = window.location.pathname + window.location.search + window.location.hash;
+    if ((rawSearch || window.location.hash) && current !== cleanCurrentHref) {
+      window.history.replaceState(null, "", cleanCurrentHref);
+    }
+  }, [rawSearch, cleanCurrentHref]);
+
+  const filterKey = `${activeQ}|${urlStatus}|${urlPaymentStatus}|${urlQueue}|${urlHasCase}|${urlPageSize}`;
   const [draftState, setDraftState] = useState<{ key: string; value: FilterDraft }>({
     key: filterKey,
     value: activeFilters,
@@ -262,8 +410,7 @@ export function OrdersSearchView() {
   const pageSizeId = useId();
 
   const [retryToken, setRetryToken] = useState(0);
-  const listSearchKey = searchParams.toString();
-  const listFetchKey = `${listSearchKey}|${scopeKey}|${retryToken}`;
+  const listFetchKey = `${activeQ}|${urlStatus}|${urlPaymentStatus}|${urlQueue}|${urlHasCase}|${urlPage}|${urlPageSize}|${scopeKey}|${retryToken}`;
   const timelineFetchKey = `${orderId}|${scopeKey}|${retryToken}`;
 
   type ListResult =
@@ -297,16 +444,11 @@ export function OrdersSearchView() {
 
     const controller = new AbortController();
 
-    const query: Record<string, string> = {};
-    for (const [key, value] of searchParams.entries()) {
-      if (key !== "order_id" && value !== "") query[key] = value;
-    }
+    const query = buildOrdersApiQuery(activeQ, urlFilters, urlPage);
 
     client
       .GET("/staff/orders", {
-        params: {
-          query: query as paths["/staff/orders"]["get"]["parameters"]["query"],
-        },
+        params: { query },
         headers: { "X-Identity-ID": String(session.id) },
         signal: controller.signal,
       })
@@ -314,7 +456,7 @@ export function OrdersSearchView() {
         if (controller.signal.aborted) return;
         if (response.status === 401) {
           clearDevice();
-          const returnTo = buildOrdersHref({ ...activeFilters, page: urlPage });
+          const returnTo = buildOrdersHref({ ...urlFilters, page: urlPage });
           router.replace(`/sign-in?returnTo=${encodeURIComponent(returnTo)}`);
           return;
         }
@@ -342,10 +484,10 @@ export function OrdersSearchView() {
     listFetchKey,
     overview.capabilities.operations,
     session.id,
-    activeFilters,
+    activeQ,
+    urlFilters,
     urlPage,
     router,
-    searchParams,
   ]);
 
   // Fetch timeline when order_id query parameter is present.
@@ -364,7 +506,7 @@ export function OrdersSearchView() {
         if (controller.signal.aborted) return;
         if (response.status === 401) {
           clearDevice();
-          const returnTo = buildOrdersHref({ ...activeFilters, page: urlPage, order_id: orderId });
+          const returnTo = buildOrdersHref({ ...urlFilters, page: urlPage, order_id: orderId });
           router.replace(`/sign-in?returnTo=${encodeURIComponent(returnTo)}`);
           return;
         }
@@ -394,11 +536,11 @@ export function OrdersSearchView() {
       });
 
     return () => controller.abort();
-  }, [orderId, timelineFetchKey, session.id, activeFilters, urlPage, router]);
+  }, [orderId, timelineFetchKey, session.id, urlFilters, urlPage, router]);
 
   const backToListHref = useMemo(
-    () => buildOrdersHref({ ...activeFilters, page: urlPage }),
-    [activeFilters, urlPage],
+    () => buildOrdersHref({ ...urlFilters, page: urlPage }),
+    [urlFilters, urlPage],
   );
 
   // Timeline detail view
@@ -681,6 +823,9 @@ export function OrdersSearchView() {
             </section>
           </>
         )}
+        {overview.capabilities.operations && (timelineState.status === "ready" || timelineState.status === "loading") && (
+          <OrderActions key={orderId} orderId={orderId} refresh={() => setRetryToken(token => token + 1)} />
+        )}
       </div>
     );
   }
@@ -694,7 +839,7 @@ export function OrdersSearchView() {
       cell: item => (
         <div className={styles.compactStack}>
           <Link
-            href={buildOrdersHref({ ...activeFilters, page: urlPage, order_id: item.id })}
+            href={buildOrdersHref({ ...urlFilters, page: urlPage, order_id: item.id })}
             className={styles.referenceLink}
           >
             <LtrValue mono>{item.reference}</LtrValue>
@@ -784,7 +929,7 @@ export function OrdersSearchView() {
       cell: item => (
         <div className={styles.badgeGroup}>
           <Link
-            href={buildOrdersHref({ ...activeFilters, page: urlPage, order_id: item.id })}
+            href={buildOrdersHref({ ...urlFilters, page: urlPage, order_id: item.id })}
             className={styles.inlineActionLink}
           >
             {en ? "Timeline" : "السجل الزمني"}
@@ -868,13 +1013,13 @@ export function OrdersSearchView() {
                 <Link
                   key={card.key}
                   href={buildOrdersHref({
-                    ...activeFilters,
-                    queue: activeFilters.queue === card.key ? "all" : card.key,
+                    ...urlFilters,
+                    queue: urlFilters.queue === card.key ? "all" : card.key,
                     page: "1",
                   })}
                   className={[
                     styles.summaryCard,
-                    activeFilters.queue === card.key && styles.summaryCardActive,
+                    urlFilters.queue === card.key && styles.summaryCardActive,
                   ]
                     .filter(Boolean)
                     .join(" ")}
@@ -892,10 +1037,31 @@ export function OrdersSearchView() {
             clearLabel={en ? "Clear" : "مسح"}
             busy={listState.status === "loading"}
             onSubmit={() => {
-              router.push(buildOrdersHref({ ...draft, page: "1" }));
+              const trimmedQ = draft.q.trim();
+              if (trimmedQ && !isPublicOrderReference(trimmedQ)) {
+                setEphemeralSearch({ scopeKey, q: trimmedQ });
+                const nextHref = buildOrdersHref({ ...draft, q: "", page: "1" });
+                if (nextHref !== cleanCurrentHref) router.push(nextHref);
+              } else {
+                setEphemeralSearch(null);
+                const nextHref = buildOrdersHref({ ...draft, q: trimmedQ, page: "1" });
+                if (nextHref !== cleanCurrentHref) router.push(nextHref);
+              }
             }}
             onReset={() => {
-              router.push("/admin/orders");
+              setEphemeralSearch(null);
+              setDraftState({
+                key: filterKey,
+                value: {
+                  q: "",
+                  status: "",
+                  payment_status: "",
+                  queue: "all",
+                  has_case: "",
+                  page_size: "20",
+                },
+              });
+              if (cleanCurrentHref !== "/admin/orders") router.push("/admin/orders");
             }}
           >
             <FilterField
@@ -1022,7 +1188,11 @@ export function OrdersSearchView() {
                         : "جرّب تعديل عبارة البحث أو مسح الفلاتر النشطة."
                     }
                     action={
-                      <Link href="/admin/orders" className={shellStyles.utilityLink}>
+                      <Link
+                        href="/admin/orders"
+                        onClick={() => setEphemeralSearch(null)}
+                        className={shellStyles.utilityLink}
+                      >
                         {en ? "Reset filters" : "إعادة ضبط الفلاتر"}
                       </Link>
                     }
@@ -1044,7 +1214,7 @@ export function OrdersSearchView() {
                     {listState.data.has_previous && (
                       <Link
                         href={buildOrdersHref({
-                          ...activeFilters,
+                          ...urlFilters,
                           page: String(listState.data.page - 1),
                         })}
                         className={styles.inlineActionLink}
@@ -1055,7 +1225,7 @@ export function OrdersSearchView() {
                     {listState.data.has_next && (
                       <Link
                         href={buildOrdersHref({
-                          ...activeFilters,
+                          ...urlFilters,
                           page: String(listState.data.page + 1),
                         })}
                         className={styles.inlineActionLink}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixture } from "./order-helpers";
+import { fixture, prepareOrder, receiptId } from "./order-helpers";
 import { authenticator, button } from "./identity-helpers";
 
 const PASSWORD = process.env.BB02_PASSWORD!;
@@ -37,9 +37,33 @@ async function signInAndVerifyMfa(
 }
 
 test("operations specialist reconciles delayed payment, verifies reload persistence, bounded fetches, and responsive layouts", async ({
-  page,
+  page, browser,
 }) => {
   test.setTimeout(120_000);
+  const customer = await browser.newPage();
+  await prepareOrder(customer);
+  await fixture(customer, "payments-mixed");
+  await button(customer, "Refresh quote").click();
+  await button(customer, "Review quote").click();
+  await customer.getByRole("radio", { name: /Electronic payment/ }).check();
+  await button(customer, "Place order").click();
+  const link = customer.getByRole("link", { name: "Continue payment" });
+  await expect(link).toBeVisible();
+  const orderUrl = "/api/v1/account/orders/" + receiptId(customer);
+  const { reference: targetRef } = await (await customer.request.get(orderUrl)).json();
+  const attempt = await link.getAttribute("href");
+  for (const outcome of ["Timeout", "Delay"]) {
+    const popup = customer.waitForEvent("popup");
+    await link.click();
+    const provider = await popup;
+    await Promise.all([
+      provider.waitForResponse(r => r.request().method() === "POST" && r.ok()),
+      button(provider, outcome).click(),
+    ]);
+    await provider.close();
+    await expect(link).toHaveAttribute("href", attempt!);
+  }
+  expect((await (await customer.request.get(orderUrl)).json()).payment_status).toBe("pending_payment");
 
   const listGets: string[] = [];
   const csrfGets: string[] = [];
@@ -60,7 +84,6 @@ test("operations specialist reconciles delayed payment, verifies reload persiste
     "/admin/payments?reference=BB-1234ABCD&page=1",
   );
 
-  await fixture(page, "payments-mixed");
   await signInAndVerifyMfa(page, AGENT_EMAIL, "/admin/payments", "en");
   await expect(
     page.getByRole("heading", { level: 1, name: /Payment reconciliation|مراجعة المدفوعات/ }),
@@ -91,9 +114,8 @@ test("operations specialist reconciles delayed payment, verifies reload persiste
   await expect(page).toHaveURL(/reference=BB-00000000/);
   await expect(page.getByText(/No matching payments|لا توجد مدفوعات مطابقة/)).toBeVisible();
 
-  // If an unresolved payment exists, submit evidence + resolution and verify persistence after reload.
-  if (queueJson.items.length > 0) {
-    const targetRef: string = queueJson.items[0].reference;
+  expect(queueJson.items).toContainEqual(expect.objectContaining({ reference: targetRef, unresolved: true }));
+  await test.step("Reconcile the delayed charge and verify the customer receipt", async () => {
     await page.goto(`/admin/payments?reference=${encodeURIComponent(targetRef)}`);
     await expect(page.getByText(targetRef).first()).toBeVisible();
 
@@ -106,12 +128,14 @@ test("operations specialist reconciles delayed payment, verifies reload persiste
     await expect(
       page.getByText(/Payment verified and review recorded|لم تحسم النتيجة|تم التحقق من الدفع/),
     ).toBeVisible();
-    await expect(page.getByText("Provider ticket E2E-145")).toBeVisible();
+    await expect(page.getByText(/Provider ticket E2E-145/)).toBeVisible();
 
     await page.reload();
     await expect(page.getByText(targetRef).first()).toBeVisible();
-    await expect(page.getByText("Provider ticket E2E-145")).toBeVisible();
-  }
+    await expect(page.getByText(/Provider ticket E2E-145/)).toBeVisible();
+    expect((await (await customer.request.get(orderUrl)).json()).payment_status).toBe("paid");
+    await customer.close();
+  });
 
   // Transient error & retry state.
   let failOnce = true;

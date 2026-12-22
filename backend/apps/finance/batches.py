@@ -46,6 +46,7 @@ _GET_PARAMS = {
     "batch_id",
     "format",
     "page",
+    "legacy",
 }
 
 _ERROR_LABELS = {
@@ -1225,6 +1226,8 @@ def _parse_filters(params):
     fmt = raw["format"]
     if fmt not in ("", "html", "json"):
         return None, "invalid"
+    if "legacy" in params and raw["legacy"] != "1":
+        return None, "invalid"
 
     today = timezone.now().astimezone(UTC).date()
     start_date = _parse_date(raw["start"]) if raw["start"] else None
@@ -1288,6 +1291,7 @@ def _parse_filters(params):
             "batch_uuid": batch_uuid,
             "format": fmt,
             "page": page,
+            "legacy": raw["legacy"],
         },
         None,
     )
@@ -1358,10 +1362,13 @@ def _render_response(
     if as_json:
         return JsonResponse(payload, status=status)
 
+    legacy_params = {"legacy": "1"} if filters["legacy"] == "1" else {}
     locale = 0 if request.identity.language == "en" else 1
     for row in payload["batches"]:
         row["status_label"] = _STATUS_LABELS[row["status"]][locale]
-        row["detail_query"] = _page_query(filters, batch_id=row["id"], page=page.number)
+        row["detail_query"] = _page_query(
+            filters, **legacy_params, batch_id=row["id"], page=page.number
+        )
     for group in payload["preview"]:
         group["beneficiary_type_label"] = _BENEFICIARY_LABELS[group["beneficiary_type"]][locale]
     if selected:
@@ -1382,8 +1389,8 @@ def _render_response(
             "json_query": _page_query(
                 filters, format="json", batch_id=filters["batch_id"], page=page.number
             ),
-            "previous_query": _page_query(filters, page=page.number - 1),
-            "next_query": _page_query(filters, page=page.number + 1),
+            "previous_query": _page_query(filters, **legacy_params, page=page.number - 1),
+            "next_query": _page_query(filters, **legacy_params, page=page.number + 1),
         },
         status=status,
     )

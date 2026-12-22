@@ -7,6 +7,29 @@ import {
 
 const STATIC_PREFIX_PATTERN = /^\/(?:en\/dark|ar\/dark|en)(?=\/|$)/;
 const SAFE_HASH_PATTERN = /^#[a-zA-Z0-9:_-]{1,120}$/;
+const ORDER_ID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const PUBLIC_ORDER_REF_PATTERN = /^BB-[A-Z0-9]+(?:-[A-Z0-9]+)*$/i;
+const ORDER_TOKEN_PARAM_PATTERN = /^[a-z_]{1,32}$/;
+const ORDER_HAS_CASE_VALUES = new Set(["yes", "no", "open"]);
+const ORDERS_ALLOWED_PARAMS = new Set([
+  "order_id",
+  "q",
+  "status",
+  "payment_status",
+  "queue",
+  "has_case",
+  "page",
+  "page_size",
+]);
+
+export function isOrderUuid(value: string): boolean {
+  return ORDER_ID_PATTERN.test(value.trim());
+}
+
+export function isPublicOrderReference(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length <= 24 && PUBLIC_ORDER_REF_PATTERN.test(trimmed);
+}
 
 const SENSITIVE_PARAMS = new Set([
   "email",
@@ -59,6 +82,41 @@ export function resolveDashboardReturnTo(raw: string | null): string | null {
   const isWorkspace = normalizedPath === "/workspace" || normalizedPath.startsWith("/workspace/");
   if (!isAdmin && !isWorkspace) return null;
   if (normalizedPath === "/admin/customers") return normalizedPath;
+  if (normalizedPath === "/admin/orders") {
+    const cleanParams = new URLSearchParams();
+    for (const [key, value] of parsed.searchParams) {
+      if (!ORDERS_ALLOWED_PARAMS.has(key) || !value) continue;
+      if (parsed.searchParams.getAll(key).length !== 1) continue;
+      const trimmed = value.trim();
+      if (!trimmed) continue;
+      if (key === "order_id" && isOrderUuid(trimmed)) {
+        cleanParams.set(key, trimmed);
+      } else if (key === "q" && isPublicOrderReference(trimmed)) {
+        cleanParams.set(key, trimmed);
+      } else if (
+        (key === "status" || key === "payment_status" || key === "queue") &&
+        ORDER_TOKEN_PARAM_PATTERN.test(trimmed)
+      ) {
+        cleanParams.set(key, trimmed);
+      } else if (key === "has_case" && ORDER_HAS_CASE_VALUES.has(trimmed)) {
+        cleanParams.set(key, trimmed);
+      } else if (
+        key === "page" &&
+        /^[1-9]\d{0,4}$/.test(trimmed) &&
+        Number(trimmed) <= 10_000
+      ) {
+        cleanParams.set(key, trimmed);
+      } else if (
+        key === "page_size" &&
+        /^[1-9]\d?$/.test(trimmed) &&
+        Number(trimmed) <= 50
+      ) {
+        cleanParams.set(key, trimmed);
+      }
+    }
+    const hash = SAFE_HASH_PATTERN.test(parsed.hash) ? parsed.hash : "";
+    return `${normalizedPath}${cleanParams.size ? `?${cleanParams}` : ""}${hash}`;
+  }
 
   const cleanParams = new URLSearchParams();
   for (const [key, value] of parsed.searchParams) {

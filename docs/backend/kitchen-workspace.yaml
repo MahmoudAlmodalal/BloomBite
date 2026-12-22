@@ -1,0 +1,879 @@
+paths:
+  /workspace/orders:
+    get:
+      operationId: listKitchenOrders
+      summary: List restaurant kitchen queue orders
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Orders unreleased orders out of the queue, sorts awaiting_acceptance
+        first then created_at/id, and attaches pickup_code only when order_status is ready and
+        delivery_status is assigned.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+        - name: scope
+          in: query
+          required: false
+          description: Queue filter scope (defaults to active).
+          schema: {$ref: '#/components/schemas/KitchenQueueScope'}
+      responses:
+        '200':
+          description: Restaurant kitchen queue orders, never cached
+          headers:
+            Cache-Control:
+              description: Private response that must never be stored in any cache.
+              required: true
+              schema:
+                type: string
+                pattern: 'private.*no-store|no-store.*private'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrdersResponse'}
+        '400':
+          description: Missing or invalid query parameters
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+  /workspace/orders/{order_id}/accept:
+    post:
+      operationId: acceptKitchenOrder
+      summary: Accept an awaiting kitchen order
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Cookie-session requests must include X-CSRFToken from GET
+        /api/v1/auth/csrf. Serializes competing actions with select_for_update(), creates a Trip
+        and OrderEvent, and returns the updated order with timeline.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenOrderAcceptRequest'}
+      responses:
+        '200':
+          description: Accepted kitchen order, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrder'}
+        '400':
+          description: Invalid payload or prep time outside 1..240 minutes
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_prep_time]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Order status changed, acceptance window expired, or concurrent conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenConflictError'}
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenTooLargeError'}
+  /workspace/orders/{order_id}/decline:
+    post:
+      operationId: declineKitchenOrder
+      summary: Decline an awaiting kitchen order
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Cookie-session requests must include X-CSRFToken from GET
+        /api/v1/auth/csrf. Marks the order rejected, cancels delivery, triggers auto_reverse, and
+        returns the updated order with timeline.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenOrderDeclineRequest'}
+      responses:
+        '200':
+          description: Declined kitchen order, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrder'}
+        '400':
+          description: Invalid payload or missing/oversized decline reason
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, reason_required]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Order status changed, acceptance window expired, or concurrent conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenConflictError'}
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenTooLargeError'}
+  /workspace/orders/{order_id}/stage:
+    post:
+      operationId: advanceKitchenOrderStage
+      summary: Advance a kitchen order preparation stage
+      description: >-
+        Requires an active restaurant grant with owner, manager, or kitchen member_role and
+        matching grant_id. Cookie-session requests must include X-CSRFToken from GET
+        /api/v1/auth/csrf. Allows accepted -> preparing and preparing -> ready only. Includes
+        pickup_code when ready and assigned to a driver.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: X-CSRFToken
+          in: header
+          required: false
+          description: Required for cookie-session requests; obtain from GET /api/v1/auth/csrf. Omitted for native Bearer sessions.
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenOrderStageRequest'}
+      responses:
+        '200':
+          description: Updated kitchen order, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrder'}
+        '400':
+          description: Invalid payload or disallowed preparation stage
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_stage]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, grant mismatch, or invalid CSRF token
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Invalid transition from current order status or concurrent conflict
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenStageConflictError'}
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenTooLargeError'}
+  /workspace/alerts:
+    get:
+      operationId: listKitchenAlerts
+      summary: List live incoming kitchen order alerts
+      description: >-
+        Read-only, grant-scoped alerts derived from committed awaiting_acceptance orders whose
+        acceptance window has not expired.
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+        - name: locale
+          in: query
+          required: false
+          description: Response copy locale (defaults to user language, falling back to ar).
+          schema: {$ref: '#/components/schemas/KitchenAlertLocale'}
+      responses:
+        '200':
+          description: Active kitchen order alerts, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenAlertsResponse'}
+        '400':
+          description: Invalid query parameters or unsupported locale
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_locale]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+  /workspace/alerts/open:
+    get:
+      operationId: openKitchenAlert
+      summary: Open and re-check a kitchen order alert live
+      description: >-
+        Re-checks the referenced order inside this restaurant grant and returns the localized
+        alert, current order payload, and whether the order is still actionable
+        (awaiting_acceptance).
+      security:
+        - webSession: []
+        - nativeSession: []
+      parameters:
+        - name: X-Identity-ID
+          in: header
+          description: Reject the request if the signed-in user changed.
+          schema: {type: integer}
+        - name: grant_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+        - name: order_id
+          in: query
+          required: true
+          schema: {type: string, format: uuid}
+        - name: locale
+          in: query
+          required: false
+          description: Response copy locale (defaults to user language, falling back to ar).
+          schema: {$ref: '#/components/schemas/KitchenAlertLocale'}
+      responses:
+        '200':
+          description: Live alert and current kitchen order state, never cached
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOpenAlertResponse'}
+        '400':
+          description: Invalid query parameters, malformed order_id, or unsupported locale
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [error]
+                properties:
+                  error: {type: string, enum: [invalid, invalid_locale]}
+        '401':
+          description: Missing, invalid, revoked, or mismatched session
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUnauthorizedError'}
+        '403':
+          description: Non-restaurant workspace, insufficient member role, or grant mismatch
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenForbiddenError'}
+        '404':
+          description: Order not found or belongs to another restaurant
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenOrderNotFoundError'}
+        '405':
+          description: HTTP method not allowed
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenMethodNotAllowedError'}
+        '409':
+          description: Acceptance window for the alerted order has expired
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, pattern: 'private.*no-store|no-store.*private'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenAlertExpiredError'}
+components:
+  schemas:
+    KitchenQueueScope:
+      type: string
+      enum: [active, awaiting_acceptance, accepted, preparing, ready, past, all]
+    KitchenAlertLocale:
+      type: string
+      enum: [en, ar]
+    KitchenFulfillmentMode:
+      type: string
+      enum: [platform, merchant]
+    KitchenPaymentMethod:
+      type: string
+      enum: [cash_on_delivery, electronic, apple_pay]
+    KitchenOrderStatus:
+      type: string
+      enum:
+        - awaiting_acceptance
+        - accepted
+        - preparing
+        - ready
+        - delivery_review
+        - out_for_delivery
+        - failed
+        - delivered
+        - rejected
+        - cancelled
+        - expired
+    KitchenDeliveryStatus:
+      type: string
+      enum: [pending, assigned, picked_up, failed, delivered, cancelled]
+    KitchenPaymentStatus:
+      type: string
+      enum:
+        - uncollected
+        - cash_due
+        - pending_payment
+        - paid
+        - refunded
+        - failed
+        - partially_refunded
+        - voided
+    KitchenMoney:
+      type: string
+      pattern: '^(?:0|[1-9][0-9]*)\.[0-9]{2}(?![\s\S])'
+    KitchenLocalizedText:
+      type: object
+      additionalProperties: false
+      required: [ar, en]
+      properties:
+        ar: {type: string}
+        en: {type: string}
+    KitchenOrderSelection:
+      type: object
+      additionalProperties: false
+      required: [group_id, choice_id]
+      properties:
+        group_id: {type: string}
+        choice_id: {type: string}
+    KitchenOrderLine:
+      type: object
+      additionalProperties: false
+      required: [item_id, quantity, name, amount, currency]
+      properties:
+        restaurant_id: {type: string, format: uuid}
+        restaurant_slug: {type: string, maxLength: 120}
+        item_id: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+        selections:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrderSelection'}
+        name: {$ref: '#/components/schemas/KitchenLocalizedText'}
+        choice_names:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenLocalizedText'}
+        amount: {$ref: '#/components/schemas/KitchenMoney'}
+        currency: {type: string, pattern: '^[A-Z]{3}(?![\s\S])'}
+    KitchenOrderDestination:
+      type: object
+      additionalProperties: false
+      properties:
+        address_id: {type: string, format: uuid}
+        name: {type: string}
+        address: {type: string}
+        instructions: {type: string}
+        latitude: {type: string}
+        longitude: {type: string}
+    KitchenOrderEvent:
+      type: object
+      additionalProperties: false
+      required: [id, event_type, from_status, to_status, actor_id, actor_role, reason, metadata, created_at]
+      properties:
+        id: {type: integer}
+        event_type: {type: string}
+        from_status: {type: string}
+        to_status: {type: string}
+        actor_id: {type: [integer, 'null']}
+        actor_role: {type: string}
+        reason: {type: string}
+        metadata: {type: object, additionalProperties: true}
+        created_at: {type: string, format: date-time}
+    KitchenOrder:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - reference
+        - customer_id
+        - restaurant_id
+        - restaurant_name
+        - restaurant_slug
+        - payment_method
+        - order_status
+        - delivery_status
+        - payment_status
+        - notes
+        - lines
+        - destination
+        - fulfillment_mode
+        - subtotal
+        - fee
+        - discount
+        - total
+        - minimum_subtotal
+        - currency
+        - prep_time_minutes
+        - decline_reason
+        - cancellation_reason
+        - cancellation_requested_at
+        - cancellation_request_reason
+        - acceptance_deadline_at
+        - created_at
+        - updated_at
+        - timeline
+      properties:
+        promotion_code: {type: string, minLength: 1}
+        id: {type: string, format: uuid}
+        reference: {type: string, maxLength: 24}
+        customer_id: {type: integer}
+        restaurant_id: {type: string, format: uuid}
+        restaurant_name: {$ref: '#/components/schemas/KitchenLocalizedText'}
+        restaurant_slug: {type: string, maxLength: 120}
+        payment_method: {$ref: '#/components/schemas/KitchenPaymentMethod'}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+        delivery_status: {$ref: '#/components/schemas/KitchenDeliveryStatus'}
+        payment_status: {$ref: '#/components/schemas/KitchenPaymentStatus'}
+        notes: {type: string, maxLength: 500}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrderLine'}
+        destination: {$ref: '#/components/schemas/KitchenOrderDestination'}
+        fulfillment_mode: {$ref: '#/components/schemas/KitchenFulfillmentMode'}
+        subtotal: {$ref: '#/components/schemas/KitchenMoney'}
+        fee: {$ref: '#/components/schemas/KitchenMoney'}
+        discount: {$ref: '#/components/schemas/KitchenMoney'}
+        total: {$ref: '#/components/schemas/KitchenMoney'}
+        minimum_subtotal: {$ref: '#/components/schemas/KitchenMoney'}
+        currency: {type: string, pattern: '^[A-Z]{3}(?![\s\S])'}
+        prep_time_minutes: {type: [integer, 'null'], minimum: 1, maximum: 240}
+        decline_reason: {type: string, maxLength: 500}
+        cancellation_reason: {type: string, maxLength: 500}
+        cancellation_requested_at: {type: [string, 'null'], format: date-time}
+        cancellation_request_reason: {type: string, maxLength: 500}
+        acceptance_deadline_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        timeline:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrderEvent'}
+        pickup_code: {type: string, pattern: '^[0-9]{6}(?![\s\S])'}
+    KitchenOrdersResponse:
+      type: object
+      additionalProperties: false
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenOrder'}
+    KitchenOrderAcceptRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, prep_time_minutes]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        prep_time_minutes: {type: integer, minimum: 1, maximum: 240}
+        pickup_address: {type: string, maxLength: 240}
+    KitchenOrderDeclineRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, reason]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        reason: {type: string, minLength: 1, maxLength: 500}
+    KitchenOrderStageRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, status]
+      properties:
+        grant_id: {type: integer, minimum: 1}
+        status: {type: string, enum: [preparing, ready]}
+    KitchenAlert:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - order_id
+        - reference
+        - title
+        - message
+        - order_status
+        - fulfillment_mode
+        - total
+        - currency
+        - created_at
+        - expires_at
+      properties:
+        id: {type: string, pattern: '^new-order:[0-9a-f-]{36}(?![\s\S])'}
+        kind: {type: string, const: new_order}
+        order_id: {type: string, format: uuid}
+        reference: {type: string, maxLength: 24}
+        title: {type: string}
+        message: {type: string}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+        fulfillment_mode: {$ref: '#/components/schemas/KitchenFulfillmentMode'}
+        total: {$ref: '#/components/schemas/KitchenMoney'}
+        currency: {type: string, pattern: '^[A-Z]{3}(?![\s\S])'}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: [string, 'null'], format: date-time}
+    KitchenAlertsResponse:
+      type: object
+      additionalProperties: false
+      required: [alerts, server_time]
+      properties:
+        alerts:
+          type: array
+          items: {$ref: '#/components/schemas/KitchenAlert'}
+        server_time: {type: string, format: date-time}
+    KitchenOpenAlertResponse:
+      type: object
+      additionalProperties: false
+      required: [alert, order, actionable]
+      properties:
+        alert: {$ref: '#/components/schemas/KitchenAlert'}
+        order: {$ref: '#/components/schemas/KitchenOrder'}
+        actionable: {type: boolean}
+    KitchenUnauthorizedError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: unauthorized}
+    KitchenForbiddenError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: forbidden}
+    KitchenOrderNotFoundError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: order_not_found}
+    KitchenMethodNotAllowedError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: method_not_allowed}
+    KitchenTooLargeError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, const: too_large}
+    KitchenConflictError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid_transition, order_expired, conflict, retry]}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+    KitchenStageConflictError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [invalid_transition, conflict, retry]}
+        order_status: {$ref: '#/components/schemas/KitchenOrderStatus'}
+    KitchenAlertExpiredError:
+      type: object
+      additionalProperties: false
+      required: [error, order_status, actionable]
+      properties:
+        error: {type: string, const: order_expired}
+        order_status: {type: string, const: expired}
+        actionable: {type: boolean, const: false}

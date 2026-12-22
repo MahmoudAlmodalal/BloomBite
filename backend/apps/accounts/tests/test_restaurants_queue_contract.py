@@ -159,6 +159,16 @@ def test_queue_server_side_paging_filtering_ordering_empty_and_invalid_params():
     # Submitted applications are prioritized first (matches legacy console.py).
     assert [row["state"] for row in page1["items"][:2]] == ["submitted", "submitted"]
 
+    # A create response can be lost when the new draft falls outside the first page.
+    missing = next(f"draft-{n:02d}" for n in range(30)
+                   if all(row["slug"] != f"draft-{n:02d}" for row in page1["items"]))
+    matched = validate_staff_get(client.get(QUEUE, {"slug": missing}), QUEUE, 200)
+    assert [row["slug"] for row in matched["items"]] == [missing]
+    assert matched["total_count"] == 1
+    assert validate_staff_get(client.get(QUEUE, {"slug": "draft"}), QUEUE, 200)["items"] == []
+    for query in ("slug=", "slug=wrong!", "slug=draft&slug=draft"):
+        assert validate_staff_get(client.get(f"{QUEUE}?{query}"), QUEUE, 400)["error"] == "invalid_query"
+
     page2 = validate_staff_get(client.get(f"{QUEUE}?page=2"), f"{QUEUE}?page=2", 200)
     assert page2["page"] == 2
     assert len(page2["items"]) == 4

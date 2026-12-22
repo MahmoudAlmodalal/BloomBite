@@ -190,7 +190,7 @@ export async function recheckDraftBySlug(
 ): Promise<StaffRestaurantQueueItem | null> {
   const normalized = slug.trim();
   const queue = await readStaffRestaurants(
-    { state: "draft", page: "1", page_size: "50" },
+    { slug: normalized, page_size: "1" },
     userId,
     signal,
   );

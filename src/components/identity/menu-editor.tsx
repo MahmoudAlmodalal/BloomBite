@@ -1,8 +1,15 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { Dish } from "@/lib/catalog";
-import { api, type Grant, type Session } from "./api";
+import { type Grant, type Session } from "./api";
 import { useAction } from "./action";
+import {
+  publishWorkspaceMenu,
+  readWorkspaceMenu,
+  saveWorkspaceMenu,
+  uploadWorkspaceMenuPhoto,
+  workspaceMenuPhotoUrl,
+} from "./menu-api";
 import { MenuChoices, type DraftGroup } from "./menu-choices";
 import styles from "./menu.module.css";
 
@@ -108,7 +115,7 @@ export function MenuEditor({ user, grant, onPublished }: {
 
   if (!draft) return <section>
     <button type="button" disabled={busy} onClick={() => run(async () => {
-      setDraft(await api<MenuDraft>(`workspace/menu?grant_id=${grant.id}`, undefined, user.id));
+      setDraft(await readWorkspaceMenu(grant.id, user.id));
     })}>{en ? "Edit menu" : "تعديل القائمة"}</button>
     {feedback}
   </section>;
@@ -126,8 +133,8 @@ export function MenuEditor({ user, grant, onPublished }: {
   function submit(current: MenuDraft, publish: boolean) {
     void run(async () => {
       const saved = publish ?
-        await api<MenuDraft>("workspace/menu/publish", { ...scope, revision: current.revision }, user.id) :
-        await api<MenuDraft>("workspace/menu", { ...scope, ...current }, user.id);
+        await publishWorkspaceMenu({ ...scope, revision: current.revision }, user.id) :
+        await saveWorkspaceMenu({ ...scope, revision: current.revision, sections: current.sections }, user.id);
       setDraft(saved);
       setDirty(false);
       if (publish) onPublished(saved.revision);
@@ -193,7 +200,7 @@ export function MenuEditor({ user, grant, onPublished }: {
                 {dish.id && dish.image_url && <Image unoptimized width={144} height={108}
                   style={{ objectFit: "cover", borderRadius: 12 }}
                   alt={en ? "Draft photo" : "صورة المسودة"}
-                  src={`/api/v1/workspace/menu/photo?grant_id=${grant.id}&item_id=${dish.id}`}
+                  src={workspaceMenuPhotoUrl(grant.id, dish.id)}
                   key={dish.image_url} />}
                 <label>{en ? "Dish photo" : "صورة الطبق"}
                   <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!dish.id || dirty}
@@ -201,13 +208,14 @@ export function MenuEditor({ user, grant, onPublished }: {
                       const photo = event.currentTarget.files?.[0];
                       event.currentTarget.value = "";
                       if (!photo || !dish.id) return;
-                      const form = new FormData();
-                      form.set("grant_id", String(grant.id));
-                      form.set("revision", String(draft.revision));
-                      form.set("item_id", dish.id);
-                      form.set("photo", photo);
+                      const itemId = dish.id;
                       void run(async () => {
-                        setDraft(await api<MenuDraft>("workspace/menu/photo", form, user.id));
+                        setDraft(await uploadWorkspaceMenuPhoto({
+                          grant_id: grant.id,
+                          revision: draft.revision,
+                          item_id: itemId,
+                          photo,
+                        }, user.id));
                         setNotice(en ? "Photo saved privately." : "حُفظت الصورة في المسودة.");
                       });
                     }} />

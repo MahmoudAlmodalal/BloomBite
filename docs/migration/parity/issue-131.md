@@ -46,7 +46,7 @@ Legacy HTML retained until cutover **#163** (review/owner/publication mutations 
 - Unauthenticated `401` redirects go to `/sign-in?returnTo=<sanitized_path>` via `dashboardPathFromLocation` (drops sensitive params like `token`, `email`, `phone`, `grant_id`).
 - `maybe_redirect_console` redirects **only** `GET`/`HEAD` HTML navigations when `onboarding` is enabled and **never** redirects or replays `POST`/`PUT`/`PATCH`/`DELETE` or JSON/CSV requests.
 - Uncertain writes (network error / timeout / `5xx` on `create` or `save`) are **never** auto-retried or replayed:
-  - Uncertain `create`: prompts operator to check draft status via `GET /api/v1/staff/restaurants?state=draft&page=1&page_size=50` (navigates to edit view if found) before allowing manual retry.
+  - Uncertain `create`: prompts operator to check draft status via `GET /api/v1/staff/restaurants?slug=<exact-slug>&page_size=1` (navigates to edit view if found) before allowing manual retry.
   - Uncertain `save`: prompts operator to check the latest saved version via `GET /api/v1/staff/restaurants/{restaurant_id}`, compares revision/fields, and requires explicit user action before retrying.
 - Duplicate submit prevention: synchronous `inFlightRef` guard + disabled `<fieldset>` + loading submit button prevent concurrent duplicate POSTs.
 

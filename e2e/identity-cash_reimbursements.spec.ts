@@ -131,9 +131,16 @@ test("finance agent checks eligibility, approves, fails, retries, completes, rel
   const approveSection = page.locator("section").filter({ hasText: "Approve a claim" });
   await approveSection.getByLabel("Order reference").fill(eligibleReference);
   await approveSection.getByLabel("Unique claim reference").fill("E2E-CASH-147");
-  await approveSection.getByLabel("Amount in order currency").fill("10.00");
   await approveSection.getByLabel("Reason").fill("Missing side dish");
   await approveSection.getByLabel("Approval evidence").fill("Signed receipt 147");
+  const amount = approveSection.getByLabel("Amount in order currency");
+  for (const invalid of ["000.00", "0.001", "1e2"]) {
+    await amount.fill(invalid);
+    await approveSection.getByRole("button", { name: "Approve reimbursement" }).click();
+    await expect(page.getByText("Enter a positive amount with up to two decimal places.")).toBeVisible();
+    expect(csrfGets).toHaveLength(0);
+  }
+  await amount.fill("10.00");
   await approveSection.getByRole("button", { name: "Approve reimbursement" }).click();
 
   await expect(

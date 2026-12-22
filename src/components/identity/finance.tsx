@@ -1,6 +1,8 @@
 "use client";
 
+import createClient from "openapi-fetch";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import type { components, paths } from "@/lib/api.generated";
 import {
   AccessDeniedState,
   DataTable,
@@ -18,46 +20,17 @@ import {
 } from "@/components/dashboard";
 import { RequestError, type Grant, type Session } from "./api";
 
-type Balance = {
-  delivery_earnings: string | null;
-  cash_owed: string;
-  disputed_amount: string;
-};
-type CurrencyTotal = Balance & {
-  trips_count: number;
-  earnings_pending_count: number;
-  cash_collected: string;
-  cash_remitted: string;
-  shortage: string;
-};
-type ShiftTrip = Balance & {
-  order_reference: string;
-  earnings_status?: string;
-  cash_collected?: string;
-  cash_remitted?: string;
-  shortage?: string;
-  handover_status?: string;
-};
-type Shift = Balance & {
-  shift_date?: string;
-  currency: string;
-  earnings_pending_count: number;
-  trips_count?: number;
-  cash_collected?: string;
-  cash_remitted?: string;
-  shortage?: string;
-  trips: ShiftTrip[];
-};
-type BalancePayload = {
-  driver_id?: number;
-  grant_id?: number;
-  timezone?: string;
-  start?: string;
-  end?: string;
-  currency?: string | null;
-  shifts: Shift[];
-  totals_by_currency?: Record<string, CurrencyTotal>;
-};
+type CurrencyTotal = components["schemas"]["DriverBalanceTotals"];
+type ShiftTrip = components["schemas"]["DriverBalanceTrip"];
+type Shift = components["schemas"]["DriverBalanceShift"];
+type BalancePayload = components["schemas"]["DriverBalanceResponse"];
+type BalanceQuery = paths["/delivery/balance"]["get"]["parameters"]["query"];
+
+const client = createClient<paths>({
+  baseUrl: "/api/v1",
+  credentials: "same-origin",
+  cache: "no-store",
+});
 
 type LoadState =
   | { kind: "ready"; data: BalancePayload }
@@ -141,7 +114,7 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
-function buildBalanceQuery(grantId: number, start: string, end: string, currency: string): string {
+function buildBalanceQueryKey(grantId: number, start: string, end: string, currency: string): string {
   const params = new URLSearchParams();
   params.set("grant_id", String(grantId));
   if (start) params.set("start", start);
@@ -150,32 +123,44 @@ function buildBalanceQuery(grantId: number, start: string, end: string, currency
   return params.toString();
 }
 
+function buildBalanceQuery(grantId: number, start: string, end: string, currency: string): BalanceQuery {
+  const query: BalanceQuery = { grant_id: grantId };
+  if (start) query.start = start;
+  if (end) query.end = end;
+  if (currency) query.currency = currency;
+  return query;
+}
+
 async function fetchDriverBalance(
-  query: string,
+  query: BalanceQuery,
   userId: number,
   signal: AbortSignal,
 ): Promise<BalancePayload> {
-  const response = await fetch(`/api/v1/delivery/balance?${query}`, {
-    method: "GET",
-    cache: "no-store",
-    credentials: "same-origin",
-    headers: { "X-Identity-ID": String(userId) },
-    signal,
-  });
-  const body = (await response.json().catch(() => null)) as
-    | (BalancePayload & { error?: string })
-    | { error?: string }
-    | null;
-  if (!response.ok) {
-    const code = body && typeof body === "object" && typeof body.error === "string"
-      ? body.error
-      : "failed";
-    throw new RequestError(response.status, code, body && typeof body === "object" ? body : undefined);
+  let result;
+  try {
+    result = await client.GET("/delivery/balance", {
+      params: {
+        query,
+        header: { "X-Identity-ID": userId },
+      },
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new RequestError(502, "invalid_response");
+    }
+    throw error;
   }
-  if (!body || !("shifts" in body) || !Array.isArray(body.shifts)) {
+  const { data, error, response } = result;
+  if (!response.ok) {
+    const body = error && typeof error === "object" ? error : undefined;
+    const code = body && typeof body.error === "string" ? body.error : "failed";
+    throw new RequestError(response.status, code, body);
+  }
+  if (!data || !("shifts" in data) || !Array.isArray(data.shifts)) {
     throw new RequestError(502, "invalid_response");
   }
-  return body;
+  return data;
 }
 
 function ShiftTables({ shifts, en }: { shifts: Shift[]; en: boolean }) {
@@ -354,8 +339,8 @@ export function DriverBalance({
         error: null,
       };
 
-  const query = buildBalanceQuery(grant.id, activeStart, activeEnd, activeCurrency);
-  const requestKey = `${user.id}:${grant.id}:${query}:${attempt}`;
+  const queryKey = buildBalanceQueryKey(grant.id, activeStart, activeEnd, activeCurrency);
+  const requestKey = `${user.id}:${grant.id}:${queryKey}:${attempt}`;
   const blockedByInvalidFilter = isWorkspace && Boolean(invalidFilterMessage);
   const onUnauthorizedRef = useRef(onUnauthorized);
   useEffect(() => {
@@ -365,6 +350,7 @@ export function DriverBalance({
   useEffect(() => {
     if (blockedByInvalidFilter) return;
     const controller = new AbortController();
+    const query = buildBalanceQuery(grant.id, activeStart, activeEnd, activeCurrency);
     fetchDriverBalance(query, user.id, controller.signal)
       .then(data => {
         if (controller.signal.aborted) return;
@@ -400,7 +386,7 @@ export function DriverBalance({
     return () => {
       controller.abort();
     };
-  }, [blockedByInvalidFilter, grant.id, query, requestKey, user.id]);
+  }, [activeCurrency, activeEnd, activeStart, blockedByInvalidFilter, grant.id, requestKey, user.id]);
 
   const current = loaded?.key === requestKey ? loaded.state : null;
 
