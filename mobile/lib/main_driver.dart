@@ -599,6 +599,12 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
             location: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  label(
+                    'Sharing is optional. The customer can see your location during this delivery. Stop sharing at any time.',
+                    'مشاركة الموقع اختيارية. يستطيع العميل رؤية موقعك أثناء توصيل هذا الطلب. يمكنك إيقاف المشاركة في أي وقت.',
+                  ),
+                ),
                 OutlinedButton.icon(
                   onPressed: busy ? null : () => _toggleSharing(trip),
                   icon: const Icon(Icons.my_location),
@@ -609,10 +615,13 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
                   ),
                 ),
                 if (unavailableFor == trip['offer_id'])
-                  Text(
-                    label(
-                      'Location unavailable. Check permissions and GPS.',
-                      'الموقع غير متاح. تحقّق من الأذونات وخدمة الموقع.',
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      label(
+                        'Location unavailable. Check permissions and GPS.',
+                        'الموقع غير متاح. تحقّق من الأذونات وخدمة الموقع.',
+                      ),
                     ),
                   ),
               ],

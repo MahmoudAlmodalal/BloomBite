@@ -391,6 +391,7 @@ void main() {
                 return reply({'error': 'invalid_password'}, 400);
               }
               closed = true;
+              return reply({'ok': true});
             }
             return reply(current);
           }),
@@ -417,11 +418,13 @@ void main() {
         expect(session.user?.name, 'New name');
         if (termination == 'close') {
           await tap(tester, 'Request account closure');
+          expect(find.textContaining('email remains reserved'), findsOneWidget);
           await tap(tester, 'Cancel');
           expect(closed, isFalse);
           await tap(tester, 'Request account closure');
           await tap(tester, 'Confirm closure');
           expect(closed, isFalse);
+          expect(find.textContaining('Closure confirmed'), findsNothing);
           await tester.enterText(find.byType(TextField), 'strong');
           await tap(tester, 'Confirm closure');
           expect(closed, isTrue);
@@ -432,6 +435,14 @@ void main() {
           await tap(tester, 'Sign out');
         }
         expect(session.user, isNull);
+        expect(
+          find.textContaining('Closure confirmed'),
+          termination == 'close' ? findsOneWidget : findsNothing,
+        );
+        if (termination == 'close') {
+          await tester.tap(find.byTooltip('Close'));
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(CustomerScreen, skipOffstage: false), findsNothing);
         await tap(tester, 'Account');
         expect(find.text('Sign in'), findsOneWidget);

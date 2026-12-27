@@ -313,11 +313,14 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
                     style: bbText(16, colors.text, weight: 800),
                   ),
                   if (_error != null)
-                    Text(
-                      bbCopy(
-                        context,
-                        'نعرض آخر حالة مؤكدة',
-                        'Showing last confirmed status',
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        bbCopy(
+                          context,
+                          'نعرض آخر حالة مؤكدة',
+                          'Showing last confirmed status',
+                        ),
                       ),
                     ),
                   Wrap(
@@ -557,13 +560,19 @@ class _LiveOrderDetailScreenState extends State<LiveOrderDetailScreen>
   }
 
   Widget _badge(BloomColors colors, String label, {bool highlight = false}) =>
-      Chip(
-        label: Text(
-          label,
-          style: bbText(
-            13,
-            highlight ? colors.brandText : colors.text,
-            weight: highlight ? 800 : 600,
+      Semantics(
+        container: true,
+        excludeSemantics: true,
+        label: label,
+        liveRegion: true,
+        child: Chip(
+          label: Text(
+            label,
+            style: bbText(
+              13,
+              highlight ? colors.brandText : colors.text,
+              weight: highlight ? 800 : 600,
+            ),
           ),
         ),
       );

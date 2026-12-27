@@ -343,7 +343,7 @@ class Price {
   String formatCents(int value) =>
       "${value ~/ 100}.${(value % 100).toString().padLeft(2, '0')} $currency";
 
-  factory Price.fromJson(_Json json) => Price(
+  factory Price.fromJson(Map<String, dynamic> json) => Price(
     amount: _string(json['amount'], RegExp(r'^(0|[1-9][0-9]{0,9})\.[0-9]{2}$')),
     currency: _string(json['currency'], RegExp(r'^[A-Z]{3}$')),
   );

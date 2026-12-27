@@ -113,6 +113,12 @@ class _LocationAssistanceState extends State<LocationAssistance> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          copy(
+            'Location is optional. Use it once to place your delivery pin, or enter coordinates manually. You can change permission in settings.',
+            'تحديد موقعك اختياري. استخدمه مرة لوضع دبوس التوصيل أو أدخل الإحداثيات يدويًا. يمكنك تغيير الإذن من الإعدادات.',
+          ),
+        ),
         Wrap(
           children: [
             TextButton.icon(

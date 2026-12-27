@@ -268,6 +268,10 @@ void main() {
     expect(find.textContaining('25'), findsWidgets);
     expect(find.text('قيد التحضير'), findsWidgets);
     expect(find.text('تم تعيين سائق'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('تم تعيين سائق')),
+      isSemantics(isLiveRegion: true),
+    );
     expect(find.text('نقدًا عند الاستلام'), findsOneWidget);
     expect(find.text('بانتظار قبول المطعم'), findsOneWidget);
   });

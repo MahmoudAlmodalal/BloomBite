@@ -97,6 +97,7 @@ void main() {
   ) async {
     await start(tester);
     expect(requests, 0);
+    expect(find.textContaining('The customer can see'), findsOneWidget);
     await tester.tap(find.text('Share location'));
     await tester.pumpAndSettle();
     expect(requests, 1);

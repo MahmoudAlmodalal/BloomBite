@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bloombite/features/identity/customer_screen.dart';
+import 'package:bloombite/features/identity/customer_session.dart';
 import 'package:bloombite/features/orders/live_order_detail_screen.dart';
 import 'package:bloombite/features/orders/live_orders.dart';
 import 'package:bloombite/features/orders/live_orders_screen.dart';
@@ -20,6 +21,30 @@ import 'order_placement_test.dart' show orderJson;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  test('a hosted attempt must use a complete UUID on the API origin', () {
+    final session = CustomerSession(origin: 'https://api.example');
+    addTearDown(session.dispose);
+    const base = '/api/v1/payments/simulator/';
+    const path = '${base}11111111-1111-4111-8111-111111111111';
+    expect(session.paymentUri(path).toString(), 'https://api.example$path');
+    for (final invalid in [
+      '${base}111111111111111111111111111111111111',
+      'https://other.example$path',
+      '$path?next=https://other.example',
+      '$path#fragment',
+      '$path/',
+    ]) {
+      expect(
+        () => session.paymentUri(invalid),
+        throwsA(isA<AccountError>().having(
+          (error) => error.code,
+          'code',
+          'invalid_payment_url',
+        )),
+      );
+    }
+  });
 
   for (final (kind, status, expected) in [
     ('electronic', 'pending', 'Electronic refund · Pending · 10.00 ILS'),

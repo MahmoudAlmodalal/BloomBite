@@ -55,24 +55,23 @@ import 'features/orders/notifications_screen.dart';
 import 'features/orders/rate_order_screen.dart';
 import 'features/orders/order_status_screens.dart';
 
-void main() {
-  // Local Flutter web preview controls; the native app starts in Arabic Light.
-  final preview = kIsWeb ? Uri.base.queryParameters : const <String, String>{};
-  runApp(
-    BloomBiteApp(
-      english: preview['lang'] == 'en',
-      dark: preview['theme'] == 'dark',
-      preview: preview.containsKey('screen'),
-      session: preview.containsKey('screen') ? null : CustomerSession(),
-      previewBoard: preview['screen'],
-      repository: preview.containsKey('screen')
-          ? null
-          : const HttpCatalogRepository(),
-    ),
-  );
-}
+void main() => runApp(BloomBiteApp.fromLaunchUri(kIsWeb ? Uri.base : null));
 
 class BloomBiteApp extends StatefulWidget {
+  factory BloomBiteApp.fromLaunchUri(Uri? webUri) {
+    final query = webUri?.queryParameters ?? const <String, String>{};
+    const qa = bool.fromEnvironment('BB_QA_PREVIEWS');
+    final board = qa ? query['screen'] : null;
+    return BloomBiteApp(
+      english: query['lang'] == 'en',
+      dark: query['theme'] == 'dark',
+      preview: board != null,
+      previewBoard: board,
+      session: board == null ? CustomerSession() : null,
+      repository: board == null ? const HttpCatalogRepository() : null,
+    );
+  }
+
   const BloomBiteApp({
     super.key,
     this.english = false,
@@ -157,6 +156,17 @@ class _BloomBiteAppState extends State<BloomBiteApp>
         PaintingBinding.instance.imageCache.clear();
         PaintingBinding.instance.imageCache.clearLiveImages();
         _messenger = GlobalKey<ScaffoldMessengerState>();
+        if (widget.session?.closureConfirmed == true) {
+          final message = _english
+              ? 'Closure confirmed. You have been signed out of all workspaces.'
+              : 'تم تأكيد الإغلاق وتسجيل خروجك من جميع مساحات العمل.';
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _signedIn) return;
+            _messenger.currentState?.showSnackBar(
+              SnackBar(content: Text(message), showCloseIcon: true),
+            );
+          });
+        }
       }
       _signedIn = user != null;
       _english = user == null ? widget.english : user.language == 'en';

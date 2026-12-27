@@ -42,6 +42,7 @@ void main() {
     await tester.pumpWidget(BloomBiteApp(english: true, session: session));
     await tester.pumpAndSettle();
     await tap(tester, 'Set destination');
+    expect(find.textContaining('Location is optional'), findsOneWidget);
     await fill(tester, 'Street address', 'Apple Lane');
     expect(requests, 0);
     await tap(tester, 'Use current location');

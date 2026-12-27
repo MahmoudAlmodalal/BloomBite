@@ -18,6 +18,46 @@ flutter run -d chrome --web-hostname localhost --web-port 7357 --dart-define=CAT
 flutter build web --no-web-resources-cdn --no-wasm-dry-run --dart-define=CATALOG_API_BASE_URL=http://127.0.0.1:8000
 ```
 
+## Signed candidate checks
+
+Keep upload keys outside the checkout. For Android, supply the ignored
+`android/key.properties` in the build environment with `storeFile` (absolute
+keystore path), `storePassword`, `keyAlias` and `keyPassword`. Release builds
+require a dedicated signing key. Debug builds work without this file.
+For iOS, use a Mac with the approved signing team, identifier and provisioning
+profile configured in Xcode.
+
+Set `API_ORIGIN` to the isolated staging HTTPS origin. Set `BUILD` to a
+number greater than the previously installed build number. Run these from
+`mobile/` on the corresponding platform.
+
+```sh
+flutter build appbundle --release --build-number="$BUILD" --dart-define=ACCOUNT_API_BASE_URL="$API_ORIGIN" --dart-define=CATALOG_API_BASE_URL="$API_ORIGIN"
+flutter build ipa --release --build-number="$BUILD" --dart-define=ACCOUNT_API_BASE_URL="$API_ORIGIN" --dart-define=CATALOG_API_BASE_URL="$API_ORIGIN"
+```
+
+Repeat with `-t lib/main_driver.dart` for the driver. The two targets currently
+share an application identifier. Use separate test devices for them and keep
+the same role, identifier and signing identity across upgrade tests. Confirm
+distribution identifiers before store submission.
+
+Record the revision, target, build number, signing certificate fingerprint,
+device model, OS version, environment and observed results for each test.
+Avoid storing credentials, customer details or location traces in evidence.
+
+1. Test clean install and upgrade on physical Android and iOS devices. Resume a
+   signed-in active order, then revoke a session and verify loss of access.
+2. Check allowed and denied location access, manual destination entry, deep
+   links, foreground restoration and driver sharing controls. Test push consent
+   when an approved provider is available. Keep that check pending otherwise.
+3. Disconnect during order submission and during handoff. Reconnect and verify
+   one persisted order and one handoff across both clients and the backend.
+4. Repeat checkout and tracking in both languages and themes with TalkBack and
+   VoiceOver. Record focus order, spoken status changes and any clipped controls.
+
+Keep signed-device acceptance pending when only debug builds, unsigned builds,
+emulators or widget tests are available.
+
 ## Driver app
 
 Use an [approved driver account](../backend/README.md#driver-rosters-and-availability).
@@ -95,7 +135,16 @@ targets omit that route. When there are no methods, refresh and review the quote
 again. Run `flutter test test/checkout_quote_test.dart test/order_placement_test.dart`
 to check payment options, placement and retries.
 
-The web app starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. Saved settings take precedence on sign-in. A URL with a `screen` parameter runs the isolated preview without opening a live account.
+The web app starts in Arabic Light. Add `?lang=en`, `?theme=dark`, or `?lang=en&theme=dark` to preview the other variants. Saved settings take precedence on sign-in. Regular builds ignore the `screen` parameter and keep the live session and catalog.
+
+Use a separate web build for isolated design fixtures. Omit the flag from all
+customer builds. Verify both startup modes from `mobile/`.
+
+```sh
+flutter run -d chrome --dart-define=BB_QA_PREVIEWS=true
+flutter test test/customer_launch_test.dart
+flutter test --dart-define=BB_QA_PREVIEWS=true test/customer_launch_test.dart
+```
 
 For screenshot or layout QA, set `screen` to a key in [`test/screen_matrix_test.dart`](test/screen_matrix_test.dart), for example `?lang=en&theme=dark&screen=orders`. These are local prototype fixtures; query parameters do not affect native startup. The matrix checks each listed board in four language/theme variants at 280, 320, 390, 667, 768, 1024, 1440, and 2560 logical pixels. It checks initial screen layout, not every interaction or a Figma pixel match. The separate widget suites exercise navigation and the fixture controls.
 

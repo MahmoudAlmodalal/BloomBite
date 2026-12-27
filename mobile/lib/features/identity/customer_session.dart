@@ -79,6 +79,8 @@ class CustomerSession extends ChangeNotifier {
   String? _token;
   CustomerAccount? _user;
   CustomerAccount? get user => _user;
+  bool _closureConfirmed = false;
+  bool get closureConfirmed => _closureConfirmed;
   bool get hasCustomerAccess => _user?.customer ?? false;
   final destination = ValueNotifier<DeliveryDestination?>(null);
 
@@ -97,8 +99,9 @@ class CustomerSession extends ChangeNotifier {
   }
 
   Uri paymentUri(String path) {
-    if (!RegExp(r'^/api/v1/payments/simulator/[a-fA-F0-9-]{36}$')
-        .hasMatch(path)) {
+    if (!RegExp(
+      r'^/api/v1/payments/simulator/[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$',
+    ).hasMatch(path)) {
       throw const AccountError('invalid_payment_url');
     }
     return _url('').resolve(path);
@@ -445,6 +448,7 @@ class CustomerSession extends ChangeNotifier {
       }
       _driverGrant = selected;
     }
+    _closureConfirmed = false;
     _user = account;
     notifyListeners();
   }
@@ -513,8 +517,9 @@ class CustomerSession extends ChangeNotifier {
   }
 
   Future<void> close(String password) async {
-    await _json('account/close', data: {'password': password});
-    await _clear();
+    final result = await _json('account/close', data: {'password': password});
+    if (result['ok'] != true) throw const AccountError('invalid');
+    await _clear(closureConfirmed: true);
     if (web) channel.publish();
   }
 
@@ -525,8 +530,9 @@ class CustomerSession extends ChangeNotifier {
     if (web) channel.publish();
   }
 
-  Future<void> _clear() async {
+  Future<void> _clear({bool closureConfirmed = false}) async {
     _generation++;
+    _closureConfirmed = closureConfirmed;
     _driverGrant = null;
     _user = null;
     _token = null;

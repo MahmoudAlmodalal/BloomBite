@@ -1,8 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val signingFile = rootProject.file("key.properties")
 
 android {
     namespace = "com.bloombite.bloombite"
@@ -29,11 +33,40 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (signingFile.isFile) {
+                val keys = Properties()
+                signingFile.inputStream().use { keys.load(it) }
+                fun required(name: String) = requireNotNull(
+                    keys.getProperty(name)?.takeIf { it.isNotBlank() }
+                ) { "Missing $name in android/key.properties" }
+
+                val alias = required("keyAlias")
+                val keystore = rootProject.file(required("storeFile"))
+                require(!alias.equals("androiddebugkey", ignoreCase = true) &&
+                    !keystore.name.equals("debug.keystore", ignoreCase = true)) {
+                    "Use a dedicated upload key for release builds."
+                }
+                storeFile = keystore
+                storePassword = required("storePassword")
+                keyAlias = alias
+                keyPassword = required("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+if (!signingFile.isFile) {
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            throw GradleException("Android release builds require android/key.properties.")
         }
     }
 }

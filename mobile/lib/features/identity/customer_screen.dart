@@ -153,6 +153,10 @@ class _CustomerScreenState extends State<CustomerScreen> {
           'Enter a valid phone number.',
           'أدخل رقم هاتف صحيحًا.',
         ),
+        'last_owner' => label(
+          'Assign another restaurant owner before closing your account.',
+          'عيّن مالكًا آخر للمطعم قبل إغلاق حسابك.',
+        ),
         'invalid' || 'invalid_code' => label(
           'Check the details and code, then retry.',
           'تحقق من البيانات والرمز وحاول مجددًا.',
@@ -369,8 +373,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
                   ] else if (step == _Step.close)
                     Text(
                       label(
-                        'Closing your account signs you out of all workspaces and blocks future access. It does not cancel or refund outstanding orders. Your account details, photo and required records remain stored. Confirm with your password.',
-                        'سيؤدي الإغلاق إلى تسجيل خروجك من جميع مساحات العمل ومنع الدخول مجددًا. لن تُلغى الطلبات المعلّقة أو تُردّ مبالغها تلقائيًا. ستبقى بيانات حسابك وصورتك والسجلات المطلوبة محفوظة. أكّد بكلمة المرور.',
+                        'Closing your account signs you out of all workspaces and blocks future access. It does not cancel or refund outstanding orders. Your email remains reserved. BloomBite keeps your contact details, photo, preferences, access history and audit records. Confirm with your password.',
+                        'سيؤدي الإغلاق إلى تسجيل خروجك من جميع مساحات العمل ومنع الدخول مجددًا. لن تُلغى الطلبات المعلّقة أو تُردّ مبالغها تلقائيًا. سيبقى بريدك محجوزًا. يحتفظ بلوم بايت ببيانات الاتصال والصورة والتفضيلات وسجل الوصول والتدقيق. أكّد بكلمة المرور.',
                       ),
                     ),
                   if (!profile && step != _Step.close && !challenge)
