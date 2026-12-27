@@ -1,0 +1,139 @@
+name: Release candidate checks
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DJANGO_ENV: test
+      DJANGO_SECRET_KEY: isolated-test-candidate
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: isolated
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: flutter pub get --enforce-lockfile
+        working-directory: mobile
+      - run: |
+          uv sync --locked
+          uv run --locked python manage.py makemigrations --check --dry-run
+          uv run --locked python scripts/check_django_html.py
+          uv run --locked python scripts/check_no_product_html.py
+          uv run --locked pytest -q --junitxml=../backend-tests.xml
+          python -c 'import xml.etree.ElementTree as E; suites = E.parse("../backend-tests.xml").findall("testsuite"); assert suites and all(int(s.get("tests")) and not int(s.get("skipped")) for s in suites)'
+        working-directory: backend
+      - run: |
+          npm run api:check
+          npm run lint
+          npx next typegen
+          npx tsc --noEmit
+          npm run test:catalog
+          npm run build
+      - name: Live web and Flutter journeys against disposable Django
+        env:
+          BB_LIVE_FLUTTER: "1"
+        run: |
+          npx playwright test --reporter=json > customer.json
+          node scripts/release-results.mjs < customer.json
+          npx playwright test -c playwright.identity.config.ts --reporter=json > identity.json
+          node scripts/release-results.mjs < identity.json
+          npx playwright test -c playwright.visual.config.ts --update-snapshots=none --reporter=json > visual.json
+          node scripts/release-results.mjs < visual.json
+      - name: Separate preview build
+        env:
+          NEXT_PUBLIC_BB_QA_PREVIEWS: "1"
+        run: |
+          npm run build
+          npx playwright test --grep @qa --reporter=json > previews.json
+          node scripts/release-results.mjs < previews.json
+          npx playwright test -c playwright.identity.config.ts --grep @qa --reporter=json > identity-previews.json
+          node scripts/release-results.mjs < identity-previews.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-${{ github.sha }}
+          path: |
+            backend-tests.xml
+            customer.json
+            identity.json
+            visual.json
+            previews.json
+            identity-previews.json
+
+  mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+      - run: flutter pub get --enforce-lockfile
+      - if: runner.os == 'Linux'
+        run: |
+          flutter analyze
+          flutter test --no-pub --machine > flutter-tests.jsonl
+          node ../scripts/release-results.mjs --flutter < flutter-tests.jsonl
+          flutter test --no-pub --dart-define=BB_QA_PREVIEWS=true test/customer_launch_test.dart
+          flutter build apk --debug
+          flutter build apk --debug -t lib/main_driver.dart
+      - if: runner.os == 'macOS'
+        run: |
+          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign -t lib/main_driver.dart
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux'
+        with:
+          name: flutter-${{ github.sha }}
+          path: mobile/flutter-tests.jsonl
+          if-no-files-found: error
+
+  verdict:
+    needs: [integration, mobile]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject failed, cancelled or skipped checks
+        env:
+          REQUIRED_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node scripts/release-results.mjs <<< "$REQUIRED_RESULTS"
+          echo "Automated checks passed for $GITHUB_SHA. Device, signing and operator acceptance remain separate." >> "$GITHUB_STEP_SUMMARY"
