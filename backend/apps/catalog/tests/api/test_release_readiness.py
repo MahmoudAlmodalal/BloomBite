@@ -26,6 +26,10 @@ def test_isolated_environment_ready(client, staging):
     [
         ("DJANGO_ENV", "prodution"),
         ("ALLOWED_HOSTS", ["*"]),
+        ("ALLOWED_HOSTS", ["testserver", ".example.test"]),
+        ("ALLOWED_HOSTS", ["testserver", "127.0.0.1"]),
+        ("ALLOWED_HOSTS", ["testserver", "localhost"]),
+        ("CATALOG_MEDIA_ORIGIN", "https://127.0.0.2"),
         ("SECRET_KEY", "temporary"),
         ("CSRF_TRUSTED_ORIGINS", []),
         ("CSRF_TRUSTED_ORIGINS", ["http://web.example.test"]),

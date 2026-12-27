@@ -1,9 +1,28 @@
 """Public readiness is a boolean. Never include origins, keys or DSNs in it."""
 
+import re
+from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
+
+
+def _deployment_host(value):
+    name = value.lower().removesuffix(".")
+    try:
+        address = ip_address(name.removeprefix("[").removesuffix("]"))
+    except ValueError:
+        return (
+            name != "localhost"
+            and not name.endswith(".localhost")
+            and not re.fullmatch(r"[\d.]+", name)
+            and all(
+                re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                for label in name.split(".")
+            )
+        )
+    return not (address.is_loopback or address.is_unspecified)
 
 
 def _https_origin(value):
@@ -12,7 +31,7 @@ def _https_origin(value):
         return (
             parsed.scheme == "https"
             and bool(parsed.hostname)
-            and parsed.hostname not in ("localhost", "127.0.0.1", "::1")
+            and _deployment_host(parsed.hostname)
             and parsed.port != 0
             and not parsed.username
             and not any(c in value for c in "*@?#\\")
@@ -35,7 +54,7 @@ def configured():
         and settings.SESSION_COOKIE_SECURE
         and settings.CSRF_COOKIE_SECURE
         and bool(settings.ALLOWED_HOSTS)
-        and "*" not in settings.ALLOWED_HOSTS
+        and all(map(_deployment_host, settings.ALLOWED_HOSTS))
         and bool(origins)
         and all(map(_https_origin, origins))
         and all(map(_https_origin, settings.CATALOG_CORS_ALLOWED_ORIGINS))
