@@ -1,17 +1,19 @@
 .page {
-  background: var(--bb-background-default);
+  background: var(--bb-wide-canvas, var(--bb-background-secondary));
   color: var(--bb-text-primary);
-  min-height: 100dvh;
+  font-family: var(--bb-font);
+  min-block-size: 100dvh;
 }
 
 .loading {
-  max-width: 48rem;
+  max-inline-size: 48rem;
   margin-inline: auto;
-  padding: 2rem;
+  padding: var(--spacing-bb-32);
 }
 
 .loading a {
   display: inline-block;
   color: var(--bb-text-brand);
-  margin-bottom: 2rem;
+  font-weight: 700;
+  margin-block-end: var(--spacing-bb-32);
 }

@@ -214,10 +214,10 @@ export function OrderCancelControls({
         }
         style={{
           width: "100%",
-          padding: "10px 12px",
-          borderRadius: 12,
+          padding: "12px 16px",
+          borderRadius: "var(--radius-bb-lg)",
           border: "1px solid var(--bb-border-default)",
-          background: "var(--bb-background-default)",
+          background: "var(--bb-background-secondary)",
           color: "var(--bb-text-primary)",
           fontFamily: "inherit",
           fontSize: 14,
@@ -229,7 +229,7 @@ export function OrderCancelControls({
         <p
           role="alert"
           className={styles.meta}
-          style={{ color: "#dc2626", fontWeight: 700 }}
+          style={{ color: "var(--bb-status-error-text)", fontWeight: 700 }}
         >
           {errorMessage}
         </p>
@@ -242,7 +242,7 @@ export function OrderCancelControls({
         onClick={submit}
         style={
           canCancelDirectly
-            ? { background: "#dc2626" }
+            ? { background: "var(--bb-action-destructive-default)", color: "var(--bb-action-destructive-foreground)" }
             : undefined
         }
       >

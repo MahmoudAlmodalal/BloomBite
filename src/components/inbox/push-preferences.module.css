@@ -1,11 +1,12 @@
 .panel {
   display: grid;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 16px;
-  border: 1px solid var(--bb-border-default);
-  border-radius: 18px;
-  background: var(--bb-background-secondary);
+  gap: var(--spacing-bb-12);
+  margin-block-end: var(--spacing-bb-20);
+  padding: var(--spacing-bb-20);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-2xl);
+  background: var(--bb-surface-card);
+  box-shadow: var(--bb-figma-card-shadow);
 }
 
 .header {
@@ -13,7 +14,7 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--spacing-bb-8);
 }
 
 .heading {
@@ -26,11 +27,11 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
+  min-block-size: 26px;
   padding: 2px 10px;
-  border: 1px solid var(--bb-border-default);
-  border-radius: 999px;
-  background: var(--bb-background-default);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-full);
+  background: var(--bb-background-secondary);
   color: var(--bb-text-secondary);
   font-size: 12px;
   font-weight: 700;
@@ -52,17 +53,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--bb-border-default);
-  border-radius: 14px;
-  background: var(--bb-background-default);
+  gap: var(--spacing-bb-12);
+  padding: var(--spacing-bb-12) var(--spacing-bb-16);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-lg);
+  background: var(--bb-background-secondary);
 }
 
 .rowText {
   display: grid;
   gap: 2px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .rowTitle {
@@ -82,13 +83,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 72px;
-  min-height: 40px;
-  padding-inline: 12px;
-  border: 1px solid var(--bb-border-default);
-  border-radius: 999px;
-  background: var(--bb-background-secondary);
+  min-inline-size: 72px;
+  min-block-size: 40px;
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-full);
+  background: var(--bb-surface-card);
   color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-tile-shadow);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -96,14 +98,16 @@
 }
 
 .switch[aria-checked="true"] {
-  border-color: var(--bb-text-brand);
-  background: var(--bb-text-brand);
-  color: #fff;
+  border-color: var(--bb-action-primary-default);
+  background: var(--bb-action-primary-default);
+  color: var(--bb-action-primary-foreground);
+  box-shadow: var(--bb-figma-brand-shadow);
 }
 
 .switch:disabled {
   opacity: 0.6;
   cursor: wait;
+  box-shadow: none;
 }
 
 .actions {
@@ -118,9 +122,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding-inline: 14px;
-  border-radius: 12px;
+  min-block-size: 44px;
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-lg);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -128,28 +132,31 @@
 
 .primaryButton {
   border: 0;
-  background: var(--bb-text-brand);
-  color: #fff;
+  background: var(--bb-action-primary-default);
+  color: var(--bb-action-primary-foreground);
+  box-shadow: var(--bb-figma-brand-shadow);
 }
 
 .secondaryButton {
-  border: 1px solid var(--bb-border-default);
-  background: var(--bb-background-default);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-surface-card);
   color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-tile-shadow);
 }
 
 .primaryButton:disabled,
 .secondaryButton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .notice {
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--bb-border-default);
-  border-radius: 12px;
-  background: var(--bb-background-default);
+  padding: 10px var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-md);
+  background: var(--bb-background-secondary);
   color: var(--bb-text-secondary);
   font-size: 12px;
   line-height: 1.45;
@@ -159,9 +166,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  gap: var(--spacing-bb-8);
+  padding: 10px var(--spacing-bb-12);
+  border-radius: var(--radius-bb-md);
   background: var(--bb-status-error-background);
   color: var(--bb-status-error-text);
   font-size: 13px;
@@ -179,6 +186,6 @@
 }
 
 .panel :is(button):focus-visible {
-  outline: 2px solid var(--bb-text-brand);
+  outline: var(--bb-border-width-focus) solid var(--bb-border-focus);
   outline-offset: 2px;
 }

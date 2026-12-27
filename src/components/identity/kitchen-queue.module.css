@@ -26,14 +26,15 @@
 }
 
 .filters button[aria-pressed="true"] {
-  background: var(--color-foundation-primary-600);
-  color: #fff;
+  background: var(--bb-action-primary-default);
+  color: var(--bb-action-primary-foreground);
+  box-shadow: var(--bb-figma-brand-shadow);
   outline: none;
 }
 
 .list {
   display: grid;
-  gap: 16px;
+  gap: var(--spacing-bb-16);
   list-style: none;
   padding: 0;
   margin: 0;
@@ -41,16 +42,17 @@
 
 .order {
   display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid var(--bb-border-default);
-  background: var(--bb-background-secondary);
+  gap: var(--spacing-bb-12);
+  padding: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-2xl);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-surface-card);
+  box-shadow: var(--bb-figma-card-shadow);
 }
 
 .orderHighlighted {
-  border-color: var(--color-foundation-primary-600);
-  box-shadow: 0 0 0 2px var(--color-foundation-primary-600);
+  border-color: var(--bb-brand-primary);
+  box-shadow: 0 0 0 2px var(--bb-brand-primary), var(--bb-figma-card-shadow);
 }
 
 .alerts {
@@ -61,9 +63,10 @@
 .alertNotice {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-bb-md);
   background: var(--bb-surface-card);
-  border-inline-start: 3px solid var(--bb-icon-brand);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-inline-start: 3px solid var(--bb-brand-primary);
   font-size: 0.9rem;
 }
 
@@ -72,12 +75,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--color-foundation-primary-600);
+  gap: var(--spacing-bb-12);
+  padding: var(--spacing-bb-12) var(--spacing-bb-16);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-brand-primary);
   border-inline-start-width: 4px;
   background: var(--bb-surface-card);
+  box-shadow: var(--bb-figma-card-shadow);
 }
 
 .alertBody {
@@ -209,8 +213,9 @@
 }
 
 .primaryButton {
-  background: var(--color-foundation-primary-600);
-  color: #fff;
+  background: var(--bb-action-primary-default);
+  color: var(--bb-action-primary-foreground);
+  box-shadow: var(--bb-figma-brand-shadow);
 }
 
 @media (min-width: 768px) {

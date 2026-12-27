@@ -25,45 +25,47 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 56px;
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--bb-border-default);
-  border-radius: 12px;
-  background: var(--bb-background-default);
+  min-inline-size: 56px;
+  min-block-size: 44px;
+  padding-inline: var(--spacing-bb-12);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-lg);
+  background: var(--bb-surface-card);
   color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-tile-shadow);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .ratingOptionSelected {
-  border-color: var(--bb-text-brand);
-  background: var(--bb-text-brand);
-  color: #fff;
+  border-color: var(--bb-action-primary-default);
+  background: var(--bb-action-primary-default);
+  color: var(--bb-action-primary-foreground);
+  box-shadow: var(--bb-figma-brand-shadow);
 }
 
 .ratingOption:has(input:focus-visible) {
-  outline: 2px solid var(--bb-text-brand);
+  outline: var(--bb-border-width-focus) solid var(--bb-border-focus);
   outline-offset: 2px;
 }
 
 .ratingInput {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
 
 .textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--bb-border-default);
-  background: var(--bb-background-default);
+  inline-size: 100%;
+  padding: var(--spacing-bb-12) var(--spacing-bb-16);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  background: var(--bb-background-secondary);
   color: var(--bb-text-primary);
   font-family: inherit;
   font-size: 14px;
@@ -72,7 +74,7 @@
 }
 
 .textarea:focus-visible {
-  outline: 2px solid var(--bb-text-brand);
+  outline: var(--bb-border-width-focus) solid var(--bb-border-focus);
   outline-offset: 2px;
 }
 
@@ -94,7 +96,7 @@
 
 .error {
   margin: 0;
-  color: #dc2626;
+  color: var(--bb-status-error-text);
   font-size: 13px;
   font-weight: 700;
 }
@@ -106,9 +108,9 @@
 
 .photoSection {
   display: grid;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--bb-border-default);
+  gap: var(--spacing-bb-8);
+  padding-block-start: var(--spacing-bb-12);
+  border-block-start: var(--bb-border-width-default) solid var(--bb-border-subtle);
 }
 
 .photoHeading {
@@ -124,11 +126,11 @@
 }
 
 .photoPreview {
-  width: 160px;
-  height: 160px;
+  inline-size: 160px;
+  block-size: 160px;
   object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--bb-border-default);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
 }
 
 .photoActions {

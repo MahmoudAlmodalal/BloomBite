@@ -1,13 +1,14 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--spacing-bb-16);
+  font-family: var(--bb-font);
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--spacing-bb-8);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -17,31 +18,35 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(17, 24, 39, 0.14);
-  background: rgba(255, 255, 255, 0.9);
-  color: inherit;
+  min-block-size: 44px;
+  padding-block: var(--spacing-bb-8);
+  padding-inline: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-full);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-tile-shadow);
   text-decoration: none;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .chipActive {
-  background: #d94a1f;
-  border-color: #d94a1f;
-  color: #fff;
+  background: var(--bb-action-primary-default);
+  border-color: var(--bb-action-primary-default);
+  color: var(--bb-action-primary-foreground);
+  box-shadow: var(--bb-figma-brand-shadow);
 }
 
 .chipCount {
   font-size: 12px;
-  opacity: 0.78;
+  opacity: 0.8;
 }
 
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  gap: var(--spacing-bb-12);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -49,28 +54,29 @@
 
 .card {
   display: flex;
-  gap: 12px;
+  gap: var(--spacing-bb-12);
   align-items: center;
-  padding: 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(17, 24, 39, 0.1);
-  background: rgba(255, 255, 255, 0.92);
-  color: inherit;
+  padding: var(--spacing-bb-12);
+  border-radius: var(--radius-bb-xl);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-card-shadow);
   text-decoration: none;
 }
 
 .thumb {
-  width: 64px;
-  height: 64px;
-  border-radius: 12px;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: var(--radius-bb-md);
   overflow: hidden;
   flex: 0 0 64px;
-  background: rgba(17, 24, 39, 0.06);
+  background: var(--bb-background-tertiary);
 }
 
 .image {
-  width: 100%;
-  height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: cover;
 }
 
@@ -78,7 +84,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .copy strong {
@@ -90,33 +96,36 @@
 .copy p {
   margin: 0;
   font-size: 13px;
-  opacity: 0.75;
+  color: var(--bb-text-secondary);
 }
 
 .price {
   font-size: 13px;
   font-weight: 700;
+  color: var(--bb-text-brand);
 }
 
 .badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .badge {
   font-size: 11px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(217, 74, 31, 0.12);
-  color: #a12f0d;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-bb-full);
+  background: var(--bb-background-brand);
+  color: var(--bb-text-brand);
 }
 
 .message {
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px dashed rgba(17, 24, 39, 0.2);
+  padding: var(--spacing-bb-16);
+  border-radius: var(--radius-bb-xl);
+  border: var(--bb-border-width-default) dashed var(--bb-border-default);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-secondary);
   font-size: 14px;
 }

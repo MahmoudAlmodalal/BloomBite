@@ -3,30 +3,35 @@
   padding-block-start: 24px;
 }
 .status, .summary, .review {
-  background: var(--bb-background-secondary);
-  padding: 14px 18px;
-  border-radius: 14px;
+  background: var(--bb-surface-card);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  padding: var(--spacing-bb-16) var(--spacing-bb-20);
+  border-radius: var(--radius-bb-xl);
+  box-shadow: var(--bb-figma-card-shadow);
 }
 .status {
-  padding: 6px 14px;
+  padding: 6px var(--spacing-bb-16);
   font-weight: 700;
+  border: 0;
+  border-radius: var(--radius-bb-full);
   background: var(--bb-action-secondary-default);
   color: var(--bb-action-secondary-foreground);
+  box-shadow: none;
 }
 .review {
-  border-inline-start: 4px solid var(--bb-icon-brand);
+  border-inline-start: 4px solid var(--bb-brand-primary);
   white-space: pre-wrap;
 }
 .workspace textarea { resize: vertical; }
-.fields { display: grid; gap: 16px; }
+.fields { display: grid; gap: var(--spacing-bb-16); }
 .member {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding-block: 10px;
-  gap: 12px;
-  border-bottom: 1px solid var(--bb-border-default);
+  gap: var(--spacing-bb-12);
+  border-block-end: var(--bb-border-width-default) solid var(--bb-border-subtle);
 }
 .workspace nav button { flex: 1 1 12rem; }
 .workspace nav button[value=save]:not(:disabled) {

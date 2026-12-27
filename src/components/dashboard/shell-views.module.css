@@ -9,9 +9,9 @@
   padding-block: var(--spacing-bb-16);
   padding-inline: var(--spacing-bb-16);
   background: var(--bb-surface-card);
-  border: var(--bb-border-width-default) solid var(--bb-border-default);
-  border-radius: var(--radius-bb-xl);
-  box-shadow: var(--shadow-bb-xs);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-2xl);
+  box-shadow: var(--bb-figma-card-shadow);
   min-inline-size: 0;
 }
 
@@ -45,7 +45,7 @@
   padding-block: var(--spacing-bb-8);
   padding-inline: var(--spacing-bb-12);
   border: var(--bb-border-width-default) solid var(--bb-border-default);
-  border-radius: var(--radius-bb-md);
+  border-radius: var(--radius-bb-lg);
   background: var(--bb-background-secondary);
   color: var(--bb-text-primary);
   font-family: var(--bb-font);
@@ -68,10 +68,11 @@
   min-block-size: var(--bb-size-touchtarget);
   padding-block: var(--spacing-bb-8);
   padding-inline: var(--spacing-bb-16);
-  border-radius: var(--radius-bb-md);
-  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
   background: var(--bb-surface-card);
   color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-tile-shadow);
   font-size: var(--bb-type-label-medium);
   line-height: var(--bb-type-label-medium--line-height);
   font-weight: var(--bb-type-label-medium--font-weight);
@@ -93,7 +94,7 @@
   min-block-size: var(--bb-size-touchtarget);
   padding-block: var(--spacing-bb-8);
   padding-inline: var(--spacing-bb-16);
-  border-radius: var(--radius-bb-md);
+  border-radius: var(--radius-bb-lg);
   background: var(--bb-background-brand);
   color: var(--bb-text-brand);
   font-size: var(--bb-type-label-medium);
@@ -144,9 +145,9 @@
   padding-block: var(--spacing-bb-20);
   padding-inline: var(--spacing-bb-20);
   background: var(--bb-surface-card);
-  border: var(--bb-border-width-default) solid var(--bb-border-default);
-  border-radius: var(--radius-bb-xl);
-  box-shadow: var(--shadow-bb-xs);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-2xl);
+  box-shadow: var(--bb-figma-card-shadow);
   min-inline-size: 0;
 }
 
@@ -171,7 +172,7 @@
   flex: none;
   inline-size: var(--bb-size-touchtarget);
   block-size: var(--bb-size-touchtarget);
-  border-radius: var(--radius-bb-md);
+  border-radius: var(--radius-bb-lg);
   background: var(--bb-background-brand);
   color: var(--bb-text-brand);
 }
@@ -215,10 +216,11 @@
   min-block-size: var(--bb-size-input-default);
   padding-block: var(--spacing-bb-12);
   padding-inline: var(--spacing-bb-16);
-  border: var(--bb-border-width-default) solid var(--bb-border-default);
-  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-xl);
   background: var(--bb-surface-card);
   color: var(--bb-text-primary);
+  box-shadow: var(--bb-figma-card-shadow);
   font-family: var(--bb-font);
   font-size: var(--bb-type-label-large);
   font-weight: var(--bb-type-label-large--font-weight);
@@ -246,8 +248,8 @@
   gap: var(--spacing-bb-12);
   padding-block: var(--spacing-bb-12);
   padding-inline: var(--spacing-bb-16);
-  border-radius: var(--radius-bb-md);
-  border: var(--bb-border-width-default) solid var(--bb-border-default);
+  border-radius: var(--radius-bb-lg);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
   background: var(--bb-background-secondary);
 }
 
@@ -283,9 +285,9 @@
   padding-block: var(--spacing-bb-12);
   padding-inline: var(--spacing-bb-16);
   background: var(--bb-surface-card);
-  border: var(--bb-border-width-default) solid var(--bb-border-default);
-  border-radius: var(--radius-bb-xl);
-  box-shadow: var(--shadow-bb-xs);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-2xl);
+  box-shadow: var(--bb-figma-card-shadow);
   min-inline-size: 0;
 }
 

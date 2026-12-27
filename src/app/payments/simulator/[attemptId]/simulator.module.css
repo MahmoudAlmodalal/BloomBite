@@ -13,6 +13,11 @@
   gap: var(--spacing-bb-24);
   inline-size: min(100%, 36rem);
   min-inline-size: 0;
+  padding: var(--spacing-bb-24);
+  border: var(--bb-border-width-default) solid var(--bb-border-subtle);
+  border-radius: var(--radius-bb-2xl);
+  background: var(--bb-surface-card);
+  box-shadow: var(--bb-figma-card-shadow);
 }
 
 .content strong {

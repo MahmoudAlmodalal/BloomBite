@@ -12,11 +12,17 @@
   block-size: var(--button-height);
   padding-inline: var(--button-padding);
   border: var(--bb-border-width-default) solid var(--button-border);
-  border-radius: var(--radius-bb-md);
+  border-radius: var(--radius-bb-lg);
   background: var(--button-bg);
   color: var(--button-fg);
   font: var(--bb-type-label-large--font-weight) var(--bb-type-label-large) / var(--bb-type-label-large--line-height) var(--bb-font);
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
 }
 
 .button[data-size="sm"] {
@@ -47,6 +53,10 @@
   --button-hover: var(--bb-action-primary-hover);
   --button-pressed: var(--bb-action-primary-pressed);
   --button-fg: var(--bb-action-primary-foreground);
+}
+
+.button[data-variant="primary"]:enabled {
+  box-shadow: var(--bb-figma-brand-shadow);
 }
 
 .button[data-variant="secondary"] {
@@ -94,12 +104,13 @@
   .button:focus-visible { outline: revert; }
 }
 
-.button:disabled { cursor: not-allowed; }
+.button:disabled { cursor: not-allowed; box-shadow: none; }
 
 .button:disabled[data-disabled="true"] {
   background: var(--bb-action-primary-disabled);
   color: var(--bb-action-disabled-foreground);
   border-color: transparent;
+  box-shadow: none;
 }
 
 .button[data-loading="true"]:not([data-disabled="true"]) { cursor: progress; }
