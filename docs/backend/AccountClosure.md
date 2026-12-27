@@ -6,11 +6,23 @@ The server records one closure timestamp and deactivates the identity in the sam
 
 ## Outstanding orders and retention
 
-This release records a closure request and blocks access. It does not delete records, cancel orders or issue refunds. Order processing is outside this release. When order processing is connected, route any open delivery, cancellation, dispute or refund to support for resolution under the applicable order policy. Keep the order reference and contact details needed for that work available only to authorized staff. Provide a support contact outside sign-in before accepting live orders.
+Closure does not cancel orders or issue refunds. Route open deliveries, cancellations, disputes and refunds to support. Provide customers a contact channel outside sign-in. At closure the service keeps account data, preferences, access history and audit entries. The email stays reserved.
 
-The account record, contact information, photo, preferences, grant history, session records and applicable audit entries remain stored. The email stays reserved. The profile and photo become inaccessible through the customer API. No scheduled purge or anonymization job is included.
+## Controlled profile minimization
 
-Before production, obtain approval for the categories and durations of required order, payment, tax, dispute and audit records. Assign responsibility for support follow-up, define deletion or anonymization deadlines for remaining personal information and backups, and implement and verify that process. Publish the approved policy and contact channel alongside the confirmation screen.
+Before enabling this process, approve retention periods by data category, publish the policy and support contact alongside the confirmation screen, and assign an owner for legal holds, complaints, backups and restored data. There is no default retention period or automatic removal. Use a private case UUID for a single reviewed account, recording legal clearance, scope and the approved administrator. Restrict shell access to trusted operators. The command verifies an eligible platform administrator record but cannot authenticate the shell user or inspect external approval records.
+
+From the backend directory run a dry run first with the approved whole days since closure. Repeat with the same values and the additional options only after independent review. Use disposable data for rehearsals.
+
+```sh
+python manage.py minimize_closed_profile --account-id "$CUSTOMER_ID" --retention-days "$DAYS"
+python manage.py minimize_closed_profile --account-id "$CUSTOMER_ID" --retention-days "$DAYS" \
+  --apply --operator-id "$ADMIN_ID" --approval "$CASE_UUID"
+```
+
+- Active identities, multiple roles, unrevoked sessions, unresolved support or refunds, disputed or unsettled orders, electronic payments and unsupported states require separate review. Avoid concurrent operational updates during cleanup. A failed transaction must be rechecked before retrying.
+- The command removes name, phone, profile photo, usable password, saved addresses, cart, favorites, test payment method, push devices/preferences and associated verification challenges. It resets language and theme. Each successful change writes one `minimize_closed_profile` audit event in the same transaction. Repeating it leaves the account unchanged.
+- This is limited profile minimization. The reserved email, identity, grants, session and audit records, invitations, inbox, review and support content, order snapshots including destination, and accounting records remain. Review their separate retention requirements and outstanding holds independently. Expire backups and reapply approved decisions after restoring older data before reopening access.
 
 ## Profile data
 

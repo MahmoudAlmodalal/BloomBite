@@ -20,3 +20,7 @@ Assign a release owner and an accountable owner to each line. The initial result
 ## Activation requires a separate decision
 
 Record the owner, time window, area, participants, approved modes, support roster and explicit written authorization for a restricted pilot. Keep public access disabled. Follow real order outcomes through statement reconciliation. Stop expansion for any duplicate order or charge, unauthorized access, lost order, unreconciled payout or failed restore. Pause affected new work, preserve in-flight access and evidence, reconcile and document the incident, recovery and owner approval before resuming. Public rollout needs its own recorded decision after the pilot.
+
+## Deployment
+
+See [the isolated stack and deployment checks](../deploy/README.md). The release workflow runs manually or on pushes to `release/**` branches. It does not publish images, enable orders or sign store binaries.

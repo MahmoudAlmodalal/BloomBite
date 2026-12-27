@@ -20,26 +20,51 @@ flutter build web --no-web-resources-cdn --no-wasm-dry-run --dart-define=CATALOG
 
 ## Signed candidate checks
 
-Keep upload keys outside the checkout. For Android, supply the ignored
-`android/key.properties` in the build environment with `storeFile` (absolute
-keystore path), `storePassword`, `keyAlias` and `keyPassword`. Release builds
-require a dedicated signing key. Debug builds work without this file.
-For iOS, use a Mac with the approved signing team, identifier and provisioning
-profile configured in Xcode.
+Use the same role for Flutter's flavor, the Dart entry point and the store listing.
 
-Set `API_ORIGIN` to the isolated staging HTTPS origin. Set `BUILD` to a
-number greater than the previously installed build number. Run these from
-`mobile/` on the corresponding platform.
+| Flavor | Entry point | Android and iOS identifier | Display name |
+| --- | --- | --- | --- |
+| `customer` (default) | `lib/main.dart` | `com.bloombite.bloombite` | BloomBite |
+| `driver` | `lib/main_driver.dart` | `com.bloombite.bloombite.driver` | BloomBite Driver |
+
+The old identifier stays with the customer. Drivers with an older shared-ID
+build must install the new driver app and sign in again. In a controlled test,
+finish active deliveries and sign out of the old driver build before replacing
+it with the customer app. Verify the identifiers are registered before submission.
+
+Keep upload keys outside the checkout. Supply the ignored `android/key.properties`
+for customers and `android/driver-key.properties` for drivers in the Android build
+environment. Each file needs `storeFile` (absolute keystore path), `storePassword`,
+`keyAlias` and `keyPassword`. Debug builds work without signing files. On macOS
+configure the approved team and matching provisioning profile for each Xcode
+scheme. Keep credentials out of version control.
+
+Replace the Flutter launcher icons with approved, role-specific artwork and
+verify the icons on actual devices before store submission. Export
+`BB_SUPPORT_EMAIL` as a public monitored mailbox before building a signed
+candidate. The build helper passes this value to Flutter with
+`--dart-define=BB_SUPPORT_EMAIL=...`. It appears on the sign-in screens
+even when an account has been closed. Rebuild to change the mailbox.
+
+From `mobile/`, set `API_ORIGIN` to the isolated staging HTTPS origin and
+`BUILD` to an increment over the last build for that role. Run the appropriate
+platform command once per role. Save each IPA and archive in separate private
+artifact storage before building the next scheme because output paths can overlap.
 
 ```sh
-flutter build appbundle --release --build-number="$BUILD" --dart-define=ACCOUNT_API_BASE_URL="$API_ORIGIN" --dart-define=CATALOG_API_BASE_URL="$API_ORIGIN"
-flutter build ipa --release --build-number="$BUILD" --dart-define=ACCOUNT_API_BASE_URL="$API_ORIGIN" --dart-define=CATALOG_API_BASE_URL="$API_ORIGIN"
+role=customer  # set to driver for the second app
+python3 tool/build_candidate.py "$role" appbundle --build "$BUILD" --origin "$API_ORIGIN"
+python3 tool/build_candidate.py "$role" ipa --build "$BUILD" --origin "$API_ORIGIN"
 ```
 
-Repeat with `-t lib/main_driver.dart` for the driver. The two targets currently
-share an application identifier. Use separate test devices for them and keep
-the same role, identifier and signing identity across upgrade tests. Confirm
-distribution identifiers before store submission.
+Check the final artifact with `python3 tool/verify_native.py "$role" "$ARTIFACT"`.
+Supply the file path as `ARTIFACT`. APK inspection needs Android SDK
+`apkanalyzer`, AAB inspection needs `bundletool` on PATH, and IPA or Runner.app
+inspection uses Python alone. Check signing separately by comparing the Android
+upload certificate (`keytool -printcert -jarfile "$ARTIFACT"` for AAB) and the
+iOS signing identity (`codesign -dv --verbose=4` on the extracted app) to the
+approved records. Install both roles side by side, open each and check that
+neither can resume the other's session.
 
 Record the revision, target, build number, signing certificate fingerprint,
 device model, OS version, environment and observed results for each test.
@@ -65,7 +90,7 @@ Run the dedicated entry point from `mobile/` with the same account API origin
 and security requirements as the customer app.
 
 ```sh
-flutter run -t lib/main_driver.dart --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example
+flutter run --flavor driver -t lib/main_driver.dart --dart-define=ACCOUNT_API_BASE_URL=https://your-api.example
 flutter test test/driver_test.dart
 ```
 

@@ -7,6 +7,14 @@ See [account setup](docs/backend/Identity.md) for email verification, sign-in, p
 The [restaurant onboarding guide](docs/backend/Onboarding.md) covers platform permissions, owner invitations, profile review and publication.
 See [dashboard rollout and recovery](docs/backend/DashboardRollout.md) for the restaurant console switch.
 
+## Local release preview
+
+With Docker Compose and OpenSSL, run `bash deploy/local.sh build` at the repository root. This builds both release images, starts an isolated PostgreSQL 16 database, seeds a sample restaurant and sends registration messages to a local Mailpit inbox. The default `bash deploy/local.sh start` reuses the local images. Rebuild after changing the code.
+
+Open [the local catalog](http://127.0.0.1:3100/en/restaurants/samboro-ramen) or [the Arabic home page](http://127.0.0.1:3100/). Only use fictional accounts. The [local mailbox](http://127.0.0.1:8125) is visible to anyone on this machine. No external SMTP delivery or real payments are configured. Run `python3 deploy/test_local.py` to verify the menu, registration, email confirmation and session with a synthetic account. The preview uses development settings and is unsuitable for public access.
+
+Run `bash deploy/local.sh stop` to discard the temporary accounts and messages. Keep the database running for the session. See [the separate staging and production guide](deploy/README.md) for deployment and recovery checks.
+
 ## Run locally
 
 Follow the [backend setup and seed instructions](backend/README.md) first. In a second terminal at the repository root, use Node.js 22.23 or newer and set the service origin without an API path.

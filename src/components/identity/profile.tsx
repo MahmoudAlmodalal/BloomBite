@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { api, appRoot, profilePhoto, replaceSession, RequestError, type Session } from "./api";
+import { Privacy, SupportEmail } from "./privacy";
 import { useAction } from "./action";
 
 function Photo({ user }: { user: Session }) {
@@ -30,7 +31,7 @@ function Photo({ user }: { user: Session }) {
   return src && <Image unoptimized src={src} width={80} height={80} alt={en ? "Profile photo" : "صورة الحساب"} />;
 }
 
-export function Profile({ user }: { user: Session }) {
+export function Profile({ user, supportEmail }: { user: Session; supportEmail?: string }) {
   const en = user.language === "en";
   const { run, busy, feedback, setNotice, reset } = useAction(en, true);
   const [email, setEmail] = useState("");
@@ -39,10 +40,10 @@ export function Profile({ user }: { user: Session }) {
   const closePassword = useRef<HTMLInputElement>(null);
   const restoreFocus = useRef(false);
   useEffect(() => {
-    if (closing) closePassword.current?.focus();
-    else if (restoreFocus.current) closeButton.current?.focus();
+    if (closing && !busy) closePassword.current?.focus();
+    else if (!closing && restoreFocus.current) closeButton.current?.focus();
     restoreFocus.current = closing;
-  }, [closing]);
+  }, [closing, busy]);
   const [profile, setProfile] = useState(user);
   const [version, setVersion] = useState(0);
   return <fieldset disabled={busy}>
@@ -63,7 +64,7 @@ export function Profile({ user }: { user: Session }) {
       <p>{en ? "JPEG, PNG or WebP up to 5 MB and 12 MP." : "JPEG أو PNG أو WebP حتى ٥ ميغابايت و١٢ ميغابكسل."}</p>
       <button type="submit">{en ? "Save profile" : "حفظ الملف الشخصي"}</button>
     </form>
-    {feedback}
+    {!closing && feedback}
     <details>
       <summary>{en ? "Language and theme" : "اللغة والمظهر"}</summary>
       <form method="post" onSubmit={event => {
@@ -111,13 +112,12 @@ export function Profile({ user }: { user: Session }) {
         <button type="submit">{email ? (en ? "Verify email" : "تأكيد البريد") : (en ? "Send code" : "إرسال الرمز")}</button>
       </form>
     </details>
-    <details>
-      <summary>{en ? "Privacy and data retention" : "الخصوصية والاحتفاظ بالبيانات"}</summary>
-      <p>{en ? "We store your account details, profile photo, preferences, delivery address and instructions, order history, and access and audit records. There is no automatic deletion schedule." : "نحتفظ ببيانات حسابك وصورة الملف الشخصي والتفضيلات وعنوان التوصيل وتعليماته وسجل الطلبات وسجلات الوصول والتدقيق. لا يوجد جدول حذف تلقائي حاليًا."}</p>
-    </details>
+    <Privacy en={en} />
+    <SupportEmail en={en} supportEmail={supportEmail} />
     {closing ? <form method="post" onSubmit={event => {
       event.preventDefault();
       const password = new FormData(event.currentTarget).get("password");
+      event.currentTarget.reset();
       void run(async () => {
         const result = await api<{ ok?: boolean }>("account/close", { password }, user.id);
         if (result?.ok !== true) {
@@ -129,8 +129,9 @@ export function Profile({ user }: { user: Session }) {
         replaceSession(appRoot(user.language, user.theme) + "/sign-in");
       }, en ? "Closure was not confirmed. Check your account before trying again." : "لم يُؤكَّد إغلاق الحساب. تحقق من حسابك قبل المحاولة مجددًا.");
     }}>
-      <p id="closure-effects">{en ? "You'll lose access to all workspaces on every device. Closing your account doesn't cancel or refund outstanding orders. Ask support about them before closing. Your email stays reserved. We keep your account details, photo, preferences, access history and audit records." :
-        "ستفقد الوصول إلى جميع مساحات العمل على كل الأجهزة. لن تُلغى الطلبات المعلقة أو تُرد مبالغها تلقائيًا. تواصل مع الدعم بشأنها قبل الإغلاق. سيبقى بريدك محجوزًا، وسنحتفظ ببيانات حسابك وصورتك وتفضيلاتك وسجل الوصول والتدقيق."} <a href={appRoot(user.language, user.theme) + "/orders"}>{en ? "Review your orders" : "مراجعة طلباتك"}</a></p>
+      <p id="closure-effects">{en ? "You'll lose access to all workspaces on every device. Closing your account doesn't cancel or refund outstanding orders. Ask support about them before closing. Your email stays reserved. Closure does not delete your data. Some profile details may be removed after review. We retain order, financial and audit records." :
+        "ستفقد الوصول إلى جميع مساحات العمل على كل الأجهزة. لن تُلغى الطلبات المعلقة أو تُرد مبالغها تلقائيًا. تواصل مع الدعم بشأنها قبل الإغلاق. سيبقى بريدك محجوزًا، ولن تُحذف بياناتك عند الإغلاق. قد نحذف بعض بيانات ملفك بعد المراجعة ونحتفظ بسجلات الطلبات والسجلات المالية وسجلات التدقيق."} <a href={appRoot(user.language, user.theme) + "/orders"}>{en ? "Review your orders" : "مراجعة طلباتك"}</a></p>
+      {feedback}
       <label>{en ? "Confirm password" : "تأكيد كلمة المرور"}<input ref={closePassword} aria-describedby="closure-effects" type="password" name="password" required autoComplete="current-password" /></label>
       <button type="submit">{en ? "Confirm closure" : "تأكيد الإغلاق"}</button>
       <button type="button" onClick={() => { reset(); setClosing(false); }}>{en ? "Cancel" : "إلغاء"}</button>

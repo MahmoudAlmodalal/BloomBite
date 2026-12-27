@@ -1,0 +1,86 @@
+# Disposable, local-only preview. No deployment environment or host data mounts.
+name: bloombite-local
+x-app: &app
+  image: bb-api:local
+  networks: [private]
+  environment:
+    DJANGO_ENV: development
+    DJANGO_SECRET_KEY: ${LOCAL_DJANGO_KEY:?Run deploy/local.sh}
+    DJANGO_ALLOWED_HOSTS: api
+    POSTGRES_DB: postgres
+    POSTGRES_HOST: db
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: ${LOCAL_DB_PASS:?Run deploy/local.sh}
+    WEB_ORIGINS: http://127.0.0.1:3100,http://localhost:3100
+    EMAIL_HOST: mailbox
+    EMAIL_PORT: "1025"
+    EMAIL_USE_TLS: "false"
+    DEFAULT_FROM_EMAIL: local@example.test
+    DELIVERY_ACCESS_FILE: /tmp/access.json
+    DELIVERY_PLACES_FILE: /tmp/places.json
+    PAYMENT_SANDBOX_APPROVED: "false"
+    CASH_ON_DELIVERY_ENABLED: "false"
+    PILOT_APPROVED: "false"
+
+services:
+  db:
+    image: postgres:16
+    networks: [private]
+    environment:
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASS}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, 127.0.0.1]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  mailbox:
+    image: axllent/mailpit:v1.26.2
+    networks: [private, frontend]
+    ports: ["127.0.0.1:8125:8025"]
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+  api:
+    <<: *app
+    depends_on:
+      db: {condition: service_healthy}
+    command:
+      - sh
+      - -ec
+      - |
+        printf '%s' '[["31.5","34.5"]]' > /tmp/access.json
+        printf '%s' '[{"label":"Test place","latitude":"31.5","longitude":"34.5"}]' > /tmp/places.json
+        python manage.py migrate --noinput --verbosity=0
+        python manage.py seed_catalog
+        exec gunicorn --bind=0.0.0.0:8000 --workers=2 config.wsgi:application
+    healthcheck:
+      test: [CMD, python, probe.py]
+      start_period: 120s
+      interval: 5s
+      timeout: 8s
+      retries: 8
+  mail:
+    <<: *app
+    depends_on:
+      api: {condition: service_healthy}
+      mailbox: {condition: service_started}
+    command: [python, worker.py, deliver_challenges]
+  web:
+    image: bb-web:local
+    networks: [private, frontend]
+    ports: ["127.0.0.1:3100:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      IDENTITY_API_BASE_URL: http://api:8000
+      CATALOG_API_BASE_URL: http://api:8000
+      BB_SUPPORT_EMAIL: support@example.test
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/favicon.ico').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 8s
+      retries: 12
+networks:
+  private:
+    internal: true
+  frontend: {}

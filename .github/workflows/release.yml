@@ -1,9 +1,32 @@
 name: Release candidate checks
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: ["release/**"]
 permissions:
   contents: read
 
 jobs:
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate isolated deployment and exercise release images
+        run: |
+          python3 -B -m unittest discover -s deploy -p test_plan.py
+          python3 deploy/backup/postgres.py self-test
+          docker build -t bloombite-api:$GITHUB_SHA -f deploy/api.Dockerfile .
+          docker build -t bloombite-web:$GITHUB_SHA -f deploy/web.Dockerfile .
+          bash deploy/smoke.sh bloombite-api:$GITHUB_SHA bloombite-web:$GITHUB_SHA
+      - name: Verify local registration and email capture
+        run: |
+          docker tag bloombite-api:$GITHUB_SHA bb-api:local
+          docker tag bloombite-web:$GITHUB_SHA bb-web:local
+          trap 'bash deploy/local.sh stop' EXIT
+          bash deploy/local.sh start
+          python3 deploy/test_local.py
+
   integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -47,6 +70,16 @@ jobs:
           uv run --locked pytest -q --junitxml=../backend-tests.xml
           python -c 'import xml.etree.ElementTree as E; suites = E.parse("../backend-tests.xml").findall("testsuite"); assert suites and all(int(s.get("tests")) and not int(s.get("skipped")) for s in suites)'
         working-directory: backend
+      - name: Verify four database recovery scenarios
+        working-directory: backend
+        run: |
+          container=$(docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:16)
+          trap 'docker stop "$container" >/dev/null' EXIT
+          for attempt in {1..30}; do
+            if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          .venv/bin/python -m scripts.rehearse_restore --container "$container"
       - run: |
           npm run api:check
           npm run lint
@@ -56,6 +89,7 @@ jobs:
           npm run build
       - name: Live web and Flutter journeys against disposable Django
         env:
+          BB_SUPPORT_EMAIL: help@example.test
           BB_LIVE_FLUTTER: "1"
         run: |
           npx playwright test --reporter=json > customer.json
@@ -112,12 +146,17 @@ jobs:
           flutter test --no-pub --machine > flutter-tests.jsonl
           node ../scripts/release-results.mjs --flutter < flutter-tests.jsonl
           flutter test --no-pub --dart-define=BB_QA_PREVIEWS=true test/customer_launch_test.dart
-          flutter build apk --debug
-          flutter build apk --debug -t lib/main_driver.dart
+          python3 -B -m unittest discover -s tool -p test_native.py
+          flutter build apk --debug --flavor customer -t lib/main.dart
+          python3 tool/verify_native.py customer build/app/outputs/flutter-apk/app-customer-debug.apk
+          flutter build apk --debug --flavor driver -t lib/main_driver.dart
+          python3 tool/verify_native.py driver build/app/outputs/flutter-apk/app-driver-debug.apk
       - if: runner.os == 'macOS'
         run: |
-          flutter build ios --release --no-codesign
-          flutter build ios --release --no-codesign -t lib/main_driver.dart
+          flutter build ios --release --no-codesign --flavor customer -t lib/main.dart
+          python3 tool/verify_native.py customer build/ios/iphoneos/Runner.app
+          flutter build ios --release --no-codesign --flavor driver -t lib/main_driver.dart
+          python3 tool/verify_native.py driver build/ios/iphoneos/Runner.app
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'
         with:
@@ -126,7 +165,7 @@ jobs:
           if-no-files-found: error
 
   verdict:
-    needs: [integration, mobile]
+    needs: [containers, integration, mobile]
     if: always()
     runs-on: ubuntu-24.04
     steps:

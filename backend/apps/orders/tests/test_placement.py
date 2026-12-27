@@ -1,3 +1,4 @@
+import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -203,7 +204,9 @@ def test_direct_submission_cannot_bypass_cash_only_or_empty_review(devices, chec
         ("PAYMENT_SANDBOX_APPROVED", False),
     ],
 )
-def test_recheck_provider_config_at_placement(devices, checkout, simulator, settings, key, value):
+def test_recheck_provider_config_at_placement(
+    devices, checkout, simulator, settings, key, value, tmp_path
+):
     web, _ = devices
     quote = post(web, REVIEW, quote_id=checkout[0]["quote_id"], apple_pay_route="web").json()
     assert quote["payment_methods"] == ["cash_on_delivery", "electronic", "apple_pay"]
@@ -211,6 +214,11 @@ def test_recheck_provider_config_at_placement(devices, checkout, simulator, sett
     if key == "DJANGO_ENV":
         # Keep this test about provider eligibility. A deployment without an
         # approved delivery scope rejects the quote before evaluating payment.
+        settings.DELIVERY_ACCESS_FILE = tmp_path / "access.json"
+        home = checkout[3]
+        settings.DELIVERY_ACCESS_FILE.write_text(
+            json.dumps([[home["latitude"], home["longitude"]]])
+        )
         settings.PILOT_APPROVED = True
         PilotRevision.objects.create(
             revision=1,

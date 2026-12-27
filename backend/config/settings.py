@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 from psycopg import IsolationLevel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -68,7 +69,22 @@ AUTH_PASSWORD_VALIDATORS = [
     for name in ("MinimumLength", "CommonPassword", "NumericPassword", "UserAttributeSimilarity")
 ]
 SESSION_COOKIE_NAME = "bb_session"
-SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = DJANGO_ENV not in ("development", "test")
+DEPLOYED = DJANGO_ENV not in ("development", "test")
+SECURE_SSL_REDIRECT = DEPLOYED
+# Start with one hour on this host only. Extend after validating ingress and rollback.
+SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=3600) if DEPLOYED else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = DEPLOYED and env.bool(
+    "DJANGO_HSTS_INCLUDE_SUBDOMAINS", default=False
+)
+SECURE_HSTS_PRELOAD = DEPLOYED and env.bool("DJANGO_HSTS_PRELOAD", default=False)
+if DEPLOYED and SECURE_HSTS_SECONDS < 1:
+    raise ImproperlyConfigured("DJANGO_HSTS_SECONDS must be positive.")
+if SECURE_HSTS_PRELOAD and (not SECURE_HSTS_INCLUDE_SUBDOMAINS or SECURE_HSTS_SECONDS < 31536000):
+    raise ImproperlyConfigured("HSTS preload requires all subdomains and at least one year.")
+SECURE_PROXY_SSL_HEADER = None
+if DEPLOYED and env.bool("DJANGO_TRUST_PROXY_HTTPS", default=False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = DEPLOYED
 SESSION_COOKIE_HTTPONLY = CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_TRUSTED_ORIGINS = env.list("WEB_ORIGINS", default=[])
@@ -85,6 +101,7 @@ MIDDLEWARE = [
     "apps.alerts.monitoring.CheckoutTelemetry",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 APPEND_SLASH = False
 STATIC_URL = "/static/"

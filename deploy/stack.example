@@ -1,0 +1,9 @@
+STAGE=staging
+REVISION=
+CONFIG_DIR=/etc/bloombite/staging
+WEB_HOST=staging.example.org
+API_HOST=api.staging.example.org
+API_PORT=8100
+WEB_PORT=3100
+DASHBOARD_ROLLOUT_GROUPS=
+BB_SUPPORT_EMAIL=

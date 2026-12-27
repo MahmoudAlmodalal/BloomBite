@@ -13,7 +13,7 @@ In staging and production, missing `PILOT_APPROVED` or a missing policy disables
 
 ## What pauses affect
 
-- **Orders** gates coverage, quotes, review and placement. Public previews show only approved coverage. Saved addresses and checkout also require an approved customer. Existing submissions remain replayable.
+- **Orders** gates coverage, quotes, review and placement. Public previews show only approved coverage. Saved addresses and checkout also require an authenticated customer admitted under the active pilot or public decision. Existing submissions remain replayable.
 - **Payments** prevents new payment commitments, including new cash orders and retries. Signed provider callbacks, lookup, cancellation, refunds and reconciliation stay available. It cannot activate a real gateway.
 - **Promotions** suppresses public discovery and reprices pending coupons without altering existing order snapshots. The separate finance approval flag still applies.
 - **Dispatch** blocks new offers, reassignments and driver acceptance. Assigned trips, release, withdrawal and delivery remain available. Resolve stranded orders or pause orders alongside dispatch.
@@ -21,3 +21,13 @@ In staging and production, missing `PILOT_APPROVED` or a missing policy disables
 Each request uses its database snapshot. Review in-flight requests after a pause. Do not roll back to an API that predates these checks while traffic can reach it.
 
 The isolated HTTP exercise is `python -m pytest -q apps/rollout/tests/test_rollout_contract.py` in the backend test environment. This does not grant operational approval.
+
+
+## Separate public admission decision
+
+Leave `PUBLIC_ROLLOUT_APPROVAL` unset through the pilot. After the monitored pilot and settlement review, a separate written decision can allow any authenticated customer in the reviewed areas. The release owner must verify every area and mode on that revision. Public admission applies to **all** areas on that revision. Use a narrower policy before approval if only some areas qualify.
+
+1. Read `GET /api/v1/staff/rollout` with the administrator session. Record the returned revision, change time, actor, scope and decision in the private register. The API's `approved` field reflects only `PILOT_APPROVED`. The `customers` list remains the pilot fallback. Neither field tells clients that service is public. Clients use eligibility and quote responses.
+2. Only for the approved production rollout, set the backend environment value `PUBLIC_ROLLOUT_APPROVAL` to `<revision>@<changed_at>` using the exact two values returned by that GET, preserving the UTC timestamp and its fractional precision. Apply consistently to all API and worker processes. Keep this setting out of client builds. It works only with `DJANGO_ENV=production` and `PILOT_APPROVED=true`. No staff POST field can grant it.
+3. Verify coverage for a signed-in customer outside the pilot list, a pilot customer and an out-of-area pin. Payment, dispatch, promotions, order pauses and zone restrictions still apply. The 1000-account limit still applies to the fallback list.
+4. Each new policy revision immediately ends public admission for new snapshots, even if the only edit is the reason. To return to pilot scope, submit a new revision with the reviewed customer list and remove the deployment setting. To pause all new orders, turn off orders. Preserve receipts and resolve in-flight work. Clear the setting before any database restore or rollback so restoring the same revision cannot reopen service. Review any later expansion independently.

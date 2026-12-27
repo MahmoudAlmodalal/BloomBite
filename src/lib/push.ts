@@ -14,6 +14,7 @@ export type PushPreferencesState = {
   promotional_enabled: boolean;
   promotional_opted_in_at: string | null;
   channel: "test";
+  delivery_enabled?: boolean;
   credentials_approved: boolean;
   consent_approved: boolean;
   device: PushDeviceState | null;
@@ -95,6 +96,7 @@ export function decodePushPreferences(payload: unknown): PushPreferencesState | 
     typeof row.promotional_enabled !== "boolean" ||
     (row.promotional_opted_in_at !== null && typeof row.promotional_opted_in_at !== "string") ||
     row.channel !== "test" ||
+    (row.delivery_enabled !== undefined && typeof row.delivery_enabled !== "boolean") ||
     typeof row.credentials_approved !== "boolean" ||
     typeof row.consent_approved !== "boolean"
   ) {
@@ -120,7 +122,7 @@ export function decodePushPreferences(payload: unknown): PushPreferencesState | 
       platform: dev.platform as PushDeviceState["platform"],
       permission_state: dev.permission_state as PushDeviceState["permission_state"],
       locale: dev.locale as PushLocale,
-      active: dev.active,
+      active: row.delivery_enabled !== false && dev.active,
     };
   }
 
@@ -129,6 +131,7 @@ export function decodePushPreferences(payload: unknown): PushPreferencesState | 
     promotional_enabled: row.promotional_enabled,
     promotional_opted_in_at: row.promotional_opted_in_at,
     channel: "test",
+    ...(row.delivery_enabled === undefined ? {} : { delivery_enabled: row.delivery_enabled }),
     credentials_approved: row.credentials_approved,
     consent_approved: row.consent_approved,
     device,

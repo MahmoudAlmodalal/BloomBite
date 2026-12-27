@@ -1,10 +1,12 @@
 """Push delivery channel boundary.
 
-Only the test channel is active until live provider credentials and
-promotional consent text are formally approved.
+Only local development and tests have a channel. Deployed environments
+retain their inbox until an approved live integration is available.
 """
 
 import logging
+
+from django.conf import settings
 
 logger = logging.getLogger("push")
 
@@ -18,6 +20,10 @@ class PushChannelError(Exception):
         self.retryable = retryable
 
 
+def delivery_enabled() -> bool:
+    return settings.DJANGO_ENV in ("development", "test")
+
+
 class TestPushChannel:
     """In-process test channel that never sends to external FCM/APNs/WebPush endpoints."""
 
@@ -26,6 +32,8 @@ class TestPushChannel:
     consent_approved = False
 
     def send(self, payload: dict) -> str:
+        if not delivery_enabled():
+            raise PushChannelError("channel_disabled", retryable=False)
         delivery_id = str(payload["delivery_id"])
         logger.info(
             "Test push dispatched delivery=%s category=%s channel=%s",
@@ -47,6 +55,7 @@ def channel_status() -> dict[str, str | bool]:
     channel = get_channel()
     return {
         "channel": channel.name,
+        **({} if delivery_enabled() else {"delivery_enabled": False}),
         "credentials_approved": channel.credentials_approved,
         "consent_approved": channel.consent_approved,
     }

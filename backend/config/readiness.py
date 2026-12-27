@@ -2,10 +2,12 @@
 
 import re
 from ipaddress import ip_address
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
+
+from apps.accounts.destinations import access_points
+from apps.accounts.geocoding import validate_geocoder
 
 
 def _deployment_host(value):
@@ -42,6 +44,15 @@ def _https_origin(value):
         return False
 
 
+def _delivery_ready():
+    try:
+        access_points()
+        validate_geocoder()
+    except (ImportError, OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError):
+        return False
+    return True
+
+
 def configured():
     if settings.DJANGO_ENV in ("development", "test"):
         return True
@@ -60,5 +71,5 @@ def configured():
         and all(map(_https_origin, settings.CATALOG_CORS_ALLOWED_ORIGINS))
         and _https_origin(settings.CATALOG_MEDIA_ORIGIN)
         and not settings.PAYMENT_SANDBOX_APPROVED
-        and Path(settings.DELIVERY_ACCESS_FILE).name != "sample_access.json"
+        and _delivery_ready()
     )

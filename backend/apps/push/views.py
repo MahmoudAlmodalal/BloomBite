@@ -10,7 +10,7 @@ from apps.accounts.core import endpoint, error
 from apps.cart.services import require_active_customer
 from apps.support.models import SupportCase
 
-from .channel import channel_status, get_channel, send_push
+from .channel import channel_status, delivery_enabled, get_channel, send_push
 from .models import PushDelivery, PushDevice, PushPreference
 from .services import (
     generic_lock_screen_copy,
@@ -53,7 +53,9 @@ def _serialize_state(user, session) -> dict:
                 "platform": device.platform,
                 "permission_state": device.permission_state,
                 "locale": device.locale,
-                "active": device.permission_state == PushDevice.PERMISSION_GRANTED,
+                "active": (
+                    delivery_enabled() and device.permission_state == PushDevice.PERMISSION_GRANTED
+                ),
             }
             if device
             else None
@@ -224,6 +226,8 @@ def open_push(request):
     with transaction.atomic():
         if not require_active_customer(request):
             return error("unauthorized", 401)
+        if not delivery_enabled():
+            return error("not_found", 404)
         delivery = (
             PushDelivery.objects.select_for_update()
             .select_related("inbox_entry")
@@ -263,7 +267,7 @@ def open_push(request):
 def test_push(request):
     if request.GET:
         return error("invalid", 400)
-    if get_channel().name != PushDelivery.CHANNEL_TEST:
+    if not delivery_enabled() or get_channel().name != PushDelivery.CHANNEL_TEST:
         return error("not_found", 404)
     if set(request.data) != {"category"}:
         return error("invalid", 400)

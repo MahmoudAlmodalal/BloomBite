@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.notifications.models import InboxEntry
 
-from .channel import PushChannelError, get_channel, send_push
+from .channel import PushChannelError, delivery_enabled, get_channel, send_push
 from .models import PushDelivery, PushDevice, PushPreference
 
 logger = logging.getLogger("push")
@@ -231,6 +231,8 @@ def register_device(
 
 def enqueue_push_for_inbox_entry(entry_id) -> list[PushDelivery]:
     """Create deduplicated generic push deliveries within the inbox transaction."""
+    if not delivery_enabled():
+        return []
     entry = InboxEntry.objects.filter(pk=entry_id).first()
     if entry is None:
         return []
@@ -375,6 +377,9 @@ def deliver_push(
                 if stale_device is not None and reason in ("session_revoked", "account_inactive"):
                     stale_device.delete()
                 return _cancel_delivery(delivery, reason, now)
+
+            if not delivery_enabled():
+                return _cancel_delivery(delivery, "channel_disabled", now)
 
             title, body = generic_lock_screen_copy(delivery.category, delivery.locale)
             payload = {

@@ -1,0 +1,17 @@
+# Install on the host. Keep staging access restricted at the network edge.
+{$WEB_HOST} {
+    header {
+        Strict-Transport-Security "max-age=3600"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+    reverse_proxy 127.0.0.1:{$WEB_PORT} {
+        header_up X-Forwarded-Proto https
+    }
+}
+{$API_HOST} {
+    reverse_proxy 127.0.0.1:{$API_PORT} {
+        header_up X-Forwarded-Proto https
+    }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api, RequestError, sessionChannel } from "@/components/identity/api";
 import { qaPreviews } from "@/lib/qa-preview";
 import {
@@ -69,10 +69,14 @@ function clearStoredDeviceToken(): void {
 }
 
 export function PushPreferences({ locale }: Props) {
+  const operationalDescription = useId();
+  const promotionalDescription = useId();
+  const browserDescription = useId();
   const en = locale === "en";
   const inboxRoot = en ? "/en" : "";
 
   const [prefs, setPrefs] = useState<PushPreferencesState | null>(null);
+  const testAlertsAvailable = qaPreviews && prefs !== null && prefs.delivery_enabled !== false;
   const [permission, setPermission] = useState<PushPermission>("unsupported");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -163,7 +167,7 @@ export function PushPreferences({ locale }: Props) {
 
   // If the user opened a generic test push link, recheck recipient access with the backend.
   useEffect(() => {
-    if (!qaPreviews || checkedPushOpen.current || unauthorized || loading || !prefs) return;
+    if (!testAlertsAvailable || checkedPushOpen.current || unauthorized || loading || !prefs) return;
     const params = new URLSearchParams(window.location.search);
     const pushId = params.get("push_id");
     if (!pushId || !isCanonicalUuid(pushId)) return;
@@ -190,7 +194,7 @@ export function PushPreferences({ locale }: Props) {
           );
         }
       });
-  }, [en, inboxRoot, loading, prefs, unauthorized]);
+  }, [en, inboxRoot, loading, prefs, testAlertsAvailable, unauthorized]);
 
   async function updatePreference(patch: { operational_enabled?: boolean; promotional_enabled?: boolean }) {
     if (busy || !prefs) return;
@@ -268,7 +272,7 @@ export function PushPreferences({ locale }: Props) {
       const decoded = decodePushPreferences(payload);
       if (decoded) setPrefs(decoded);
 
-      if (nextPermission === "granted") {
+      if (nextPermission === "granted" && decoded?.device?.active) {
         setStatusText(
           en
             ? "Browser alerts are enabled on the test channel with generic lock-screen text."
@@ -401,13 +405,13 @@ export function PushPreferences({ locale }: Props) {
         <h2 className={styles.heading}>
           {en ? "Alert preferences" : "تفضيلات التنبيهات"}
         </h2>
-        {qaPreviews && <span className={styles.badge}>
+        {testAlertsAvailable && <span className={styles.badge}>
           {en ? "Test channel" : "قناة اختبار"}
         </span>}
       </div>
 
-      <p className={styles.description}>
-        {!qaPreviews ? (en
+      <p id={browserDescription} className={styles.description}>
+        {!testAlertsAvailable ? (en
           ? "Browser delivery is unavailable. You can still manage preferences and read updates in your inbox."
           : "إشعارات المتصفح غير متاحة. يمكنك إدارة التفضيلات وقراءة التحديثات في صندوق الوارد.") : en
           ? "Alerts run on a test channel until live credentials and consent text are approved. Lock-screen text stays generic and access is rechecked when opened."
@@ -442,7 +446,7 @@ export function PushPreferences({ locale }: Props) {
                 <span className={styles.rowTitle}>
                   {en ? "Operational alerts" : "التنبيهات التشغيلية"}
                 </span>
-                <span className={styles.rowNote}>
+                <span id={operationalDescription} className={styles.rowNote}>
                   {en
                     ? "Order acceptance, delivery, and account updates. Saved independently across sessions."
                     : "تحديثات قبول الطلب والتوصيل والحساب. تُحفظ بشكل مستقل عبر الجلسات."}
@@ -451,6 +455,7 @@ export function PushPreferences({ locale }: Props) {
               <button
                 type="button"
                 role="switch"
+                aria-describedby={operationalDescription}
                 aria-checked={prefs.operational_enabled}
                 aria-label={en ? "Operational alerts" : "التنبيهات التشغيلية"}
                 className={styles.switch}
@@ -466,7 +471,7 @@ export function PushPreferences({ locale }: Props) {
                 <span className={styles.rowTitle}>
                   {en ? "Promotional offers" : "العروض الترويجية"}
                 </span>
-                <span className={styles.rowNote}>
+                <span id={promotionalDescription} className={styles.rowNote}>
                   {en
                     ? "Requires explicit opt-in. Off by default and independent from operational alerts."
                     : "تتطلب موافقة صريحة. متوقفة افتراضيًا ومستقلة عن التنبيهات التشغيلية."}
@@ -475,6 +480,7 @@ export function PushPreferences({ locale }: Props) {
               <button
                 type="button"
                 role="switch"
+                aria-describedby={promotionalDescription}
                 aria-checked={prefs.promotional_enabled}
                 aria-label={en ? "Promotional offers" : "العروض الترويجية"}
                 className={styles.switch}
@@ -486,7 +492,7 @@ export function PushPreferences({ locale }: Props) {
             </div>
           </div>
 
-          {qaPreviews && permission === "unsupported" && (
+          {testAlertsAvailable && permission === "unsupported" && (
             <p className={styles.notice}>
               {en
                 ? "Browser notifications are unavailable here. Your inbox stays available for all updates."
@@ -494,21 +500,22 @@ export function PushPreferences({ locale }: Props) {
             </p>
           )}
 
-          {qaPreviews && permission === "denied" && (
-            <p className={styles.notice}>
+          {testAlertsAvailable && permission === "denied" && (
+            <p role="status" className={styles.notice}>
               {en
                 ? "Notifications are blocked in browser settings. You can still manage preferences and use your inbox."
                 : "الإشعارات محظورة في إعدادات المتصفح. لا يزال بإمكانك إدارة التفضيلات واستخدام صندوق الوارد."}
             </p>
           )}
 
-          {qaPreviews && permission !== "unsupported" && (
+          {testAlertsAvailable && permission !== "unsupported" && (
             <div className={styles.actions}>
               {!deviceActive && permission !== "denied" && (
                 <button
                   type="button"
                   className={styles.primaryButton}
                   disabled={busy}
+                  aria-describedby={browserDescription}
                   onClick={() => void enableBrowserAlerts()}
                 >
                   {en ? "Enable browser alerts" : "تفعيل إشعارات المتصفح"}

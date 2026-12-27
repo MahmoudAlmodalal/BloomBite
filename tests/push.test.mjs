@@ -160,3 +160,21 @@ test("decodes generic test payload and open access recheck payload", () => {
     }
   }
 });
+
+test("deployed push preferences keep inbox access without an active test channel", () => {
+  const deployed = {
+    operational_enabled: true,
+    promotional_enabled: false,
+    promotional_opted_in_at: null,
+    channel: "test",
+    delivery_enabled: false,
+    credentials_approved: false,
+    consent_approved: false,
+    device: { platform: "web", permission_state: "granted", locale: "en", active: true },
+  };
+  const state = decodePushPreferences(deployed);
+  assert.equal(state?.delivery_enabled, false);
+  assert.equal(state?.device?.active, false);
+  assert.equal(state?.device?.permission_state, "granted");
+  assert.equal(decodePushPreferences({ ...deployed, delivery_enabled: "false" }), null);
+});

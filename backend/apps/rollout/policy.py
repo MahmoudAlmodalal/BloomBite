@@ -1,4 +1,7 @@
+import os
+
 from django.conf import settings
+from django.core.serializers.json import DjangoJSONEncoder
 
 from .models import PilotRevision
 
@@ -24,6 +27,15 @@ def area_for(option):
     }
 
 
+def _public_admission(policy):
+    """Bind deployment approval to this existing revision and its API timestamp."""
+    approval = os.environ.get("PUBLIC_ROLLOUT_APPROVAL")
+    if not approval or settings.DJANGO_ENV != "production" or not policy.changed_at:
+        return False
+    timestamp = DjangoJSONEncoder().default(policy.changed_at)
+    return approval == f"{policy.pk}@{timestamp}"
+
+
 def serves_area(option, customer=None, *, policy=None):
     """Public coverage previews the area. Saved addresses also require admission."""
     if option is None:
@@ -36,7 +48,7 @@ def serves_area(option, customer=None, *, policy=None):
         policy = current()
     return (
         policy.orders
-        and (customer is None or customer.pk in policy.customers)
+        and (customer is None or customer.pk in policy.customers or _public_admission(policy))
         and area_for(option) in policy.areas
     )
 

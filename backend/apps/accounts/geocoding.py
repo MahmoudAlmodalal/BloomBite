@@ -20,11 +20,19 @@ def _label(place):
     return label
 
 
-def local_search(query):
-    with Path(settings.DELIVERY_PLACES_FILE).open(encoding="utf-8") as source:
+def _local_places():
+    index = Path(settings.DELIVERY_PLACES_FILE)
+    if not index.is_file():
+        raise ValueError("invalid_index")
+    with index.open(encoding="utf-8") as source:
         places = json.load(source)
     if not isinstance(places, list):
         raise TypeError("invalid_index")
+    return places
+
+
+def local_search(query):
+    places = _local_places()
     needle = query.casefold()
     return (place for place in places if needle in _label(place).casefold())
 
@@ -35,6 +43,16 @@ def _result(place):
         "latitude": coordinate(place["latitude"], 90),
         "longitude": coordinate(place["longitude"], 180),
     }
+
+
+def validate_geocoder():
+    """Check configured local data or provider wiring without making a network call."""
+    provider = import_string(settings.DELIVERY_GEOCODER)
+    if not callable(provider):
+        raise TypeError("invalid_provider")
+    if provider is local_search and settings.DELIVERY_PLACES_FILE:
+        for place in _local_places():
+            _result(place)
 
 
 @endpoint()

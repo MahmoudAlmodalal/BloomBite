@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../delivery/destination_screen.dart';
 import '../account/saved_methods_screen.dart';
 import 'customer_session.dart';
+import 'privacy_notice.dart';
 
 enum _Step {
   login,
@@ -373,8 +374,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
                   ] else if (step == _Step.close)
                     Text(
                       label(
-                        'Closing your account signs you out of all workspaces and blocks future access. It does not cancel or refund outstanding orders. Your email remains reserved. BloomBite keeps your contact details, photo, preferences, access history and audit records. Confirm with your password.',
-                        'سيؤدي الإغلاق إلى تسجيل خروجك من جميع مساحات العمل ومنع الدخول مجددًا. لن تُلغى الطلبات المعلّقة أو تُردّ مبالغها تلقائيًا. سيبقى بريدك محجوزًا. يحتفظ بلوم بايت ببيانات الاتصال والصورة والتفضيلات وسجل الوصول والتدقيق. أكّد بكلمة المرور.',
+                        'Closing your account signs you out of all workspaces and blocks future access. It does not cancel or refund outstanding orders. Your email remains reserved. There is no automatic deletion schedule. After review, we may remove profile details and saved addresses. Order, support, financial and audit records remain on file. Confirm with your password.',
+                        'سيؤدي الإغلاق إلى تسجيل خروجك من جميع مساحات العمل ومنع الدخول مجددًا. لن تُلغى الطلبات المعلّقة أو تُردّ مبالغها تلقائيًا. سيبقى بريدك محجوزًا. لا يوجد جدول حذف تلقائي. بعد المراجعة، قد نحذف بيانات الملف والعناوين المحفوظة. نحتفظ بسجلات الطلبات والدعم والمالية والتدقيق. أكّد بكلمة المرور.',
                       ),
                     ),
                   if (!profile && step != _Step.close && !challenge)
@@ -513,6 +514,11 @@ class _CustomerScreenState extends State<CustomerScreen> {
                       () => go(user == null ? _Step.login : _Step.profile),
                     ),
                   ],
+                  if (step == _Step.login ||
+                      step == _Step.register ||
+                      profile ||
+                      step == _Step.close)
+                    const PrivacyNotice(),
                 ],
               ),
             ),

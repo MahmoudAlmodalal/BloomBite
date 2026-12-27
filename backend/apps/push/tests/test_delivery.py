@@ -455,3 +455,62 @@ def test_push_survives_missed_commit_callback_and_opens_owned_case(env):
     assert env["customer_client"].post(
         OPEN_URL, {"id": str(delivery.pk)}, content_type="application/json"
     ).status_code == 404
+
+
+@pytest.mark.parametrize("deployment", ["staging", "production", "unknown"])
+def test_deployed_inbox_preserves_preferences_without_simulating_push(env, settings, deployment):
+    settings.DJANGO_ENV = deployment
+    customer = env["customer_client"]
+    _register(customer, "deployed-device-token-12345")
+    state = customer.get(PREFS_URL).json()
+    assert state["channel"] == "test"
+    assert not state["credentials_approved"] and not state["consent_approved"]
+    assert state["delivery_enabled"] is False
+    assert state["device"]["permission_state"] == "granted"
+    assert state["device"]["active"] is False
+    preference = customer.post(
+        PREFS_URL, {"promotional_enabled": True}, content_type="application/json"
+    ).json()
+    assert preference["promotional_enabled"] and not preference["delivery_enabled"]
+    with patch("apps.push.channel.TestPushChannel.send") as send:
+        for category in ("operational", "promotional"):
+            response = customer.post(
+                TEST_URL, {"category": category}, content_type="application/json"
+            )
+            assert response.status_code == 404
+            assert response.json() == {"error": "not_found"}
+        first = _create_inbox_entry(env["customer"])
+        second = _create_inbox_entry(env["customer"], kind="offer")
+        assert not PushDelivery.objects.exists()
+        entries = customer.get(INBOX_URL + "?locale=en").json()["entries"]
+        assert {row["id"] for row in entries} == {str(first.pk), str(second.pk)}
+        send.assert_not_called()
+
+
+@pytest.mark.parametrize("deployment", ["staging", "production"])
+def test_test_channel_and_retries_cannot_claim_delivery_after_deployment(env, settings, deployment):
+    from ..channel import send_push
+
+    customer = env["customer_client"]
+    _register(customer, "old-test-device-token-12345")
+    with patch("django.db.transaction.on_commit"), transaction.atomic():
+        _create_inbox_entry(env["customer"])
+    delivery = PushDelivery.objects.get()
+    assert delivery.status == PushDelivery.STATUS_PENDING
+    settings.DJANGO_ENV = deployment
+    with pytest.raises(PushChannelError) as disabled:
+        send_push({"delivery_id": str(delivery.pk)})
+    assert not disabled.value.retryable
+    with patch("apps.push.services.send_push") as send:
+        output = StringIO()
+        call_command("deliver_pushes", "--include-deferred", "--include-failed", stdout=output)
+        assert "cancelled=1" in output.getvalue()
+        assert deliver_push(delivery.pk, force=True, include_failed=True) == "cancelled"
+        send.assert_not_called()
+    response = customer.post(OPEN_URL, {"id": str(delivery.pk)}, content_type="application/json")
+    assert response.status_code == 404
+    delivery.refresh_from_db()
+    assert delivery.status == PushDelivery.STATUS_CANCELLED
+    assert delivery.last_error == "channel_disabled"
+    assert not delivery.provider_message_id and not delivery.attempts
+    assert delivery.sent_at is None and delivery.opened_at is None

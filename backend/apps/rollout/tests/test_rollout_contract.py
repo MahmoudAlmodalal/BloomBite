@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from django.test import Client
 
@@ -75,11 +77,13 @@ def test_admin_only_audited_switches_and_stale_writes(operator, settings):
     assert admin.get(CONTROL).json() == state
 
 
-def test_pilot_requires_explicit_approval_and_preserves_cart(devices, checkout, settings):
+def test_pilot_requires_explicit_approval_and_preserves_cart(devices, checkout, settings, tmp_path):
     web, _ = devices
     quote, _, _, _ = checkout
     cart = web.get(test_placement.CART).json()
     settings.DJANGO_ENV = "staging"
+    settings.DELIVERY_ACCESS_FILE = tmp_path / "access.json"
+    settings.DELIVERY_ACCESS_FILE.write_text(json.dumps([[ENTRY["latitude"], ENTRY["longitude"]]]))
     payload = {
         "quote_id": quote["quote_id"],
         "payment_method": "cash_on_delivery",
@@ -304,3 +308,88 @@ def test_destination_favorites_require_active_customer_admission(
     assert change(operator, orders=False).status_code == 200
     assert not any(item["available"] for item in web.get(route, coords).json()["favorites"])
     assert all(item["available"] for item in web.get(route).json()["favorites"])
+
+
+def test_public_admission_is_production_only_and_bound_to_active_approval(
+    operator, devices, checkout, settings, tmp_path, monkeypatch
+):
+    web, native = devices
+    quote, _, option, home = checkout
+    settings.DELIVERY_ACCESS_FILE = tmp_path / "access.json"
+    settings.DELIVERY_ACCESS_FILE.write_text(json.dumps([[home["latitude"], home["longitude"]]]))
+    settings.DJANGO_ENV = "production"
+    settings.PILOT_APPROVED = True
+    monkeypatch.delenv("PUBLIC_ROLLOUT_APPROVAL", raising=False)
+    scope = {
+        "restaurant_id": str(option.zone.restaurant_id),
+        "address_id": home["id"],
+        "revision": home["revision"],
+    }
+    route = "/api/v1/account/coverage"
+    assert approve(operator, option, customers=[]).status_code == 200
+    state = operator[0].get(CONTROL).json()
+    approval = f"{state['revision']}@{state['changed_at']}"
+    assert state["approved"] and not post(web, route, **scope).json()["eligible"]
+    for invalid in ("true", str(state["revision"]), approval + " ", f"0@{state['changed_at']}"):
+        monkeypatch.setenv("PUBLIC_ROLLOUT_APPROVAL", invalid)
+        assert not post(web, route, **scope).json()["eligible"]
+    monkeypatch.setenv("PUBLIC_ROLLOUT_APPROVAL", approval)
+    settings.DJANGO_ENV = "staging"
+    assert not post(web, route, **scope).json()["eligible"]
+    settings.DJANGO_ENV = "production"
+    settings.PILOT_APPROVED = False
+    assert not post(web, route, **scope).json()["eligible"]
+    settings.PILOT_APPROVED = True
+    assert post(Client(), route, **scope).status_code == 401
+    assert post(web, route, **scope).json()["eligible"]
+    assert post(native, test_placement.REVIEW, quote_id=quote["quote_id"]).status_code == 200
+    # Any edit, even with unchanged areas and switches, returns to the pilot list.
+    assert change(operator, reason="Scope recheck").status_code == 200
+    assert not post(web, route, **scope).json()["eligible"]
+    assert post(native, test_placement.REVIEW, quote_id=quote["quote_id"]).status_code == 409
+    assert approve(operator, option).status_code == 200
+    assert post(web, route, **scope).json()["eligible"]
+
+
+def test_public_admission_preserves_zone_revision_and_payment_and_order_pauses(
+    operator, devices, checkout, settings, tmp_path, monkeypatch
+):
+    web, _ = devices
+    quote, _, option, home = checkout
+    settings.DELIVERY_ACCESS_FILE = tmp_path / "access.json"
+    settings.DELIVERY_ACCESS_FILE.write_text(json.dumps([[home["latitude"], home["longitude"]]]))
+    settings.DJANGO_ENV = "production"
+    settings.PILOT_APPROVED = True
+    order = {
+        "quote_id": quote["quote_id"],
+        "payment_method": "cash_on_delivery",
+        "submission_key": "expanded",
+    }
+
+    def bind(**switches):
+        response = approve(operator, option, customers=[], **switches)
+        assert response.status_code == 200
+        state = response.json()
+        monkeypatch.setenv("PUBLIC_ROLLOUT_APPROVAL", f"{state['revision']}@{state['changed_at']}")
+
+    bind(orders=False)
+    assert post(web, test_placement.ORDERS, **order).status_code == 409
+    bind(areas=[])
+    assert post(web, test_placement.ORDERS, **order).status_code == 409
+    bind(payments=False)
+    assert post(web, test_placement.ORDERS, **order).json()["error"] == "cash_unavailable"
+    bind()
+    option.zone.revision += 1
+    option.zone.save()
+    address = {"revision": 1, "address_id": home["id"], "address_revision": home["revision"]}
+    assert post(web, test_placement.QUOTE, **address).status_code == 409
+    bind()
+    assert post(web, test_placement.ORDERS, **order).status_code == 409
+    fresh = post(web, test_placement.QUOTE, **address).json()
+    reviewed = post(web, test_placement.REVIEW, quote_id=fresh["quote_id"]).json()
+    order["quote_id"] = reviewed["quote_id"]
+    created = post(web, test_placement.ORDERS, **order)
+    assert created.status_code == 201
+    monkeypatch.delenv("PUBLIC_ROLLOUT_APPROVAL")
+    replay = post(web, test_placement.ORDERS, **order).json()
+    assert replay["replayed"] and replay["id"] == created.json()["id"]

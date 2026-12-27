@@ -6,7 +6,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val signingFile = rootProject.file("key.properties")
+val signingFiles = mapOf(
+    "customer" to rootProject.file("key.properties"),
+    "driver" to rootProject.file("driver-key.properties"),
+)
 
 android {
     namespace = "com.bloombite.bloombite"
@@ -19,7 +22,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.bloombite.bloombite"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -34,41 +36,63 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            if (signingFile.isFile) {
-                val keys = Properties()
-                signingFile.inputStream().use { keys.load(it) }
-                fun required(name: String) = requireNotNull(
-                    keys.getProperty(name)?.takeIf { it.isNotBlank() }
-                ) { "Missing $name in android/key.properties" }
+        signingFiles.forEach { (role, signingFile) ->
+            create(role) {
+                if (signingFile.isFile) {
+                    val keys = Properties()
+                    signingFile.inputStream().use { keys.load(it) }
+                    fun required(name: String) = requireNotNull(
+                        keys.getProperty(name)?.takeIf { it.isNotBlank() }
+                    ) { "Missing $name in android/${signingFile.name}" }
 
-                val alias = required("keyAlias")
-                val keystore = rootProject.file(required("storeFile"))
-                require(!alias.equals("androiddebugkey", ignoreCase = true) &&
-                    !keystore.name.equals("debug.keystore", ignoreCase = true)) {
-                    "Use a dedicated upload key for release builds."
+                    val alias = required("keyAlias")
+                    val keystore = rootProject.file(required("storeFile"))
+                    require(!alias.equals("androiddebugkey", ignoreCase = true) &&
+                        !keystore.name.equals("debug.keystore", ignoreCase = true)) {
+                        "Use a dedicated upload key for release builds."
+                    }
+                    storeFile = keystore
+                    storePassword = required("storePassword")
+                    keyAlias = alias
+                    keyPassword = required("keyPassword")
                 }
-                storeFile = keystore
-                storePassword = required("storePassword")
-                keyAlias = alias
-                keyPassword = required("keyPassword")
             }
         }
     }
 
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("release")
+    flavorDimensions += "role"
+    productFlavors {
+        create("customer") {
+            dimension = "role"
+            manifestPlaceholders["appLabel"] = "BloomBite"
+            signingConfig = signingConfigs.getByName("customer")
+        }
+        create("driver") {
+            dimension = "role"
+            applicationIdSuffix = ".driver"
+            manifestPlaceholders["appLabel"] = "BloomBite Driver"
+            signingConfig = signingConfigs.getByName("driver")
         }
     }
 }
 
-if (!signingFile.isFile) {
-    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
-        doFirst {
-            throw GradleException("Android release builds require android/key.properties.")
+// Flutter supplies -Ptarget. Prevent a driver binary replacing a customer install.
+val flutterTarget = providers.gradleProperty("target").orElse("lib/main.dart").get()
+val entrypoint = file(flutterTarget).name
+signingFiles.forEach { (role, signingFile) ->
+    val expected = if (role == "driver") "main_driver.dart" else "main.dart"
+    val prefix = "pre" + role.replaceFirstChar { it.uppercase() }
+    tasks.matching { it.name in listOf("${prefix}DebugBuild", "${prefix}ProfileBuild", "${prefix}ReleaseBuild") }
+        .configureEach {
+            doFirst {
+                if (entrypoint != expected) {
+                    throw GradleException("Use --flavor $role -t lib/$expected.")
+                }
+                if (name == "${prefix}ReleaseBuild" && !signingFile.isFile) {
+                    throw GradleException("Release builds require android/${signingFile.name}.")
+                }
+            }
         }
-    }
 }
 
 kotlin {

@@ -6,7 +6,9 @@ Routes are mounted by `backend/config/urls.py` under `/api/v1/` (lowercase lette
 
 ## Channel & Approval Gate
 
-- Only the in-process `test` channel (`apps.push.channel.TestPushChannel`) is enabled.
+- Only `DJANGO_ENV=development` or `test` enables the in-process test channel. Staging, production and unknown environments disable simulated delivery.
+- Deployed preference and device responses retain `channel: "test"` as the implementation name for client compatibility and add `delivery_enabled: false`. A stored permission may be granted while `device.active` is false. Customers can review preferences, revoke registrations and use their inbox. The test and open endpoints return HTTP 404 to authenticated customers with valid requests.
+- Deployed inbox writes skip the push queue. Workers cancel eligible attempts left over from local testing with `last_error="channel_disabled"`. No simulated receipt or opening timestamp is created. Preserve existing test records as historical data and exclude them from delivery metrics.
 - `credentials_approved` and `consent_approved` remain `false` until live APNs/FCM/WebPush credentials and promotional consent text are approved.
 - No external push provider requests are issued by this app.
 
@@ -95,7 +97,7 @@ Body (JSON): `{"id": "<push_delivery_uuid>"}`.
 ### `POST /api/v1/account/push/test`
 
 Body (JSON): `{"category": "operational" | "promotional"}`.
-- Active only on the `test` channel (`404` otherwise).
+- Active only when test-channel delivery is enabled (`404` otherwise).
 - Requires an active granted device for the current session (`409 {"error": "permission_required"}`) and category opt-in (`409 {"error": "opted_out"}`).
 - Dispatches a generic test-channel notification without creating an `InboxEntry`.
 
@@ -108,7 +110,7 @@ Body (JSON): `{"category": "operational" | "promotional"}`.
   - Promotional AR: `"لديك عرض جديد متاح. افتح التطبيق لعرض التفاصيل."`
   - Order references, restaurant names, prices, addresses, phone numbers, codes, promo codes, and inbox message bodies are never included in `PushDelivery` or test-channel payloads.
 - **Classification**: `apps.push.services.classify_kind` maps explicitly listed order, refund and support kinds to `"operational"`. Unknown kinds fail closed to `"promotional"`, requiring explicit opt-in. Future apps may register kinds via `register_kind_category(kind, category)`.
-- The inbox transaction creates a pending delivery for each eligible device. Sending starts after commit. If that callback is interrupted, `deliver_pushes` resumes pending work. Rolling back the inbox transaction discards the delivery records and callbacks.
+- In local development and tests the inbox transaction creates a pending delivery for each eligible device. Sending starts after commit. If that callback is interrupted, `deliver_pushes` resumes pending work. Rolling back the inbox transaction discards the delivery records and callbacks.
 - **Idempotency & retries**: `dedupe_key = "<inbox_entry_id>:<token_digest>"` prevents duplicate deliveries on signal replay or retries. Transient errors increment `attempts` and back off `min(PUSH_RETRY_BASE_SECONDS * 2^(attempts - 1), 3600)` seconds (defaults: base `30`, max `5` attempts). Non-retryable errors or exhausted attempts mark `status="failed"`.
 - **Logout, revocation & reassignment**:
   - `post_save` on `accounts.LoginSession` removes devices and cancels pending deliveries when `revoked_at` is saved (`auth/logout`, `staff/revoke`).
@@ -130,7 +132,7 @@ Optional Django settings:
 
 `src/components/inbox/push-preferences.tsx` exports `PushPreferences({ locale: "ar" | "en" })`:
 - Never calls `Notification.requestPermission()` on mount; asks only inside the user-initiated "Enable browser alerts" button.
-- Displays test-channel status and generic lock-screen policy in Arabic and English.
+- Shows test-channel controls only on QA builds when the backend allows delivery. Release builds display inbox availability in Arabic and English.
 - Keeps the inbox usable when `Notification` is unavailable, permission is denied, or API calls fail.
 - Rechecks `POST /api/v1/account/push/open` when opened with `?push_id=<uuid>`, redirecting only to validated `/inbox` or `/orders/<uuid>` destinations.
 - Clears local device token state on cross-tab `bloombite-session` storage events.
@@ -141,7 +143,7 @@ Run these checks on physical **iOS (APNs)** and **Android (FCM)** devices before
 
 1. **Credentials & Consent Gate**
    - Verify live provider credentials (APNs auth key / FCM service account), bundle IDs, and approved Arabic/English promotional consent text are signed off before flipping `credentials_approved` / `consent_approved`.
-   - Confirm staging builds with unapproved config stay on the test channel and emit zero live pushes.
+   - Confirm staging without an approved provider emits zero simulated or live pushes and reports delivery disabled. Run the remaining device checks only after implementing and approving the provider integration.
 2. **Contextual Permission Prompt**
    - Fresh install, first launch: verify the OS notification permission dialog does **not** appear during onboarding or home browse before the customer opens inbox/alert context.
    - Tap "Enable alerts" in context: verify the native OS prompt appears once and granting registers the device token digest (`platform: "ios" | "android"`, `permission_state: "granted"`).

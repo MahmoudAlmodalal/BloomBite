@@ -41,3 +41,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Keep deployment configuration and database backups outside source control.
+/deploy/*.env
+/deploy/**/*.env
+*.dump

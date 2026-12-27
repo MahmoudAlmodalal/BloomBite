@@ -30,30 +30,40 @@ def _radians(latitude, longitude):
     )
 
 
+def access_points():
+    """Validate the entire index before admitting any destination."""
+    index = Path(settings.DELIVERY_ACCESS_FILE)
+    if not index.is_file() or (
+        settings.DJANGO_ENV not in ("development", "test")
+        and (index.name == "sample_access.json" or index.resolve().name == "sample_access.json")
+    ):
+        raise ValueError("invalid_access_index")
+    with index.open(encoding="utf-8") as source:
+        points = json.load(source)
+    if not isinstance(points, list) or not points:
+        raise ValueError("invalid_access_index")
+    validated = []
+    for point in points:
+        if not isinstance(point, list) or len(point) != 2:
+            raise ValueError("invalid_access_point")
+        validated.append(_radians(*point))
+    return validated
+
+
 def check_access(destination):
     """Require a pilot-approved, road-accessible drop-off within 100 metres."""
     lat, lon = _radians(destination["latitude"], destination["longitude"])
     try:
-        with Path(settings.DELIVERY_ACCESS_FILE).open(encoding="utf-8") as source:
-            points = json.load(source)
-        if not isinstance(points, list) or not points:
-            raise ValueError
-        accessible = False
-        for point in points:
-            if not isinstance(point, list) or len(point) != 2:
-                raise ValueError
-            north, east = _radians(*point)
-            # Even after a match, reject a partially malformed index.
-            if accessible:
-                continue
+        for north, east in access_points():
             # Compare the haversine of the central angle, including across the antimeridian.
             distance = math.sin((lat - north) / 2) ** 2 + (
                 math.cos(lat) * math.cos(north) * math.sin((lon - east) / 2) ** 2
             )
-            accessible = distance <= math.sin(100 / (2 * 6_371_000)) ** 2
-    except (OSError, ValueError, TypeError, RecursionError):
+            if distance <= math.sin(100 / (2 * 6_371_000)) ** 2:
+                return None
+    except (OSError, ValueError, TypeError, RuntimeError):
         return error("validation_unavailable", 503)
-    return None if accessible else error("unroutable_point")
+    return error("unroutable_point")
 
 
 def _destination(data):

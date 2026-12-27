@@ -4,11 +4,11 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:allowBackup="false"
-        android:label="BloomBite"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name=".MainActivity"
+            android:name="com.bloombite.bloombite.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

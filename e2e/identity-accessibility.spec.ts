@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { button, signIn } from "./identity-helpers";
-import { ensureAddresses, fixture, QUOTE_EMAIL, receiptId, setCart } from "./order-helpers";
+import { csrfPost, ensureAddresses, fixture, QUOTE_EMAIL, receiptId, setCart } from "./order-helpers";
+
+// The shared quote customer keeps preferences across browser contexts.
+// Restore the fixture even when a keyboard assertion fails after switching to RTL.
+test.afterEach(async ({ page }) => {
+  const defaults = { language: "en", theme: "light" };
+  const response = await csrfPost(page, "account/profile", defaults);
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toMatchObject({ email: QUOTE_EMAIL, ...defaults });
+});
 
 for (const [root, language, theme] of [
   ["/en", "en", "light"], ["/ar/dark", "ar", "dark"],

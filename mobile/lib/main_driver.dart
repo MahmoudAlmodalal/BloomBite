@@ -10,6 +10,7 @@ import 'features/delivery/position_native.dart'
     if (dart.library.js_interop) 'features/delivery/position_web.dart'
     as device;
 import 'features/identity/customer_session.dart';
+import 'features/identity/privacy_notice.dart';
 
 AccountData? _activeDestination(AccountData trip) {
   if (trip['status'] != 'picked_up' ||
@@ -524,6 +525,7 @@ class _DriverAppState extends State<DriverApp> with WidgetsBindingObserver {
       onPressed: _login,
       child: Text(label('Sign in', 'تسجيل الدخول')),
     ),
+    const PrivacyNotice(driver: true),
   ];
 
   List<Widget> _availability(BloomColors colors) {
