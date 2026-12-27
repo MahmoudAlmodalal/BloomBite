@@ -160,6 +160,10 @@ async function forward(request: NextRequest) {
     }
     for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
     responseHeaders.set("Content-Type", result.headers.get("content-type") || "application/json");
+    const requestId = result.headers.get("X-Request-ID");
+    if (requestId && /^[0-9a-f]{32}$/.test(requestId)) {
+      responseHeaders.set("X-Request-ID", requestId);
+    }
     responseHeaders.set("X-Content-Type-Options", "nosniff");
     if (pathname.startsWith("/api/v1/staff/console") || Object.hasOwn(extraPages, pathname)) {
       for (const name of ["content-security-policy", "x-frame-options", "referrer-policy"]) {

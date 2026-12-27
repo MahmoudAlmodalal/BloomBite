@@ -51,3 +51,18 @@ test("promotion redirects keep campaign context on the correct surface and rejec
     }
   }
 });
+
+test("checkout exposes only opaque request IDs issued by the API", async t => {
+  const request = {
+    method: "POST", nextUrl: new URL("/api/v1/account/orders", "https://web.example.test"),
+    headers: new Headers({ "X-Request-ID": "untrusted" }), cookies: new Map(),
+  };
+  let id = "0123456789abcdef0123456789abcdef";
+  t.mock.method(globalThis, "fetch", async (_, { headers }) => {
+    assert.equal(headers.get("X-Request-ID"), null);
+    return Response.json({}, { headers: { "X-Request-ID": id } });
+  });
+  assert.equal((await POST(request)).headers.get("X-Request-ID"), id);
+  id = "email@example.test";
+  assert.equal((await POST(request)).headers.get("X-Request-ID"), null);
+});
