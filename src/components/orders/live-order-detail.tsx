@@ -298,7 +298,7 @@ export function LiveOrderDetail({
                 )}
               </section>
 
-              <PaymentControls order={order} locale={locale} onUpdated={setOrder} />
+              <PaymentControls order={order} locale={locale} theme={theme} onUpdated={setOrder} />
 
               {order.delivery_code && (
                 <section className={styles.card}>

@@ -12,10 +12,11 @@ import styles from "./live-orders.module.css";
 type Props = {
   order: LiveOrder;
   locale: "ar" | "en";
+  theme: "light" | "dark";
   onUpdated: (order: LiveOrder) => void;
 };
 
-export function PaymentControls({ order, locale, onUpdated }: Props) {
+export function PaymentControls({ order, locale, theme, onUpdated }: Props) {
   const en = locale === "en";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -61,7 +62,7 @@ export function PaymentControls({ order, locale, onUpdated }: Props) {
   return (
     <section className={styles.card}>
       {awaiting && order.payment_url && /^\/api\/v1\/payments\/simulator\/[0-9a-f-]{36}$/.test(order.payment_url) && (
-        <a className={styles.primaryAction} href={order.payment_url} target="_blank" rel="noopener noreferrer">
+        <a className={styles.primaryAction} href={`${order.payment_url}?lang=${locale}&theme=${theme}`} target="_blank" rel="noopener noreferrer">
           {en ? "Continue payment" : "متابعة الدفع"}
         </a>
       )}

@@ -5,6 +5,7 @@ import { fetchOrdersList, fixture, prepareOrder, receiptId, setCart } from "./or
 async function electronicCheckout(page: Page) {
   await prepareOrder(page);
   await fixture(page, "payments-mixed");
+  await fixture(page, "simulator-on");
   await button(page, "Refresh quote").click();
   await button(page, "Review quote").click();
   await page.getByRole("radio", { name: /Electronic payment/ }).check();
@@ -14,8 +15,10 @@ async function hosted(page: Page, action: string) {
   const popup = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Continue payment" }).click();
   const provider = await popup;
+  await expect(provider).toHaveURL(/\/payments\/simulator\/[a-f0-9-]{36}\?lang=en&theme=light$/);
+  await expect(provider.getByRole("heading", { name: "Payment simulator" })).toBeVisible();
   await Promise.all([
-    provider.waitForResponse(response => response.request().method() === "POST" && response.status() === 200),
+    provider.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/session") && response.ok()),
     button(provider, action).click(),
   ]);
   await provider.close();
@@ -23,7 +26,44 @@ async function hosted(page: Page, action: string) {
 }
 
 test.afterEach(async ({ page }) => {
+  await fixture(page, "simulator-off");
   await fixture(page, "quote-reset");
+});
+
+test("hosted payment rechecks an uncertain write without replay and supports rollback", async ({ page }) => {
+  await electronicCheckout(page);
+  await button(page, "Place order").click();
+  const link = page.getByRole("link", { name: "Continue payment" });
+  await expect(link).toBeVisible();
+  const href = (await link.getAttribute("href"))!;
+  const provider = await page.context().newPage();
+  const requests: string[] = [];
+  await provider.route("**/api/v1/payments/simulator/*/session", async route => {
+    const method = route.request().method();
+    requests.push(method);
+    if (method === "POST") {
+      await route.fetch();
+      return route.abort("failed");
+    }
+    return route.continue();
+  });
+  await provider.goto(href);
+  await button(provider, "Approve").click();
+  await button(provider, "Check attempt").click();
+  await expect(provider.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(button(provider, "Approve")).toHaveCount(0);
+  expect(requests).toEqual(["GET", "POST", "GET"]);
+  await provider.reload();
+  await expect(provider.getByText("Approved", { exact: true })).toBeVisible();
+  await fixture(page, "simulator-off");
+  await provider.reload();
+  await expect(provider.getByRole("alert")).toContainText("Payment attempt unavailable");
+  await provider.goto(href);
+  await expect(provider).toHaveURL(new URL(href, page.url()).href);
+  await expect(provider.getByRole("heading", { name: "Payment simulator" })).toBeVisible();
+  await provider.close();
+  await button(page, "Check payment status").click();
+  await expect(page.getByText("Paid", { exact: true })).toBeVisible();
 });
 
 test("resumes a pending hosted payment from order history and confirms the receipt", async ({ page }) => {

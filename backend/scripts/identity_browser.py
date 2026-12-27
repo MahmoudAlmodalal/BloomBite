@@ -181,6 +181,9 @@ def change_fixture(request, action):
     if action in {"rollout-on", "rollout-off"}:
         settings.DASHBOARD_ROLLOUT_GROUPS = "onboarding" if action == "rollout-on" else ""
         return HttpResponse(status=204)
+    if action in {"simulator-on", "simulator-off"}:
+        settings.DASHBOARD_ROLLOUT_GROUPS = "payment_simulator" if action == "simulator-on" else ""
+        return HttpResponse(status=204)
 
     if action in {"payments-mixed", "payments-off", "quote-reset"}:
         settings.CASH_ON_DELIVERY_ENABLED = action != "payments-off"

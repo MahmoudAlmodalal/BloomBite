@@ -143,7 +143,7 @@ export function LiveConfirmation({ orderId, locale = "ar", theme = "light" }: Pr
               </dl>
             </section>
 
-            <PaymentControls order={order} locale={locale} onUpdated={setOrder} />
+            <PaymentControls order={order} locale={locale} theme={theme} onUpdated={setOrder} />
 
             <section className={styles.summary} aria-labelledby="order-items-title">
               <h2 id="order-items-title">{en ? "Receipt" : "الإيصال"}</h2>
