@@ -111,19 +111,26 @@ export function Profile({ user }: { user: Session }) {
         <button type="submit">{email ? (en ? "Verify email" : "تأكيد البريد") : (en ? "Send code" : "إرسال الرمز")}</button>
       </form>
     </details>
+    <details>
+      <summary>{en ? "Privacy and data retention" : "الخصوصية والاحتفاظ بالبيانات"}</summary>
+      <p>{en ? "We store your account details, profile photo, preferences, delivery address and instructions, order history, and access and audit records. There is no automatic deletion schedule." : "نحتفظ ببيانات حسابك وصورة الملف الشخصي والتفضيلات وعنوان التوصيل وتعليماته وسجل الطلبات وسجلات الوصول والتدقيق. لا يوجد جدول حذف تلقائي حاليًا."}</p>
+    </details>
     {closing ? <form method="post" onSubmit={event => {
       event.preventDefault();
       const password = new FormData(event.currentTarget).get("password");
       void run(async () => {
-        await api("account/close", { password }, user.id);
+        const result = await api<{ ok?: boolean }>("account/close", { password }, user.id);
+        if (result?.ok !== true) {
+          throw new RequestError(200, "closure_unconfirmed");
+        }
         try {
           sessionStorage.setItem("bloombite-closure-confirmed", String(Date.now()));
         } catch { /* Sign out even when storage is unavailable. */ }
         replaceSession(appRoot(user.language, user.theme) + "/sign-in");
-      });
+      }, en ? "Closure was not confirmed. Check your account before trying again." : "لم يُؤكَّد إغلاق الحساب. تحقق من حسابك قبل المحاولة مجددًا.");
     }}>
       <p id="closure-effects">{en ? "You'll lose access to all workspaces on every device. Closing your account doesn't cancel or refund outstanding orders. Ask support about them before closing. Your email stays reserved. We keep your account details, photo, preferences, access history and audit records." :
-        "ستفقد الوصول إلى جميع مساحات العمل على كل الأجهزة. لن تُلغى الطلبات المعلقة أو تُرد مبالغها تلقائيًا. تواصل مع الدعم بشأنها قبل الإغلاق. سيبقى بريدك محجوزًا، وسنحتفظ ببيانات حسابك وصورتك وتفضيلاتك وسجل الوصول والتدقيق."}</p>
+        "ستفقد الوصول إلى جميع مساحات العمل على كل الأجهزة. لن تُلغى الطلبات المعلقة أو تُرد مبالغها تلقائيًا. تواصل مع الدعم بشأنها قبل الإغلاق. سيبقى بريدك محجوزًا، وسنحتفظ ببيانات حسابك وصورتك وتفضيلاتك وسجل الوصول والتدقيق."} <a href={appRoot(user.language, user.theme) + "/orders"}>{en ? "Review your orders" : "مراجعة طلباتك"}</a></p>
       <label>{en ? "Confirm password" : "تأكيد كلمة المرور"}<input ref={closePassword} aria-describedby="closure-effects" type="password" name="password" required autoComplete="current-password" /></label>
       <button type="submit">{en ? "Confirm closure" : "تأكيد الإغلاق"}</button>
       <button type="button" onClick={() => { reset(); setClosing(false); }}>{en ? "Cancel" : "إلغاء"}</button>

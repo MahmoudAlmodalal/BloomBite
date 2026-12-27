@@ -22,6 +22,7 @@ const messages: Record<string, [string, string]> = {
   invalid_photo: ["Choose a valid JPEG, PNG or WebP up to 5 MB.", "اختر صورة JPEG أو PNG أو WebP حتى ٥ ميغابايت."],
   invalid_phone: ["Use 7 to 15 digits for your phone number.", "استخدم من ٧ إلى ١٥ رقمًا للهاتف."],
   already_enrolled: ["Already enrolled. Enter your authenticator code.", "سبق التسجيل. أدخل رمز تطبيق المصادقة."],
+  closure_unconfirmed: ["Closure was not confirmed. Check your account before trying again.", "لم يُؤكَّد إغلاق الحساب. تحقق من حسابك قبل المحاولة مجددًا."],
 };
 
 export function useAction(en: boolean, authenticated = false) {
