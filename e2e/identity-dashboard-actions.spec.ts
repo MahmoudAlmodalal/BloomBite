@@ -27,6 +27,34 @@ test("restaurant performance uses a scoped period and private download", async (
   const path = "/admin/finance/reports?start=2001-01-01&end=2001-02-01";
   await enter(page, "performance-agent", path);
   await expect(page.getByText("No results for this period")).toBeVisible();
+  const start = page.getByLabel("From (UTC)");
+  const downloadLink = page.getByRole("link", { name: "Download JSON" });
+  // Delay only the first dated request. The newer filter must win.
+  const held = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  await page.route("**/api/v1/staff/performance?*", async route => {
+    if (!route.request().url().includes("2001-01-02")) return route.continue();
+    started.resolve();
+    await held.promise;
+    await route.fulfill({ status: 503, json: { error: "unavailable" } });
+  });
+  try {
+    await start.fill("2001-01-02");
+    await button(page, "Apply").click();
+    await started.promise;
+    await expect(page).toHaveURL(/start=2001-01-02/);
+    await start.fill("2001-01-03");
+    await button(page, "Apply").click();
+    await expect(downloadLink).toHaveAttribute("href", /start=2001-01-03/);
+  } finally {
+    held.resolve();
+  }
+  await page.unrouteAll({ behavior: "wait" });
+  await expect(downloadLink).toHaveAttribute("href", /start=2001-01-03/);
+  await page.goBack();
+  await expect(start).toHaveValue("2001-01-02");
+  await page.goBack();
+  await expect(start).toHaveValue("2001-01-01");
   await page.reload();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download JSON" }).click();
@@ -63,8 +91,22 @@ test("settlements separate preparation, approval, payout recording and reconcili
   await enter(recorder, "payouts-agent", payoutPath);
   await recorder.getByLabel("Bank reference").fill("BANK-" + batch_id);
   await recorder.getByLabel("Evidence").fill("Bank confirmation");
-  await submit(recorder, "Record payout");
+  let writes = 0;
+  await recorder.route("**/api/v1/staff/payouts*", async route => {
+    if (route.request().method() !== "POST") return route.continue();
+    writes++;
+    const result = await route.fetch();
+    expect(result.ok()).toBe(true);
+    await route.abort("failed");
+  });
+  recorder.once("dialog", dialog => dialog.accept());
+  await button(recorder, "Record payout").click();
+  await expect(recorder.getByText("Check the latest record before submitting again.")).toBeVisible();
+  await expect(button(recorder, "Record payout")).toBeDisabled();
+  await button(recorder, "Reload").click();
   await expect(recorder.getByText(/Bank confirmation/)).toBeVisible();
+  await expect(button(recorder, "Record payout")).toHaveCount(0);
+  expect(writes).toBe(1);
   await recorder.close();
   const checker = await browser.newPage();
   await enter(checker, "payouts-reviewer", payoutPath);

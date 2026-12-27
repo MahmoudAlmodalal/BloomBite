@@ -118,12 +118,16 @@ test("finance accountant traces ledger entries, follows history links, exports J
   expect(sampleOrder).toBeTruthy();
   {
     const targetHref = `/admin/finance/history?order=${sampleOrder.order_id}#payments`;
+    await page.route("**/api/v1/staff/finance-history?*", route =>
+      route.fulfill({ status: 503, json: { error: "unavailable" } }), { times: 1 });
     await page.locator(`a[href="${targetHref}"]`).first().click();
     await expect(page).toHaveURL(targetHref);
+    await expect(page.getByRole("heading", { name: "Unable to load finance history" })).toBeVisible();
+    await button(page, "Retry").click();
     await expect(
       page.getByRole("heading", { level: 1, name: new RegExp(sampleOrder.order_reference) }),
     ).toBeVisible();
-    expect(historyGets.length).toBeGreaterThanOrEqual(1);
+    expect(historyGets).toHaveLength(2);
     await page.reload();
     await expect(
       page.getByRole("heading", { level: 1, name: new RegExp(sampleOrder.order_reference) }),
