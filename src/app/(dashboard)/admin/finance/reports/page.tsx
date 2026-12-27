@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { paymentStatusLabel, type PaymentStatus } from "@/lib/live-orders";
 import { useRouter, useSearchParams } from "next/navigation";
 import createClient from "openapi-fetch";
 import { Suspense, useEffect, useState } from "react";
 import type { components, paths } from "@/lib/api.generated";
 import { useAdminShell } from "@/components/dashboard/admin-shell";
 import { DataTable, FilterBar, FilterField, LtrValue, Money, StatusBadge } from "@/components/dashboard";
-import { historyLabel } from "../history/history-view";
+import { historyLabel } from "@/components/dashboard/finance-labels";
 import { AccessDeniedState, ErrorRetryState, LoadingState } from "@/components/dashboard/feedback";
 import styles from "@/components/dashboard/shell-views.module.css";
 import base from "@/components/dashboard/dashboard.module.css";
@@ -174,7 +175,7 @@ function Performance() {
         {data.exceptions.length > 0 && <section className={base.surfaceCard}>
           <h2>{en ? "Exceptions" : "الاستثناءات"}</h2>
           {data.exceptions.map((r, i) => <p key={i}>
-            <Link className={styles.utilityLink} href={drill({ order_id: r.order_id })}>{r.order_reference}</Link>
+            <Link className={styles.utilityLink} href={drill({ order_id: r.order_id })}><LtrValue>{r.order_reference}</LtrValue></Link>
             {" "}{exceptionLabels[r.code][lang]} {label(r.reason)} <LtrValue>{r.entry_reference}</LtrValue>{" "}
             <Money value={r.amount} currency={r.currency} />
           </p>)}
@@ -182,7 +183,7 @@ function Performance() {
         {order && <section className={base.surfaceCard}>
           <h2><LtrValue>{order.order.reference}</LtrValue></h2>
           <Money value={order.order.total} currency={order.order.currency} />
-          <p>{label(order.order.order_status)} · {label(order.order.payment_status)} · {payout(order.order)}</p>
+          <p>{label(order.order.order_status)} · {paymentStatusLabel(order.order.payment_status as PaymentStatus, en ? "en" : "ar")} · {payout(order.order)}</p>
           {order.order.terms_snapshot?.commission_rate_percent && <p>{en ? "Frozen commission" : "العمولة عند الطلب"}{" "}
             <LtrValue>{order.order.terms_snapshot.commission_rate_percent}%</LtrValue></p>}
           <h3>{en ? "Order timeline" : "سجل الطلب"}</h3>

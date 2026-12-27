@@ -6,7 +6,7 @@ import { useAdminShell } from "@/components/dashboard/admin-shell";
 import { Command, dashboard, useQueue } from "@/components/dashboard/command";
 import { AccessDeniedState, ErrorRetryState, LoadingState, LtrValue, Money } from "@/components/dashboard";
 import { Button } from "@/components/ui/button";
-import { historyLabel } from "../history/history-view";
+import { historyLabel } from "@/components/dashboard/finance-labels";
 import base from "@/components/dashboard/dashboard.module.css";
 import styles from "@/components/dashboard/shell-views.module.css";
 

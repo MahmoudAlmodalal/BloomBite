@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { paymentStatusLabel, type PaymentStatus } from "@/lib/live-orders";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import createClient from "openapi-fetch";
 import type { components, paths } from "@/lib/api.generated";
-import { historyLabel } from "../../admin/finance/history/history-view";
+import { historyLabel } from "@/components/dashboard/finance-labels";
 import { useWorkspaceShell, AccessDeniedState, DataTable, FilterBar, FilterField,
   LoadingState, ErrorRetryState, LtrValue, Money } from "@/components/dashboard";
 import base from "@/components/dashboard/dashboard.module.css";
@@ -29,7 +30,7 @@ function OrderDetails({ data, en }: { data: components["schemas"]["RestaurantSta
   return <>
     <h2><LtrValue>{order.reference}</LtrValue></h2>
     <p>{en ? data.restaurant.name_en : data.restaurant.name_ar} · {label(order.order_status)}</p>
-    <p><Money value={order.total} currency={order.currency} /> · {label(order.payment_method)} · {label(order.payment_status)}</p>
+    <p><Money value={order.total} currency={order.currency} /> · {label(order.payment_method)} · {paymentStatusLabel(order.payment_status as PaymentStatus, en ? "en" : "ar")}</p>
     <h3>{en ? "Clearance" : "حالة التحقق"}</h3>
     <p>{en ? "Cash verified" : "التحقق من النقد"} · {yesNo(clearance.cash_verified)}</p>
     <p>{en ? "Provider verified" : "التحقق من المزوّد"} · {yesNo(clearance.provider_verified)}</p>
@@ -39,7 +40,7 @@ function OrderDetails({ data, en }: { data: components["schemas"]["RestaurantSta
     {terms && <>
       <h3>{en ? "Frozen checkout terms" : "الشروط عند إتمام الطلب"}</h3>
       <LtrValue>{terms.captured_at}</LtrValue>
-      <p>{en ? "Commission basis and rate" : "أساس ونسبة العمولة"} · <LtrValue>{terms.commission_basis}</LtrValue>{" "}
+      <p>{en ? "Commission basis and rate" : "أساس ونسبة العمولة"} · {label(terms.commission_basis)}{" "}
         {terms.commission_rate_percent !== null && <LtrValue>{terms.commission_rate_percent}%</LtrValue>}</p>
       <p>{en ? "Discount funding" : "تمويل الخصم"} · {label(terms.discount_funding)}{" "}
         {terms.discount_platform_share_percent !== null && <>{en ? "Platform share" : "حصة المنصة"}{" "}
@@ -165,7 +166,7 @@ function StatementPage() {
           emptyState={<h2>{en ? "No entries in this period" : "لا توجد قيود في هذه الفترة"}</h2>}
           columns={[
             { key: "order", header: labels.reference[lang], cell: r =>
-              <Link className={styles.utilityLink} href={drill(r.order_id)}>{r.order_reference}</Link> },
+              <Link className={styles.utilityLink} href={drill(r.order_id)}><LtrValue>{r.order_reference}</LtrValue></Link> },
             { key: "date", header: en ? "Posted" : "تاريخ القيد", cell: r => <LtrValue>{r.posted_at}</LtrValue> },
             { key: "kind", header: en ? "Type" : "النوع", cell: r => historyLabel(r.kind, en) },
             { key: "reference", header: en ? "Entry reference" : "مرجع القيد", cell: r => <LtrValue>{r.entry_reference}</LtrValue> },
@@ -178,7 +179,7 @@ function StatementPage() {
             { key: "net", header: en ? "Net payable" : "صافي المستحق", cell: r => <Money value={r.net_payable} currency={r.currency}/> },
           ]} />
         {data.unposted_held_orders.map(item => <p key={item.order_id}>
-          <Link className={styles.utilityLink} href={drill(item.order_id)}>{item.order_reference}</Link>
+          <Link className={styles.utilityLink} href={drill(item.order_id)}><LtrValue>{item.order_reference}</LtrValue></Link>
           {" "}{historyLabel(item.hold_reason, en)} <Money value={item.total} currency={item.currency}/>
         </p>)}
         {"page" in data && <nav className={styles.compactActions}>
