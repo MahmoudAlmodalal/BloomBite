@@ -116,14 +116,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read approved delivery zones and mode options for the active restaurant owner
-         * @description Restaurant owner access only. Accepts browser cookie sessions or native bearer tokens. Requires matching grant_id as the sole query parameter and enforces optional X-Identity-ID header validation. Returns only enabled zones for the active restaurant that have at least one available delivery option in configured catalog currencies. All responses are private and never cached.
+         * Read approved delivery zones and mode options for the active restaurant owner or manager
+         * @description Restaurant owner or manager access only. Accepts browser cookie sessions or native bearer tokens. Requires matching grant_id as the sole query parameter and enforces optional X-Identity-ID header validation. Returns only enabled zones for the active restaurant that have at least one available delivery option in configured catalog currencies. All responses are private and never cached.
          */
         get: operations["getWorkspaceDelivery"];
         put?: never;
         /**
-         * Save the restaurant owner's delivery mode selection for an approved zone
-         * @description Restaurant owner access only. Accepts browser cookie sessions (requiring a valid Django X-CSRFToken header from GET /api/v1/auth/csrf; missing/invalid CSRF returns Django's 403 HTML failure response) or native bearer tokens. Requires grant_id, zone_id, revision, and mode in the JSON body with no URL query parameters. Enforces optimistic concurrency on revision; stale revisions return 409 delivery_changed, and disabled, unconfigured, or unknown string modes return 409 delivery_unavailable. Setting mode to empty string stops delivery for the zone. All responses are private and never cached.
+         * Save an owner or manager delivery mode selection for an approved zone
+         * @description Restaurant owner or manager access only. Accepts browser cookie sessions (requiring a valid Django X-CSRFToken header from GET /api/v1/auth/csrf; missing/invalid CSRF returns Django's 403 HTML failure response) or native bearer tokens. Requires grant_id, zone_id, revision, and mode in the JSON body with no URL query parameters. Enforces optimistic concurrency on revision; stale revisions return 409 delivery_changed, and disabled, unconfigured, or unknown string modes return 409 delivery_unavailable. Setting mode to empty string stops delivery for the zone. All responses are private and never cached.
          */
         post: operations["selectWorkspaceDelivery"];
         delete?: never;
@@ -6558,7 +6558,7 @@ export interface operations {
     getWorkspaceDelivery: {
         parameters: {
             query: {
-                /** @description Active restaurant owner grant ID matching the current login session. */
+                /** @description Active restaurant owner or manager grant ID matching the current login session. */
                 grant_id: number;
             };
             header?: {
@@ -6609,7 +6609,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Non-owner role, non-restaurant workspace, or grant mismatch */
+            /** @description Insufficient restaurant role, non-restaurant workspace, or grant mismatch */
             403: {
                 headers: {
                     /** @description Private response that must never be stored in any cache. */
@@ -6724,7 +6724,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Non-owner role, non-restaurant workspace, grant mismatch, or invalid CSRF token */
+            /** @description Insufficient restaurant role, non-restaurant workspace, grant mismatch, or invalid CSRF token */
             403: {
                 headers: {
                     /** @description Private response that must never be stored in any cache. */

@@ -202,9 +202,10 @@ export function DeliveryZonesEditor({
   accountHref?: string;
 }) {
   const en = user.language === "en";
-  const isOwner = grant.role === "restaurant" && grant.member_role === "owner";
+  const canSelectMode = grant.role === "restaurant" &&
+    (grant.member_role === "owner" || grant.member_role === "manager");
 
-  const [phase, setPhase] = useState<LoadPhase>(isOwner ? "loading" : "denied");
+  const [phase, setPhase] = useState<LoadPhase>(canSelectMode ? "loading" : "denied");
   const [zones, setZones] = useState<DeliveryZone[]>([]);
   const [loadErrorCode, setLoadErrorCode] = useState<string | undefined>(undefined);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -227,17 +228,17 @@ export function DeliveryZonesEditor({
 
   const reloadZones = useCallback(
     (preserveBanner = false) => {
-      if (!isOwner) return;
+      if (!canSelectMode) return;
       if (!preserveBanner) clearFeedback();
       setLoadErrorCode(undefined);
       setPhase("loading");
       setRefreshTick(tick => tick + 1);
     },
-    [isOwner, clearFeedback],
+    [canSelectMode, clearFeedback],
   );
 
   useEffect(() => {
-    if (!isOwner) return;
+    if (!canSelectMode) return;
     let active = true;
     const seq = ++loadSeqRef.current;
 
@@ -269,11 +270,11 @@ export function DeliveryZonesEditor({
       active = false;
       loadSeqRef.current += 1;
     };
-  }, [isOwner, grant.id, user.id, refreshTick]);
+  }, [canSelectMode, grant.id, user.id, refreshTick]);
 
   const handleSave = useCallback(
     async (zone: DeliveryZone, mode: DeliveryZoneMode) => {
-      if (!isOwner || savingRef.current) return;
+      if (!canSelectMode || savingRef.current) return;
       savingRef.current = true;
       clearFeedback();
       setBusy(true);
@@ -380,18 +381,18 @@ export function DeliveryZonesEditor({
         setBusy(false);
       }
     },
-    [isOwner, grant.id, user.id, en, clearFeedback],
+    [canSelectMode, grant.id, user.id, en, clearFeedback],
   );
 
   if (phase === "denied") {
     return (
       <AccessDeniedState
-        title={en ? "Owner access required" : "تتطلب صلاحية المالك"}
+        title={en ? "Owner or manager access required" : "تتطلب صلاحية المالك أو المدير"}
         code={loadErrorCode ?? "403"}
         description={
           en
-            ? "Only the restaurant owner can manage delivery area selections for this restaurant."
-            : "يمكن لمالك المطعم فقط إدارة اختيارات مناطق التوصيل لهذا المطعم."
+            ? "Only owners and managers can select an approved delivery mode."
+            : "يمكن لمالك المطعم أو مديره فقط اختيار طريقة توصيل معتمدة."
         }
         action={
           <div className={shellStyles.compactActions}>

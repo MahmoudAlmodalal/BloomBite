@@ -578,8 +578,8 @@ export function DeliveryZonesPanel({
           </div>
           <p className={styles.muted}>
             {en
-              ? "Zone edges are included. Higher priorities win where zones overlap. Owners select a mode for each enabled zone."
-              : "تُحتسب حدود المنطقة ضمنها. تُطبق الأولوية الأعلى عند التداخل. يختار المالك طريقة التوصيل لكل منطقة مفعّلة."}
+              ? "Zone edges are included. Higher priorities win where zones overlap. Owners and managers select a mode for each enabled zone."
+              : "تُحتسب حدود المنطقة ضمنها. تُطبق الأولوية الأعلى عند التداخل. يختار المالك أو المدير طريقة التوصيل لكل منطقة مفعّلة."}
           </p>
 
           {payload.zones.map(zone => (

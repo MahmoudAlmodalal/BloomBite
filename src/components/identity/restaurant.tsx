@@ -144,7 +144,7 @@ export function RestaurantWorkspace({ user, grant }: WorkspaceProps) {
       </nav>}
       {feedback}
     </form>}
-    {owner && <DeliveryAreas user={user} grant={grant} />}
+    {(owner || grant.member_role === "manager") && <DeliveryAreas user={user} grant={grant} />}
     {owner && <Team user={user} grant={grant} />}
   </section>;
 }

@@ -100,63 +100,66 @@ test("owner manages delivery areas on /workspace/zones with bounded fetches and 
   await expect(page.getByText("Delivery saved.")).toBeVisible();
 });
 
-test("owner toggle reflects in live checkout coverage for eligible and ineligible addresses", async ({
-  page,
-}) => {
-  await signIn(page, "menu-owner@example.test");
-  await button(page, "Restaurant · Samboro Ramen").click();
-  await expect(page.getByRole("link", { name: "Workspace overview" })).toBeVisible();
-  const session = await (await page.request.get("/api/v1/auth/session")).json();
-  const grant = session.grants.find((item: { id: number }) => item.id === session.grant_id);
-  const restaurantId: string = grant.restaurant_id;
-
-  await page.goto("/workspace/zones");
-  const harbor = page.getByRole("combobox", { name: "Harbor" });
-  await expect(harbor).toHaveValue("platform");
-
-  expect(await confirmAndCheckCoverage(page, restaurantId, "31.5", "34.5")).toMatchObject({
-    eligible: true,
-    mode: "platform",
-    fee: "8.50",
-    minimum_subtotal: "35.00",
-    currency: "ILS",
-  });
-  expect(await confirmAndCheckCoverage(page, restaurantId, "33.5", "34.5")).toEqual({
-    eligible: false,
-  });
-
-  await harbor.selectOption("");
-  await button(page, "Save delivery").click();
-  await expect(page.getByText("Delivery saved.")).toBeVisible();
-  expect(await confirmAndCheckCoverage(page, restaurantId, "31.5", "34.5")).toEqual({
-    eligible: false,
-  });
-
-  await harbor.selectOption("platform");
-  await button(page, "Save delivery").click();
-  await expect(page.getByText("Delivery saved.")).toBeVisible();
-  expect(await confirmAndCheckCoverage(page, restaurantId, "31.5", "34.5")).toMatchObject({
-    eligible: true,
-    mode: "platform",
-  });
-});
-
-for (const email of ["quote-manager@example.test", "quote-kitchen@example.test"]) {
-  test(`restricted role ${email} is denied /workspace/zones without calling delivery API`, async ({
+for (const role of ["owner", "manager"]) {
+  test(`${role} toggle reflects in live checkout coverage for eligible and ineligible addresses`, async ({
     page,
   }) => {
-    await signIn(page, email);
-    await button(page, "Restaurant · Quote Cafe").click();
+    await signIn(page, `menu-${role}@example.test`);
+    await button(page, "Restaurant · Samboro Ramen").click();
     await expect(page.getByRole("link", { name: "Workspace overview" })).toBeVisible();
+    const session = await (await page.request.get("/api/v1/auth/session")).json();
+    const grant = session.grants.find((item: { id: number }) => item.id === session.grant_id);
+    const restaurantId: string = grant.restaurant_id;
 
-    let deliveryCalls = 0;
-    page.on("request", request => {
-      if (request.url().includes("/api/v1/workspace/delivery")) deliveryCalls += 1;
+    await expect(page.getByRole("combobox", { name: "Harbor" })).toBeVisible();
+    if (role === "manager") await expect(page.getByLabel("Team email")).toHaveCount(0);
+    await page.goto("/workspace");
+    await page.locator('a[href="/workspace/zones"]').click();
+    const harbor = page.getByRole("combobox", { name: "Harbor" });
+    await expect(harbor).toHaveValue("platform");
+
+    expect(await confirmAndCheckCoverage(page, restaurantId, "31.5", "34.5")).toMatchObject({
+      eligible: true,
+      mode: "platform",
+      fee: "8.50",
+      minimum_subtotal: "35.00",
+      currency: "ILS",
+    });
+    expect(await confirmAndCheckCoverage(page, restaurantId, "33.5", "34.5")).toEqual({
+      eligible: false,
     });
 
-    await page.goto("/workspace/zones");
-    await expect(page.getByRole("heading", { name: "Owner access required" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Cafe" })).toHaveCount(0);
-    expect(deliveryCalls).toBe(0);
+    await harbor.selectOption("");
+    await button(page, "Save delivery").click();
+    await expect(page.getByText("Delivery saved.")).toBeVisible();
+    expect(await confirmAndCheckCoverage(page, restaurantId, "31.5", "34.5")).toEqual({
+      eligible: false,
+    });
+
+    await harbor.selectOption("platform");
+    await button(page, "Save delivery").click();
+    await expect(page.getByText("Delivery saved.")).toBeVisible();
+    expect(await confirmAndCheckCoverage(page, restaurantId, "31.5", "34.5")).toMatchObject({
+      eligible: true,
+      mode: "platform",
+    });
   });
 }
+
+test("kitchen is denied /workspace/zones without calling the delivery API", async ({
+  page,
+}) => {
+  await signIn(page, "quote-kitchen@example.test");
+  await button(page, "Restaurant · Quote Cafe").click();
+  await expect(page.getByRole("link", { name: "Workspace overview" })).toBeVisible();
+
+  let deliveryCalls = 0;
+  page.on("request", request => {
+    if (request.url().includes("/api/v1/workspace/delivery")) deliveryCalls += 1;
+  });
+
+  await page.goto("/workspace/zones");
+  await expect(page.getByRole("heading", { name: "Owner or manager access required" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Cafe" })).toHaveCount(0);
+  expect(deliveryCalls).toBe(0);
+});

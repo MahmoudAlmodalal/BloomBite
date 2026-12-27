@@ -73,8 +73,8 @@ def test_workspace_delivery_sets_no_store_and_rejects_bad_queries_and_identity_m
     assert _validate_response(client.delete(URL), "get", 405) == {"error": "method_not_allowed"}
 
 
-@pytest.mark.parametrize("role", ["manager", "kitchen"])
-def test_non_owner_restaurant_roles_are_denied(role):
+def test_kitchen_is_denied():
+    role = "kitchen"
     place = restaurant("scoped")
     _, (staff, staff_grant) = member(f"{role}@example.com", place, role)
     zone = area(place)
@@ -134,7 +134,8 @@ def test_cookie_post_enforces_csrf_and_leaves_coverage_unchanged():
     }
 
 
-def test_foreign_edit_and_invalid_mode_leave_saved_coverage_unchanged():
+@pytest.mark.parametrize("role", ["owner", "manager"])
+def test_foreign_edit_and_invalid_mode_leave_saved_coverage_unchanged(role):
     first = restaurant("alpha")
     second = restaurant("beta")
     first.is_visible = True
@@ -142,7 +143,7 @@ def test_foreign_edit_and_invalid_mode_leave_saved_coverage_unchanged():
     first.save(update_fields=["is_visible"])
     second.save(update_fields=["is_visible"])
 
-    _, (client, grant) = member("owner-alpha@example.com", first, "owner")
+    _, (client, grant) = member("member-alpha@example.com", first, role)
     own_zone = area(first, name="Alpha Zone")
     other_zone = DeliveryZone.objects.create(
         restaurant=second,

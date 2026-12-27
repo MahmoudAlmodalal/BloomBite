@@ -158,9 +158,9 @@ paths:
   /workspace/delivery:
     get:
       operationId: getWorkspaceDelivery
-      summary: Read approved delivery zones and mode options for the active restaurant owner
+      summary: Read approved delivery zones and mode options for the active restaurant owner or manager
       description: >-
-        Restaurant owner access only. Accepts browser cookie sessions or native bearer tokens.
+        Restaurant owner or manager access only. Accepts browser cookie sessions or native bearer tokens.
         Requires matching grant_id as the sole query parameter and enforces optional X-Identity-ID
         header validation. Returns only enabled zones for the active restaurant that have at least
         one available delivery option in configured catalog currencies. All responses are private
@@ -176,7 +176,7 @@ paths:
         - name: grant_id
           in: query
           required: true
-          description: Active restaurant owner grant ID matching the current login session.
+          description: Active restaurant owner or manager grant ID matching the current login session.
           schema: {type: integer, minimum: 1}
       responses:
         '200':
@@ -226,7 +226,7 @@ paths:
                 properties:
                   error: {type: string, const: unauthorized}
         '403':
-          description: Non-owner role, non-restaurant workspace, or grant mismatch
+          description: Insufficient restaurant role, non-restaurant workspace, or grant mismatch
           headers:
             Cache-Control:
               description: Private response that must never be stored in any cache.
@@ -295,9 +295,9 @@ paths:
                   error: {type: string, const: too_large}
     post:
       operationId: selectWorkspaceDelivery
-      summary: Save the restaurant owner's delivery mode selection for an approved zone
+      summary: Save an owner or manager delivery mode selection for an approved zone
       description: >-
-        Restaurant owner access only. Accepts browser cookie sessions (requiring a valid Django
+        Restaurant owner or manager access only. Accepts browser cookie sessions (requiring a valid Django
         X-CSRFToken header from GET /api/v1/auth/csrf; missing/invalid CSRF returns Django's 403
         HTML failure response) or native bearer tokens. Requires grant_id, zone_id, revision, and
         mode in the JSON body with no URL query parameters. Enforces optimistic concurrency on
@@ -370,7 +370,7 @@ paths:
                 properties:
                   error: {type: string, const: unauthorized}
         '403':
-          description: Non-owner role, non-restaurant workspace, grant mismatch, or invalid CSRF token
+          description: Insufficient restaurant role, non-restaurant workspace, grant mismatch, or invalid CSRF token
           headers:
             Cache-Control:
               description: Private response that must never be stored in any cache.

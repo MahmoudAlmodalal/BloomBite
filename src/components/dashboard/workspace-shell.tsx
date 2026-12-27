@@ -368,10 +368,10 @@ function WorkspaceShellInner({ children, promotions }: WorkspaceShellProps) {
           ["menu", "Menu and service", "القائمة والخدمة"],
           ["kitchen", "Kitchen", "المطبخ"],
           ...(scope.member_role === "owner" || scope.member_role === "manager"
-            ? [["statements", "Restaurant statements", "كشوف حساب المطعم"]]
-            : []),
-          ...(scope.member_role === "owner"
-            ? [["zones", "Delivery zones", "مناطق التوصيل"]]
+            ? [
+                ["statements", "Restaurant statements", "كشوف حساب المطعم"],
+                ["zones", "Delivery zones", "مناطق التوصيل"],
+              ]
             : []),
           ...(scope.member_role === "owner" && promotions
             ? [["promotions", "Promotions", "العروض"]]

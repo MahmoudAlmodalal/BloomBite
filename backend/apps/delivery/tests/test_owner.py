@@ -31,9 +31,10 @@ def area(place, name="Market", priority=1, enabled=True):
     return zone
 
 
-def test_only_available_options_in_the_selected_restaurant():
+@pytest.mark.parametrize("role", ["manager", "owner"])
+def test_only_available_options_in_the_selected_restaurant(role):
     place = restaurant("first")
-    _, (client, grant) = member("owner@example.com", place, "owner")
+    _, (client, grant) = member("authorized@example.com", place, role)
     zone = area(place)
     area(place, "Valley", 2, enabled=False)
     area(restaurant("second"), "Harbor")
@@ -59,9 +60,10 @@ def test_only_available_options_in_the_selected_restaurant():
     }
 
 
-def test_owner_saves_an_approved_selection_and_can_stop_serving_the_area():
+@pytest.mark.parametrize("role", ["manager", "owner"])
+def test_save_an_approved_selection_and_stop_serving_the_area(role):
     place = restaurant("first")
-    _, (client, grant) = member("owner@example.com", place, "owner")
+    _, (client, grant) = member("authorized@example.com", place, role)
     zone = area(place)
     data = {"grant_id": grant, "zone_id": zone.pk, "revision": 1, "mode": "merchant"}
     result = post(client, WORKSPACE, **data)
@@ -74,15 +76,16 @@ def test_owner_saves_an_approved_selection_and_can_stop_serving_the_area():
     assert stopped.json()["zones"][0]["selected_mode"] == ""
 
 
-def test_only_current_owner_can_choose_enabled_terms_for_own_restaurant():
+@pytest.mark.parametrize("role", ["manager", "owner"])
+def test_only_current_authorized_members_can_choose_approved_modes_for_their_restaurant(role):
     place = restaurant("first")
-    user, (client, grant) = member("owner@example.com", place, "owner")
-    _, (staff, manager) = member("staff@example.com", place, "manager")
+    user, (client, grant) = member("authorized@example.com", place, role)
+    _, (staff, kitchen) = member("staff@example.com", place, "kitchen")
     zone = area(place)
     other = area(restaurant("second"))
     data = {"grant_id": grant, "zone_id": zone.pk, "revision": 1, "mode": "merchant"}
-    assert staff.get(URL, {"grant_id": manager}).status_code == 403
-    assert post(staff, WORKSPACE, **(data | {"grant_id": manager})).status_code == 403
+    assert staff.get(URL, {"grant_id": kitchen}).status_code == 403
+    assert post(staff, WORKSPACE, **(data | {"grant_id": kitchen})).status_code == 403
     assert post(client, WORKSPACE, **(data | {"zone_id": other.pk})).status_code == 404
     for extra in ({"fee": 0}, {"south": 0}, {"zone_id": True}, {"revision": True}, {"mode": []}):
         assert post(client, WORKSPACE, **(data | extra)).status_code == 400
@@ -93,9 +96,10 @@ def test_only_current_owner_can_choose_enabled_terms_for_own_restaurant():
     assert post(client, WORKSPACE, **data).status_code == 401
 
 
-def test_stale_owner_cannot_override_operator_changes_or_switch_to_a_fallback():
+@pytest.mark.parametrize("role", ["manager", "owner"])
+def test_stale_member_cannot_override_operator_changes_or_switch_to_a_fallback(role):
     place = restaurant("first")
-    _, (client, grant) = member("owner@example.com", place, "owner")
+    _, (client, grant) = member("authorized@example.com", place, role)
     zone = area(place)
     data = {"grant_id": grant, "zone_id": zone.pk, "revision": 1, "mode": "merchant"}
     assert post(client, WORKSPACE, **data).status_code == 200

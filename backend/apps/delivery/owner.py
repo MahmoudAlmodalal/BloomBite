@@ -1,4 +1,4 @@
-"""Owners can choose a mode but never change the operator's terms."""
+"""Restaurant owners and managers may select only operator-approved modes."""
 
 from django.db import transaction
 from django.db.models import Prefetch
@@ -72,7 +72,7 @@ def _save(request, restaurant_id):
 @endpoint(method=("GET", "POST"), access="restaurant")
 @transaction.atomic
 def delivery_options(request):
-    denied = require_scope(request, "owner")
+    denied = require_scope(request, "manager")
     if denied is not None:
         return denied
     restaurant_id = request.login_session.grant.restaurant_id
