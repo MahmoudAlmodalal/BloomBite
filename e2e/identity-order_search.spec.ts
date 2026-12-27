@@ -125,14 +125,14 @@ test("operations agent searches orders, inspects timeline and case reports, retu
   await expect(page).toHaveURL(/has_case=yes/);
 
   // Timeline shows events, stages, actors, and embedded case report.
-  await expect(page.getByText(withCase.cases[0].details)).toBeVisible();
-  await expect(page.getByRole("article").filter({ hasText: withCase.cases[0].details })
-    .getByText(withCase.cases[0].reported_by_email, { exact: true })).toBeVisible();
+  const report = page.getByRole("article").filter({ hasText: withCase.cases[0].details });
+  await expect(report.getByText(withCase.cases[0].details, { exact: true })).toBeVisible();
+  await expect(report.getByText(withCase.cases[0].reported_by_email, { exact: true })).toBeVisible();
 
   // Reload timeline and confirm persistence.
   await page.reload();
-  await expect(page.getByText(withCase.reference)).toBeVisible();
-  await expect(page.getByText(withCase.cases[0].details)).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(withCase.reference) })).toBeVisible();
+  await expect(report.getByText(withCase.cases[0].details, { exact: true })).toBeVisible();
 
   // Return to filtered list and confirm safe GET filter preserved.
   await page.getByRole("link", { name: /Back to orders|العودة إلى الطلبات/ }).click();

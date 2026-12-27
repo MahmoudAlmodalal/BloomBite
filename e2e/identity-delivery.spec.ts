@@ -68,7 +68,7 @@ test("bootstrap, second factor, invitation, workspace isolation and remote revoc
   const owner = await browser.newPage();
   await signIn(owner, "menu-owner@example.test");
   await owner.getByRole("button", { name: /Restaurant · Samboro/ }).click();
-  await expect(owner.getByText(/^Members · \d+$/)).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Restaurant · Samboro Ramen" })).toBeVisible();
   const { member_count: before } = await (await owner.request.get("/api/v1/workspace")).json();
   expect(before).toBeGreaterThanOrEqual(3);
   await owner.close();
