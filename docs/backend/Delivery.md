@@ -7,7 +7,7 @@ Apply the Django migrations before starting the clients. Use the same Django ser
 1. In the staff console, open the restaurant and select **Delivery zones and fees**. Operations staff can configure a rectangular area using south, north, west and east coordinates in decimal degrees.
 2. Assign a distinct priority within the restaurant. A point on an edge qualifies. The highest priority among matching active selections wins.
 3. Enable the area and approve each allowed mode with a fixed fee, minimum subtotal and currency from `CATALOG_CURRENCIES`. Amounts use two decimal places.
-4. In the restaurant workspace, an owner or manager selects one approved mode per area under **Delivery areas**. New areas start without a selection. Disabling an area or selected mode clears the selection. Re-enabling requires a fresh owner choice.
+4. In the restaurant workspace, an owner or manager selects one approved mode per area under **Delivery areas**. New areas start without a selection. Disabling an area or selected mode clears the selection. When service resumes, an owner or manager must choose an approved mode again.
 
 ## Finding a point
 

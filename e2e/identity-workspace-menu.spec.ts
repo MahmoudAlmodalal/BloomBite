@@ -83,7 +83,8 @@ test("owner edits price, adds option, pauses and resumes via /workspace/menu ver
     await page.reload();
     await expect(page.getByText("Ordering paused.", { exact: true })).toBeVisible();
     await guest.goto(`/en/restaurants/${slug}`);
-    await expect(guest.getByText("Ordering paused")).toBeVisible();
+    const pauseNotice = guest.getByRole("main").getByText("Ordering paused", { exact: true });
+    await expect(pauseNotice).toBeVisible();
     await guest.goto("/en/cart");
     await guest.reload();
     await guest.getByRole("link", { name: "Edit choices" }).click();
@@ -95,7 +96,8 @@ test("owner edits price, adds option, pauses and resumes via /workspace/menu ver
     await expect(button(page, "Pause ordering")).toBeVisible();
     await guest.goto(`/en/restaurants/${slug}`);
     await guest.reload();
-    await expect(guest.getByText("Ordering paused")).toHaveCount(0);
+    await expect(guest.getByRole("link", { name: "Crispy Chicken Wings" })).toBeVisible();
+    await expect(pauseNotice).toHaveCount(0);
 
     // Restore original menu state cleanly.
     await button(page, "Edit menu").click();
