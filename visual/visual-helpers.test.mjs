@@ -135,3 +135,12 @@ test("isVisualMutationEnabled is strictly opt-in and MUTATION_CSS is non-empty",
   assert.equal(isVisualMutationEnabled({ VISUAL_REGRESSION_MUTATION: "1" }), true);
   assert.ok(MUTATION_CSS.includes("!important"));
 });
+
+test("additional screen fixtures are scoped to exact GET paths", () => {
+  const record = { currency: "ILS", total: "54.25" };
+  const options = { lang: "ar", theme: "light", resources: { "/staff/finance-history": record } };
+  assert.deepEqual(resolveVisualApiRoute("/api/v1/staff/finance-history", options), { status: 200, body: record });
+  assert.equal(resolveVisualApiRoute("/api/v1/staff/finance-history", options, "POST").status, 500);
+  assert.equal(resolveVisualApiRoute("/api/v1/staff/finance-history/extra", options).status, 500);
+  assert.equal(resolveVisualApiRoute("/api/v1/staff/finance-history", VIEW_MATRIX[0]).status, 500);
+});

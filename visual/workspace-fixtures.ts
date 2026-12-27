@@ -82,7 +82,7 @@ export function createWorkspaceSession({
   };
 }
 
-function createWorkspaceScope({ lang, role }: Pick<WorkspaceVisualRouteOptions, "lang" | "role">) {
+export function createWorkspaceScope({ lang, role }: Pick<WorkspaceVisualRouteOptions, "lang" | "role">) {
   const grants = createWorkspaceGrants(lang);
   const active = grants.find(grant => grant.role === role)!;
   return role === "restaurant" ? { ...active, member_count: 3 } : { ...active };

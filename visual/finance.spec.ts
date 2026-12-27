@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createPlatformSession, VIEW_MATRIX } from "./fixtures";
 import { prepareVisualPage, VISUAL_BASE_URL, waitForFontsAndStableLayout } from "./helpers";
-import { resolveWorkspaceVisualApiRoute } from "./workspace-fixtures";
+import { createWorkspaceSession, createWorkspaceScope } from "./workspace-fixtures";
 import { financeResponses, restaurantName } from "./finance-fixtures";
 
 const screens = [
@@ -19,30 +19,32 @@ const screens = [
 for (const [name, path, resource, marker] of screens) {
   for (const view of VIEW_MATRIX) {
     test(`finance ${name} - ${view.lang} - ${view.theme}`, async ({ page }) => {
-      await prepareVisualPage(page, view);
       const session = createPlatformSession(view);
       const grant = session.grants.find(g => g.id === session.grant_id)!;
       grant.cashier = name === "handovers";
       grant.provider_reconcile = name === "provider";
       grant.payout_reconcile = name === "payouts";
 
-      const calls: string[] = [];
-      await page.route(url => url.origin === VISUAL_BASE_URL && url.pathname.startsWith("/api/v1/"), async route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        const endpoint = url.pathname.slice("/api/v1".length);
-        calls.push(request.method() + " " + endpoint);
-        const workspace = name === "statements"
-          ? resolveWorkspaceVisualApiRoute(url.pathname, url.searchParams, { ...view, role: "restaurant" }, request.method())
-          : null;
-        if (workspace) return route.fulfill({ status: workspace.status, json: workspace.body });
-        if (endpoint === "/auth/session") return route.fulfill({ json: session });
-        if (Object.hasOwn(financeResponses, endpoint)) {
-          return route.fulfill({ json: financeResponses[endpoint as keyof typeof financeResponses] });
-        }
-        await route.fallback();
+      const identity: Record<string, Record<string, unknown>> = name === "statements" ? {
+        "/auth/session": createWorkspaceSession({ ...view, role: "restaurant" }),
+        "/workspace": createWorkspaceScope({ ...view, role: "restaurant" }),
+      } : { "/auth/session": session };
+      await prepareVisualPage(page, {
+        ...view,
+        resources: {
+          ...identity,
+          [resource]: financeResponses[resource],
+          ...(name === "terms" ? { "/staff/terms/orders": financeResponses["/staff/terms/orders"] } : {}),
+        },
       });
 
+      const calls: string[] = [];
+      page.on("request", request => {
+        const url = new URL(request.url());
+        if (url.origin === VISUAL_BASE_URL && url.pathname.startsWith("/api/v1/")) {
+          calls.push(request.method() + " " + url.pathname.slice("/api/v1".length));
+        }
+      });
       await page.goto(path);
       await expect(page.getByText(marker ?? restaurantName[view.lang]).first()).toBeVisible();
       if (name === "history") {

@@ -65,7 +65,7 @@ export async function prepareVisualPage(
     }
 
     if (parsed.pathname.startsWith("/api/v1/")) {
-      const response = resolveVisualApiRoute(parsed.pathname, options);
+      const response = resolveVisualApiRoute(parsed.pathname, options, route.request().method());
       await route.fulfill({
         status: response.status,
         contentType: "application/json",

@@ -17,17 +17,20 @@ for (const [path, resource, marker] of screens) {
   const name = path.split("?")[0].replace("/", "-");
   for (const { lang, theme } of VIEW_MATRIX) {
     test(`service ${name} - ${lang} - ${theme}`, async ({ page }) => {
-      await prepareVisualPage(page, { lang, theme });
       const responses = serviceResponses(lang);
       const resources = path === "support/refunds" ? [resource, "support/refund-options"] as const : [resource] as const;
+      await prepareVisualPage(page, {
+        lang, theme,
+        resources: Object.fromEntries(resources.map(key => ["/staff/" + key, responses[key]])),
+      });
       const calls: string[] = [];
-      for (const key of resources) {
-        await page.route(url => url.origin === VISUAL_BASE_URL && url.pathname === "/api/v1/staff/" + key,
-          async route => {
-            calls.push(route.request().method() + " " + key);
-            await route.fulfill({ json: responses[key], headers: { "cache-control": "no-store" } });
-          });
-      }
+      page.on("request", request => {
+        const url = new URL(request.url());
+        if (url.origin === VISUAL_BASE_URL && url.pathname.startsWith("/api/v1/staff/") &&
+            url.pathname !== "/api/v1/staff/overview") {
+          calls.push(request.method() + " " + url.pathname.slice("/api/v1/staff/".length));
+        }
+      });
       await page.goto("/admin/" + path);
       await expect(page.getByText(marker, { exact: true }).first()).toBeVisible();
       await waitForFontsAndStableLayout(page, lang);

@@ -14,6 +14,7 @@ export type VisualApiRouteOptions = VisualView & {
   queueMode?: VisualViewMode;
   detailMode?: VisualViewMode;
   staffDenied?: boolean;
+  resources?: Readonly<Record<string, Record<string, unknown>>>;
 };
 
 export type VisualApiResponse = {
@@ -475,7 +476,14 @@ function staffQueue(pathname: string, lang: VisualLang): Record<string, unknown>
 export function resolveVisualApiRoute(
   pathname: string,
   options: VisualApiRouteOptions,
+  method = "GET",
 ): VisualApiResponse {
+  const key = pathname.slice("/api/v1".length);
+  if (options.resources && pathname.startsWith("/api/v1/") && Object.hasOwn(options.resources, key)) {
+    return method === "GET"
+      ? { status: 200, body: options.resources[key] }
+      : { status: 500, body: { error: "unmocked_visual_api", pathname } };
+  }
   const {
     lang,
     theme,
