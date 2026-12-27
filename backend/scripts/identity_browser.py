@@ -48,16 +48,25 @@ def change_fixture(request, action):
     if action == "seed-cash-reimbursements":
         from django.http import JsonResponse
 
-        from apps.catalog.tests.conftest import _create_cafe
+        from apps.catalog.models import Restaurant
         from apps.finance.tests.fixtures import approve_terms_via_http, finance_staff_client
         from apps.finance.tests.journeys import deliver_order_via_http
         from apps.orders.models import Order
         from apps.orders.tests.test_expiry_and_console import _make_order
 
         active_settings = type("TestSettings", (), {})()
-        paid = Order.objects.filter(restaurant__slug="olive-cafe", payment_status="paid").first()
+        paid = Order.objects.filter(restaurant__slug="cash-fixture", payment_status="paid").first()
         if paid is None:
-            restaurant = _create_cafe(currency="ILS")
+            # The cross-client catalog fixture must keep its original menu prices.
+            restaurant = Restaurant.objects.create(
+                slug="cash-fixture", name_ar="مطعم النقد", name_en="Cash fixture",
+                description_ar="طلبات نقدية", description_en="Cash orders", is_visible=True,
+            )
+            section = restaurant.sections.create(name_ar="وجبات", name_en="Meals", is_visible=True)
+            section.items.create(
+                name_ar="وجبة", name_en="Meal", description_ar="وجبة", description_en="Meal",
+                price_amount="30.00", currency="ILS", is_visible=True,
+            )
             client, _, grant = finance_staff_client("cash-fixture@example.test")
             approve_terms_via_http(
                 client, grant, restaurant, currency="ILS", commission_basis="merchandise_subtotal",
