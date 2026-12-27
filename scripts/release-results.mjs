@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 const input = readFileSync(0, "utf8");
 if (process.argv.includes("--flutter")) {
-  const events = input.trim().split("\n").map(line => JSON.parse(line));
+  // Flutter interleaves JSON test events with blank lines and process notifications.
+  const events = input.split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
   const tests = events.filter(event => event.type === "testDone" && !event.hidden);
   const complete = events.some(event => event.type === "done" && event.success === true);
   if (!complete || !tests.length || tests.some(test => test.skipped || test.result !== "success")) {

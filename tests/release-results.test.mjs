@@ -18,11 +18,13 @@ test("required job and test results fail closed", () => {
 
 test("mobile test report requires completed, non-skipped tests", () => {
   const check = events => spawnSync(process.execPath, ["scripts/release-results.mjs", "--flutter"], {
-    input: events.map(event => JSON.stringify(event)).join("\n"), encoding: "utf8",
+    input: events.map(event => JSON.stringify(event)).join("\n\n"), encoding: "utf8",
   }).status;
   const passed = { type: "testDone", result: "success", skipped: false };
   const done = { type: "done", success: true };
   assert.equal(check([passed, done]), 0);
+  assert.equal(check([[{ event: "test.startedProcess" }], { ...passed, hidden: true }, passed, done]), 0);
+  assert.equal(check([{ ...passed, hidden: true }, done]), 1);
   assert.equal(check([done]), 1);
   assert.equal(check([passed]), 1);
   assert.equal(check([passed, { ...passed, skipped: true }, done]), 1);
