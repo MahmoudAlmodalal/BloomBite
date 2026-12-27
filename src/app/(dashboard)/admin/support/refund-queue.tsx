@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { components } from "@/lib/api.generated";
+import { paymentStatusLabel, type PaymentStatus } from "@/lib/live-orders";
 import { useAdminShell } from "@/components/dashboard/admin-shell";
 import { Command, dashboard, useQueue } from "@/components/dashboard/command";
 import { AccessDeniedState, ErrorRetryState, LoadingState, Money, LtrValue } from "@/components/dashboard";
@@ -16,6 +17,19 @@ const statuses = {
   failed: ["Failed", "تعذّر الاسترداد"],
   completed: ["Completed", "مكتمل"],
   rejected: ["Rejected", "مرفوض"],
+};
+
+const eventLabels: Record<string, string[]> = {
+  ...statuses,
+  approved: ["Approved", "تم الاعتماد"],
+  retried: ["Retried", "أُعيدت المحاولة"],
+  reconciled: ["Reconciled", "تمت المطابقة"],
+};
+
+const methods: Record<string, string[]> = {
+  electronic: ["Electronic payment", "دفع إلكتروني"],
+  cash_on_delivery: ["Cash on delivery", "الدفع عند الاستلام"],
+  apple_pay: ["Apple Pay", "Apple Pay"],
 };
 
 const decisions = {
@@ -76,6 +90,7 @@ export function RefundQueue({ finance }: { finance: boolean }) {
             return dashboard.POST("/staff/support/refunds", { params, body: {
               grant_id: activeGrant.id, reference: selected.reference, order_reference: selected.order_reference,
               amount: String(form.get("amount")), rationale: String(form.get("rationale")),
+              escalation_key: String(form.get("escalation_key") ?? "").trim() || undefined,
               submission_key: crypto.randomUUID(),
             } });
           }}>
@@ -89,6 +104,9 @@ export function RefundQueue({ finance }: { finance: boolean }) {
             </label>
             <label className={base.formControl}>{en ? "Amount" : "المبلغ"}<input name="amount" required dir="ltr" inputMode="decimal" /></label>
             <label className={base.formControl}>{en ? "Reason" : "السبب"}<textarea name="rationale" required maxLength={500}/></label>
+            <label className={base.formControl}>{en ? "Escalation key (optional)" : "مفتاح التصعيد (اختياري)"}
+              <input name="escalation_key" dir="ltr" maxLength={128} />
+            </label>
           </Command>}
         {!data.requests.length && <p>{en ? "No matching requests" : "لا توجد طلبات مطابقة"}</p>}
         {data.requests.map(item => <article key={item.id} className={base.surfaceCard}>
@@ -98,10 +116,24 @@ export function RefundQueue({ finance }: { finance: boolean }) {
             <span>{statuses[item.status][en ? 0 : 1]}</span>
           </div>
           <p>{item.rationale}</p>
+          <div className={styles.compactActions}>
+            <span>{en ? "Order total" : "إجمالي الطلب"}</span>
+            <Money value={item.order_total} currency={item.currency}/>
+            <span>{en ? "Remaining refundable" : "المتبقي للاسترداد"}</span>
+            <Money value={item.remaining_refundable} currency={item.currency}/>
+          </div>
+          <p>{methods[item.order_payment_method]?.[en ? 0 : 1] ?? item.order_payment_method} ·{" "}
+            {paymentStatusLabel(item.order_payment_status as PaymentStatus, en ? "en" : "ar")}</p>
+          <p>{en ? "Escalation key" : "مفتاح التصعيد"} · <LtrValue>{item.escalation_key}</LtrValue></p>
           <p><LtrValue>{item.claim} · {item.requested_by.email}</LtrValue></p>
+          {finance && <Link href={"/admin/finance/history?order=" + item.order_id + "#payments"}
+            className={styles.utilityLink}>{en ? "Payment log" : "سجل الدفع"}</Link>}
           {!finance && <Link href={"/admin/support/detail?reference=" + item.case_reference}
             className={styles.utilityLink}>{en ? "Open case" : "فتح التذكرة"}</Link>}
-          {item.events.map(e => <p key={e.id}><LtrValue>{e.created_at} · {e.actor_email}</LtrValue> {e.event_type} {e.evidence}</p>)}
+          {item.events.map(e => <p key={e.id}>
+            <LtrValue>{e.created_at}</LtrValue> · {eventLabels[e.event_type]?.[en ? 0 : 1] ?? e.event_type} ·{" "}
+            {e.actor_email ? <LtrValue>{e.actor_email}</LtrValue> : (en ? "System" : "النظام")} {e.evidence}
+          </p>)}
           {finance && available(item).map(action =>
             <Command key={action} title={decisions[action][en ? 0 : 1]} send={(form, params) =>
               dashboard.POST("/staff/support/refunds/decision", { params, body: {

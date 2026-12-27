@@ -149,6 +149,7 @@ test("support investigates a paid order and only finance can approve the confirm
     await expect(support.getByText("Internal delivery check").first()).toBeVisible();
     await support.getByRole("link", { name: "Refund requests" }).click();
     await support.getByLabel("Amount", { exact: true }).fill("1.00");
+    await support.getByLabel("Escalation key").fill("missing-" + ref);
     await support.getByLabel("Reason", { exact: true }).fill("Missing dish");
     await submit(support, "Request finance review");
     await expect(support.getByText("Missing dish", { exact: true })).toBeVisible();
@@ -158,6 +159,10 @@ test("support investigates a paid order and only finance can approve the confirm
     await support.close();
     const finance = await browser.newPage();
     await enter(finance, "finance_review-agent", "/admin/support/finance-refunds?reference=" + ref);
+    await expect(finance.getByText("missing-" + ref, { exact: true })).toBeVisible();
+    await expect(finance.getByText("Order total", { exact: true })).toBeVisible();
+    await expect(finance.getByText("Remaining refundable", { exact: true })).toBeVisible();
+    await expect(finance.getByRole("link", { name: "Payment log" })).toHaveAttribute("href", "/admin/finance/history?order=" + id + "#payments");
     await finance.getByLabel("Evidence").first().fill("Verified with kitchen");
     await submit(finance, "Approve refund");
     await expect(finance.getByText("Completed", { exact: true }).first()).toBeVisible();
