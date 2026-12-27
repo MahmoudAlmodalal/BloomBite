@@ -23,6 +23,7 @@ import { FormCard, FormField } from "@/components/dashboard/form";
 import { dashboardPathFromLocation } from "@/components/dashboard/paths";
 import { DataTable, type DataTableColumn } from "@/components/dashboard/table";
 import type { components, paths } from "@/lib/api.generated";
+import shellStyles from "@/components/dashboard/shell-views.module.css";
 import styles from "./terms.module.css";
 
 type TermsRecord = components["schemas"]["FinanceTermsRecord"];
@@ -99,13 +100,13 @@ function shortId(id: string | null | undefined): string {
   return id ? id.slice(0, 8) : "—";
 }
 
-function buildTermsHref(params: Record<string, string>): string {
+function buildTermsHref(params: Record<string, string>, base = "/admin/finance/terms"): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (ALLOWED_PARAMS.has(k) && v.trim()) sp.set(k, v.trim());
   }
   const qs = sp.toString();
-  return qs ? `/admin/finance/terms?${qs}` : "/admin/finance/terms";
+  return qs ? `${base}?${qs}` : base;
 }
 
 async function fetchCsrfToken(): Promise<string> {
@@ -146,6 +147,22 @@ export function TermsConsole() {
     }),
     [searchParams],
   );
+
+  // Scope each JSON output exactly like the corresponding dashboard read.
+  const { termsQuery, ordersQuery } = useMemo(() => {
+    const termsQuery: Record<string, string> = {};
+    if (applied.restaurant_id) termsQuery.restaurant_id = applied.restaurant_id;
+    if (applied.currency) termsQuery.currency = applied.currency;
+    if (applied.status) termsQuery.status = applied.status;
+    if (applied.at) termsQuery.at = applied.at;
+
+    const ordersQuery: Record<string, string> = {};
+    if (applied.restaurant_id) ordersQuery.restaurant_id = applied.restaurant_id;
+    if (applied.order_id) ordersQuery.order_id = applied.order_id;
+    if (applied.reference) ordersQuery.reference = applied.reference;
+    if (applied.settlement_eligible) ordersQuery.settlement_eligible = applied.settlement_eligible;
+    return { termsQuery, ordersQuery };
+  }, [applied]);
 
   const [filterDraft, setFilterDraft] = useState<{ key: string; values: typeof applied }>({
     key: rawSearch,
@@ -209,18 +226,6 @@ export function TermsConsole() {
       setPhase("loading");
       try {
         const result = await reads.read(scopeKey, readKey, async (signal) => {
-          const termsQuery: Record<string, string> = {};
-          if (applied.restaurant_id) termsQuery.restaurant_id = applied.restaurant_id;
-          if (applied.currency) termsQuery.currency = applied.currency;
-          if (applied.status) termsQuery.status = applied.status;
-          if (applied.at) termsQuery.at = applied.at;
-
-          const ordersQuery: Record<string, string> = {};
-          if (applied.restaurant_id) ordersQuery.restaurant_id = applied.restaurant_id;
-          if (applied.order_id) ordersQuery.order_id = applied.order_id;
-          if (applied.reference) ordersQuery.reference = applied.reference;
-          if (applied.settlement_eligible) ordersQuery.settlement_eligible = applied.settlement_eligible;
-
           const [termsRes, ordersRes] = await Promise.all([
             client.GET("/staff/terms", {
               params: {
@@ -282,7 +287,7 @@ export function TermsConsole() {
 
     void load();
     return () => controller.abort();
-  }, [canFinance, scopeKey, rawSearch, applied, session.id, reads, refreshTick, redirectToSignIn]);
+  }, [canFinance, scopeKey, rawSearch, applied, termsQuery, ordersQuery, session.id, reads, refreshTick, redirectToSignIn]);
 
   const getRowDraft = (item: TermsRecord) =>
     rowDrafts[item.id] ?? {
@@ -713,10 +718,14 @@ export function TermsConsole() {
           <Button variant="outline" size="md" width="content" onClick={refresh}>
             {en ? "Refresh" : "تحديث"}
           </Button>
-          <Link href="/api/v1/staff/console/terms?legacy=1" prefetch={false}>
-            <Button variant="ghost" size="md" width="content">
-              {en ? "Legacy view" : "الواجهة القديمة"}
-            </Button>
+          <a href={buildTermsHref(termsQuery, "/api/v1/staff/console/terms/list")} className={shellStyles.utilityLink}>
+            {en ? "Terms JSON" : "الشروط (JSON)"}
+          </a>
+          <a href={buildTermsHref(ordersQuery, "/api/v1/staff/console/terms/orders")} className={shellStyles.utilityLink}>
+            {en ? "Snapshots JSON" : "اللقطات (JSON)"}
+          </a>
+          <Link href="/api/v1/staff/console/terms?legacy=1" prefetch={false} className={shellStyles.utilityLink}>
+            {en ? "Legacy view" : "الواجهة القديمة"}
           </Link>
         </div>
       </div>

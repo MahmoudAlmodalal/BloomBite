@@ -54,6 +54,10 @@ test.describe("finance commercial terms migration (#154)", () => {
       expect((await restricted.request.get(CHECK_API)).status()).toBe(403);
       expect((await restricted.request.post(CREATE_API, { data: {} })).status()).toBe(403);
       expect((await restricted.request.get(LEGACY_CONSOLE)).status()).toBe(403);
+      await expect(restricted.getByRole("link", { name: /Terms JSON|Snapshots JSON/ })).toHaveCount(0);
+      for (const resource of ["list", "orders"]) {
+        expect((await restricted.request.get(`${LEGACY_CONSOLE}/${resource}`)).status()).toBe(403);
+      }
 
       // Track initial reads on permitted agent mount to confirm bounded requests without duplicates.
       const termsReads: string[] = [];
@@ -128,6 +132,17 @@ test.describe("finance commercial terms migration (#154)", () => {
       await button(agent, "Apply").click();
       await expect(agent.getByText("Applicable approved version at")).toBeVisible();
       await expect(agent.getByText("Applicable", { exact: true }).first()).toBeVisible();
+      const list = agent.getByRole("link", { name: "Terms JSON", exact: true });
+      const snapshots = agent.getByRole("link", { name: "Snapshots JSON", exact: true });
+      const query = new URLSearchParams({ restaurant_id: restaurantVal!, currency: "ILS", at: midIso });
+      await expect(list).toHaveAttribute("href", `${LEGACY_CONSOLE}/list?${query}`);
+      await expect(snapshots).toHaveAttribute("href", `${LEGACY_CONSOLE}/orders?restaurant_id=${restaurantVal}`);
+      const termsExport = await agent.request.get((await list.getAttribute("href"))!);
+      expect(termsExport.status()).toBe(200);
+      expect((await termsExport.json()).applicable).toMatchObject({ currency: "ILS", status: "approved" });
+      const ordersExport = await agent.request.get((await snapshots.getAttribute("href"))!);
+      expect(ordersExport.status()).toBe(200);
+      expect((await ordersExport.json()).orders).toBeInstanceOf(Array);
 
       // Verify uncertain write shows warning and does NOT auto-retry.
       let createCalls = 0;

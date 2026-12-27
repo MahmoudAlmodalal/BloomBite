@@ -667,6 +667,8 @@ export function ProviderReconcile() {
   const legacyBaseHref = buildHref(data?.legacy_url ?? LEGACY_URL, currentFilters);
   const [legacyPath, legacyQuery = ""] = legacyBaseHref.split("?");
   const legacyParams = new URLSearchParams(legacyQuery);
+  const jsonParams = new URLSearchParams(legacyQuery);
+  jsonParams.set("format", "json");
   legacyParams.set("legacy", "1");
   const legacyHref = `${legacyPath}?${legacyParams.toString()}`;
 
@@ -1044,6 +1046,9 @@ export function ProviderReconcile() {
           <Button type="button" variant="outline" size="md" width="content" onClick={refresh}>
             {en ? "Refresh" : "تحديث"}
           </Button>
+          <a href={`${LEGACY_URL}?${jsonParams}`} className={styles.inlineLink}>
+            {en ? "Provider JSON" : "تقرير المزود (JSON)"}
+          </a>
           <a href={legacyHref} className={styles.inlineLink}>
             {en ? "Legacy console" : "الواجهة السابقة"}
           </a>

@@ -67,6 +67,8 @@ test.describe("provider reconciliation migration (#157)", () => {
       expect((await restricted.request.get(API_PATH)).status()).toBe(403);
       expect((await restricted.request.post(IMPORT_PATH, { data: {} })).status()).toBe(403);
       expect((await restricted.request.get(LEGACY_PATH)).status()).toBe(403);
+      await expect(restricted.getByRole("link", { name: "Provider JSON" })).toHaveCount(0);
+      expect((await restricted.request.get(`${LEGACY_PATH}?format=json`)).status()).toBe(403);
 
       // Monitor GET requests to confirm bounded fetches without duplicates.
       const reconReads: string[] = [];
@@ -85,6 +87,11 @@ test.describe("provider reconciliation migration (#157)", () => {
       await expect(agent.getByText("No provider records found.")).toBeVisible();
       // Initial load triggers a single bounded GET read.
       expect(reconReads.length).toBeLessThanOrEqual(2);
+      const exportLink = agent.getByRole("link", { name: "Provider JSON" });
+      await expect(exportLink).toHaveAttribute("href", `${LEGACY_PATH}?currency=ILS&status=unresolved&format=json`);
+      const exported = await agent.request.get((await exportLink.getAttribute("href"))!);
+      expect(exported.status()).toBe(200);
+      expect((await exported.json()).filters).toMatchObject({ currency: "ILS", status: "unresolved" });
 
       // Import an unmatched external provider record via UI.
       const recordsJson = JSON.stringify([
