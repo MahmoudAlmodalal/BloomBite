@@ -14,7 +14,8 @@ confirmation.
 | Rollback | Disable `payment_simulator` in `DASHBOARD_ROLLOUT_GROUPS` or request `?legacy=1` on the old GET. Retain the hosted form until #163. |
 
 Use the existing isolated sandbox settings only. For Flutter browsers opening
-Django directly, configure a single trusted Next.js origin in `WEB_ORIGINS`.
+Django directly, configure a single trusted Next.js origin in
+`CSRF_TRUSTED_ORIGINS` (via `WEB_ORIGINS`).
 Only the language and theme preferences can travel with a simulator redirect.
 Run the Django simulator contract and hosted tests, Playwright identity payments,
 and Flutter customer payment tests against isolated data.
