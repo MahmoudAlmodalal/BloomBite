@@ -64,6 +64,14 @@ test("emailed replacement verifies only once and recovery ends a second browser 
 });
 
 test("bootstrap, second factor, invitation, workspace isolation and remote revocation", async ({ page, browser }) => {
+  // The cross-workspace journey may already have added another member.
+  const owner = await browser.newPage();
+  await signIn(owner, "menu-owner@example.test");
+  await owner.getByRole("button", { name: /Restaurant · Samboro/ }).click();
+  await expect(owner.getByText(/^Members · \d+$/)).toBeVisible();
+  const { member_count: before } = await (await owner.request.get("/api/v1/workspace")).json();
+  expect(before).toBeGreaterThanOrEqual(3);
+  await owner.close();
   await signIn(page, operator);
   const { grants } = await (await page.request.get("/api/v1/auth/session")).json();
   const other = grants.find((grant: {role: string}) => grant.role === "restaurant");
@@ -114,8 +122,7 @@ test("bootstrap, second factor, invitation, workspace isolation and remote revoc
   await device.getByLabel("Invitation code").fill(token);
   await button(device, "Join workspace").click();
   await device.getByRole("button", { name: /Restaurant · Samboro/ }).click();
-  // Three seeded menu staff plus this newly accepted invitation.
-  await expect(device.getByText("Members · 4")).toBeVisible();
+  await expect(device.getByText(`Members · ${before + 1}`, { exact: true })).toBeVisible();
   expect((await post(device, "auth/invite/accept", { token })).status()).toBe(400);
   expect((await post(device, "workspace/select", { grant_id: other.id })).status()).toBe(403);
   const crossScope = await device.request.get("/api/v1/workspace?restaurant_id=" + other.restaurant_id);

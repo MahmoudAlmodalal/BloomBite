@@ -120,8 +120,8 @@ test("operations agent uses dispatch and delivery zones consoles with bounded fe
   expect(tabBox?.height ?? 0).toBeGreaterThanOrEqual(44);
   await zonesTab.click();
   await expect(page).toHaveURL(/tab=zones/);
-  expect(zonesGets).toHaveLength(1);
   await expect(page.getByLabel(/Restaurant|المطعم/)).toBeVisible();
+  expect(zonesGets).toHaveLength(1);
 
   // Viewport sweep: phone, tablet, desktop.
   for (const viewport of [
