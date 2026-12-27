@@ -123,6 +123,24 @@ test("operations agent uses dispatch and delivery zones consoles with bounded fe
   await expect(page.getByLabel(/Restaurant|المطعم/)).toBeVisible();
   expect(zonesGets).toHaveLength(1);
 
+  const restaurant = page.getByRole("combobox", { name: "Restaurant", exact: true });
+  await restaurant.selectOption({ label: "Quote Cafe (quote-cafe)" });
+  const zone = page.locator("form").filter({ has: page.getByRole("heading", { name: "Cafe", exact: true }) });
+  const name = zone.getByLabel("Name", { exact: true });
+  const latitude = zone.getByLabel("South latitude");
+  const original = await latitude.inputValue();
+  await name.fill("Cafe revised");
+  await latitude.fill("33.00");
+  const invalid = page.waitForResponse(response =>
+    response.request().method() === "POST" && response.url().endsWith("/staff/delivery-zones"));
+  await zone.getByRole("button", { name: "Save zone" }).click();
+  expect((await invalid).status()).toBe(400);
+  await expect(name).toHaveValue("Cafe revised");
+  await expect(latitude).toHaveValue("33.00");
+  await page.reload();
+  await expect(name).toHaveValue("Cafe");
+  await expect(latitude).toHaveValue(original);
+
   // Viewport sweep: phone, tablet, desktop.
   for (const viewport of [
     { width: 390, height: 844 },
