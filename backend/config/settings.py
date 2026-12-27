@@ -82,6 +82,7 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="accounts@localhost")
 EMAIL_TIMEOUT = 10
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.alerts.monitoring.CheckoutTelemetry",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
 ]
