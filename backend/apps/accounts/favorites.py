@@ -68,10 +68,10 @@ def _parse_target(data):
     return target_type, parsed
 
 
-def _resolve_targets(keys, *, latitude=None, longitude=None):
+def _resolve_targets(keys, *, latitude=None, longitude=None, customer=None):
     from apps.catalog.selectors.listings import resolve_targets
 
-    return resolve_targets(keys, latitude=latitude, longitude=longitude)
+    return resolve_targets(keys, latitude=latitude, longitude=longitude, customer=customer)
 
 
 def _serialize_favorites(owner, *, latitude=None, longitude=None):
@@ -79,7 +79,7 @@ def _serialize_favorites(owner, *, latitude=None, longitude=None):
     if not rows:
         return []
     keys = [(row.target_type, row.target_id) for row in rows]
-    resolved = _resolve_targets(keys, latitude=latitude, longitude=longitude)
+    resolved = _resolve_targets(keys, latitude=latitude, longitude=longitude, customer=owner)
     payload = []
     for row in rows:
         target = resolved.get((row.target_type, row.target_id))

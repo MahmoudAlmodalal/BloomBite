@@ -22,7 +22,7 @@ from apps.orders.cash import submit_cash_action
 from apps.orders.cash_models import CashReimbursement
 from apps.orders.delivery import parse_cash
 from apps.orders.models import DeliveryProof, Order
-from apps.orders.payments import available_payment_methods
+from apps.orders.payments import provider_payment_methods
 from apps.orders.refund_models import Refund
 from apps.orders.refunds import issue_refund, recheck_refunds
 
@@ -1069,7 +1069,7 @@ def _decide_refund_request(request) -> FinanceResult:
 
             if action == "reconcile":
                 if req.payment_method != "cash_on_delivery" and req.refund_id is not None:
-                    enabled = "electronic" in available_payment_methods(
+                    enabled = "electronic" in provider_payment_methods(
                         order.currency, native=False
                     )
                     if enabled and req.refund.status == "pending":

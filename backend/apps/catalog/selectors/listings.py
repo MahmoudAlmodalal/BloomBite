@@ -1,28 +1,40 @@
+from django.conf import settings
 from django.db.models import F
 
 from apps.delivery.models import DeliveryOption
+from apps.rollout.policy import current, serves_area, unrestricted_local
 
 from ..models import MenuItem, SoldOut
 from ..services.availability import is_open
 from .restaurants import visible_restaurants
 
 
-def serviceable_restaurant_ids(latitude, longitude, restaurant_ids):
+def serviceable_restaurant_ids(latitude, longitude, restaurant_ids, *, customer=None):
     if not restaurant_ids:
         return set()
-    return set(
-        DeliveryOption.objects.available()
-        .filter(
-            zone__restaurant_id__in=restaurant_ids,
-            mode=F("zone__selected_mode"),
-            zone__south__lte=latitude,
-            zone__north__gte=latitude,
-            zone__west__lte=longitude,
-            zone__east__gte=longitude,
-        )
-        .values_list("zone__restaurant_id", flat=True)
-        .distinct()
+    options = DeliveryOption.objects.available().filter(
+        zone__restaurant_id__in=restaurant_ids,
+        mode=F("zone__selected_mode"),
+        zone__south__lte=latitude,
+        zone__north__gte=latitude,
+        zone__west__lte=longitude,
+        zone__east__gte=longitude,
     )
+    if unrestricted_local():
+        return set(options.values_list("zone__restaurant_id", flat=True).distinct())
+    if not settings.PILOT_APPROVED:
+        return set()
+    policy = current()
+    if not policy.orders:
+        return set()
+    # Match DeliveryOptions.for_point before applying the policy. An approved
+    # lower priority option cannot substitute for an unapproved checkout zone.
+    winners = (
+        options.select_related("zone")
+        .order_by("zone__restaurant_id", "-zone__priority")
+        .distinct("zone__restaurant_id")
+    )
+    return {opt.zone.restaurant_id for opt in winners if serves_area(opt, customer, policy=policy)}
 
 
 def serialize_restaurant_target(restaurant, *, opened, paused):
@@ -68,7 +80,7 @@ def serialize_product_target(restaurant, item, *, opened, paused, in_stock):
     }
 
 
-def resolve_targets(keys, *, latitude=None, longitude=None):
+def resolve_targets(keys, *, latitude=None, longitude=None, customer=None):
     restaurant_ids = set()
     product_ids = set()
     for entry in keys:
@@ -118,7 +130,9 @@ def resolve_targets(keys, *, latitude=None, longitude=None):
         return {}
 
     if latitude is not None:
-        eligible = serviceable_restaurant_ids(latitude, longitude, all_restaurant_ids)
+        eligible = serviceable_restaurant_ids(
+            latitude, longitude, all_restaurant_ids, customer=customer
+        )
         restaurants = [r for r in restaurants if r.pk in eligible]
         items = [item for item in items if item.section.restaurant_id in eligible]
 

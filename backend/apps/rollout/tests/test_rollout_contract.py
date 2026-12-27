@@ -3,6 +3,7 @@ from django.test import Client
 
 from apps.accounts.models import User
 from apps.accounts.tests.test_addresses import CONFIRM, ENTRY, post
+from apps.delivery.tests.test_coverage import area
 from apps.orders.tests import test_hosted, test_offers, test_placement
 from apps.orders.tests.test_dispatch import MERCHANT
 from apps.orders.tests.test_expiry_and_console import _platform_cookie_client
@@ -248,3 +249,55 @@ def test_coverage_cannot_expand_beyond_reviewed_zone(operator, devices, checkout
     assert not post(Client(), temporary, **guest).json()["eligible"]
     assert approve(operator, option).status_code == 200
     assert post(web, saved, **body).json()["eligible"]
+
+
+def test_discovery_matches_checkout_zone_priority_and_approved_mode(
+    operator, checkout, seeded, settings
+):
+    _, _, option, _ = checkout
+    settings.PILOT_APPROVED = True
+    guest = Client()
+    route = "/api/v1/discovery/search"
+    params = {"q": seeded.name_en, "latitude": ENTRY["latitude"], "longitude": ENTRY["longitude"]}
+    assert guest.get(route, {"q": seeded.name_en}).json()["total"] > 0
+    assert guest.get(route, params).json()["total"] == 0
+    assert approve(operator, option).status_code == 200
+    assert guest.get(route, params).json()["total"] > 0
+    # Checkout picks the highest-priority matching zone before testing approval.
+    overlapping = area(seeded, priority=2)
+    assert guest.get(route, params).json()["total"] == 0
+    assert approve(operator, overlapping).status_code == 200
+    assert guest.get(route, params).json()["total"] > 0
+    overlapping.zone.revision += 1
+    overlapping.zone.save()
+    assert guest.get(route, params).json()["total"] == 0
+    assert approve(operator, overlapping).status_code == 200
+    overlapping.zone.options.create(
+        mode="platform", enabled=True, fee="4.50", minimum_subtotal="30.00", currency="ILS"
+    )
+    overlapping.zone.selected_mode = "platform"
+    overlapping.zone.save()
+    assert guest.get(route, params).json()["total"] == 0
+
+
+def test_destination_favorites_require_active_customer_admission(
+    operator, devices, checkout, seeded, settings
+):
+    _, dish, option, _ = checkout
+    web, native = devices
+    route = "/api/v1/account/favorites"
+    for kind, target in (("restaurant", seeded), ("product", dish)):
+        saved = post(web, route, action="save", target_type=kind, target_id=str(target.pk))
+        assert saved.status_code == 200
+    settings.PILOT_APPROVED = True
+    coords = {"latitude": ENTRY["latitude"], "longitude": ENTRY["longitude"]}
+    assert approve(operator, option, customers=[]).status_code == 200
+    assert Client().get(route, coords).status_code == 401
+    hidden = native.get(route, coords).json()["favorites"]
+    assert len(hidden) == 2
+    assert all(not item["available"] and item["target"] is None for item in hidden)
+    assert approve(operator, option).status_code == 200
+    assert all(item["available"] for item in web.get(route, coords).json()["favorites"])
+    assert change(operator, orders=False).status_code == 200
+    assert not any(item["available"] for item in web.get(route, coords).json()["favorites"])
+    assert all(item["available"] for item in web.get(route).json()["favorites"])

@@ -24,7 +24,7 @@ def area_for(option):
     }
 
 
-def serves_area(option, customer=None):
+def serves_area(option, customer=None, *, policy=None):
     """Public coverage previews the area. Saved addresses also require admission."""
     if option is None:
         return False
@@ -32,7 +32,8 @@ def serves_area(option, customer=None):
         return True
     if not settings.PILOT_APPROVED:
         return False
-    policy = current()
+    if policy is None:
+        policy = current()
     return (
         policy.orders
         and (customer is None or customer.pk in policy.customers)

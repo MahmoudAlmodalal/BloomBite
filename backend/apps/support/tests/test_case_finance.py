@@ -743,9 +743,11 @@ def test_rejection_and_electronic_partial_full_refund_lifecycle_and_privacy(
         assert secret not in audit_blob
 
 
-@pytest.mark.parametrize("outcome", ["timeout", "failed"])
+@pytest.mark.parametrize(
+    "outcome,pause_intake", [("timeout", False), ("timeout", True), ("failed", False)]
+)
 def test_electronic_pending_and_failed_never_appear_completed_until_reconciled(
-    electronic_case_setup, settings, outcome
+    electronic_case_setup, settings, outcome, pause_intake
 ):
     web, _, _, order, case = electronic_case_setup
     _, agent_grant, agent_client = _platform_client("case-agent@example.test", support=True)
@@ -804,6 +806,9 @@ def test_electronic_pending_and_failed_never_appear_completed_until_reconciled(
     )
 
     settings.SIMULATOR_REFUND_OUTCOME = "completed"
+    if pause_intake:
+        settings.PILOT_APPROVED = True  # No active policy allows new payments.
+        assert Client().get(order["payment_url"]).status_code == 404
     action = "reconcile" if outcome == "timeout" else "retry"
     resolved = post(
         peer_client,
@@ -818,6 +823,7 @@ def test_electronic_pending_and_failed_never_appear_completed_until_reconciled(
     assert resolved.status_code == 200
     assert resolved.json()["status"] == "completed"
     assert Refund.objects.filter(claim=req.json()["claim"]).count() == 1
+    settings.PILOT_APPROVED = False
     assert b"Net: 67.50 ILS" in Client().get(order["payment_url"]).content
 
     cust_done = web.get(CUSTOMER_REFUNDS_URL, {"reference": case.reference}).json()
