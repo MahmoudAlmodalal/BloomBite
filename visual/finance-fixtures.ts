@@ -65,11 +65,17 @@ export const financeResponses = {
       subtotal: "51.25", fee: "3.00", discount: "0.00", total: "54.25", created_at: FIXED_NOW_ISO,
     },
     order_events: [{
-      id: 1, event_type: "delivered", actor_role: "driver", from_status: "in_transit",
+      id: 1, event_type: "stage_preparing", actor_role: "restaurant_kitchen", from_status: "accepted",
+      to_status: "preparing", reason: "", created_at: "2026-12-20T11:35:00Z",
+    }, {
+      id: 2, event_type: "delivered", actor_role: "driver", from_status: "out_for_delivery",
       to_status: "delivered", reason: "", created_at: FIXED_NOW_ISO,
     }],
     payment_events: [{
-      id: 2, kind: "capture", outcome: "paid", needs_review: false, amount: "54.25", currency: "ILS",
+      id: 1, kind: "created", outcome: "pending", needs_review: false, amount: "54.25", currency: "ILS",
+      masked_reference: "", attempt_suffix: "1041", refund_suffix: null, created_at: "2026-12-20T11:29:00Z",
+    }, {
+      id: 2, kind: "callback", outcome: "paid", needs_review: false, amount: "54.25", currency: "ILS",
       masked_reference: "PAY-1041", attempt_suffix: "1041", refund_suffix: null, created_at: FIXED_NOW_ISO,
     }],
     cash_reimbursements: [], payment_events_truncated: false, order_events_truncated: false,
@@ -146,7 +152,19 @@ export const financeResponses = {
     page: 1, has_next: false, filters: range, selected_batch: null, batches: [],
     preview: [{
       beneficiary_id: restaurant.id, beneficiary_type: "restaurant", beneficiary_label: beneficiary,
-      currency: "ILS", eligible_total: "46.13", excluded: { held_total: zero },
+      currency: "ILS", eligible_total: "46.13", carry_in_total: zero,
+      already_included_total: "12.75",
+      already_included: [{
+        ledger_entry_id: "33333333-3333-4333-8333-333333333334", order_reference: "BB-2026-1042",
+        amount: "12.75", batch_id: batchId,
+      }],
+      excluded: {
+        held_total: zero, disputed_total: "7.50", unreconciled_total: zero,
+        entries: [{
+          ledger_entry_id: "33333333-3333-4333-8333-333333333335", order_reference: "BB-2026-1043",
+          amount: "7.50", hold_reason: "disputed",
+        }],
+      },
       eligible_entries: [{ ledger_entry_id: entryId, order_reference: order.order_reference, amount: "46.13" }],
     }],
   } satisfies Schema["BatchesList"],
@@ -154,7 +172,8 @@ export const financeResponses = {
     page: 1, has_next: false,
     batches: [{
       batch_id: batchId, reference: "TRANSFER-1041", beneficiary, currency: "ILS",
-      outstanding: "46.13", recorded: "46.13", reconciled: zero, checked: false,
+      ...range, recorded_at: "2026-12-20T11:40:00Z",
+      outstanding: zero, recorded: "46.13", reconciled: zero, checked: false,
       recorded_by: 34, discrepancy: true, evidence: "BANK-1041",
       checks: [{ amount: "42.00", actor: 35, evidence: "BANK-1042", created_at: FIXED_NOW_ISO }],
     }],

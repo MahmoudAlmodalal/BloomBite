@@ -6,6 +6,7 @@ import { useAdminShell } from "@/components/dashboard/admin-shell";
 import { Command, dashboard, useQueue } from "@/components/dashboard/command";
 import { AccessDeniedState, ErrorRetryState, LoadingState, LtrValue, Money } from "@/components/dashboard";
 import { Button } from "@/components/ui/button";
+import { historyLabel } from "../history/history-view";
 import base from "@/components/dashboard/dashboard.module.css";
 import styles from "@/components/dashboard/shell-views.module.css";
 
@@ -23,6 +24,11 @@ const states = {
   driver: ["Driver", "سائق"],
   restaurant: ["Restaurant", "مطعم"],
 } as const;
+
+const decisionLabels = {
+  prepare: ["Prepared", "أُعدّت"], resubmit: ["Resubmitted", "أُعيد تقديمها"],
+  approve: ["Approved", "اعتُمدت"], return: ["Returned", "أُعيدت للتصحيح"],
+};
 
 export function Settlements({ payouts }: { payouts: boolean }) {
   const { en, session, activeGrant: grant } = useAdminShell();
@@ -52,7 +58,13 @@ export function Settlements({ payouts }: { payouts: boolean }) {
   const detail = data && "selected_batch" in data ? data.selected_batch : null;
   const decisions: ("approve" | "return" | "resubmit")[] = [];
   if (detail?.status === "returned" && grant.settlement_prepare) decisions.push("resubmit");
-  if (detail?.status === "pending_review" && grant.settlement_review) decisions.push("approve", "return");
+  const canReview = detail && grant.settlement_review &&
+    detail.prepared_by_id !== session.id && detail.submitted_by_id !== session.id;
+  if (canReview && detail.status === "pending_review") decisions.push("approve", "return");
+  if (canReview && detail.status === "approved" && detail.unpaid_approval) decisions.push("return");
+  const batchHref = (id: string) => "?" + new URLSearchParams({
+    ...Object.fromEntries(query), page: String(page), batch_id: id,
+  });
   return <div className={styles.stack}>
     <h1>{payouts ? (en ? "Payouts" : "المدفوعات") : (en ? "Settlement batches" : "دفعات التسوية")}</h1>
     <form method="get" className={base.filterFields}>
@@ -75,7 +87,20 @@ export function Settlements({ payouts }: { payouts: boolean }) {
           <article key={group.beneficiary_type + group.beneficiary_id + group.currency} className={base.surfaceCard}>
             <h2>{group.beneficiary_label}</h2>
             <p>{en ? "Eligible" : "المؤهل"} <Money value={group.eligible_total} currency={group.currency} /></p>
+            {group.carry_in_total && <p>{en ? "Carried forward" : "المرحّل"} <Money value={group.carry_in_total} currency={group.currency}/></p>}
+            {group.already_included_total && <p>{en ? "Already included" : "المدرج مسبقًا"} <Money value={group.already_included_total} currency={group.currency}/></p>}
+            {group.already_included?.map(entry => <Link key={entry.ledger_entry_id} className={styles.utilityLink} href={batchHref(entry.batch_id)}>
+              <LtrValue>{entry.order_reference}</LtrValue> · <Money value={entry.amount} currency={group.currency}/>
+            </Link>)}
             <p>{en ? "Held" : "المعلّق"} <Money value={group.excluded.held_total} currency={group.currency} /></p>
+            {group.excluded.disputed_total && <p>{en ? "Disputed" : "المتنازع عليه"} <Money value={group.excluded.disputed_total} currency={group.currency}/></p>}
+            {group.excluded.unreconciled_total && <p>{en ? "Unreconciled" : "غير المطابق"} <Money value={group.excluded.unreconciled_total} currency={group.currency}/></p>}
+            {group.excluded.entries?.map(entry => <p key={entry.ledger_entry_id}>
+              <LtrValue>{entry.order_reference}</LtrValue> · <Money value={entry.amount} currency={group.currency}/> · {historyLabel(entry.hold_reason, en)}
+            </p>)}
+            {group.excluded.unposted_orders?.map(order => <p key={order.order_id}>
+              <LtrValue>{order.order_reference}</LtrValue> · {en ? "Unposted order total" : "إجمالي الطلب غير المرحّل"} <Money value={order.order_total} currency={group.currency}/> · {historyLabel(order.hold_reason, en)}
+            </p>)}
             {grant.settlement_prepare && group.eligible_entries.length > 0 &&
               <Command title={en ? "Prepare batch" : "إعداد الدفعة"} send={(form, params) =>
                 dashboard.POST("/staff/batches", { params, body: {
@@ -93,13 +118,24 @@ export function Settlements({ payouts }: { payouts: boolean }) {
           </article>)}
         {detail && <section className={base.surfaceCard}>
           <h2>{detail.beneficiary_label} · <Money value={detail.total_amount} currency={detail.currency}/></h2>
+          {detail.start && detail.end && <LtrValue>{detail.start} – {detail.end} UTC</LtrValue>}
           <p>{states[detail.status][lang]} {detail.notes} {detail.return_reason}</p>
           {detail.items?.map(entry => <p key={entry.ledger_entry_id}>
             <LtrValue>{entry.order_reference}</LtrValue> <Money value={entry.amount} currency={detail.currency}/>
+            {entry.original_batch_id && <Link href={batchHref(entry.original_batch_id)} className={styles.utilityLink}>
+              {en ? "Original batch" : "الدفعة الأصلية"} <LtrValue>{entry.original_batch_id}</LtrValue>
+            </Link>}
           </p>)}
-          {detail.decisions?.map((decision, index) => <p key={index}>{decision.action} · {decision.reason}</p>)}
+          {detail.decisions?.map((decision, index) => <p key={index}>
+            {decisionLabels[decision.action][lang]}{" "}
+            {decision.actor_id && <LtrValue>#{decision.actor_id}</LtrValue>}{" "}
+            {decision.created_at && <LtrValue>{decision.created_at}</LtrValue>}{" "}
+            {decision.total_amount && <Money value={decision.total_amount} currency={detail.currency}/>}{" "}
+            <bdi>{decision.reason}</bdi>
+          </p>)}
           {decisions.map(action => <Command key={action}
-            title={en ? action : { approve: "اعتماد", return: "إرجاع", resubmit: "إعادة الإرسال" }[action]}
+            title={detail.unpaid_approval ? (en ? "Return invalidated approval" : "إرجاع الاعتماد غير الصالح") :
+              en ? action : { approve: "اعتماد", return: "إرجاع", resubmit: "إعادة الإرسال" }[action]}
             send={(form, params) => dashboard.POST("/staff/batches", { params, body: {
               grant_id: grant.id, action, batch_id: detail.id, revision: detail.revision,
               reason: String(form.get("reason")),
@@ -111,11 +147,15 @@ export function Settlements({ payouts }: { payouts: boolean }) {
         {data.batches.map(row => "batch_id" in row ?
           <article key={row.batch_id} className={base.surfaceCard}>
             <h2>{row.beneficiary}</h2>
+            {row.start && row.end && <LtrValue>{row.start} – {row.end} UTC</LtrValue>}
             <p><LtrValue>{row.batch_id} · {row.reference}</LtrValue></p>
             <p>{en ? "Outstanding" : "المتبقي"} <Money value={row.outstanding} currency={row.currency}/></p>
             <p>{en ? "Recorded" : "المسجل"} <Money value={row.recorded} currency={row.currency}/> · {row.evidence}</p>
+            {row.recorded_by && <p>{en ? "Recorded by" : "سجّله"} <LtrValue>#{row.recorded_by}</LtrValue>{" "}
+              {row.recorded_at && <LtrValue>{row.recorded_at}</LtrValue>}</p>}
+            <p>{en ? "Reconciled amount" : "المبلغ المطابق"} <Money value={row.reconciled} currency={row.currency}/></p>
             {row.checks.map(check => <p key={check.created_at}>
-              <Money value={check.amount} currency={row.currency}/> · {check.actor} · {check.evidence}
+              <Money value={check.amount} currency={row.currency}/> · <LtrValue>#{check.actor}</LtrValue> · <LtrValue>{check.created_at}</LtrValue> · <bdi>{check.evidence}</bdi>
             </p>)}
             {row.discrepancy && <p role="alert">{en ? "Amount mismatch" : "المبلغ غير متطابق"}</p>}
             {row.checked && <p>{en ? "Reconciled" : "تمت المطابقة"}</p>}
@@ -131,9 +171,7 @@ export function Settlements({ payouts }: { payouts: boolean }) {
                 <label className={base.formControl}>{en ? "Evidence" : "الإثبات"}<textarea required name="evidence" maxLength={500}/></label>
               </Command>}
           </article> :
-          <Link key={row.id} className={styles.utilityLink} href={"?" + new URLSearchParams({
-            ...Object.fromEntries(query), page: String(page), batch_id: row.id,
-          })}>{row.beneficiary_label} · {states[row.status][lang]} · <Money value={row.total_amount} currency={row.currency}/></Link>)}
+          <Link key={row.id} className={styles.utilityLink} href={batchHref(row.id)}>{row.beneficiary_label} · {states[row.status][lang]} · <Money value={row.total_amount} currency={row.currency}/></Link>)}
         <nav className={styles.compactActions}>
           {page > 1 && <Link href={"?" + encoded + "&page=" + (page - 1)}>{en ? "Previous" : "السابق"}</Link>}
           {data.has_next && <Link href={"?" + encoded + "&page=" + (page + 1)}>{en ? "Next" : "التالي"}</Link>}

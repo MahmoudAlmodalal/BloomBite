@@ -14319,6 +14319,10 @@ components:
       - currency
       - return_reason
       properties:
+        start: {type: string, format: date}
+        end: {type: string, format: date}
+        prepared_by_id: {type: integer}
+        submitted_by_id: {type: integer}
         id:
           type: string
           format: uuid
@@ -14353,6 +14357,7 @@ components:
             - order_reference
             - amount
             properties:
+              original_batch_id: {type: [string, 'null'], format: uuid}
               ledger_entry_id:
                 type: string
                 format: uuid
@@ -14368,8 +14373,12 @@ components:
             required:
             - action
             properties:
+              actor_id: {type: integer}
+              created_at: {type: string, format: date-time}
+              total_amount: {type: string, pattern: '^-?\d+\.\d{2}$'}
               action:
                 type: string
+                enum: [prepare, resubmit, approve, return]
               reason:
                 type: string
         unpaid_approval:
@@ -14402,6 +14411,16 @@ components:
         already_included_total:
           type: string
           pattern: ^-?\d+\.\d{2}$
+        already_included:
+          type: array
+          items:
+            type: object
+            required: [ledger_entry_id, order_reference, amount, batch_id]
+            properties:
+              ledger_entry_id: {type: string, format: uuid}
+              order_reference: {type: string}
+              amount: {type: string, pattern: '^-?\d+\.\d{2}$'}
+              batch_id: {type: string, format: uuid}
         eligible_entries:
           type: array
           items:
@@ -14424,6 +14443,26 @@ components:
           required:
           - held_total
           properties:
+            entries:
+              type: array
+              items:
+                type: object
+                required: [ledger_entry_id, order_reference, amount, hold_reason]
+                properties:
+                  ledger_entry_id: {type: string, format: uuid}
+                  order_reference: {type: string}
+                  amount: {type: string, pattern: '^-?\d+\.\d{2}$'}
+                  hold_reason: {type: string}
+            unposted_orders:
+              type: array
+              items:
+                type: object
+                required: [order_id, order_reference, order_total, hold_reason]
+                properties:
+                  order_id: {type: string, format: uuid}
+                  order_reference: {type: string}
+                  order_total: {type: string, pattern: '^-?\d+\.\d{2}$'}
+                  hold_reason: {type: string}
             held_total:
               type: string
               pattern: ^-?\d+\.\d{2}$
@@ -14526,6 +14565,9 @@ components:
       - discrepancy
       - checks
       properties:
+        start: {type: string, format: date}
+        end: {type: string, format: date}
+        recorded_at: {type: [string, 'null'], format: date-time}
         batch_id:
           type: string
           format: uuid

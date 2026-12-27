@@ -4909,6 +4909,12 @@ export interface components {
             notice: "resolved";
         };
         SettlementBatch: {
+            /** Format: date */
+            start?: string;
+            /** Format: date */
+            end?: string;
+            prepared_by_id?: number;
+            submitted_by_id?: number;
             /** Format: uuid */
             id: string;
             beneficiary_id: string;
@@ -4922,12 +4928,19 @@ export interface components {
             notes?: string;
             items?: {
                 /** Format: uuid */
+                original_batch_id?: string | null;
+                /** Format: uuid */
                 ledger_entry_id: string;
                 order_reference: string;
                 amount: string;
             }[];
             decisions?: {
-                action: string;
+                actor_id?: number;
+                /** Format: date-time */
+                created_at?: string;
+                total_amount?: string;
+                /** @enum {string} */
+                action: "prepare" | "resubmit" | "approve" | "return";
                 reason?: string;
             }[];
             unpaid_approval?: boolean;
@@ -4940,6 +4953,14 @@ export interface components {
             eligible_total: string;
             carry_in_total?: string;
             already_included_total?: string;
+            already_included?: {
+                /** Format: uuid */
+                ledger_entry_id: string;
+                order_reference: string;
+                amount: string;
+                /** Format: uuid */
+                batch_id: string;
+            }[];
             eligible_entries: {
                 /** Format: uuid */
                 ledger_entry_id: string;
@@ -4947,6 +4968,20 @@ export interface components {
                 amount: string;
             }[];
             excluded: {
+                entries?: {
+                    /** Format: uuid */
+                    ledger_entry_id: string;
+                    order_reference: string;
+                    amount: string;
+                    hold_reason: string;
+                }[];
+                unposted_orders?: {
+                    /** Format: uuid */
+                    order_id: string;
+                    order_reference: string;
+                    order_total: string;
+                    hold_reason: string;
+                }[];
                 held_total: string;
                 disputed_total?: string;
                 unreconciled_total?: string;
@@ -4980,6 +5015,12 @@ export interface components {
             selected_batch: components["schemas"]["SettlementBatch"] | null;
         };
         SettlementPayout: {
+            /** Format: date */
+            start?: string;
+            /** Format: date */
+            end?: string;
+            /** Format: date-time */
+            recorded_at?: string | null;
             /** Format: uuid */
             batch_id: string;
             reference: string;
