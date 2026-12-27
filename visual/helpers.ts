@@ -90,6 +90,8 @@ export async function waitForFontsAndStableLayout(
   }
 
   const loadedFamilies = await page.evaluate(async () => {
+    // Let layout register the newly mounted page's font requests before waiting.
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     await document.fonts.ready;
     return Array.from(document.fonts)
       .filter(font => font.status === "loaded")

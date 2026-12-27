@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { components, paths } from "@/lib/api.generated";
+import {
+  deliveryStatusLabel, orderStatusLabel, paymentStatusLabel,
+  type OrderStatus, type DeliveryStatus, type PaymentStatus,
+} from "@/lib/live-orders";
 import { RequestError } from "@/components/identity/api";
 import { useAdminShell } from "@/components/dashboard/admin-shell";
 import { isAbortError } from "@/components/dashboard/api";
@@ -45,10 +49,24 @@ function withLegacyParam(href: string): string {
   return `${path}?${sp.toString()}`;
 }
 
+const historyLabels: Record<string, [string, string]> = {
+  driver: ["Driver", "السائق"], customer: ["Customer", "العميل"],
+  restaurant: ["Restaurant", "المطعم"], platform: ["Platform", "المنصة"],
+  system: ["System", "النظام"], electronic: ["Electronic payment", "دفع إلكتروني"],
+  cash_on_delivery: ["Cash on delivery", "الدفع عند الاستلام"], apple_pay: ["Apple Pay", "Apple Pay"],
+  capture: ["Capture", "تحصيل"], refund: ["Refund", "استرداد"],
+  completed: ["Completed", "مكتمل"], pending: ["Pending", "قيد الانتظار"],
+  failed: ["Failed", "تعذّر التنفيذ"], placed: ["Order placed", "تم تسجيل الطلب"],
+};
+
 export function HistoryView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session, en, scopeKey } = useAdminShell();
+  const locale = en ? "en" : "ar";
+  function label(value: string) {
+    return historyLabels[value]?.[en ? 0 : 1] ?? orderStatusLabel(value as OrderStatus, locale);
+  }
   const orderInputId = useId();
 
   const orderParam = (searchParams.get("order") ?? "").trim();
@@ -245,22 +263,22 @@ export function HistoryView() {
               {
                 key: "order_status",
                 label: en ? "Order status" : "حالة الطلب",
-                value: <LtrValue mono>{activePayload.order.order_status}</LtrValue>,
+                value: <bdi>{orderStatusLabel(activePayload.order.order_status as OrderStatus, locale)}</bdi>,
               },
               {
                 key: "delivery_status",
                 label: en ? "Delivery status" : "حالة التوصيل",
-                value: <LtrValue mono>{activePayload.order.delivery_status}</LtrValue>,
+                value: <bdi>{deliveryStatusLabel(activePayload.order.delivery_status as DeliveryStatus, locale)}</bdi>,
               },
               {
                 key: "payment_method",
                 label: en ? "Payment method" : "طريقة الدفع",
-                value: <LtrValue mono>{activePayload.order.payment_method}</LtrValue>,
+                value: <bdi>{label(activePayload.order.payment_method)}</bdi>,
               },
               {
                 key: "payment_status",
                 label: en ? "Payment status" : "حالة الدفع",
-                value: <LtrValue mono>{activePayload.order.payment_status}</LtrValue>,
+                value: <bdi>{paymentStatusLabel(activePayload.order.payment_status as PaymentStatus, locale)}</bdi>,
               },
               {
                 key: "totals",
@@ -298,9 +316,9 @@ export function HistoryView() {
                   <li key={event.id} className={shellStyles.detailListItem}>
                     <div className={shellStyles.metaRow}>
                       <LtrValue mono>{formatUtcTimestamp(event.created_at)}</LtrValue>
-                      <LtrValue mono>{event.event_type}</LtrValue>
-                      <StatusBadge tone="info">{event.to_status}</StatusBadge>
-                      {event.actor_role && <LtrValue mono>{event.actor_role}</LtrValue>}
+                      <bdi>{label(event.event_type)}</bdi>
+                      <StatusBadge tone="info">{orderStatusLabel(event.to_status as OrderStatus, locale)}</StatusBadge>
+                      {event.actor_role && <bdi>{label(event.actor_role)}</bdi>}
                     </div>
                     {event.reason && <p className={dashboardStyles.cardDescription}>{event.reason}</p>}
                   </li>
@@ -315,9 +333,9 @@ export function HistoryView() {
                 {en ? "Payment history" : "سجل الدفع"}
               </h2>
               <p className={dashboardStyles.cardDescription}>
-                <LtrValue mono>{activePayload.order.payment_method}</LtrValue>
+                <bdi>{label(activePayload.order.payment_method)}</bdi>
                 {" · "}
-                <LtrValue mono>{activePayload.order.payment_status}</LtrValue>
+                <bdi>{paymentStatusLabel(activePayload.order.payment_status as PaymentStatus, locale)}</bdi>
               </p>
             </div>
             {activePayload.payment_events_truncated && (
@@ -335,9 +353,9 @@ export function HistoryView() {
                   <li key={`pay-${event.id}`} className={shellStyles.detailListItem}>
                     <div className={shellStyles.metaRow}>
                       <LtrValue mono>{formatUtcTimestamp(event.created_at)}</LtrValue>
-                      <LtrValue mono>{event.kind}</LtrValue>
+                      <bdi>{label(event.kind)}</bdi>
                       <StatusBadge tone={event.needs_review ? "warning" : "neutral"}>
-                        {event.outcome}
+                        {paymentStatusLabel(event.outcome as PaymentStatus, locale)}
                       </StatusBadge>
                       <Money value={event.amount} currency={event.currency} />
                       <LtrValue mono>{`#${event.attempt_suffix}`}</LtrValue>
@@ -351,7 +369,7 @@ export function HistoryView() {
                     <div className={shellStyles.metaRow}>
                       <LtrValue mono>{formatUtcTimestamp(item.created_at)}</LtrValue>
                       <LtrValue mono>{item.claim}</LtrValue>
-                      <StatusBadge tone="info">{item.status}</StatusBadge>
+                      <StatusBadge tone="info">{label(item.status)}</StatusBadge>
                       <Money value={item.amount} currency={item.currency} />
                     </div>
                     {item.reason && <p className={dashboardStyles.cardDescription}>{item.reason}</p>}

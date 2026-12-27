@@ -13,6 +13,8 @@ Playwright checks the platform dashboard, restaurant and driver workspaces, paym
 | Menu, kitchen, zones and driver balance | Full matrix (48 PNGs) | Stock controls, incoming alerts, delivery mode selection and exact shift amounts |
 | Orders, dispatch, support cases, payments and finance ledger | Full matrix (60 PNGs) | Long restaurant names, order and case references, assignment and payment controls, exact totals, one scoped request per queue |
 | Payment simulator | Full matrix (12 PNGs) | Pending attempt with masked reference, keyboard focus and a single session read |
+| Drivers, refunds, cash reimbursement, case details, refund requests, finance review and moderation | Full matrix (84 PNGs) | Assigned fleets, refund decisions, case references, moderation controls and bounded reads |
+| Finance history, terms, adjustments, cash handovers, provider reconciliation, batches, payouts, restaurant statements and performance | Full matrix (108 PNGs) | Mixed-direction beneficiaries, statement balances, payout discrepancies, scoped downloads and bounded reads |
 | Empty & error states | `desktop` targeted `ar`/`en` × `light`/`dark` pairs (8 PNGs) | Overview empty/503 error, queue empty/503 error |
 | `/design-system` (Reference primitives) | `ar-light` (`phone`, `desktop`), `en-dark` (`tablet`, `desktop`) (4 PNGs) | Mixed-direction `<Money>` decimal amounts (`142.50 ILS`, `-12.75 ILS`, `318.95 ILS`), wide 8-column settlement table with totals footer |
 | Dialogs | `ConfirmDialog` (`phone` `ar-light`, `desktop` `en-dark`); nav drawer (`phone` `ar-dark`, `tablet` `en-light`) (4 PNGs, viewport-only) | Native `<dialog role="alertdialog">` modal with backdrop, mobile navigation drawer |
