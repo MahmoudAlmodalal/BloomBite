@@ -129,7 +129,7 @@ def check_permission(session, access):
     return None if allowed.get(access) else error("forbidden", 403)
 
 
-def endpoint(method="POST", access="public", *, native_login=False, web_login=False):
+def endpoint(method="POST", access="public", *, native_login=False, web_login=False, json_csrf=False):
     methods = (method,) if isinstance(method, str) else method
 
     def decorate(view):
@@ -177,7 +177,16 @@ def endpoint(method="POST", access="public", *, native_login=False, web_login=Fa
                 and (native_login or request.headers.get("X-BloomBite-Native") == "1")
             )
             try:
-                return (dispatch if bearer or native else protected)(request)
+                if bearer or native:
+                    return dispatch(request)
+                response = protected(request)
+                if (
+                    json_csrf
+                    and response.status_code == 403
+                    and not getattr(request, "csrf_processing_done", False)
+                ):
+                    return error("csrf_failed", 403)
+                return response
             except RequestDataTooBig:
                 return error("too_large", 413)
             except OperationalError as exc:

@@ -149,13 +149,13 @@ def _board(request, *, owner):
     )
 
 
-@core.endpoint(method=("GET", "POST"), access="restaurant")
+@core.endpoint(method=("GET", "POST"), access="restaurant", json_csrf=True)
 @transaction.atomic
 def owner_board(request):
     return _board(request, owner=True)
 
 
-@core.endpoint(method=("GET", "POST"), access="platform")
+@core.endpoint(method=("GET", "POST"), access="platform", json_csrf=True)
 @transaction.atomic
 def staff_board(request):
     return _board(request, owner=False)

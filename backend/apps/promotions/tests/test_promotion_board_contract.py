@@ -149,4 +149,7 @@ def test_private_grant_and_csrf_checks(path):
     assert client.get(path, {"grant_id": grant.pk}, HTTP_X_IDENTITY_ID="0").status_code == 401
     protected = Client(enforce_csrf_checks=True)
     protected.cookies = client.cookies
-    assert post(protected, path, grant, action="create").status_code == 403
+    denied = post(protected, path, grant, action="create")
+    assert denied.status_code == 403
+    assert denied.json() == {"error": "csrf_failed"}
+    assert "no-store" in denied["Cache-Control"]

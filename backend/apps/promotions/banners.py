@@ -265,7 +265,7 @@ def banner_console(request):
     return _banner_response(request, saved, error_code, status_code)
 
 
-@endpoint(method=("GET", "POST"), access="platform")
+@endpoint(method=("GET", "POST"), access="platform", json_csrf=True)
 @transaction.atomic
 def banner_board(request):
     if request.login_session.native:
