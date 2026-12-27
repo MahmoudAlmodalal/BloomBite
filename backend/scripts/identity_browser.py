@@ -538,6 +538,7 @@ def main():
             ("ledger_history-agent", "finance"), ("ledger_history-restricted", "operations"),
             ("terms-agent", "finance"), ("terms-restricted", "operations"),
             ("adjustments-agent", "finance"), ("adjustments-restricted", "operations"),
+            ("settlement-accountant", "finance"),
             ("adjustments-second", "finance"),
             ("handovers-agent", "cashier"), ("handovers-restricted", "operations"),
             ("provider-agent", "provider_reconcile"), ("provider-restricted", "operations"),

@@ -72,7 +72,7 @@ test("settlements separate preparation, approval, payout recording and reconcili
     headers: { Authorization: "Bearer " + process.env.BB02_MAIL_KEY },
   });
   expect(response.status()).toBe(200);
-  const { restaurant_id, batch_id } = await response.json();
+  const { restaurant_id, batch_id, reference } = await response.json();
   const base = "/admin/finance/settlements/";
   const path = base + "batches?beneficiary_type=restaurant&beneficiary_id=" + restaurant_id + "&currency=ILS";
   await enter(page, "batches-agent", path);
@@ -115,6 +115,23 @@ test("settlements separate preparation, approval, payout recording and reconcili
   await submit(checker, "Reconcile payout");
   await expect(checker.getByText("Reconciled", { exact: true })).toBeVisible();
   await checker.close();
+
+  const accountant = await browser.newPage();
+  await enter(accountant, "settlement-accountant", "/admin/finance/adjustments?reference=" + reference);
+  await accountant.getByLabel("Order reference").nth(1).fill(reference);
+  await accountant.getByLabel("Adjustment ref").fill("CORR-" + reference);
+  await accountant.getByLabel("Restaurant", { exact: true }).fill("-1.00");
+  await accountant.getByLabel("Platform", { exact: true }).fill("1.00");
+  await accountant.getByLabel("Reason").fill("Commission correction");
+  await accountant.getByLabel("Evidence").fill("Reviewed statement");
+  await button(accountant, "Review & post adjustment").click();
+  const posted = accountant.waitForResponse(r =>
+    r.request().method() === "POST" && r.url().endsWith("/staff/adjustments"));
+  await button(accountant, "Post adjustment").click();
+  expect((await posted).status()).toBe(201);
+  await accountant.reload();
+  await expect(accountant.getByText(/Commission correction/).first()).toBeVisible();
+  await accountant.close();
 });
 
 test("support investigates a paid order and only finance can approve the confirmed refund", async ({ page, browser }) => {
@@ -166,11 +183,23 @@ test("support investigates a paid order and only finance can approve the confirm
     await finance.getByLabel("Evidence").first().fill("Verified with kitchen");
     await submit(finance, "Approve refund");
     await expect(finance.getByText("Completed", { exact: true }).first()).toBeVisible();
-    await finance.close();
     await page.reload();
     await expect(page.getByText(/Refund confirmed/)).toContainText("1.00 ILS");
     await expect(page.getByText("Internal delivery check")).toHaveCount(0);
     await expect(page.getByText("Verified with kitchen")).toHaveCount(0);
+    const order = await (await page.request.get("/api/v1/account/orders/" + id)).json();
+    const claim = "SECOND-" + ref;
+    await finance.goto("/admin/refunds?reference=" + order.reference);
+    await finance.getByLabel("Approved claim ID").fill(claim);
+    await finance.getByLabel("Amount in order currency").fill("2.00");
+    await finance.getByLabel("Refund reason").fill("Additional missing item");
+    await finance.getByLabel("Reconciliation evidence").fill("Kitchen confirmed");
+    const result = finance.waitForResponse(r => r.url().endsWith("/staff/refunds/issue"));
+    await button(finance, "Issue refund").click();
+    expect((await result).ok()).toBe(true);
+    await finance.reload();
+    await expect(finance.getByText(claim, { exact: true }).first()).toBeVisible();
+    await finance.close();
   } finally {
     await fixture(page, "quote-reset");
   }
