@@ -70,7 +70,7 @@ def _valid_scope(data, previous):
     return all(area in previous.areas or area in valid for area in areas)
 
 
-@core.endpoint(method=("GET", "POST"), access="platform")
+@core.endpoint(method=("GET", "POST"), access="platform", json_csrf=True)
 @transaction.atomic
 def control(request):
     denial = console_denial(request, "admin")

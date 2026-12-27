@@ -52,7 +52,10 @@ def test_admin_only_audited_switches_and_stale_writes(operator, settings):
     assert post(support, CONTROL, grant_id=role.pk).status_code == 403
     csrf = Client(enforce_csrf_checks=True)
     csrf.cookies = admin.cookies
-    assert post(csrf, CONTROL, grant_id=grant.pk).status_code == 403
+    denied = post(csrf, CONTROL, grant_id=grant.pk)
+    assert denied.status_code == 403
+    assert denied.json() == {"error": "csrf_failed"}
+    assert "no-store" in denied["Cache-Control"]
     settings.DJANGO_ENV = "production"
     assert not admin.get(CONTROL).json()["approved"]
     assert change(operator, orders=True).status_code == 403
