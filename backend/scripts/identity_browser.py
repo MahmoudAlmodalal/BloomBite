@@ -174,6 +174,11 @@ def change_fixture(request, action):
         ])
         return HttpResponse(status=204)
     if action == "seed-staff-admin":
+        # The overview revocation exercise leaves this test grant suspended.
+        # Start the staff filter exercise with its original empty suspended list.
+        Grant.objects.filter(user__email="admin-revoked@example.test", role="platform").update(
+            active=True
+        )
         Grant.objects.filter(user__email="a-staff-target-fin@example.test").update(
             finance=True, support=False
         )
@@ -187,6 +192,15 @@ def change_fixture(request, action):
     if action in {"promotions-on", "promotions-off"}:
         settings.DASHBOARD_ROLLOUT_GROUPS = "promotions" if action == "promotions-on" else ""
         return HttpResponse(status=204)
+    if action in {"pilot-on", "pilot-off"}:
+        from django.http import JsonResponse
+
+        from apps.delivery.models import DeliveryOption
+        from apps.rollout.policy import area_for
+
+        settings.PILOT_APPROVED = action == "pilot-on"
+        option = DeliveryOption.objects.get(zone__restaurant__slug="quote-cafe")
+        return JsonResponse(area_for(option))
 
     if action in {"payments-mixed", "payments-off", "quote-reset"}:
         settings.CASH_ON_DELIVERY_ENABLED = action != "payments-off"
@@ -485,7 +499,7 @@ def main():
             dispatcher.grants.create(role="platform", operations=True)
         for name, capability in (
             ("budget-reviewer", "operations"), ("budget-stale", "operations"),
-            ("promo-agent", "operations"),
+            ("promo-agent", "operations"), ("pilot-admin", "can_manage"),
             ("budget-ar", "operations"), ("drafts-reviewer", "operations"),
             ("drafts-ar", "operations"), ("drafts-locked", "operations"),
             ("drafts-support", "support"), ("audit-admin", "can_manage"),
@@ -532,6 +546,8 @@ def main():
                 language="ar" if arabic else "en", theme="dark" if arabic else "light",
             )
             person.grants.create(role="platform", **{capability: True})
+            if name == "pilot-admin":
+                person.grants.create(role="customer")
         from apps.catalog.models import RestaurantApplication
 
         review_restaurant = Restaurant.objects.create(

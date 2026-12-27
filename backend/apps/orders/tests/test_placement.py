@@ -19,6 +19,8 @@ from apps.catalog.tests import conftest as catalog_conftest
 from apps.catalog.tests.api.test_choices import extras
 from apps.delivery.models import DeliveryOption
 from apps.delivery.tests.test_coverage import area
+from apps.rollout.models import PilotRevision
+from apps.rollout.policy import area_for
 
 devices = test_addresses.devices
 seeded = catalog_conftest.seeded
@@ -206,6 +208,20 @@ def test_recheck_provider_config_at_placement(devices, checkout, simulator, sett
     quote = post(web, REVIEW, quote_id=checkout[0]["quote_id"], apple_pay_route="web").json()
     assert quote["payment_methods"] == ["cash_on_delivery", "electronic", "apple_pay"]
     assert settings.PAYMENT_CREDENTIALS not in str(quote)
+    if key == "DJANGO_ENV":
+        # Keep this test about provider eligibility. A deployment without an
+        # approved delivery scope rejects the quote before evaluating payment.
+        settings.PILOT_APPROVED = True
+        PilotRevision.objects.create(
+            revision=1,
+            actor_id=1,
+            grant_id=1,
+            orders=True,
+            payments=True,
+            customers=[User.objects.get(email="sam@example.test").pk],
+            areas=[area_for(checkout[2])],
+            reason="Isolated provider eligibility check",
+        )
     setattr(settings, key, value)
     assert_unavailable(web, quote, "electronic")
     assert_unavailable(web, quote, "apple_pay")
