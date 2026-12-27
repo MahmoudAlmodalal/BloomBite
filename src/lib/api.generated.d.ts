@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/workspace/promotions/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOwnerPromotions"];
+        put?: never;
+        post: operations["postOwnerPromotions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStaffPromotions"];
+        put?: never;
+        post: operations["postStaffPromotions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStaffBanners"];
+        put?: never;
+        post: operations["postStaffBanners"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payments/simulator/{attempt_id}/session": {
         parameters: {
             query?: never;
@@ -1610,6 +1658,202 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PromotionOption: {
+            id: string;
+            label: string;
+        };
+        CampaignValues: {
+            code: string;
+            title_en: string;
+            title_ar: string;
+            terms_en: string;
+            terms_ar: string;
+            active_from: string;
+            active_until: string;
+            min_spend: string;
+            currency: string;
+            benefit_type: string;
+            benefit_value: string;
+            benefit_cap: string;
+            budget: string;
+            max_uses: string;
+            per_account_limit: string;
+            platform_funding_percent: string;
+            restaurant_funding_percent: string;
+            eligible_restaurant_ids: string[];
+            eligible_item_ids: string[];
+        };
+        OwnerCampaignChange: {
+            grant_id: number;
+            revision?: number;
+            campaign_id?: string;
+            code?: string;
+            title_en?: string;
+            title_ar?: string;
+            terms_en?: string;
+            terms_ar?: string;
+            active_from?: string;
+            active_until?: string;
+            min_spend?: string;
+            currency?: string;
+            benefit_type?: string;
+            benefit_value?: string;
+            benefit_cap?: string;
+            budget?: string;
+            max_uses?: string;
+            per_account_limit?: string;
+            platform_funding_percent?: string;
+            restaurant_funding_percent?: string;
+            eligible_restaurant_ids?: string[];
+            eligible_item_ids?: string[];
+            /** @enum {string} */
+            action: "create" | "save" | "submit";
+        };
+        ReviewCampaignChange: {
+            grant_id: number;
+            revision: number;
+            campaign_id: string;
+            reason?: string;
+            /** @enum {string} */
+            action: "approve" | "reject" | "pause" | "resume";
+        };
+        CampaignSummary: {
+            id: string;
+            code: string;
+            restaurant: string;
+            status: string;
+            status_label: string;
+            platform: string;
+            merchant: string;
+            revision: number;
+            expired: boolean;
+        };
+        CampaignDetail: {
+            id: string;
+            code: string;
+            restaurant: string;
+            status: string;
+            status_label: string;
+            platform: string;
+            merchant: string;
+            decision_reason: string;
+            revision: number;
+            expired: boolean;
+            can_resume: boolean;
+            active_version_id: string | null;
+            versions: components["schemas"]["PromotionVersion"][];
+            events: components["schemas"]["PromotionHistory"][];
+        };
+        PromotionVersion: {
+            id: string;
+            title_en: string;
+            title_ar: string;
+            terms_en: string;
+            terms_ar: string;
+            active_from: string;
+            active_until: string;
+            min_spend: string;
+            currency: string;
+            benefit_type: string;
+            benefit_value: string;
+            budget: string;
+            platform_funding_percent: string;
+            restaurant_funding_percent: string;
+            reason: string;
+            status: string;
+            status_label: string;
+            benefit_cap: string | null;
+            number: number;
+            max_uses: number | null;
+            per_account_limit: number | null;
+            restaurants: string[];
+            items: string[];
+            eligible_restaurant_ids: string[];
+            eligible_item_ids: string[];
+        };
+        PromotionHistory: {
+            action: string;
+            created_at: string;
+            from: string;
+            to: string;
+            reason: string;
+        };
+        CampaignUsage: {
+            id: string;
+            code: string;
+            restaurant_name: string;
+            status: string;
+            reserved_amount: string;
+            consumed_amount: string;
+            used_amount: string;
+            currency: string | null;
+            budget: string | null;
+            remaining_budget: string | null;
+            reserved_count: number;
+            consumed_count: number;
+            used_count: number;
+            max_uses: number | null;
+            per_account_limit: number | null;
+            remaining_uses: number | null;
+            version_number: number | null;
+            budget_exhausted: boolean;
+            uses_exhausted: boolean;
+        };
+        CampaignBoard: {
+            enabled: boolean;
+            status: string;
+            page: number;
+            pages: number;
+            statuses: components["schemas"]["PromotionOption"][];
+            restaurants: components["schemas"]["PromotionOption"][];
+            items: components["schemas"]["PromotionOption"][];
+            selected: components["schemas"]["CampaignDetail"] | null;
+            values: components["schemas"]["CampaignValues"] | null;
+            campaigns: components["schemas"]["CampaignSummary"][];
+            usage: components["schemas"]["CampaignUsage"][];
+        };
+        PromotionBanner: {
+            campaign_id: string;
+            restaurant_id: string;
+            item_id: string;
+            title_ar: string;
+            title_en: string;
+            image_url_ar: string;
+            image_url_en: string;
+            starts_at: string;
+            ends_at: string;
+            updated_at: string;
+            banner_id: string;
+            code: string;
+            restaurant: string;
+            item: string;
+            sort_order: number;
+            is_active: boolean;
+        };
+        BannerChange: {
+            grant_id: number;
+            campaign_id?: string;
+            restaurant_id?: string;
+            item_id?: string;
+            title_ar?: string;
+            title_en?: string;
+            image_url_ar?: string;
+            image_url_en?: string;
+            starts_at?: string;
+            ends_at?: string;
+            updated_at?: string;
+            banner_id?: string;
+            sort_order?: string;
+            is_active?: boolean;
+            /** @enum {string} */
+            action: "create" | "update" | "toggle";
+        };
+        BannerBoard: {
+            restaurants: components["schemas"]["PromotionOption"][];
+            items: components["schemas"]["PromotionOption"][];
+            campaigns: components["schemas"]["PromotionOption"][];
+            banners: components["schemas"]["PromotionBanner"][];
+        };
         DriverBalanceMoney: string;
         DriverBalanceTotals: {
             trips_count: number;
@@ -5588,6 +5832,17 @@ export interface components {
         };
     };
     responses: {
+        /** @description Invalid fields, unauthorized, forbidden, missing record, or stale revision */
+        BoardError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    error: string;
+                };
+            };
+        };
         /** @description No visible product for this restaurant and item pair */
         ProductNotFound: {
             headers: {
@@ -5704,6 +5959,173 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getOwnerPromotions: {
+        parameters: {
+            query: {
+                grant_id: number;
+                campaign_id?: string;
+                status?: string;
+                page?: string;
+                view?: "usage";
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private browser dashboard for the active grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBoard"];
+                };
+            };
+            default: components["responses"]["BoardError"];
+        };
+    };
+    postOwnerPromotions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerCampaignChange"];
+            };
+        };
+        responses: {
+            /** @description Private browser dashboard for the active grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBoard"];
+                };
+            };
+            default: components["responses"]["BoardError"];
+        };
+    };
+    getStaffPromotions: {
+        parameters: {
+            query: {
+                grant_id: number;
+                campaign_id?: string;
+                status?: string;
+                page?: string;
+                view?: "usage";
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private browser dashboard for the active grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBoard"];
+                };
+            };
+            default: components["responses"]["BoardError"];
+        };
+    };
+    postStaffPromotions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCampaignChange"];
+            };
+        };
+        responses: {
+            /** @description Private browser dashboard for the active grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBoard"];
+                };
+            };
+            default: components["responses"]["BoardError"];
+        };
+    };
+    getStaffBanners: {
+        parameters: {
+            query: {
+                grant_id: number;
+            };
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private browser dashboard for the active grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BannerBoard"];
+                };
+            };
+            default: components["responses"]["BoardError"];
+        };
+    };
+    postStaffBanners: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BannerChange"];
+            };
+        };
+        responses: {
+            /** @description Private browser dashboard for the active grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BannerBoard"];
+                };
+            };
+            default: components["responses"]["BoardError"];
+        };
+    };
     readPaymentSimulator: {
         parameters: {
             query?: never;

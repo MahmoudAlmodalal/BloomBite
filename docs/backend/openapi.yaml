@@ -7,6 +7,116 @@ security: []
 servers:
   - url: /api/v1
 paths:
+  /workspace/promotions/board:
+    get:
+      operationId: getOwnerPromotions
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: grant_id, in: query, required: true, schema: {type: integer, minimum: 1}}
+        - {name: campaign_id, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: page, in: query, schema: {type: string}}
+        - {name: view, in: query, schema: {type: string, enum: [usage]}}
+      responses:
+        '200':
+          description: Private browser dashboard for the active grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignBoard'}
+        default:
+          $ref: '#/components/responses/BoardError'
+    post:
+      operationId: postOwnerPromotions
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: X-CSRFToken, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OwnerCampaignChange'}
+      responses:
+        '200':
+          description: Private browser dashboard for the active grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignBoard'}
+        default:
+          $ref: '#/components/responses/BoardError'
+  /staff/promotions:
+    get:
+      operationId: getStaffPromotions
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: grant_id, in: query, required: true, schema: {type: integer, minimum: 1}}
+        - {name: campaign_id, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: page, in: query, schema: {type: string}}
+        - {name: view, in: query, schema: {type: string, enum: [usage]}}
+      responses:
+        '200':
+          description: Private browser dashboard for the active grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignBoard'}
+        default:
+          $ref: '#/components/responses/BoardError'
+    post:
+      operationId: postStaffPromotions
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: X-CSRFToken, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReviewCampaignChange'}
+      responses:
+        '200':
+          description: Private browser dashboard for the active grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignBoard'}
+        default:
+          $ref: '#/components/responses/BoardError'
+  /staff/banners:
+    get:
+      operationId: getStaffBanners
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: grant_id, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Private browser dashboard for the active grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BannerBoard'}
+        default:
+          $ref: '#/components/responses/BoardError'
+    post:
+      operationId: postStaffBanners
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: X-CSRFToken, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BannerChange'}
+      responses:
+        '200':
+          description: Private browser dashboard for the active grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BannerBoard'}
+        default:
+          $ref: '#/components/responses/BoardError'
   /payments/simulator/{attempt_id}/session:
     description: >-
       Isolated test-only hosted payment capability. The generated UUID in the
@@ -8405,6 +8515,15 @@ components:
         type: string
         const: no-store
   responses:
+    BoardError:
+      description: Invalid fields, unauthorized, forbidden, missing record, or stale revision
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
     ProductNotFound:
       description: No visible product for this restaurant and item pair
       headers:
@@ -8487,6 +8606,225 @@ components:
                         const: catalog_unavailable
           example: {error: {code: catalog_unavailable, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
   schemas:
+    PromotionOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string}
+        label: {type: string}
+    CampaignValues:
+      type: object
+      required: [code, title_en, title_ar, terms_en, terms_ar, active_from, active_until, min_spend, currency, benefit_type, benefit_value, benefit_cap, budget, max_uses, per_account_limit, platform_funding_percent, restaurant_funding_percent, eligible_restaurant_ids, eligible_item_ids]
+      properties:
+        code: {type: string}
+        title_en: {type: string}
+        title_ar: {type: string}
+        terms_en: {type: string}
+        terms_ar: {type: string}
+        active_from: {type: string}
+        active_until: {type: string}
+        min_spend: {type: string}
+        currency: {type: string}
+        benefit_type: {type: string}
+        benefit_value: {type: string}
+        benefit_cap: {type: string}
+        budget: {type: string}
+        max_uses: {type: string}
+        per_account_limit: {type: string}
+        platform_funding_percent: {type: string}
+        restaurant_funding_percent: {type: string}
+        eligible_restaurant_ids: {type: array, items: {type: string}}
+        eligible_item_ids: {type: array, items: {type: string}}
+    OwnerCampaignChange:
+      type: object
+      required: [grant_id, action]
+      properties:
+        grant_id: {type: integer}
+        revision: {type: integer}
+        campaign_id: {type: string}
+        code: {type: string}
+        title_en: {type: string}
+        title_ar: {type: string}
+        terms_en: {type: string}
+        terms_ar: {type: string}
+        active_from: {type: string}
+        active_until: {type: string}
+        min_spend: {type: string}
+        currency: {type: string}
+        benefit_type: {type: string}
+        benefit_value: {type: string}
+        benefit_cap: {type: string}
+        budget: {type: string}
+        max_uses: {type: string}
+        per_account_limit: {type: string}
+        platform_funding_percent: {type: string}
+        restaurant_funding_percent: {type: string}
+        eligible_restaurant_ids: {type: array, items: {type: string}}
+        eligible_item_ids: {type: array, items: {type: string}}
+        action: {type: string, enum: [create, save, submit]}
+    ReviewCampaignChange:
+      type: object
+      required: [grant_id, revision, campaign_id, action]
+      properties:
+        grant_id: {type: integer}
+        revision: {type: integer}
+        campaign_id: {type: string}
+        reason: {type: string}
+        action: {type: string, enum: [approve, reject, pause, resume]}
+    CampaignSummary:
+      type: object
+      required: [id, code, restaurant, status, status_label, platform, merchant, revision, expired]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        restaurant: {type: string}
+        status: {type: string}
+        status_label: {type: string}
+        platform: {type: string}
+        merchant: {type: string}
+        revision: {type: integer}
+        expired: {type: boolean}
+    CampaignDetail:
+      type: object
+      required: [id, code, restaurant, status, status_label, platform, merchant, decision_reason, revision, expired, can_resume, active_version_id, versions, events]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        restaurant: {type: string}
+        status: {type: string}
+        status_label: {type: string}
+        platform: {type: string}
+        merchant: {type: string}
+        decision_reason: {type: string}
+        revision: {type: integer}
+        expired: {type: boolean}
+        can_resume: {type: boolean}
+        active_version_id: {type: [string, 'null']}
+        versions: {type: array, items: {$ref: '#/components/schemas/PromotionVersion'}}
+        events: {type: array, items: {$ref: '#/components/schemas/PromotionHistory'}}
+    PromotionVersion:
+      type: object
+      required: [id, title_en, title_ar, terms_en, terms_ar, active_from, active_until, min_spend, currency, benefit_type, benefit_value, budget, platform_funding_percent, restaurant_funding_percent, reason, status, status_label, benefit_cap, number, max_uses, per_account_limit, restaurants, items, eligible_restaurant_ids, eligible_item_ids]
+      properties:
+        id: {type: string}
+        title_en: {type: string}
+        title_ar: {type: string}
+        terms_en: {type: string}
+        terms_ar: {type: string}
+        active_from: {type: string}
+        active_until: {type: string}
+        min_spend: {type: string}
+        currency: {type: string}
+        benefit_type: {type: string}
+        benefit_value: {type: string}
+        budget: {type: string}
+        platform_funding_percent: {type: string}
+        restaurant_funding_percent: {type: string}
+        reason: {type: string}
+        status: {type: string}
+        status_label: {type: string}
+        benefit_cap: {type: [string, 'null']}
+        number: {type: integer}
+        max_uses: {type: [integer, 'null']}
+        per_account_limit: {type: [integer, 'null']}
+        restaurants: {type: array, items: {type: string}}
+        items: {type: array, items: {type: string}}
+        eligible_restaurant_ids: {type: array, items: {type: string}}
+        eligible_item_ids: {type: array, items: {type: string}}
+    PromotionHistory:
+      type: object
+      required: [action, created_at, from, to, reason]
+      properties:
+        action: {type: string}
+        created_at: {type: string}
+        from: {type: string}
+        to: {type: string}
+        reason: {type: string}
+    CampaignUsage:
+      type: object
+      required: [id, code, restaurant_name, status, reserved_amount, consumed_amount, used_amount, currency, budget, remaining_budget, reserved_count, consumed_count, used_count, max_uses, per_account_limit, remaining_uses, version_number, budget_exhausted, uses_exhausted]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        restaurant_name: {type: string}
+        status: {type: string}
+        reserved_amount: {type: string}
+        consumed_amount: {type: string}
+        used_amount: {type: string}
+        currency: {type: [string, 'null']}
+        budget: {type: [string, 'null']}
+        remaining_budget: {type: [string, 'null']}
+        reserved_count: {type: integer}
+        consumed_count: {type: integer}
+        used_count: {type: integer}
+        max_uses: {type: [integer, 'null']}
+        per_account_limit: {type: [integer, 'null']}
+        remaining_uses: {type: [integer, 'null']}
+        version_number: {type: [integer, 'null']}
+        budget_exhausted: {type: boolean}
+        uses_exhausted: {type: boolean}
+    CampaignBoard:
+      type: object
+      required: [enabled, status, page, pages, statuses, restaurants, items, selected, values, campaigns, usage]
+      properties:
+        enabled: {type: boolean}
+        status: {type: string}
+        page: {type: integer}
+        pages: {type: integer}
+        statuses: {type: array, items: {$ref: '#/components/schemas/PromotionOption'}}
+        restaurants: {type: array, items: {$ref: '#/components/schemas/PromotionOption'}}
+        items: {type: array, items: {$ref: '#/components/schemas/PromotionOption'}}
+        selected: {oneOf: [{$ref: '#/components/schemas/CampaignDetail'}, {type: 'null'}]}
+        values: {oneOf: [{$ref: '#/components/schemas/CampaignValues'}, {type: 'null'}]}
+        campaigns: {type: array, items: {$ref: '#/components/schemas/CampaignSummary'}}
+        usage: {type: array, items: {$ref: '#/components/schemas/CampaignUsage'}}
+    PromotionBanner:
+      type: object
+      required: [campaign_id, restaurant_id, item_id, title_ar, title_en, image_url_ar, image_url_en, starts_at, ends_at, updated_at, banner_id, code, restaurant, item, sort_order, is_active]
+      properties:
+        campaign_id: {type: string}
+        restaurant_id: {type: string}
+        item_id: {type: string}
+        title_ar: {type: string}
+        title_en: {type: string}
+        image_url_ar: {type: string}
+        image_url_en: {type: string}
+        starts_at: {type: string}
+        ends_at: {type: string}
+        updated_at: {type: string}
+        banner_id: {type: string}
+        code: {type: string}
+        restaurant: {type: string}
+        item: {type: string}
+        sort_order: {type: integer}
+        is_active: {type: boolean}
+    BannerChange:
+      type: object
+      required: [grant_id, action]
+      properties:
+        grant_id: {type: integer}
+        campaign_id: {type: string}
+        restaurant_id: {type: string}
+        item_id: {type: string}
+        title_ar: {type: string}
+        title_en: {type: string}
+        image_url_ar: {type: string}
+        image_url_en: {type: string}
+        starts_at: {type: string}
+        ends_at: {type: string}
+        updated_at: {type: string}
+        banner_id: {type: string}
+        sort_order: {type: string}
+        is_active: {type: boolean}
+        action: {type: string, enum: [create, update, toggle]}
+    BannerBoard:
+      type: object
+      required: [restaurants, items, campaigns, banners]
+      properties:
+        restaurants: {type: array, items: {$ref: '#/components/schemas/PromotionOption'}}
+        items: {type: array, items: {$ref: '#/components/schemas/PromotionOption'}}
+        campaigns: {type: array, items: {$ref: '#/components/schemas/PromotionOption'}}
+        banners: {type: array, items: {$ref: '#/components/schemas/PromotionBanner'}}
     DriverBalanceMoney:
       type: string
       pattern: '^-?\d{1,12}\.\d{2}$'
