@@ -24,6 +24,7 @@ from apps.delivery.models import DeliveryOption
 from apps.finance.terms import snapshot_order_terms
 from apps.promotions.pricing import price_coupon
 from apps.promotions.redemptions import reserve
+from apps.rollout.policy import may_order
 
 from .hosted import collection_options, start_attempt
 from .models import PAYMENT_METHODS, Order, OrderEvent
@@ -198,7 +199,7 @@ def _create_order_atomic(request, quote_id, payment_method, submission_key, note
         restaurant_id = lines[0]["restaurant_id"]
         options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
         option = options.for_point(restaurant_id, destination["latitude"], destination["longitude"])
-        if not option:
+        if not may_order(option, request.identity):
             return JsonResponse(
                 {"error": "quote_stale", "reasons": ["coverage_changed"]}, status=409
             )

@@ -11,7 +11,7 @@ from apps.accounts.models import OperatorEvent
 from .hosted import recheck
 from .models import Order
 from .payment_models import PaymentEvent
-from .payments import available_payment_methods, valid_payment_form
+from .payments import provider_payment_methods, valid_payment_form
 from .refunds import recheck_refunds
 
 
@@ -60,7 +60,7 @@ def _reconcile(request):
         return 409, "conflict"
 
     before = order.payment_status
-    enabled = "electronic" in available_payment_methods(order.currency, native=False)
+    enabled = "electronic" in provider_payment_methods(order.currency, native=False)
     # Only retry a reversal that was outstanding when the operator reviewed it.
     if enabled and open_events.filter(kind="refund").exists():
         recheck_refunds(order)

@@ -2,6 +2,8 @@
 
 from django.conf import settings
 
+from apps.rollout.policy import enabled
+
 
 def valid_payment_form(data, limits):
     """Staff actions require a single, nonempty value for each declared field."""
@@ -17,6 +19,13 @@ def valid_payment_form(data, limits):
 
 
 def available_payment_methods(currency, *, native, apple_pay_route=None):
+    if not enabled("payments"):
+        return []
+    return provider_payment_methods(currency, native=native, apple_pay_route=apple_pay_route)
+
+
+def provider_payment_methods(currency, *, native, apple_pay_route=None):
+    """Rechecks and callbacks for existing attempts survive an intake pause."""
     methods = ["cash_on_delivery"] if settings.CASH_ON_DELIVERY_ENABLED else []
 
     # No live provider is integrated yet. Never accept an arbitrary provider name

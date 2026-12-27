@@ -16,6 +16,7 @@ from apps.catalog.selectors.restaurants import visible_restaurants
 from apps.delivery.models import DeliveryOption
 from apps.orders.payments import available_payment_methods
 from apps.promotions.pricing import price_coupon
+from apps.rollout.policy import may_order
 
 from .services import RepriceError, lock_cart, reprice, require_active_customer
 
@@ -70,7 +71,7 @@ def _build_terms(
     restaurant_id = lines[0]["restaurant_id"]
     options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
     option = options.for_point(restaurant_id, destination["latitude"], destination["longitude"])
-    if not option:
+    if not may_order(option, request.identity):
         return None, JsonResponse(
             {"error": "unsupported_destination", "reasons": ["coverage_changed"]}, status=409
         )
@@ -266,7 +267,7 @@ def replacement_quote(request, prev_terms, reasons):
     option = options.for_point(
         lines[0]["restaurant_id"], destination["latitude"], destination["longitude"]
     )
-    if not option or option.currency != lines[0]["currency"]:
+    if not may_order(option, request.identity) or option.currency != lines[0]["currency"]:
         return JsonResponse({"error": "quote_stale", "reasons": reasons}, status=409)
     promo_result = price_coupon(
         prev_terms.get("coupon_code"), lines, option.currency, request.identity
@@ -355,7 +356,7 @@ def review_quote(request):
     restaurant_id = lines[0]["restaurant_id"]
     options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
     option = options.for_point(restaurant_id, destination["latitude"], destination["longitude"])
-    if not option:
+    if not may_order(option, request.identity):
         return JsonResponse({"error": "quote_stale", "reasons": ["coverage_changed"]}, status=409)
     if option.currency != lines[0]["currency"]:
         return JsonResponse({"error": "quote_stale", "reasons": ["currency_changed"]}, status=409)

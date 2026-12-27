@@ -15,7 +15,7 @@ from apps.accounts.models import OperatorEvent
 from .hosted import recheck
 from .models import Order
 from .payment_models import PaymentAttempt, PaymentEvent
-from .payments import available_payment_methods, valid_payment_form
+from .payments import provider_payment_methods, valid_payment_form
 from .refunds import recheck_refunds
 
 LEGACY_PAYMENTS_URL = "/api/v1/staff/console/payments"
@@ -216,7 +216,7 @@ def staff_payments_reconcile(request):
             return core.error("conflict", 409)
 
         before = order.payment_status
-        enabled = "electronic" in available_payment_methods(order.currency, native=False)
+        enabled = "electronic" in provider_payment_methods(order.currency, native=False)
         # Only retry a reversal that was outstanding when the operator reviewed it.
         if enabled and open_events.filter(kind="refund").exists():
             recheck_refunds(order)

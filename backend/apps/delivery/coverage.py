@@ -12,14 +12,15 @@ from apps.accounts.addresses import address_error, saved_destination
 from apps.accounts.core import endpoint, error
 from apps.accounts.destinations import check_access, validate_destination
 from apps.catalog.selectors.restaurants import visible_restaurants
+from apps.rollout.policy import serves_area
 
 from .models import DeliveryOption
 
 
-def coverage(restaurant_id, destination):
+def coverage(restaurant_id, destination, *, customer=None):
     options = DeliveryOption.objects.filter(zone__restaurant__in=visible_restaurants())
     option = options.for_point(restaurant_id, destination["latitude"], destination["longitude"])
-    if not option:
+    if not serves_area(option, customer):
         return {"eligible": False}
     return {
         "eligible": True,
@@ -38,7 +39,9 @@ def _decision(request, destination):
     denied = check_access(destination)
     if denied is not None:
         return denied
-    return JsonResponse(coverage(restaurant_id, destination))
+    return JsonResponse(
+        coverage(restaurant_id, destination, customer=getattr(request, "identity", None))
+    )
 
 
 def _handle_outage(view):

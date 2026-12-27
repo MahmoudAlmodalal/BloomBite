@@ -8,6 +8,8 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.rollout.policy import enabled
+
 from .models import Campaign, CampaignVersion
 
 LIVE_STATUSES = (Campaign.Status.APPROVED, Campaign.Status.SUBMITTED)
@@ -15,7 +17,7 @@ LIVE_STATUSES = (Campaign.Status.APPROVED, Campaign.Status.SUBMITTED)
 
 def promotions_enabled():
     """Live promotions stay off until finance reconciliation explicitly enables them."""
-    return bool(getattr(settings, "PROMOTIONS_ENABLED", False))
+    return settings.PROMOTIONS_ENABLED and enabled("promotions")
 
 
 def live_campaigns(*, restaurant=None, item=None, at=None):

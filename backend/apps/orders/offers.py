@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.accounts import core
 from apps.delivery.models import Driver, DriverLocation, fleet_enabled
+from apps.rollout.policy import enabled
 
 from .models import Order, Trip, TripOffer
 
@@ -101,6 +102,8 @@ def dispatch_action(request, mode, restaurant_id=None):
 
     driver = None
     if driver_id:
+        if not enabled("dispatch"):
+            return 409
         driver = (
             Driver.objects.eligible_for(mode, order.restaurant_id)
             .select_related("grant")
@@ -154,7 +157,7 @@ def driver_trips(driver, language):
         trip__status=Trip.Status.PICKED_UP,
         trip__order__delivery_status="picked_up",
     )
-    if driver.available:
+    if driver.available and enabled("dispatch"):
         visible |= Q(
             status=Status.OFFERED,
             expires_at__gt=now,
@@ -255,6 +258,7 @@ def respond(request):
     expire_offers(trip.offers, now)
     if (
         not driver
+        or (action == "accept" and not enabled("dispatch"))
         or offer.status != Status.OFFERED
         or offer.expires_at <= now
         or trip.status != Trip.Status.UNASSIGNED

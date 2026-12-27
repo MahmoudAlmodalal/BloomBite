@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.accounts import core
 from apps.accounts.console import console_denial, render_console
 from apps.delivery.models import Driver, fleet_enabled
+from apps.rollout.policy import enabled
 
 from .models import Trip, TripOffer
 from .offers import Status, dispatch_action, expire_offers, fleet_orders
@@ -74,7 +75,7 @@ def _queue(mode, restaurant_id=None):
             if trip.current[0].status == Status.ASSIGNED:
                 row["assignment"] = trip.current[0].pk
         rows.append(row)
-    return {"trips": rows, "drivers": drivers}
+    return {"trips": rows, "drivers": drivers if enabled("dispatch") else []}
 
 
 @core.endpoint(method=("GET", "POST"), access="platform")

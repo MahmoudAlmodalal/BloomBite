@@ -7,6 +7,49 @@ security: []
 servers:
   - url: /api/v1
 paths:
+  /staff/rollout:
+    get:
+      operationId: getPilotControls
+      summary: Inspect limited pilot approvals as a platform administrator
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+      responses:
+        '200': {$ref: '#/components/responses/PilotState'}
+        '400': {description: Unexpected query}
+        '401': {description: Missing or mismatched session}
+        '403': {description: Browser administrator session and MFA required}
+    post:
+      operationId: changePilotControls
+      summary: Replace pilot approvals using the current revision and record the reason
+      security: [{webSession: []}]
+      parameters:
+        - {name: X-Identity-ID, in: header, schema: {type: integer}}
+        - {name: X-CSRFToken, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [grant_id, revision, orders, payments, promotions, dispatch, customers, areas, reason]
+              properties:
+                grant_id: {type: integer, minimum: 1}
+                revision: {type: integer, minimum: 0}
+                orders: {type: boolean}
+                payments: {type: boolean}
+                promotions: {type: boolean}
+                dispatch: {type: boolean}
+                customers: {$ref: '#/components/schemas/PilotCustomers'}
+                areas: {$ref: '#/components/schemas/PilotAreas'}
+                reason: {type: string, minLength: 1, maxLength: 200}
+      responses:
+        '200': {$ref: '#/components/responses/PilotState'}
+        '400': {description: Invalid scope or input}
+        '401': {description: Missing or mismatched session}
+        '403': {description: "Missing pilot approval, invalid CSRF token or forbidden grant"}
+        '409': {description: Stale revision or concurrent change. Re-read before editing.}
   /workspace/promotions/board:
     get:
       operationId: getOwnerPromotions
@@ -8515,6 +8558,26 @@ components:
         type: string
         const: no-store
   responses:
+    PilotState:
+      description: Latest recorded controls, private and never cached. Approval is deployment-owned.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [revision, approved, orders, payments, promotions, dispatch, customers, areas, reason, actor_id, changed_at]
+            properties:
+              revision: {type: integer, minimum: 0}
+              approved: {type: boolean}
+              orders: {type: boolean}
+              payments: {type: boolean}
+              promotions: {type: boolean}
+              dispatch: {type: boolean}
+              customers: {$ref: '#/components/schemas/PilotCustomers'}
+              areas: {$ref: '#/components/schemas/PilotAreas'}
+              reason: {type: string, maxLength: 200}
+              actor_id: {type: [integer, 'null']}
+              changed_at: {type: [string, 'null'], format: date-time}
     BoardError:
       description: Invalid fields, unauthorized, forbidden, missing record, or stale revision
       content:
@@ -8606,6 +8669,23 @@ components:
                         const: catalog_unavailable
           example: {error: {code: catalog_unavailable, request_id: '9e6d728e-2218-4ba3-b2a0-4ea4042c4188'}}
   schemas:
+    PilotCustomers:
+      type: array
+      maxItems: 1000
+      uniqueItems: true
+      items: {type: integer, minimum: 1}
+    PilotAreas:
+      type: array
+      maxItems: 100
+      items:
+        type: object
+        additionalProperties: false
+        required: [restaurant_id, zone_id, revision, mode]
+        properties:
+          restaurant_id: {type: string, format: uuid}
+          zone_id: {type: integer, minimum: 1}
+          revision: {type: integer, minimum: 1}
+          mode: {type: string, enum: [merchant, platform]}
     PromotionOption:
       type: object
       required: [id, label]

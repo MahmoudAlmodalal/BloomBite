@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/staff/rollout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect limited pilot approvals as a platform administrator */
+        get: operations["getPilotControls"];
+        put?: never;
+        /** Replace pilot approvals using the current revision and record the reason */
+        post: operations["changePilotControls"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspace/promotions/board": {
         parameters: {
             query?: never;
@@ -1658,6 +1676,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PilotCustomers: number[];
+        PilotAreas: {
+            /** Format: uuid */
+            restaurant_id: string;
+            zone_id: number;
+            revision: number;
+            /** @enum {string} */
+            mode: "merchant" | "platform";
+        }[];
         PromotionOption: {
             id: string;
             label: string;
@@ -5832,6 +5859,28 @@ export interface components {
         };
     };
     responses: {
+        /** @description Latest recorded controls, private and never cached. Approval is deployment-owned. */
+        PilotState: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    revision: number;
+                    approved: boolean;
+                    orders: boolean;
+                    payments: boolean;
+                    promotions: boolean;
+                    dispatch: boolean;
+                    customers: components["schemas"]["PilotCustomers"];
+                    areas: components["schemas"]["PilotAreas"];
+                    reason: string;
+                    actor_id: number | null;
+                    /** Format: date-time */
+                    changed_at: string | null;
+                };
+            };
+        };
         /** @description Invalid fields, unauthorized, forbidden, missing record, or stale revision */
         BoardError: {
             headers: {
@@ -5959,6 +6008,98 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getPilotControls: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Identity-ID"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PilotState"];
+            /** @description Unexpected query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Browser administrator session and MFA required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changePilotControls: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Identity-ID"?: number;
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    grant_id: number;
+                    revision: number;
+                    orders: boolean;
+                    payments: boolean;
+                    promotions: boolean;
+                    dispatch: boolean;
+                    customers: components["schemas"]["PilotCustomers"];
+                    areas: components["schemas"]["PilotAreas"];
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["PilotState"];
+            /** @description Invalid scope or input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or mismatched session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing pilot approval, invalid CSRF token or forbidden grant */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision or concurrent change. Re-read before editing. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getOwnerPromotions: {
         parameters: {
             query: {
