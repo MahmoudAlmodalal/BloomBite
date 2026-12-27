@@ -11,7 +11,9 @@ test("location is requested only on demand and denial leaves manual entry availa
   await page.goto("/en/account/addresses");
   await page.getByLabel("Street address").fill("27 Garden Lane");
   await expect(page.locator("body")).not.toHaveAttribute("data-requested");
-  await button(page, "Use my location").click();
+  const locate = button(page, "Use my location");
+  await expect(locate).toHaveAccessibleDescription(/suggest a delivery pin.*manually/);
+  await locate.click();
   await expect(page.locator("body")).toHaveAttribute("data-requested", "yes");
   await expect(page.getByText(/location access denied/i)).toBeVisible();
   await page.getByLabel("Latitude").fill("31.53");

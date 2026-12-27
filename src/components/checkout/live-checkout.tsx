@@ -1,5 +1,6 @@
 "use client";
 
+import { parsePreview } from "@/lib/qa-preview";
 import Link from "next/link";
 import { CollectionChoices, type CollectionOptions } from "@/components/account/saved-payment-methods";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1058,7 +1059,7 @@ export function LiveCheckout(props: Props) {
 }
 
 function LiveCheckoutGate(props: Props) {
-  if (useSearchParams().get("demo") === "1") {
+  if (parsePreview(useSearchParams().get("demo"))) {
     return <PreviewCheckout {...props} />;
   }
   return <Checkout {...props} />;

@@ -141,7 +141,7 @@ test("a published restaurant and dish edits appear on refresh", async ({ page, c
   await expect(item).toHaveCount(0);
 });
 
-test("live dishes do not change the preview cart", async ({ page, catalog }) => {
+test("live dishes do not change the preview cart", { tag: "@qa" }, async ({ page, catalog }) => {
   const data = menu();
   const [dish] = data.sections[0].items;
   catalog.reply("/restaurants/samboro", data);

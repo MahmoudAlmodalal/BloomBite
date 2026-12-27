@@ -8,7 +8,7 @@ import { HomeHeader } from "@/components/home/home-header";
 import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
 import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
-import { parsePreview } from "@/lib/featured";
+import { parsePreview } from "@/lib/qa-preview";
 import styles from "@/app/home-screen.module.css";
 
 type SearchParams = Promise<{ preview?: string | string[] }>;
@@ -34,7 +34,7 @@ export default function Home({ searchParams }: { searchParams?: SearchParams }) 
     <div className={styles.screen} lang="ar" dir="rtl" data-theme="light">
       <div className={styles.blob} aria-hidden="true" />
       <div className={styles.top}>
-        <HomeHeader addressHref="/account/addresses" searchHref="/search" />
+        <HomeHeader addressHref="/account/addresses" searchHref="/search" filtersHref="/categories" notificationsHref="/inbox" />
       </div>
       <main className={styles.scroll} aria-label="الرئيسية" tabIndex={0}>
         <div className={styles.content}>

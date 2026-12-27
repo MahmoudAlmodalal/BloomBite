@@ -61,15 +61,21 @@ The reviewed quote lists [available payment methods](backend/README.md#checkout-
 Cash orders enter the restaurant queue when cash is enabled. Electronic methods
 are available only in isolated tests until a provider is integrated.
 
-## Demo behavior
+## Customer builds and QA previews
 
-The demo checkout uses local sample data and simulates payment and confirmation. The Dark Saved Addresses and Add Address screens use fictional values and static Figma map art. No address is selected or saved, and the map does not use device location. Order tracking uses sample data.
+Customer builds use the published catalog, the signed-in customer's orders and the live inbox. Guests can build a cart and sign in to continue. Old preview bookmarks lead to live pages in the same language and theme. Neither `?preview=1` nor `?demo=1` can enable sample data in this build. Browser push delivery stays unavailable while the provider is in testing. Customers can still read the inbox and manage their preferences.
 
-Home quick add updates the local cart in place and offers a View cart link. Classic Burger uses the same ₪25 demo price on Home and in Cart. The pizza results link only Margherita to a matching product page; the other two sample cards are previews. Apple Pay only opens the simulated failure screen after the user chooses that option and activates the separate simulation button. Change payment method returns to the options in checkout. An empty session cart cannot be checked out.
+To inspect Figma fixtures, use a separate local QA build with isolated test data. Set the flag for both the build and the appropriate Playwright runs.
 
-Search matches a small local catalog in Arabic or English. Results distinguish configurable dishes, quick-add items, restaurants and preview-only cards; it does not query a live catalog.
+```sh
+NEXT_PUBLIC_BB_QA_PREVIEWS=1 npm run build
+NEXT_PUBLIC_BB_QA_PREVIEWS=1 npx playwright test --grep @qa
+NEXT_PUBLIC_BB_QA_PREVIEWS=1 npx playwright test -c playwright.identity.config.ts --grep @qa
+```
 
-The singular `/restaurant` routes retain the Samboro preview and its demo cart dock. On live menus under `/restaurants/<slug>`, open a dish to select options and see quantity totals. Live dishes cannot change the demo cart. See [Menu publishing and kitchen controls](docs/backend/Menus.md) for partner access, photos, hours and cross-client checks.
+The QA build includes sample addresses, fixed order tracking, simulated checkout, browser test alerts and the singular `/restaurant` preview. Live menus at `/restaurants/<slug>` use a separate cart. See [Menu publishing and kitchen controls](docs/backend/Menus.md) for partner access and cross-client checks.
+
+Keep the QA build out of staging and production. Run `npm run build` again with the flag unset before running release checks. Both browser suites include the shared scenarios and select the matching `@release` or `@qa` tests.
 
 ## Responsive layout
 

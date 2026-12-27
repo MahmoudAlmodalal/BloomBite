@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api } from "@/components/identity/api";
 import type { Point } from "./destination";
 import { validPoint } from "./pin-grid";
@@ -70,6 +70,7 @@ function PlaceSearch({ en, onPoint }: Props) {
 }
 
 export function LocationAssistance({ en, onPoint }: Props) {
+  const explanation = useId();
   const [status, setStatus] = useState<"locating" | "denied" | "unavailable" | null>(null);
   const [position, setPosition] = useState<Point | null>(null);
 
@@ -88,7 +89,10 @@ export function LocationAssistance({ en, onPoint }: Props) {
 
   return <section>
     <PlaceSearch en={en} onPoint={onPoint} />
-    <button type="button" onClick={locate} disabled={status === "locating"}>
+    <p id={explanation}>{en
+      ? "Location access is optional. We use your position to suggest a delivery pin. You can also set it manually."
+      : "السماح بالوصول إلى موقعك اختياري. نستخدمه لاقتراح نقطة التوصيل، ويمكنك تحديدها يدويًا."}</p>
+    <button type="button" onClick={locate} aria-describedby={explanation} disabled={status === "locating"}>
       {status === "locating" ? (en ? "Locating…" : "جارٍ تحديد الموقع…") : (en ? "Use my location" : "استخدم موقعي")}
     </button>
     {status === "denied" && <p role="alert">{en ? "Location access denied. Place the pin manually." : "تم رفض إذن الموقع. حدد الموقع يدوياً."}</p>}

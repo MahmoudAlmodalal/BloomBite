@@ -9,7 +9,7 @@ export default function Page({ searchParams }: { searchParams?: SearchParams }) 
       orders="/ar/dark/orders"
       cart="/ar/dark/cart"
       categories="/ar/dark/categories"
-      notifications="/ar/dark/notifications"
+      notifications="/ar/dark/inbox"
       previewSearchParams={searchParams}
     />
   );

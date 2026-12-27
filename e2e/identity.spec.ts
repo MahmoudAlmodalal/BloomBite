@@ -6,7 +6,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-test("guest can return to checkout, sign out and switch customers safely", async ({ page }) => {
+test("guest can return to checkout, sign out and switch customers safely", { tag: "@qa" }, async ({ page }) => {
   const { BB02_EMAIL, BB02_EMAIL2, BB02_PASSWORD } = process.env;
   test.skip(!BB02_EMAIL, "Needs the isolated Django setup in playwright.identity.config.ts");
   await page.goto("/en/cart?demo=1");
@@ -120,6 +120,7 @@ test("profile, language, appearance, recovery from a failed save and closure acr
     const close = page.getByRole("button", { name: "Request account closure" });
     await close.click();
     await expect(page.getByText(/outstanding orders/)).toBeVisible();
+    await expect(page.getByLabel("Confirm password")).toHaveAccessibleDescription(/email stays reserved/);
     await page.getByRole("button", { name: "Cancel" }).click();
     await close.click();
     const confirm = page.getByLabel("Confirm password");
@@ -129,6 +130,7 @@ test("profile, language, appearance, recovery from a failed save and closure acr
     await confirm.fill(password);
     await page.getByRole("button", { name: "Confirm closure" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("status")).toContainText("Account closure confirmed");
     await other.reload();
     await expect(other).toHaveURL(/\/sign-in/);
     await expect(other.getByLabel("Name", { exact: true })).toHaveCount(0);

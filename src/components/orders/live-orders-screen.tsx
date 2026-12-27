@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { parsePreview } from "@/lib/qa-preview";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { appRoot, RequestError } from "@/components/identity/api";
 import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
@@ -281,7 +282,7 @@ function LiveOrdersContent({ locale = "ar", theme = "light" }: Props) {
 
 function OrdersRouter(props: Props) {
   const params = useSearchParams();
-  if (params.get("demo") === "1") {
+  if (parsePreview(params.get("demo"))) {
     if (props.theme === "dark") {
       const root = appRoot(props.locale ?? "ar", "dark");
       return (

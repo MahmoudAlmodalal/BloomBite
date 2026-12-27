@@ -34,5 +34,5 @@ export function CartAwareHomeNav({ homeHref, cartHref = "/cart", locale = "ar", 
     return () => { current = false; };
   }, [root]);
   const cartCount = serverCount ?? guestCount;
-  return <HomeNav active={active} ordersHref={ordersHref} accountHref={accountHref ?? root + "/account"} cartCount={cartCount} cartHref={cartHref} homeHref={homeHref} locale={locale} />;
+  return <HomeNav active={active} ordersHref={ordersHref ?? root + "/orders"} accountHref={accountHref ?? root + "/account"} cartCount={cartCount} cartHref={cartHref} homeHref={homeHref} locale={locale} />;
 }

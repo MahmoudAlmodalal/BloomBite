@@ -8,7 +8,7 @@ import { HomeHeader } from "@/components/home/home-header";
 import { CartAwareHomeNav } from "@/components/home/cart-aware-home-nav";
 import { HomeRestaurants } from "@/components/home/home-restaurants";
 import { PopularDishes } from "@/components/home/popular-dishes";
-import { parsePreview } from "@/lib/featured";
+import { parsePreview } from "@/lib/qa-preview";
 import styles from "@/app/home-screen.module.css";
 
 type PreviewSearchParams = Promise<{ preview?: string | string[] }>;
@@ -40,11 +40,9 @@ async function EnglishPreview({
 
 export function EnglishHomeScreen({
   theme = "light",
-  preview = false,
   previewSearchParams,
 }: {
   theme?: "light" | "dark";
-  preview?: boolean;
   previewSearchParams?: PreviewSearchParams;
 }) {
   const dark = theme === "dark";
@@ -52,7 +50,7 @@ export function EnglishHomeScreen({
   return <div className={styles.screen} lang="en" dir="ltr" data-theme={theme}>
     <div className={styles.blob} aria-hidden="true" />
     <div className={styles.top}>
-      <HomeHeader locale="en" addressHref={`${root}/account/addresses`} notificationsHref={dark ? "/en/dark/notifications" : "/en/notifications"} searchHref={dark ? "/en/dark/search" : "/en/search"} filtersHref={dark ? "/en/dark/categories" : "/en/categories"} />
+      <HomeHeader locale="en" addressHref={`${root}/account/addresses`} notificationsHref={`${root}/inbox`} searchHref={`${root}/search`} filtersHref={`${root}/categories`} />
     </div>
     <main className={styles.scroll} aria-label="Home" tabIndex={0}>
       <div className={styles.content}>
@@ -60,17 +58,7 @@ export function EnglishHomeScreen({
         <HomeRestaurants locale="en" root={root} />
         <CuratedPicks locale="en" root={root} />
         <CategoryStrip locale="en" root={root} />
-        {preview ? (
-          <>
-            <h2>Demo preview</h2>
-            <div className={styles.preview}>
-              <HomeDeals locale="en" root={root} />
-              <PopularDishes locale="en" theme={theme} cartHref={dark ? "/en/dark/cart" : "/en/cart"} seeAllHref={dark ? "/en/dark/categories" : "/en/categories"} />
-              <DecideForMe locale="en" root={root} />
-              <HomeKitchens locale="en" root={root} />
-            </div>
-          </>
-        ) : previewSearchParams ? (
+        {previewSearchParams ? (
           <Suspense fallback={null}>
             <EnglishPreview theme={theme} root={root} searchParams={previewSearchParams} />
           </Suspense>

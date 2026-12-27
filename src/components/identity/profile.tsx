@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, appRoot, profilePhoto, replaceSession, RequestError, type Session } from "./api";
 import { useAction } from "./action";
 
@@ -35,6 +35,14 @@ export function Profile({ user }: { user: Session }) {
   const { run, busy, feedback, setNotice, reset } = useAction(en, true);
   const [email, setEmail] = useState("");
   const [closing, setClosing] = useState(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const closePassword = useRef<HTMLInputElement>(null);
+  const restoreFocus = useRef(false);
+  useEffect(() => {
+    if (closing) closePassword.current?.focus();
+    else if (restoreFocus.current) closeButton.current?.focus();
+    restoreFocus.current = closing;
+  }, [closing]);
   const [profile, setProfile] = useState(user);
   const [version, setVersion] = useState(0);
   return <fieldset disabled={busy}>
@@ -108,14 +116,17 @@ export function Profile({ user }: { user: Session }) {
       const password = new FormData(event.currentTarget).get("password");
       void run(async () => {
         await api("account/close", { password }, user.id);
-        replaceSession("/sign-in");
+        try {
+          sessionStorage.setItem("bloombite-closure-confirmed", String(Date.now()));
+        } catch { /* Sign out even when storage is unavailable. */ }
+        replaceSession(appRoot(user.language, user.theme) + "/sign-in");
       });
     }}>
-      <p>{en ? "You'll lose access to all workspaces on every device. Closing your account doesn't cancel or refund outstanding orders. Contact support for help with them. Your account details, photo and required records remain stored." :
-        "ستفقد الوصول إلى جميع مساحات العمل على كل الأجهزة. لن تُلغى الطلبات المعلقة أو تُرد مبالغها تلقائيًا. تواصل مع الدعم بشأنها. سنحتفظ ببيانات حسابك وصورتك والسجلات المطلوبة."}</p>
-      <label>{en ? "Confirm password" : "تأكيد كلمة المرور"}<input type="password" name="password" required autoComplete="current-password" /></label>
+      <p id="closure-effects">{en ? "You'll lose access to all workspaces on every device. Closing your account doesn't cancel or refund outstanding orders. Ask support about them before closing. Your email stays reserved. We keep your account details, photo, preferences, access history and audit records." :
+        "ستفقد الوصول إلى جميع مساحات العمل على كل الأجهزة. لن تُلغى الطلبات المعلقة أو تُرد مبالغها تلقائيًا. تواصل مع الدعم بشأنها قبل الإغلاق. سيبقى بريدك محجوزًا، وسنحتفظ ببيانات حسابك وصورتك وتفضيلاتك وسجل الوصول والتدقيق."}</p>
+      <label>{en ? "Confirm password" : "تأكيد كلمة المرور"}<input ref={closePassword} aria-describedby="closure-effects" type="password" name="password" required autoComplete="current-password" /></label>
       <button type="submit">{en ? "Confirm closure" : "تأكيد الإغلاق"}</button>
       <button type="button" onClick={() => { reset(); setClosing(false); }}>{en ? "Cancel" : "إلغاء"}</button>
-    </form> : <button type="button" onClick={() => { reset(); setClosing(true); }}>{en ? "Request account closure" : "طلب إغلاق الحساب"}</button>}
+    </form> : <button ref={closeButton} type="button" onClick={() => { reset(); setClosing(true); }}>{en ? "Request account closure" : "طلب إغلاق الحساب"}</button>}
   </fieldset>;
 }

@@ -3,10 +3,6 @@ import { decodeDiscovery, validPoint, type DiscoveryItem, type Point } from "./d
 type Result<T> = { status: "ok"; data: T } | { status: "failed" };
 const failed = { status: "failed" } as const;
 
-export function parsePreview(value: string | string[] | undefined): boolean {
-  return value === "1";
-}
-
 export function parsePoint(
   latitude: string | string[] | undefined,
   longitude: string | string[] | undefined,

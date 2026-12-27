@@ -8,7 +8,7 @@ import { HomeHeader } from "./home-header";
 import { CartAwareHomeNav } from "./cart-aware-home-nav";
 import { HomeRestaurants } from "./home-restaurants";
 import { PopularDishes } from "./popular-dishes";
-import { parsePreview } from "@/lib/featured";
+import { parsePreview } from "@/lib/qa-preview";
 import styles from "@/app/home-screen.module.css";
 
 const root = "/ar/dark";
@@ -44,7 +44,6 @@ export function DarkArHome({
   notifications,
   orders,
   account,
-  preview = false,
   previewSearchParams,
 }: {
   categories?: string;
@@ -52,7 +51,6 @@ export function DarkArHome({
   notifications?: string;
   orders?: string;
   account?: string;
-  preview?: boolean;
   previewSearchParams?: PreviewSearchParams;
 }) {
   return <div className={styles.screen} lang="ar" dir="rtl" data-theme="dark">
@@ -63,17 +61,7 @@ export function DarkArHome({
       <HomeRestaurants root={root}/>
       <CuratedPicks root={root}/>
       <CategoryStrip root={root}/>
-      {preview ? (
-        <>
-          <h2>معاينة تجريبية</h2>
-          <div className={styles.preview}>
-            <HomeDeals root={root}/>
-            <PopularDishes seeAllHref={categories} theme="dark" cartHref={cart ?? `${root}/cart`}/>
-            <DecideForMe root={root}/>
-            <HomeKitchens root={root}/>
-          </div>
-        </>
-      ) : previewSearchParams ? (
+      {previewSearchParams ? (
         <Suspense fallback={null}>
           <DarkArPreview categories={categories} cart={cart} searchParams={previewSearchParams}/>
         </Suspense>

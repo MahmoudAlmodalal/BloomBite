@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, RequestError, sessionChannel } from "@/components/identity/api";
+import { qaPreviews } from "@/lib/qa-preview";
 import {
   decodePushOpenResult,
   decodePushPreferences,
@@ -162,7 +163,7 @@ export function PushPreferences({ locale }: Props) {
 
   // If the user opened a generic test push link, recheck recipient access with the backend.
   useEffect(() => {
-    if (checkedPushOpen.current || unauthorized || loading || !prefs) return;
+    if (!qaPreviews || checkedPushOpen.current || unauthorized || loading || !prefs) return;
     const params = new URLSearchParams(window.location.search);
     const pushId = params.get("push_id");
     if (!pushId || !isCanonicalUuid(pushId)) return;
@@ -400,13 +401,15 @@ export function PushPreferences({ locale }: Props) {
         <h2 className={styles.heading}>
           {en ? "Alert preferences" : "تفضيلات التنبيهات"}
         </h2>
-        <span className={styles.badge}>
+        {qaPreviews && <span className={styles.badge}>
           {en ? "Test channel" : "قناة اختبار"}
-        </span>
+        </span>}
       </div>
 
       <p className={styles.description}>
-        {en
+        {!qaPreviews ? (en
+          ? "Browser delivery is unavailable. You can still manage preferences and read updates in your inbox."
+          : "إشعارات المتصفح غير متاحة. يمكنك إدارة التفضيلات وقراءة التحديثات في صندوق الوارد.") : en
           ? "Alerts run on a test channel until live credentials and consent text are approved. Lock-screen text stays generic and access is rechecked when opened."
           : "تعمل التنبيهات عبر قناة اختبار حتى اعتماد بيانات الاتصال ونص الموافقة. يبقى نص شاشة القفل عامًا ويُعاد التحقق من الصلاحية عند الفتح."}
       </p>
@@ -483,7 +486,7 @@ export function PushPreferences({ locale }: Props) {
             </div>
           </div>
 
-          {permission === "unsupported" && (
+          {qaPreviews && permission === "unsupported" && (
             <p className={styles.notice}>
               {en
                 ? "Browser notifications are unavailable here. Your inbox stays available for all updates."
@@ -491,7 +494,7 @@ export function PushPreferences({ locale }: Props) {
             </p>
           )}
 
-          {permission === "denied" && (
+          {qaPreviews && permission === "denied" && (
             <p className={styles.notice}>
               {en
                 ? "Notifications are blocked in browser settings. You can still manage preferences and use your inbox."
@@ -499,7 +502,7 @@ export function PushPreferences({ locale }: Props) {
             </p>
           )}
 
-          {permission !== "unsupported" && (
+          {qaPreviews && permission !== "unsupported" && (
             <div className={styles.actions}>
               {!deviceActive && permission !== "denied" && (
                 <button

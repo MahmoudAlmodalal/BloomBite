@@ -247,7 +247,7 @@ test("home ignores URL coordinate params and uses selected destination from Dest
   expect(catalog.calls("/discovery/featured?latitude=31.500000&longitude=34.500000&limit=20")).toBeGreaterThanOrEqual(1);
 });
 
-test("explicit preview=1 shows demo preview sections while default hides them", async ({ page, catalog }) => {
+test("explicit preview=1 shows demo preview sections while default hides them", { tag: "@qa" }, async ({ page, catalog }) => {
   await guestSession(page);
   catalog.reply("/restaurants", { restaurants: [] });
   catalog.reply("/discovery/categories", { categories: [] });

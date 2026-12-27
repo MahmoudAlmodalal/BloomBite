@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, appRoot, replaceSession, type Session } from "./api";
 import { useAction } from "./action";
 import { isDashboardRoute } from "@/components/dashboard/paths";
@@ -25,6 +25,18 @@ export function Auth({ initial, en, destination }: { initial: Scene; en: boolean
   const verify = scene === "otp";
   const challenge = verify || scene === "new-password";
   const login = scene === "sign-in";
+  useEffect(() => {
+    if (!login) return;
+    // A failed session check or a sign-in URL alone cannot confirm closure.
+    try {
+      const confirmed = Number(sessionStorage.getItem("bloombite-closure-confirmed"));
+      sessionStorage.removeItem("bloombite-closure-confirmed");
+      if (confirmed > Date.now() - 60_000 && confirmed <= Date.now()) {
+        setNotice(en ? "Account closure confirmed. You have been signed out on all devices." :
+          "تم تأكيد إغلاق حسابك وتسجيل خروجك من جميع الأجهزة.");
+      }
+    } catch { /* Storage may be disabled. */ }
+  }, [en, login, setNotice]);
   const invitation = scene === "invite";
   const sent = en ? "If eligible, you’ll receive a code by email." : "ستصلك رسالة بالرمز إذا كنت مؤهلاً.";
   function change(next: Scene) {

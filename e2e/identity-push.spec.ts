@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./identity-helpers";
 
-test("push denial leaves the inbox usable and preferences independent", async ({ page }) => {
+test("the release keeps alert preferences without requesting access for a test channel", { tag: "@release" }, async ({ page }) => {
+  await signIn(page, process.env.BB02_EMAIL2!);
+  await page.goto("/en/inbox");
+  await expect(page.getByRole("switch", { name: "Operational alerts" })).toBeVisible();
+  await expect(page.getByText("Browser delivery is unavailable. You can still manage preferences and read updates in your inbox.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Enable browser alerts|Send test alert/ })).toHaveCount(0);
+});
+
+test("push denial leaves the inbox usable and preferences independent", { tag: "@qa" }, async ({ page }) => {
   await page.addInitScript(() => {
     let permission = "default";
     Object.defineProperty(window, "Notification", {

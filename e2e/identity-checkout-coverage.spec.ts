@@ -28,7 +28,7 @@ test("revoking a customer session clears private delivery choices", async ({ pag
   await expect(page.getByLabel("Deliver to")).toHaveCount(0);
 });
 
-test("a checkout can switch coverage without changing the cart or saved default", async ({ page }) => {
+test("a checkout can switch coverage without changing the cart or saved default", { tag: "@qa" }, async ({ page }) => {
   await signIn(page, "checkout@example.test");
   for (const [name, latitude] of [["Home", "31.5"], ["Work", "33.5"]]) {
     const { destination } = await post(page, "delivery/confirm", {

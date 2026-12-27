@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { parsePreview } from "@/lib/qa-preview";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { appRoot, RequestError, type Session } from "@/components/identity/api";
 import {
@@ -142,7 +143,7 @@ function CartLinesList({
 function Cart({ locale = "ar", theme = "light" }: Props) {
   const root = appRoot(locale, theme);
   const en = locale === "en";
-  const demo = useSearchParams().get("demo") === "1";
+  const demo = parsePreview(useSearchParams().get("demo"));
   const guestLines = useGuestCart();
 
   const [mode, setMode] = useState<"loading" | "guest" | "customer">("loading");

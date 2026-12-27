@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { redirect, useSearchParams } from "next/navigation";
+import { appRoot } from "@/components/identity/api";
+import { qaPreviews } from "@/lib/qa-preview";
 import { Suspense, useSyncExternalStore } from "react";
 import { findDemoReceipt, readDemoReceiptSnapshot } from "@/lib/demo-checkout-receipt";
 import { CONFETTI, DARK_CONFETTI, DARK_AR_CONFETTI } from "./confirmation-confetti";
@@ -59,9 +61,10 @@ function ConfirmationFromUrl(props: Props) {
   if (orderId) {
     return <LiveConfirmation orderId={orderId} locale={props.locale} theme={props.theme} />;
   }
+  if (!qaPreviews) redirect(appRoot(props.locale ?? "ar", props.theme ?? "light") + "/orders");
   return <ConfirmationContent {...props} id={params.get("demo")} />;
 }
 
 export function ConfirmationScreen(props: Props) {
-  return <Suspense fallback={<ConfirmationContent {...props} />}><ConfirmationFromUrl {...props} /></Suspense>;
+  return <Suspense fallback={null}><ConfirmationFromUrl {...props} /></Suspense>;
 }

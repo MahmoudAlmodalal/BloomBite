@@ -117,10 +117,20 @@ test("getFeaturedDiscovery omits invalid coordinates, invalid limits, duplicates
   }
 });
 
-test("parsePreview and parsePoint validate home search params strictly", () => {
-  assert.equal(featured.parsePreview("1"), true);
-  assert.equal(featured.parsePreview("0"), false);
-  assert.equal(featured.parsePreview(undefined), false);
+test("preview requires both a QA build and an explicit single query value", async () => {
+  delete process.env.NEXT_PUBLIC_BB_QA_PREVIEWS;
+  const release = await import("../src/lib/qa-preview.ts?release");
+  assert.equal(release.parsePreview("1"), false);
+  process.env.NEXT_PUBLIC_BB_QA_PREVIEWS = "1";
+  const qa = await import("../src/lib/qa-preview.ts?qa");
+  assert.equal(qa.parsePreview("1"), true);
+  assert.equal(qa.parsePreview(["1", "0"]), false);
+  assert.equal(qa.parsePreview("0"), false);
+  assert.equal(qa.parsePreview(undefined), false);
+  delete process.env.NEXT_PUBLIC_BB_QA_PREVIEWS;
+});
+
+test("parsePoint validates home search params strictly", () => {
   assert.deepEqual(featured.parsePoint("31.5", "34.4"), { latitude: "31.5", longitude: "34.4" });
   assert.equal(featured.parsePoint("31.5", undefined), undefined);
   assert.equal(featured.parsePoint("95", "34.4"), undefined);

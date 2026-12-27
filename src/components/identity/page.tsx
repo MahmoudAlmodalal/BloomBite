@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { parsePreview, qaPreviews } from "@/lib/qa-preview";
 import Link from "next/link";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { api, appRoot, clearDevice, markAuthenticated, readSession, replaceSession, RequestError, type Session } from "./api";
@@ -21,7 +22,7 @@ function resolveReturnDestination(raw: string | null): string {
   if (!raw) return "/account";
   const dashboardTarget = resolveDashboardReturnTo(raw);
   if (dashboardTarget) return dashboardTarget;
-  if (destinations.includes(raw) || raw === "/checkout?demo=1" || raw === "/cart" || raw === "/account/favorites") {
+  if (destinations.includes(raw) || (qaPreviews && raw === "/checkout?demo=1") || raw === "/cart" || raw === "/account/favorites") {
     return raw;
   }
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || /[\u0000-\u001f\u007f]/.test(raw)) {
@@ -64,7 +65,7 @@ function Identity({ children }: { children?: ReactNode }) {
   const rawReturn = search.get("returnTo") || search.get("next");
   const dashboardReturn = resolveDashboardReturnTo(rawReturn);
   const destinationRoute =
-    route === "/checkout" && search.get("demo") === "1"
+    route === "/checkout" && parsePreview(search.get("demo"))
       ? "/checkout?demo=1"
       : route === "/account" && dashboardReturn
         ? `/account?returnTo=${encodeURIComponent(dashboardReturn)}`

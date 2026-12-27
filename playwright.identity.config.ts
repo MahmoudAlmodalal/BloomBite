@@ -9,6 +9,7 @@ process.env.BB02_PASSWORD ??= randomBytes(20).toString("hex");
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "identity*.spec.ts",
+  grepInvert: process.env.NEXT_PUBLIC_BB_QA_PREVIEWS === "1" ? /@release/ : /@qa/,
   workers: 1,
   timeout: 60_000,
   use: { baseURL: "http://127.0.0.1:3210" },
