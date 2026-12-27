@@ -278,6 +278,16 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
   const requestSeq = useRef(0);
   const lastQuoteId = useRef<string | undefined>(undefined);
   const appliedCouponRef = useRef("");
+  const paymentRadioRef = useRef<HTMLInputElement>(null);
+  const wasReviewedRef = useRef(false);
+
+  useEffect(() => {
+    const isReviewed = Boolean(quote?.reviewed);
+    if (isReviewed && !wasReviewedRef.current) {
+      paymentRadioRef.current?.focus();
+    }
+    wasReviewedRef.current = isReviewed;
+  }, [quote?.reviewed, quote?.payment_methods.length]);
 
   const syncCouponFromQuote = useCallback((next: Quote) => {
     const code = typeof next.coupon_code === "string" ? next.coupon_code.trim() : "";
@@ -972,9 +982,10 @@ function Checkout({ confirmedHref, locale = "ar", theme = "light" }: Props) {
                     {quote.payment_methods.length > 0 && (
                       <fieldset disabled={placing} className={styles.address}>
                         <legend>{en ? "Payment method" : "طريقة الدفع"}</legend>
-                        {quote.payment_methods.map(method => (
+                        {quote.payment_methods.map((method, index) => (
                           <label key={method} className={styles.choice}>
                             <input
+                              ref={paymentMethod === method || (!paymentMethod && index === 0) ? paymentRadioRef : undefined}
                               type="radio"
                               name="payment_method"
                               value={method}

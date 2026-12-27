@@ -188,7 +188,7 @@ export function LiveOrderDetail({
           </button>
         </header>
 
-        <main className={styles.list} aria-live="polite">
+        <main className={styles.list}>
           {loading && !order && (
             <div className={styles.stateBox}>
               <p>{en ? "Loading order details…" : "جارٍ تحميل تفاصيل الطلب…"}</p>
@@ -266,7 +266,7 @@ export function LiveOrderDetail({
                 )}
               </section>
 
-              <section className={styles.card} aria-labelledby="detail-status-title">
+              <section className={styles.card} aria-labelledby="detail-status-title" aria-live="polite" aria-atomic="true">
                 <h2 id="detail-status-title" className={styles.sectionTitle}>
                   {en ? "Status" : "الحالة"}
                 </h2>
