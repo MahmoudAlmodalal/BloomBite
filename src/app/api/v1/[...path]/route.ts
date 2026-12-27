@@ -78,7 +78,8 @@ function allowedConsoleRedirect(source: string, location: string) {
       (onboarding && key === "state" && /^(draft|submitted|returned|approved)$/.test(value)) ||
       (path === "/admin/reports" && key === "status" && /^(open|resolved|all)$/.test(value)) ||
       (path === "/admin/support" && key === "q" && /^SC-[A-F0-9]{8}$/i.test(value)) ||
-      (path === "/admin/support" && ["status", "topic", "assignment", "escalated"].includes(key)
+      (path === "/admin/support" && key === "escalated" && value === "1") ||
+      (path === "/admin/support" && ["status", "topic", "assignment"].includes(key)
         && /^[a-z_]{1,32}$/.test(value)) ||
       (key === "page" && /^([1-9]\d{0,3}|10000)$/.test(value))
     ));

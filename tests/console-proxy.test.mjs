@@ -66,3 +66,16 @@ test("checkout exposes only opaque request IDs issued by the API", async t => {
   id = "email@example.test";
   assert.equal((await POST(request)).headers.get("X-Request-ID"), null);
 });
+
+test("support bookmarks keep the escalated-only filter without forwarding other values", async t => {
+  const request = {
+    method: "GET", nextUrl: new URL("/api/v1/staff/console/cases", "https://example.test"),
+    headers: new Headers(), cookies: new Map(),
+  };
+  let location = "/admin/support?escalated=1&page=2";
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 302, headers: { location } }));
+  assert.equal((await GET(request)).headers.get("location"), location);
+  for (location of ["/admin/support?escalated=2", "/admin/support?escalated=1&escalated=1"]) {
+    assert.equal((await GET(request)).status, 503);
+  }
+});
