@@ -40,11 +40,13 @@ export function Board<T>({
   en,
   user,
   load,
+  refreshAfterSave = false,
   children: Content,
 }: {
   en: boolean;
   user: number;
-  load: (signal: AbortSignal) => Promise<Result<T>>;
+  load: (signal: AbortSignal, saved?: T) => Promise<Result<T>>;
+  refreshAfterSave?: boolean;
   children: (props: Controls<T>) => ReactNode;
 }) {
   const [data, setData] = useState<T>();
@@ -52,10 +54,10 @@ export function Board<T>({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const pending = useRef(false);
-  const active = useRef(false);
+  const active = useRef<AbortSignal | null>(null);
   useEffect(() => {
-    active.current = true;
     const controller = new AbortController();
+    active.current = controller.signal;
     load(controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
@@ -66,24 +68,29 @@ export function Board<T>({
         if (!controller.signal.aborted) setStatus(503);
       });
     return () => {
-      active.current = false;
       controller.abort();
     };
   }, [load]);
 
   const save = useCallback(
     async (send: Save<T>) => {
-      if (pending.current) return;
+      const signal = active.current;
+      if (!signal || signal.aborted || pending.current) return;
       pending.current = true;
       setSaving(true);
       setNotice("");
       try {
         const token = await api<{ csrfToken: string }>("auth/csrf");
-        if (!active.current) return;
+        if (signal.aborted) return;
         const result = await send({ "X-Identity-ID": user, "X-CSRFToken": token.csrfToken });
-        if (!active.current) return;
+        if (signal.aborted) return;
         if (result.response.ok && result.data) {
-          setData(result.data);
+          // POST returns an unfiltered first page. Refresh filtered queues with
+          // a read only, even if the saved record no longer matches the filter.
+          const current = refreshAfterSave ? await load(signal, result.data) : result;
+          if (signal.aborted) return;
+          setStatus(current.response.status);
+          setData(current.data);
           setNotice("saved");
         } else if (result.response.status === 400) {
           setNotice(result.error?.error ?? "invalid");
@@ -91,13 +98,13 @@ export function Board<T>({
           setStatus(result.response.status);
         }
       } catch {
-        if (active.current) setStatus(503);
+        if (!signal.aborted) setStatus(503);
       } finally {
         pending.current = false;
         setSaving(false);
       }
     },
-    [user],
+    [user, load, refreshAfterSave],
   );
 
   if (!status) return <LoadingState label={en ? "Loading…" : "جارٍ التحميل…"} />;

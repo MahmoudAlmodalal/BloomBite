@@ -51,12 +51,28 @@ test("an owner submits an offer, operations reviews it, both can inspect usage",
       .getByLabel("Authenticator code")
       .fill(authenticator(await reviewer.locator("code").innerText()));
     await button(reviewer, "Verify and enter").click();
+    const submitted = reviewer.getByRole("link", { name: "Submitted", exact: true });
+    await submitted.click();
+    await expect(submitted).toHaveAttribute("aria-current", "page");
     await reviewer.getByRole("link", { name: code, exact: true }).click();
     await expect(reviewer.getByText(fields.terms_ar, { exact: true })).toBeVisible();
     await reviewer.getByLabel("Decision note (optional)").fill("Funding reviewed");
     await button(reviewer, "Approve").click();
     await expect(button(reviewer, "Pause")).toBeVisible();
+    // The selected offer is still open but no longer belongs in the submitted queue.
+    await expect(submitted).toHaveAttribute("aria-current", "page");
+    await expect(reviewer.getByRole("link", { name: code, exact: true })).toHaveCount(0);
     await expect(reviewer.getByText("Funding reviewed", { exact: true }).first()).toBeVisible();
+    await expect(reviewer.getByText("500.00 ILS", { exact: true })).toHaveAttribute("dir", "ltr");
+    const selectedUrl = reviewer.url();
+    await reviewer.getByRole("link", { name: "Usage and budgets", exact: true }).click();
+    await expect(reviewer.getByRole("cell", { name: /500\.00/ }).first()).toBeVisible();
+    expect(new URL(reviewer.url()).searchParams.get("campaign_id")).toBe(
+      new URL(selectedUrl).searchParams.get("campaign_id"),
+    );
+    await reviewer.getByRole("main").getByRole("link", { name: "Promotions", exact: true }).click();
+    await expect(reviewer).toHaveURL(selectedUrl);
+    await expect(button(reviewer, "Pause")).toBeVisible();
     const staff = await (await reviewer.request.get("/api/v1/auth/session")).json();
     await reviewer.goto("/api/v1/staff/console/banners?grant_id=" + staff.grant_id);
     await expect(reviewer).toHaveURL("/admin/banners");

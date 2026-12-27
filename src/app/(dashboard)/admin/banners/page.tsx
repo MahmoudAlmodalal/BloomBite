@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useState } from "react";
-import { useAdminShell, FormCard, FormField, EmptyState, StatusBadge } from "@/components/dashboard";
+import { useAdminShell, FormCard, FormField, EmptyState, LtrValue, StatusBadge } from "@/components/dashboard";
 import { Board, Choice, client, type Schemas, type Controls } from "@/components/dashboard/promotions/board";
 import { Button } from "@/components/ui/button";
 import styles from "@/components/dashboard/shell-views.module.css";
@@ -50,7 +50,7 @@ function Banners({ data, busy, save, en, grant }: Controls<BannerBoard> & { en: 
     <>
       <h1 className={styles.sectionGroupHeading}>{title}</h1>
       <FormCard
-        key={selected?.updated_at ?? "new"}
+        key={selected ? selected.banner_id + ":" + selected.updated_at : "new:" + data.banners.length}
         title={selected ? (en ? "Edit banner" : "تعديل اللافتة") : en ? "New banner" : "لافتة جديدة"}
         description={
           en
@@ -124,7 +124,7 @@ function Banners({ data, busy, save, en, grant }: Controls<BannerBoard> & { en: 
         {data.banners.map((banner) => (
           <article className={styles.moduleCard} key={banner.banner_id}>
             <h2 className={styles.moduleTitle}>
-              <bdi>{banner.code}</bdi> · {banner.restaurant} {banner.item}
+              <LtrValue>{banner.code}</LtrValue> · {banner.restaurant} {banner.item}
             </h2>
             <StatusBadge tone={banner.is_active ? "success" : "neutral"}>
               {banner.is_active ? (en ? "Active" : "نشطة") : en ? "Inactive" : "معطلة"} · #{banner.sort_order}
@@ -143,9 +143,9 @@ function Banners({ data, busy, save, en, grant }: Controls<BannerBoard> & { en: 
                 <p>{locale === "ar" ? banner.title_ar : banner.title_en}</p>
               </div>
             ))}
-            <bdi>
+            <LtrValue>
               {banner.starts_at} – {banner.ends_at}
-            </bdi>
+            </LtrValue>
             <div className={styles.compactActions}>
               <Button
                 disabled={busy}
