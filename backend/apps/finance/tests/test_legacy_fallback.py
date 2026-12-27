@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.catalog.tests import conftest as catalog_conftest
 from apps.finance.batch_models import BatchStatus, BeneficiaryType, SettlementBatch
+from apps.finance.ledger import LedgerEntry
 from apps.finance.tests.fixtures import (
     approve_terms_via_http,
     finance_staff_client,
@@ -161,6 +162,43 @@ def test_statements_legacy_fallback_auth_links_and_formats(settings, seeded, cre
     assert csv_legacy["Content-Type"].startswith("text/csv")
 
 
+def test_legacy_statement_pagination_preserves_scope_in_both_directions(settings, seeded):
+    settings.DASHBOARD_ROLLOUT_GROUPS = "workspace"
+    order, _, _ = _delivered_cod_order(settings, seeded)
+    owner, _, grant = staff_cookie_client(
+        "pages@example.test", role="restaurant", restaurant=seeded, member_role="owner"
+    )
+    # The posted sale plus these adjustments crosses the 100-entry page boundary.
+    LedgerEntry.objects.bulk_create(
+        [
+            LedgerEntry(
+                order_id=order["id"],
+                kind=LedgerEntry.Kind.ADJUSTMENT,
+                currency="ILS",
+                reference=f"pagination-{i}",
+                restaurant="0.01",
+                platform="-0.01",
+            )
+            for i in range(100)
+        ]
+    )
+    start, end = _today_window()
+    scope = {
+        "grant_id": str(grant.pk),
+        "start": start,
+        "end": end,
+        "currency": "ILS",
+        "legacy": "1",
+    }
+    response = owner.get(STATEMENTS_URL, scope)
+    for page in ("2", "1"):
+        (link,) = [href for href in _hrefs(response) if _qs(href).get("page") == [page]]
+        assert _qs(link) == {key: [value] for key, value in {**scope, "page": page}.items()}
+        response = owner.get(link)
+        assert response.status_code == 200
+        assert response["Content-Type"].startswith("text/html")
+
+
 def test_batches_legacy_fallback_auth_links_pagination_and_post(settings, seeded):
     settings.DASHBOARD_ROLLOUT_GROUPS = "finance_settlement"
     sale_order, _, _ = _delivered_cod_order(settings, seeded)
@@ -292,6 +330,10 @@ def test_batches_legacy_fallback_auth_links_pagination_and_post(settings, seeded
     page2 = prep.get(BATCHES_URL + next_links[0])
     assert page2.status_code == 200
     assert page2["Content-Type"].startswith("text/html")
+    prev_links = [h for h in _hrefs(page2) if "page=1" in h and "batch_id=" not in h]
+    assert len(prev_links) == 1
+    assert _qs(prev_links[0]).get("legacy") == ["1"]
+    assert prep.get(BATCHES_URL + prev_links[0]).status_code == 200
 
 
 def test_payouts_legacy_fallback_auth_formats_and_post(settings, seeded):

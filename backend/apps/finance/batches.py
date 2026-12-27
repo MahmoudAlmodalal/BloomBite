@@ -1303,6 +1303,8 @@ def _page_query(filters, **overrides):
         for k in ("start", "end", "currency", "beneficiary_type", "beneficiary_id", "status")
         if filters[k]
     }
+    if filters["legacy"] == "1" and overrides.get("format") != "json":
+        data["legacy"] = "1"
     data.update({k: v for k, v in overrides.items() if v not in (None, "")})
     return urlencode(data)
 
@@ -1362,13 +1364,10 @@ def _render_response(
     if as_json:
         return JsonResponse(payload, status=status)
 
-    legacy_params = {"legacy": "1"} if filters["legacy"] == "1" else {}
     locale = 0 if request.identity.language == "en" else 1
     for row in payload["batches"]:
         row["status_label"] = _STATUS_LABELS[row["status"]][locale]
-        row["detail_query"] = _page_query(
-            filters, **legacy_params, batch_id=row["id"], page=page.number
-        )
+        row["detail_query"] = _page_query(filters, batch_id=row["id"], page=page.number)
     for group in payload["preview"]:
         group["beneficiary_type_label"] = _BENEFICIARY_LABELS[group["beneficiary_type"]][locale]
     if selected:
@@ -1389,8 +1388,8 @@ def _render_response(
             "json_query": _page_query(
                 filters, format="json", batch_id=filters["batch_id"], page=page.number
             ),
-            "previous_query": _page_query(filters, **legacy_params, page=page.number - 1),
-            "next_query": _page_query(filters, **legacy_params, page=page.number + 1),
+            "previous_query": _page_query(filters, page=page.number - 1),
+            "next_query": _page_query(filters, page=page.number + 1),
         },
         status=status,
     )

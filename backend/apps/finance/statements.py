@@ -968,9 +968,9 @@ def statements(request):
             }
         )
 
-    html_extra = {"legacy": "1"} if parsed["legacy"] == "1" else {}
-    if html_extra:
-        links["html"] = _query(grant_id, **period_params, **html_extra)
+    if parsed["legacy"] == "1":
+        period_params["legacy"] = "1"
+        links["html"] = _query(grant_id, **period_params)
     locale = 0 if request.identity.language == "en" else 1
     for item in serialized_rows:
         item["kind_label"] = _KIND_LABELS[item["kind"]][locale]
@@ -981,16 +981,12 @@ def statements(request):
             if item["hold_reason"]
             else ""
         )
-        item["detail_query"] = _query(
-            grant_id, **period_params, order_id=item["order_id"], **html_extra
-        )
+        item["detail_query"] = _query(grant_id, **period_params, order_id=item["order_id"])
     for item in serialized_held:
         item["hold_label"] = _HOLD_LABELS.get(
             item["hold_reason"], (item["hold_reason"], item["hold_reason"])
         )[locale]
-        item["detail_query"] = _query(
-            grant_id, **period_params, order_id=item["order_id"], **html_extra
-        )
+        item["detail_query"] = _query(grant_id, **period_params, order_id=item["order_id"])
 
     return render_console(
         request,
@@ -1008,14 +1004,10 @@ def statements(request):
             "unposted_held_orders": serialized_held,
             "page": page,
             "links": links,
-            "prev_query": _query(
-                grant_id, **period_params, page=page.previous_page_number(), **html_extra
-            )
+            "prev_query": _query(grant_id, **period_params, page=page.previous_page_number())
             if page.has_previous()
             else "",
-            "next_query": _query(
-                grant_id, **period_params, page=page.next_page_number(), **html_extra
-            )
+            "next_query": _query(grant_id, **period_params, page=page.next_page_number())
             if page.has_next()
             else "",
         },
