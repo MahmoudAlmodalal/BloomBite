@@ -1303,3 +1303,53 @@ def test_finance_reviewer_can_reach_oldest_of_101_pending_requests(electronic_ca
     page = reviewer.get(FINANCE_CONSOLE_URL, {"status": "requested", "page": 5})
     assert page.status_code == 200
     assert "Request number 0" in page.content.decode()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_finance_reviewers_create_one_audited_refund_and_ledger_effect(settings, seeded):
+    from apps.finance.tests.fixtures import approve_terms_via_http, finance_staff_client
+    from apps.finance.tests.journeys import deliver_order_via_http, use_fast_hasher
+
+    use_fast_hasher(settings)
+    first, _, first_grant = finance_staff_client("first-reviewer@example.test")
+    second, _, second_grant = finance_staff_client("second-reviewer@example.test")
+    approve_terms_via_http(first, first_grant, seeded)
+    delivery = deliver_order_via_http(settings, seeded, payment_method="electronic", fee="0.00")
+    order = delivery["order"]
+    case = _make_case(delivery["customer_user"], order["id"])
+    _, grant, support = _platform_client("agent@example.test", support=True)
+    request = post(
+        support,
+        STAFF_REFUNDS_URL,
+        grant_id=grant.pk,
+        reference=case.reference,
+        amount="12.50",
+        rationale="Missing item",
+        submission_key="review-once",
+    )
+    assert request.status_code == 201
+
+    def approve(client, reviewer):
+        return post(
+            client,
+            STAFF_DECISION_URL,
+            grant_id=reviewer.pk,
+            request_id=request.json()["id"],
+            action="approve",
+            revision=1,
+            evidence="Confirmed with kitchen",
+            submission_key=f"approve-{reviewer.pk}",
+        )
+
+    results = _race(lambda: approve(first, first_grant), lambda: approve(second, second_grant))
+    assert sorted(results) == [200, 409]
+    winner, reviewer = (first, first_grant) if results[0] == 200 else (second, second_grant)
+    replay = approve(winner, reviewer)
+    assert replay.status_code == 200
+    assert replay.json()["replayed"] is True
+    assert [row["event_type"] for row in replay.json()["events"]] == ["requested", "completed"]
+    record = first.get("/api/v1/staff/refunds/order", {"reference": order["reference"]}).json()
+    assert record["ledger_totals"]["refunded_processor"] == "12.50"
+    assert len([row for row in record["ledger_entries"] if row["kind"] == "refund"]) == 1
+    summary = delivery["customer_client"].get(CUSTOMER_REFUNDS_URL, {"reference": case.reference})
+    assert summary.json()["confirmed_refund_total"] == "12.50"
