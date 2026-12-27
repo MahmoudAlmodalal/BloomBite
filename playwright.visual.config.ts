@@ -38,6 +38,7 @@ export default defineConfig({
   projects: [
     {
       name: "phone",
+      grepInvert: /@desktopOnly|@noPhone/,
       use: {
         viewport: { width: 390, height: 844 },
         isMobile: true,
@@ -46,6 +47,7 @@ export default defineConfig({
     },
     {
       name: "tablet",
+      grepInvert: /@desktopOnly|@noTablet/,
       use: {
         viewport: { width: 768, height: 1024 },
         isMobile: false,
@@ -54,6 +56,7 @@ export default defineConfig({
     },
     {
       name: "desktop",
+      grepInvert: /@noDesktop/,
       use: {
         viewport: { width: 1440, height: 900 },
         isMobile: false,

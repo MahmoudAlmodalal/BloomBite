@@ -86,8 +86,7 @@ for (const { lang, theme } of [
 ]) {
   const en = lang === "en";
 
-  test(`admin overview empty state - ${lang} - ${theme}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "Empty state baseline captured on desktop.");
+  test(`admin overview empty state - ${lang} - ${theme}`, { tag: "@desktopOnly" }, async ({ page }) => {
     await prepareVisualPage(page, { lang, theme, overviewMode: "empty" });
     await page.goto("/admin");
     await expect(
@@ -101,8 +100,7 @@ for (const { lang, theme } of [
     });
   });
 
-  test(`onboarding queue error state - ${lang} - ${theme}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "Error state baseline captured on desktop.");
+  test(`onboarding queue error state - ${lang} - ${theme}`, { tag: "@desktopOnly" }, async ({ page }) => {
     await prepareVisualPage(page, { lang, theme, queueMode: "error" });
     await page.goto("/admin/restaurants");
     await expect(
@@ -123,8 +121,7 @@ for (const { lang, theme } of [
 ]) {
   const en = lang === "en";
 
-  test(`admin overview error state - ${lang} - ${theme}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "Error state baseline captured on desktop.");
+  test(`admin overview error state - ${lang} - ${theme}`, { tag: "@desktopOnly" }, async ({ page }) => {
     await prepareVisualPage(page, { lang, theme, overviewMode: "error" });
     await page.goto("/admin");
     await expect(
@@ -138,8 +135,7 @@ for (const { lang, theme } of [
     });
   });
 
-  test(`onboarding queue empty state - ${lang} - ${theme}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "Empty state baseline captured on desktop.");
+  test(`onboarding queue empty state - ${lang} - ${theme}`, { tag: "@desktopOnly" }, async ({ page }) => {
     await prepareVisualPage(page, { lang, theme, queueMode: "empty" });
     await page.goto("/admin/restaurants");
     await expect(
@@ -154,17 +150,13 @@ for (const { lang, theme } of [
   });
 }
 
-for (const { lang, theme, projects } of [
-  { lang: "ar" as const, theme: "light" as const, projects: ["phone", "desktop"] },
-  { lang: "en" as const, theme: "dark" as const, projects: ["tablet", "desktop"] },
+for (const { lang, theme } of [
+  { lang: "ar" as const, theme: "light" as const },
+  { lang: "en" as const, theme: "dark" as const },
 ]) {
   const en = lang === "en";
 
-  test(`mixed-direction amounts and wide table - ${lang} - ${theme}`, async ({ page }, testInfo) => {
-    test.skip(
-      !projects.includes(testInfo.project.name),
-      `Captured at ${projects.join(", ")}.`,
-    );
+  test(`mixed-direction amounts and wide table - ${lang} - ${theme}`, { tag: en ? "@noPhone" : "@noTablet" }, async ({ page }) => {
     await prepareVisualPage(page, { lang, theme });
     await page.goto(`/design-system?lang=${lang}&theme=${theme}&state=ready`);
     await expect(
@@ -179,9 +171,8 @@ for (const { lang, theme, projects } of [
   });
 }
 
-test("destructive confirm dialog", async ({ page }, testInfo) => {
+test("destructive confirm dialog", { tag: "@noTablet" }, async ({ page }, testInfo) => {
   const project = testInfo.project.name;
-  test.skip(project !== "phone" && project !== "desktop", "Dialog captured at phone and desktop.");
   const lang = project === "phone" ? "ar" : "en";
   const theme = project === "phone" ? "light" : "dark";
   const en = lang === "en";
@@ -196,9 +187,8 @@ test("destructive confirm dialog", async ({ page }, testInfo) => {
   });
 });
 
-test("mobile navigation drawer dialog", async ({ page }, testInfo) => {
+test("mobile navigation drawer dialog", { tag: "@noDesktop" }, async ({ page }, testInfo) => {
   const project = testInfo.project.name;
-  test.skip(project !== "phone" && project !== "tablet", "Drawer only exists below desktop.");
   const lang = project === "phone" ? "ar" : "en";
   const theme = project === "phone" ? "dark" : "light";
   const en = lang === "en";
