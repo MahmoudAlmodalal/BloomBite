@@ -13,6 +13,7 @@ export type VisualApiRouteOptions = VisualView & {
   overviewMode?: VisualViewMode;
   queueMode?: VisualViewMode;
   detailMode?: VisualViewMode;
+  staffDenied?: boolean;
 };
 
 export type VisualApiResponse = {
@@ -358,6 +359,119 @@ export function createRestaurantDetail(options: {
   };
 }
 
+const queuePage = {
+  page: 1, page_size: 25, total_count: 1, total_pages: 1, has_next: false, has_previous: false,
+};
+const orderId = "22222222-2222-4222-8222-222222222201";
+const orderReference = "BB-2026-1041";
+const restaurantName = {
+  ar: "مطبخ الياسمين للمأكولات الفلسطينية التقليدية",
+  en: "Yasmin Kitchen for Traditional Palestinian Cuisine",
+};
+
+// Each queue shows one point in the order's lifecycle, including the separate
+// electronic attempt under review. Keep unknown URLs out of these fixtures.
+function staffQueue(pathname: string, lang: VisualLang): Record<string, unknown> | undefined {
+  const en = lang === "en";
+  switch (pathname) {
+    case "/api/v1/staff/orders":
+      return {
+        ...queuePage,
+        filters: { q: "", status: "", payment_status: "", queue: "", has_case: "" },
+        summary: { open_cases: 0, overdue_orders: 0, cancellation_requests: 0, cash_orders: 1 },
+        statuses: [{ value: "accepted", label: en ? "Accepted" : "مقبول" }],
+        payment_statuses: [{ value: "pending", label: en ? "Pending" : "معلّق" }],
+        items: [{
+          id: orderId, reference: orderReference, restaurant_title: restaurantName[lang],
+          restaurant_slug: "yasmin-kitchen", customer_email: "customer@bloombite.test",
+          order_status: "accepted", delivery_status: "pending", payment_status: "pending",
+          payment_method: "cash", total: "142.50", currency: "ILS",
+          created_at: FIXED_NOW_ISO, updated_at: FIXED_NOW_ISO,
+          acceptance_deadline_at: null, cancellation_requested_at: null,
+          cancellation_request_reason: "", is_overdue: false, latest_event: null,
+          case_count: 0, open_case_count: 0, cases: [],
+          links: {
+            timeline: `/admin/orders?order_id=${orderId}`,
+            legacy_timeline: `/api/v1/staff/console/orders/${orderId}/timeline`,
+          },
+        }],
+      } satisfies components["schemas"]["StaffOrderList"];
+    case "/api/v1/staff/dispatch":
+      return {
+        current_grant_id: 1, platform_enabled: true, status: "", q: "",
+        trips: [{
+          id: "33333333-3333-4333-8333-333333333301", order_id: orderId,
+          reference: orderReference, order_status: "preparing", delivery_status: "pending",
+          trip_status: "unassigned", prep_time_minutes: 15, restaurant_name: restaurantName,
+          restaurant_slug: "yasmin-kitchen", created_at: FIXED_NOW_ISO, offers: [], assignment: null,
+        }],
+        in_progress: [], drivers: [{ id: 101, label: "Driver 101" }],
+        links: {
+          legacy_dispatch_href: "/api/v1/staff/console/dispatch",
+          drivers_href: "/admin/drivers", orders_href: "/admin/orders",
+        },
+      } satisfies components["schemas"]["StaffDispatchQueue"];
+    case "/api/v1/staff/support-cases":
+      return {
+        ...queuePage,
+        filters: {
+          q: "", status: "", assignment: "all", topic: "", escalated: "", priority: "", sort: "updated_desc",
+        },
+        items: [{
+          id: "44444444-4444-4444-8444-444444444401", reference: "CASE-2026-781",
+          status: "open", status_label: en ? "Open" : "مفتوح", topic: "missing_item",
+          topic_label: en ? "Missing item" : "صنف ناقص", priority: "urgent",
+          subject: en ? "Missing side dish" : "الطبق الجانبي ناقص",
+          order_reference: orderReference, order_status: "delivered",
+          escalated_to: "", escalated_label: "", assigned_to: null,
+          reopen_count: 0, revision: 1, created_at: FIXED_NOW_ISO, updated_at: FIXED_NOW_ISO,
+        }],
+      } satisfies components["schemas"]["StaffSupportCaseQueuePage"];
+    case "/api/v1/staff/payments":
+      return {
+        ...queuePage, can_check: true, reference: "", legacy_url: "/api/v1/staff/console/payments",
+        items: [{
+          id: orderId, reference: orderReference, order_status: "pending_payment",
+          payment_status: "pending", payment_method: "electronic", currency: "ILS",
+          total: "142.50", unresolved: true, created_at: FIXED_NOW_ISO,
+          attempts: [{
+            attempt_suffix: "7AB1", method: "electronic", masked_reference: "••••1041",
+            amount: "142.50", currency: "ILS", status: "pending",
+            provider_status: "delayed", created_at: FIXED_NOW_ISO,
+          }],
+          timeline: [], checks: [],
+        }],
+      } satisfies components["schemas"]["StaffPaymentReviewList"];
+    case "/api/v1/staff/ledger": {
+      const amounts = {
+        cash: "142.50", processor: "0.00", restaurant: "120.00",
+        platform: "12.50", driver_amount: "10.00", commission: "12.50",
+      };
+      return {
+        ...queuePage, filters: { reference: "", order_id: "", restaurant_id: "", currency: "", kind: "" },
+        totals_by_currency: { ILS: amounts },
+        entries: [{
+          ...amounts, id: "55555555-5555-4555-8555-555555555501", order_id: orderId,
+          order_reference: orderReference, restaurant_id: RESTAURANT_IDS.yasmin, driver_id: 101,
+          currency: "ILS", kind: "sale", reference: "SALE-2026-1041", original_id: null,
+          posted_at: FIXED_NOW_ISO, actor_id: null, reason: "", evidence: "",
+          clearance: { cash_verified: true, provider_verified: false, disputed: false },
+          payout_eligible: true, hold_reason: "",
+          links: {
+            order_timeline: `/admin/orders?order_id=${orderId}`,
+            payment_timeline: `/admin/payments?reference=${orderReference}`,
+            ledger_order: `/admin/finance/ledger?order_id=${orderId}`,
+          },
+        }],
+        held_orders: [], held_orders_truncated: false,
+        legacy_console_url: "/api/v1/staff/console/ledger",
+        legacy_json_url: "/api/v1/staff/console/ledger?format=json",
+        export_url: "/api/v1/staff/ledger/export",
+      } satisfies components["schemas"]["StaffLedgerResponse"];
+    }
+  }
+}
+
 export function resolveVisualApiRoute(
   pathname: string,
   options: VisualApiRouteOptions,
@@ -388,6 +502,13 @@ export function resolveVisualApiRoute(
         unknown
       >,
     };
+  }
+
+  const queue = staffQueue(pathname, lang);
+  if (queue) {
+    return options.staffDenied
+      ? { status: 403, body: { error: "forbidden" } }
+      : { status: 200, body: queue };
   }
 
   if (pathname === "/api/v1/staff/team") {

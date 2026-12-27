@@ -1,18 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { RESTAURANT_IDS, VIEW_MATRIX } from "./fixtures";
-import { prepareVisualPage, waitForFontsAndStableLayout } from "./helpers";
+import { prepareVisualPage, trackAdminReads, waitForFontsAndStableLayout } from "./helpers";
+
+test("workspace label stays visible beside sign out on narrow screens", async ({ page }) => {
+  await prepareVisualPage(page, { lang: "en", theme: "light" });
+  await page.goto("/admin");
+  await expect(page.getByText("ops.reviewer@bloombite.test")).toBeVisible();
+  const header = page.getByRole("banner");
+  const label = header.getByText("Platform", { exact: true });
+  const signOut = header.getByRole("button", { name: "Sign out" });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await waitForFontsAndStableLayout(page, "en");
+    await expect(label).toBeInViewport();
+    await expect(signOut).toBeInViewport();
+    const tag = await label.boundingBox();
+    const button = await signOut.boundingBox();
+    expect(tag!.x + tag!.width).toBeLessThanOrEqual(button!.x);
+  }
+});
 
 for (const { lang, theme } of VIEW_MATRIX) {
   const en = lang === "en";
 
-  for (const [route, heading, ready] of [
-    ["staff", en ? "Platform staff" : "فريق المنصة", "support.agent@bloombite.test"],
-    ["audit", en ? "Platform audit history" : "سجل تدقيق المنصة", "HTTP 404"],
+  for (const [route, heading, ready, endpoint] of [
+    ["staff", en ? "Platform staff" : "فريق المنصة", "support.agent@bloombite.test", "team"],
+    ["audit", en ? "Platform audit history" : "سجل تدقيق المنصة", "HTTP 404", "audit"],
     ["customers", en ? "Customer lookup" : "البحث عن عميل", ""],
     ["restaurants/drafts", en ? "New private restaurant" : "مطعم خاص جديد", ""],
   ]) {
     test(`${route} - ${lang} - ${theme}`, async ({ page }) => {
       await prepareVisualPage(page, { lang, theme });
+      const verifyReads = trackAdminReads(page, endpoint);
       await page.goto("/admin/" + route);
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
       if (ready) await expect(page.getByText(ready, { exact: true }).first()).toBeVisible();
@@ -20,6 +39,7 @@ for (const { lang, theme } of VIEW_MATRIX) {
       await expect(page).toHaveScreenshot(`${route.replace("/", "-")}-${lang}-${theme}.png`, {
         fullPage: true,
       });
+      verifyReads();
     });
   }
 
@@ -44,24 +64,21 @@ for (const { lang, theme } of VIEW_MATRIX) {
     await waitForFontsAndStableLayout(page, lang);
     await expect(page).toHaveScreenshot(`onboarding-queue-${lang}-${theme}.png`, { fullPage: true });
   });
-}
 
-test("onboarding detail - long bilingual copy and mixed direction", async ({ page }, testInfo) => {
-  const project = testInfo.project.name;
-  test.skip(project !== "desktop" && project !== "phone", "Captured at phone and desktop.");
-  const lang = project === "desktop" ? "ar" : "en";
-  const theme = project === "desktop" ? "light" : "dark";
-
-  await prepareVisualPage(page, { lang, theme });
-  await page.goto(`/admin/restaurants/${RESTAURANT_IDS.yasmin}`);
-  await expect(page.getByText("owner@yasmin-kitchen.test").first()).toBeVisible();
-  await expect(page.getByText("+970599100001")).toBeVisible();
-  await expect(page.getByText("MISSING_DELIVERY_ZONE")).toBeVisible();
-  await waitForFontsAndStableLayout(page, lang);
-  await expect(page).toHaveScreenshot(`onboarding-detail-${lang}-${theme}.png`, {
-    fullPage: true,
+  test(`onboarding detail - ${lang} - ${theme}`, async ({ page }) => {
+    await prepareVisualPage(page, { lang, theme });
+    const verifyReads = trackAdminReads(page, `restaurants/${RESTAURANT_IDS.yasmin}`);
+    await page.goto(`/admin/restaurants/${RESTAURANT_IDS.yasmin}`);
+    await expect(page.getByText("owner@yasmin-kitchen.test").first()).toBeVisible();
+    await expect(page.getByText("+970599100001")).toBeVisible();
+    await expect(page.getByText("MISSING_DELIVERY_ZONE")).toBeVisible();
+    await waitForFontsAndStableLayout(page, lang);
+    await expect(page).toHaveScreenshot(`onboarding-detail-${lang}-${theme}.png`, {
+      fullPage: true,
+    });
+    verifyReads();
   });
-});
+}
 
 for (const { lang, theme } of [
   { lang: "ar" as const, theme: "light" as const },

@@ -22,6 +22,22 @@ const FREEZE_MOTION_CSS = `
 }
 `;
 
+/** A direct visit reads the current identity, its overview and at most one queue. */
+export function trackAdminReads(page: Page, endpoint?: string): () => void {
+  const calls: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.origin === VISUAL_BASE_URL && url.pathname.startsWith("/api/v1/")) {
+      calls.push(`${request.method()} ${url.pathname}`);
+    }
+  });
+  return () => {
+    const expected = ["GET /api/v1/auth/session", "GET /api/v1/staff/overview"];
+    if (endpoint) expected.push(`GET /api/v1/staff/${endpoint}`);
+    expect(calls).toEqual(expected);
+  };
+}
+
 export async function prepareVisualPage(
   page: Page,
   options: VisualApiRouteOptions,

@@ -108,6 +108,26 @@ test("resolveVisualApiRoute handles success, empty, error, and fails closed on u
   assert.equal(unmocked.body.error, "unmocked_visual_api");
 });
 
+test("staff queues use scoped, related records and support a denied response", () => {
+  const options = { lang: "en", theme: "light" };
+  for (const [path, collection, field] of [
+    ["orders", "items", "reference"],
+    ["dispatch", "trips", "reference"],
+    ["support-cases", "items", "order_reference"],
+    ["payments", "items", "reference"],
+    ["ledger", "entries", "order_reference"],
+  ]) {
+    const url = `/api/v1/staff/${path}`;
+    const result = resolveVisualApiRoute(url, options);
+    assert.equal(result.status, 200, url);
+    assert.equal(result.body[collection][0][field], "BB-2026-1041");
+    assert.deepEqual(resolveVisualApiRoute(url, { ...options, staffDenied: true }), {
+      status: 403, body: { error: "forbidden" },
+    });
+  }
+  assert.equal(resolveVisualApiRoute("/api/v1/staff/ledger/export", options).status, 500);
+});
+
 test("isVisualMutationEnabled is strictly opt-in and MUTATION_CSS is non-empty", () => {
   assert.equal(isVisualMutationEnabled({}), false);
   assert.equal(isVisualMutationEnabled({ VISUAL_REGRESSION_MUTATION: "0" }), false);

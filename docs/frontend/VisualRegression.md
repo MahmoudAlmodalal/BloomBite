@@ -1,6 +1,6 @@
 # Bilingual Visual Regression Checks
 
-Automated Playwright visual regression checks guard the BloomBite dashboard overview (`/admin`), restaurant onboarding queue (`/admin/restaurants`), onboarding detail (`/admin/restaurants/[id]`), and shared design-system primitives (`/design-system`) against unintended layout, theme, RTL/LTR, typography, and component regressions before merging.
+Playwright checks the platform dashboard, restaurant and driver workspaces, payment simulator and shared design system in both writing directions and themes.
 
 ## What Is Covered
 
@@ -8,19 +8,25 @@ Automated Playwright visual regression checks guard the BloomBite dashboard over
 | --- | --- | --- |
 | `/admin` (Admin overview) | `ar`/`en` × `light`/`dark` × `phone`/`tablet`/`desktop` (12 PNGs) | Workspace switcher with long bilingual restaurant name, session summary grid, Next.js & Legacy badges, mobile nav drawer |
 | `/admin/restaurants` (Onboarding queue) | `ar`/`en` × `light`/`dark` × `phone`/`tablet`/`desktop` (12 PNGs) | Long AR/EN titles, long LTR slug, UTC timestamps, Draft/Submitted/Returned/Approved + Published/Private/Suspended badges, internal horizontal table scroll on phone, pagination bar |
-| `/admin/restaurants/[id]` (Detail) | `ar-light` (`desktop`), `en-dark` (`phone`) (2 PNGs) | Long bilingual descriptions, review feedback banner, LTR email/phone, setup warnings, active owners |
+| `/admin/restaurants/[id]` (Detail) | Full matrix (12 PNGs) | Long bilingual descriptions, review feedback banner, LTR email/phone, setup warnings, active owners |
+| Private drafts, staff, audit and customer lookup | Full matrix (48 PNGs) | Empty forms, support permissions, failed audit entry and bounded initial reads |
+| Menu, kitchen, zones and driver balance | Full matrix (48 PNGs) | Stock controls, incoming alerts, delivery mode selection and exact shift amounts |
+| Orders, dispatch, support cases, payments and finance ledger | Full matrix (60 PNGs) | Long restaurant names, order and case references, assignment and payment controls, exact totals, one scoped request per queue |
+| Payment simulator | Full matrix (12 PNGs) | Pending attempt with masked reference, keyboard focus and a single session read |
 | Empty & error states | `desktop` targeted `ar`/`en` × `light`/`dark` pairs (8 PNGs) | Overview empty/503 error, queue empty/503 error |
 | `/design-system` (Reference primitives) | `ar-light` (`phone`, `desktop`), `en-dark` (`tablet`, `desktop`) (4 PNGs) | Mixed-direction `<Money>` decimal amounts (`142.50 ILS`, `-12.75 ILS`, `318.95 ILS`), wide 8-column settlement table with totals footer |
 | Dialogs | `ConfirmDialog` (`phone` `ar-light`, `desktop` `en-dark`); nav drawer (`phone` `ar-dark`, `tablet` `en-light`) (4 PNGs, viewport-only) | Native `<dialog role="alertdialog">` modal with backdrop, mobile navigation drawer |
 
-Total: **42 compact PNG baselines** stored at `visual/baselines/{phone,tablet,desktop}/{name}.png` with `deviceScaleFactor: 1` and no OS filename suffix.
+The full matrix covers Arabic and English in both themes at all three viewport sizes. Baselines live at `visual/baselines/{phone,tablet,desktop}/{name}.png` with `deviceScaleFactor: 1` and no OS filename suffix.
+
+The suite also verifies that sign-out controls do not cover the workspace label at narrow widths and that a queue returning HTTP 403 after sign-in hides operational data. These tests use fixed responses. Run the Django HTTP contracts and identity browser tests against an isolated database to verify server-side authorization and persisted changes.
 
 ## Viewports & Determinism Controls
 
 Configured in [playwright.visual.config.ts](../../playwright.visual.config.ts) and [visual/helpers.ts](../../visual/helpers.ts):
 
 - **Server**: Production Next.js server (`npm run start`) on `http://127.0.0.1:3310`. Backend env vars point to unused loopback sentinel `127.0.0.1:3311`.
-- **Network isolation**: Every `/api/v1/*` request is fulfilled from fixed OpenAPI-typed fixtures in [visual/fixtures.ts](../../visual/fixtures.ts). Unmocked `/api/v1/*` paths fail closed with HTTP `500` (`unmocked_visual_api`). All external origins are aborted.
+- **Network isolation**: The suite intercepts requests using [dashboard fixtures](../../visual/fixtures.ts), [workspace fixtures](../../visual/workspace-fixtures.ts) and the [simulator session](../../visual/simulator.spec.ts). Unmocked `/api/v1/*` paths fail closed with HTTP `500` (`unmocked_visual_api`). All external origins are aborted.
 - **Viewports**: `phone` (`390×844`), `tablet` (`768×1024`), `desktop` (`1440×900`), `deviceScaleFactor: 1`.
 - **Browser & OS**: Pinned Chromium bundled with `@playwright/test` (`package-lock.json`) on `ubuntu-24.04` in CI, launched with `--font-render-hinting=none --disable-lcd-text`.
 - **Fonts**: `next/font/google` self-hosts `Inter` and `Cairo` `.woff2` files during `npm run build` (no external CDN requests). Before every screenshot, `waitForFontsAndStableLayout` awaits `document.fonts.ready` and asserts `Inter` loaded (plus `Cairo` for Arabic).

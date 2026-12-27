@@ -120,6 +120,24 @@
   white-space: nowrap;
 }
 
+/* Let the role move below the brand before it can collide with sign out. */
+@media (max-width: 479px) {
+  .brandGroup {
+    flex-wrap: wrap;
+    row-gap: var(--spacing-bb-2);
+    min-inline-size: min-content;
+  }
+
+  .topbarStart {
+    min-inline-size: min-content;
+  }
+
+  .topbarActions > button {
+    inline-size: fit-content;
+    padding-inline: var(--spacing-bb-12);
+  }
+}
+
 .iconButton {
   display: inline-flex;
   align-items: center;
