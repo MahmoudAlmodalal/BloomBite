@@ -7,6 +7,79 @@ security: []
 servers:
   - url: /api/v1
 paths:
+  /payments/simulator/{attempt_id}/session:
+    description: >-
+      Isolated test-only hosted payment capability. The generated UUID in the
+      original payment URL authorizes access without account cookies or staff
+      privileges. The result represents the simulated provider ledger only.
+      Return to the original order for customer payment status.
+    parameters:
+      - in: path
+        name: attempt_id
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: readPaymentSimulator
+      responses:
+        '200': &snapshot
+          description: Private, never cached snapshot of the existing payment attempt.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [amount, net, currency, method, masked_reference, provider_status]
+                properties:
+                  amount: &decimal {type: string, pattern: '^[0-9]+[.][0-9]{2}$'}
+                  net: *decimal
+                  currency: {type: string, minLength: 1, maxLength: 8}
+                  method: {type: string, enum: [electronic, apple_pay]}
+                  masked_reference: {type: string, maxLength: 32}
+                  provider_status: {type: string, enum: [pending, timeout, paid, failed]}
+        '404': &missing
+          description: Attempt not found or simulator disabled.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string, const: payment_unavailable}
+        '409': &conflict
+          description: Method no longer available or a concurrent change requires a new read.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string, enum: [payment_unavailable, retry]}
+    post:
+      operationId: submitPaymentSimulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: {type: string, enum: [approve, decline, delay, timeout]}
+      responses:
+        '200': *snapshot
+        '404': *missing
+        '409': *conflict
+        '400':
+          description: Invalid simulator action.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string, const: invalid_action}
+
   /delivery/balance:
     get:
       operationId: getDriverBalance

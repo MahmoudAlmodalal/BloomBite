@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/payments/simulator/{attempt_id}/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["readPaymentSimulator"];
+        put?: never;
+        post: operations["submitPaymentSimulation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/delivery/balance": {
         parameters: {
             query?: never;
@@ -5686,6 +5704,135 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readPaymentSimulator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private, never cached snapshot of the existing payment attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        amount: string;
+                        net: string;
+                        currency: string;
+                        /** @enum {string} */
+                        method: "electronic" | "apple_pay";
+                        masked_reference: string;
+                        /** @enum {string} */
+                        provider_status: "pending" | "timeout" | "paid" | "failed";
+                    };
+                };
+            };
+            /** @description Attempt not found or simulator disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "payment_unavailable";
+                    };
+                };
+            };
+            /** @description Method no longer available or a concurrent change requires a new read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "payment_unavailable" | "retry";
+                    };
+                };
+            };
+        };
+    };
+    submitPaymentSimulation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "approve" | "decline" | "delay" | "timeout";
+                };
+            };
+        };
+        responses: {
+            /** @description Private, never cached snapshot of the existing payment attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        amount: string;
+                        net: string;
+                        currency: string;
+                        /** @enum {string} */
+                        method: "electronic" | "apple_pay";
+                        masked_reference: string;
+                        /** @enum {string} */
+                        provider_status: "pending" | "timeout" | "paid" | "failed";
+                    };
+                };
+            };
+            /** @description Invalid simulator action. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "invalid_action";
+                    };
+                };
+            };
+            /** @description Attempt not found or simulator disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        error: "payment_unavailable";
+                    };
+                };
+            };
+            /** @description Method no longer available or a concurrent change requires a new read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "payment_unavailable" | "retry";
+                    };
+                };
+            };
+        };
+    };
     getDriverBalance: {
         parameters: {
             query: {
