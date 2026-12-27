@@ -57,7 +57,7 @@ test("hosted payment rechecks an uncertain write without replay and supports rol
   await expect(provider.getByText("Approved", { exact: true })).toBeVisible();
   await fixture(page, "simulator-off");
   await provider.reload();
-  await expect(provider.getByRole("alert")).toContainText("Payment attempt unavailable");
+  await expect(provider.getByRole("main").getByRole("alert")).toContainText("Payment attempt unavailable");
   await provider.goto(href);
   await expect(provider).toHaveURL(new URL(href, page.url()).href);
   await expect(provider.getByRole("heading", { name: "Payment simulator" })).toBeVisible();
