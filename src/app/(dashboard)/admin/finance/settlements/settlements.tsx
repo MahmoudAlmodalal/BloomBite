@@ -16,6 +16,14 @@ const labels = {
   batch_id: ["Batch ID", "معرّف الدفعة"],
 };
 
+const states = {
+  pending_review: ["Pending review", "بانتظار المراجعة"],
+  approved: ["Approved", "معتمدة"],
+  returned: ["Returned", "مُعادة"],
+  driver: ["Driver", "سائق"],
+  restaurant: ["Restaurant", "مطعم"],
+} as const;
+
 export function Settlements({ payouts }: { payouts: boolean }) {
   const { en, session, activeGrant: grant } = useAdminShell();
   const search = useSearchParams();
@@ -48,12 +56,12 @@ export function Settlements({ payouts }: { payouts: boolean }) {
   return <div className={styles.stack}>
     <h1>{payouts ? (en ? "Payouts" : "المدفوعات") : (en ? "Settlement batches" : "دفعات التسوية")}</h1>
     <form method="get" className={base.filterFields}>
-      {fields.map(([key, title]) => <label key={key}>{title[lang]}
+      {fields.map(([key, title]) => <label className={base.filterField} key={key}>{title[lang]}
         {key === "status" || key === "beneficiary_type" ?
           <select name={key} defaultValue={query.get(key) ?? ""}>
             <option value="">{en ? "All" : "الكل"}</option>
             {(key === "status" ? ["pending_review", "returned", "approved"] : ["driver", "restaurant"])
-              .map(value => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+              .map(value => <option key={value} value={value}>{states[value as keyof typeof states][lang]}</option>)}
           </select> :
           <input name={key} dir="ltr" type={["start", "end"].includes(key) ? "date" : "text"}
             defaultValue={query.get(key) ?? ""} />}
@@ -80,12 +88,12 @@ export function Settlements({ payouts }: { payouts: boolean }) {
                   <input type="checkbox" name="entry" defaultChecked value={entry.ledger_entry_id} />
                   <LtrValue>{entry.order_reference}</LtrValue> <Money value={entry.amount} currency={group.currency}/>
                 </label>)}
-                <label>{en ? "Notes" : "ملاحظات"}<textarea name="notes" maxLength={500}/></label>
+                <label className={base.formControl}>{en ? "Notes" : "ملاحظات"}<textarea name="notes" maxLength={500}/></label>
               </Command>}
           </article>)}
         {detail && <section className={base.surfaceCard}>
           <h2>{detail.beneficiary_label} · <Money value={detail.total_amount} currency={detail.currency}/></h2>
-          <p>{detail.status} {detail.notes} {detail.return_reason}</p>
+          <p>{states[detail.status][lang]} {detail.notes} {detail.return_reason}</p>
           {detail.items?.map(entry => <p key={entry.ledger_entry_id}>
             <LtrValue>{entry.order_reference}</LtrValue> <Money value={entry.amount} currency={detail.currency}/>
           </p>)}
@@ -96,7 +104,7 @@ export function Settlements({ payouts }: { payouts: boolean }) {
               grant_id: grant.id, action, batch_id: detail.id, revision: detail.revision,
               reason: String(form.get("reason")),
             } })}>
-            <label>{en ? "Reason" : "السبب"}<textarea name="reason" required={action !== "approve"} maxLength={500}/></label>
+            <label className={base.formControl}>{en ? "Reason" : "السبب"}<textarea name="reason" required={action !== "approve"} maxLength={500}/></label>
           </Command>)}
         </section>}
         {!data.batches.length && <p>{en ? "No matching batches" : "لا توجد دفعات مطابقة"}</p>}
@@ -118,14 +126,14 @@ export function Settlements({ payouts }: { payouts: boolean }) {
                   reference: row.reference || String(values.get("reference")), evidence: String(values.get("evidence")),
                   ...(row.reference ? { amount: String(values.get("amount")) } : {}),
                 } })}>
-                {row.reference ? <label>{en ? "Amount" : "المبلغ"}<input name="amount" dir="ltr" required inputMode="decimal"/></label> :
-                  <label>{en ? "Bank reference" : "المرجع المصرفي"}<input name="reference" required dir="ltr"/></label>}
-                <label>{en ? "Evidence" : "الإثبات"}<textarea required name="evidence" maxLength={500}/></label>
+                {row.reference ? <label className={base.formControl}>{en ? "Amount" : "المبلغ"}<input name="amount" dir="ltr" required inputMode="decimal"/></label> :
+                  <label className={base.formControl}>{en ? "Bank reference" : "المرجع المصرفي"}<input name="reference" required dir="ltr"/></label>}
+                <label className={base.formControl}>{en ? "Evidence" : "الإثبات"}<textarea required name="evidence" maxLength={500}/></label>
               </Command>}
           </article> :
           <Link key={row.id} className={styles.utilityLink} href={"?" + new URLSearchParams({
             ...Object.fromEntries(query), page: String(page), batch_id: row.id,
-          })}>{row.beneficiary_label} · {row.status} · <Money value={row.total_amount} currency={row.currency}/></Link>)}
+          })}>{row.beneficiary_label} · {states[row.status][lang]} · <Money value={row.total_amount} currency={row.currency}/></Link>)}
         <nav className={styles.compactActions}>
           {page > 1 && <Link href={"?" + encoded + "&page=" + (page - 1)}>{en ? "Previous" : "السابق"}</Link>}
           {data.has_next && <Link href={"?" + encoded + "&page=" + (page + 1)}>{en ? "Next" : "التالي"}</Link>}

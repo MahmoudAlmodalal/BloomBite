@@ -10,6 +10,14 @@ import styles from "@/components/dashboard/shell-views.module.css";
 import base from "@/components/dashboard/dashboard.module.css";
 import { Button } from "@/components/ui/button";
 
+const statuses = {
+  requested: ["Requested", "مطلوب"],
+  pending: ["Pending", "قيد الانتظار"],
+  failed: ["Failed", "تعذّر الاسترداد"],
+  completed: ["Completed", "مكتمل"],
+  rejected: ["Rejected", "مرفوض"],
+};
+
 const decisions = {
   approve: ["Approve refund", "اعتماد الاسترداد"], reject: ["Reject request", "رفض الطلب"],
   complete: ["Confirm cash paid", "تأكيد دفع النقد"], fail: ["Record failure", "تسجيل التعذر"],
@@ -57,7 +65,7 @@ export function RefundQueue({ finance }: { finance: boolean }) {
     <form className={base.filterFields} method="get">
       {Object.entries({ reference: ["Case reference", "مرجع التذكرة"], order: ["Order", "الطلب"],
         claim: ["Claim", "المطالبة"], status: ["Status", "الحالة"] }).map(([name, labels]) =>
-        <label key={name}>{labels[en ? 0 : 1]}<input dir="ltr" name={name} defaultValue={filters.get(name) ?? ""}/></label>)}
+        <label className={base.filterField} key={name}>{labels[en ? 0 : 1]}<input dir="ltr" name={name} defaultValue={filters.get(name) ?? ""}/></label>)}
       <Button type="submit">{en ? "Filter" : "تصفية"}</Button>
     </form>
     {failed ? <ErrorRetryState title={en ? "Unable to load requests" : "تعذر تحميل الطلبات"} onRetry={retry} /> :
@@ -71,7 +79,7 @@ export function RefundQueue({ finance }: { finance: boolean }) {
               submission_key: crypto.randomUUID(),
             } });
           }}>
-            <label>{en ? "Case and remaining amount" : "التذكرة والمبلغ المتبقي"}
+            <label className={base.formControl}>{en ? "Case and remaining amount" : "التذكرة والمبلغ المتبقي"}
               <select name="reference" required defaultValue={reference}>
                 <option value="">—</option>
                 {data.cases.map(c => <option key={c.reference} value={c.reference} disabled={!c.eligible}>
@@ -79,13 +87,16 @@ export function RefundQueue({ finance }: { finance: boolean }) {
                 </option>)}
               </select>
             </label>
-            <label>{en ? "Amount" : "المبلغ"}<input name="amount" required dir="ltr" inputMode="decimal" /></label>
-            <label>{en ? "Reason" : "السبب"}<textarea name="rationale" required maxLength={500}/></label>
+            <label className={base.formControl}>{en ? "Amount" : "المبلغ"}<input name="amount" required dir="ltr" inputMode="decimal" /></label>
+            <label className={base.formControl}>{en ? "Reason" : "السبب"}<textarea name="rationale" required maxLength={500}/></label>
           </Command>}
         {!data.requests.length && <p>{en ? "No matching requests" : "لا توجد طلبات مطابقة"}</p>}
         {data.requests.map(item => <article key={item.id} className={base.surfaceCard}>
           <h2><LtrValue>{item.case_reference} · {item.order_reference}</LtrValue></h2>
-          <Money value={item.amount} currency={item.currency}/> · {item.status}
+          <div className={styles.compactActions}>
+            <Money value={item.amount} currency={item.currency}/>
+            <span>{statuses[item.status][en ? 0 : 1]}</span>
+          </div>
           <p>{item.rationale}</p>
           <p><LtrValue>{item.claim} · {item.requested_by.email}</LtrValue></p>
           {!finance && <Link href={"/admin/support/detail?reference=" + item.case_reference}
@@ -97,7 +108,7 @@ export function RefundQueue({ finance }: { finance: boolean }) {
                 action, revision: item.revision, grant_id: activeGrant.id, request_id: item.id,
                 submission_key: crypto.randomUUID(), evidence: String(form.get("evidence") ?? ""),
               } })}>
-              {action !== "reconcile" && <label>{en ? "Evidence" : "الإثبات"}
+              {action !== "reconcile" && <label className={base.formControl}>{en ? "Evidence" : "الإثبات"}
                 <textarea name="evidence" required maxLength={500}/></label>}
             </Command>)}
         </article>)}

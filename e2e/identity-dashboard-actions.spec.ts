@@ -49,14 +49,14 @@ test("settlements separate preparation, approval, payout recording and reconcili
   const path = base + "batches?beneficiary_type=restaurant&beneficiary_id=" + restaurant_id + "&currency=ILS";
   await enter(page, "batches-agent", path);
   await submit(page, "Prepare batch");
-  const link = page.getByRole("link").filter({ hasText: "pending_review" }).first();
+  const link = page.getByRole("link").filter({ hasText: "Pending review" }).first();
   await link.click();
   await expect(page).toHaveURL(/batch_id=/);
   await expect(button(page, "approve")).toHaveCount(0);
   const reviewer = await browser.newPage();
   await enter(reviewer, "batches-reviewer", page.url().replace(/^https?:\/\/[^/]+/, ""));
   await submit(reviewer, "approve");
-  await expect(reviewer.getByRole("link").filter({ hasText: "approved" }).first()).toBeVisible();
+  await expect(reviewer.getByRole("link").filter({ hasText: "Approved" }).first()).toBeVisible();
   await reviewer.close();
   const payoutPath = base + "payouts?batch_id=" + batch_id;
   const recorder = await browser.newPage();
@@ -118,7 +118,7 @@ test("support investigates a paid order and only finance can approve the confirm
     await enter(finance, "finance_review-agent", "/admin/support/finance-refunds?reference=" + ref);
     await finance.getByLabel("Evidence").first().fill("Verified with kitchen");
     await submit(finance, "Approve refund");
-    await expect(finance.getByText(/completed/).first()).toBeVisible();
+    await expect(finance.getByText("Completed", { exact: true }).first()).toBeVisible();
     await finance.close();
     await page.reload();
     await expect(page.getByText(/Refund confirmed/)).toContainText("1.00 ILS");
