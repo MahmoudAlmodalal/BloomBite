@@ -19,6 +19,18 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Keep legacy plugin subprojects (e.g. file_picker 8.x) aligned with
+// flutter_plugin_android_lifecycle's required compileSdk >= 36.
+subprojects {
+    if (project.name == "file_picker") {
+        project.plugins.withId("com.android.library") {
+            project.extensions.configure(com.android.build.gradle.LibraryExtension::class.java) {
+                compileSdk = 36
+            }
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
