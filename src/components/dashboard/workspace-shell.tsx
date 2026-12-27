@@ -71,7 +71,9 @@ export function useWorkspaceShell(): WorkspaceShellContextValue {
 
 type WorkspacePhase = "loading" | "ready" | "select_workspace" | "mfa_gate" | "denied" | "error";
 
-function WorkspaceShellInner({ children }: { children: ReactNode }) {
+type WorkspaceShellProps = { children: ReactNode; promotions: boolean };
+
+function WorkspaceShellInner({ children, promotions }: WorkspaceShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchString = searchParams.toString();
@@ -371,6 +373,9 @@ function WorkspaceShellInner({ children }: { children: ReactNode }) {
           ...(scope.member_role === "owner"
             ? [["zones", "Delivery zones", "مناطق التوصيل"]]
             : []),
+          ...(scope.member_role === "owner" && promotions
+            ? [["promotions", "Promotions", "العروض"]]
+            : []),
         ];
     for (const [id, english, arabic] of tools) {
       const href = "/workspace/" + id;
@@ -380,7 +385,7 @@ function WorkspaceShellInner({ children }: { children: ReactNode }) {
       });
     }
     return items;
-  }, [phase, scope, session, en, pathname, preferredRoot]);
+  }, [phase, scope, session, en, pathname, preferredRoot, promotions]);
 
   const headerActions = session ? (
     <Button
@@ -599,7 +604,7 @@ function WorkspaceShellInner({ children }: { children: ReactNode }) {
   );
 }
 
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+export function WorkspaceShell({ children, promotions }: WorkspaceShellProps) {
   return (
     <Suspense
       fallback={
@@ -616,7 +621,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         </DashboardShell>
       }
     >
-      <WorkspaceShellInner>{children}</WorkspaceShellInner>
+      <WorkspaceShellInner promotions={promotions}>{children}</WorkspaceShellInner>
     </Suspense>
   );
 }

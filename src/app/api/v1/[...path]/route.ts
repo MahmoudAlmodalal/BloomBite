@@ -4,8 +4,11 @@ const orderId = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
 const savedMethod = new RegExp(`^/api/v1/account/payment-methods/${orderId}$`);
 const staffRestaurantDetail = new RegExp(`^/api/v1/staff/restaurants/${orderId}$`);
 const restaurantTarget = new RegExp(`^/admin/restaurants(?:/${orderId})?$`);
+const hostedAttempt = new RegExp(`^/api/v1/payments/simulator/${orderId}$`);
 
 const consolePages: Record<string, [string, string[]]> = {
+  promotions: ["/admin/promotions", ["campaign_id", "status", "page"]],
+  banners: ["/admin/banners", []],
   drivers: ["/admin/drivers", ["fleet"]],
   delivery: ["/admin/delivery", ["restaurant_id"]],
   dispatch: ["/admin/delivery", []],
@@ -25,7 +28,24 @@ const consolePages: Record<string, [string, string[]]> = {
   performance: ["/admin/finance/reports", ["start", "end", "currency", "reference", "restaurant_id", "order_id"]],
 };
 
+const extraPages: Record<string, [string, string[]]> = {
+  "/api/v1/workspace/statements": ["/workspace/statements", ["start", "end", "currency", "order_id", "reference", "page"]],
+  "/api/v1/workspace/promotions/dashboard": ["/workspace/promotions", ["campaign_id", "status", "page"]],
+  "/api/v1/workspace/promotions/monitor": ["/workspace/promotions", ["view", "campaign_id"]],
+  "/api/v1/staff/console/promotions/usage": ["/admin/promotions", ["view", "campaign_id"]],
+};
+
 function allowedConsoleRedirect(source: string, location: string) {
+  if (hostedAttempt.test(source)) {
+    const [path, query] = location.split("?");
+    const params = new URLSearchParams(query);
+    return path === source.slice("/api/v1".length) && !location.includes("#") &&
+      location.split("?").length <= 2 && [...params].every(([key, value]) =>
+        params.getAll(key).length === 1 && (
+          (key === "lang" && ["ar", "en"].includes(value)) ||
+          (key === "theme" && ["light", "dark"].includes(value))
+        ));
+  }
   const timeline = new RegExp(`^/api/v1/staff/console/orders/(${orderId})/timeline$`).exec(source);
   if (timeline) return location === "/admin/orders?order_id=" + timeline[1];
   if (source === "/api/v1/staff/console/cases/detail") {
@@ -33,11 +53,10 @@ function allowedConsoleRedirect(source: string, location: string) {
   }
   const [path, query] = location.split("?");
   const name = /^\/api\/v1\/staff\/console\/([a-z-]+)$/.exec(source)?.[1];
-  const page: readonly [string, readonly string[]] | null = source === "/api/v1/workspace/statements"
-    ? ["/workspace/statements", ["start", "end", "currency", "order_id", "reference", "page"]] as const
-    : name && Object.hasOwn(consolePages, name) ? consolePages[name] : null;
+  const page = extraPages[source] ?? (name && Object.hasOwn(consolePages, name) ? consolePages[name] : null);
   if (page) {
     const params = new URLSearchParams(query);
+    if (page[1].includes("view") && params.get("view") !== "usage") return false;
     return path === page[0] && !location.includes("#") && location.split("?").length <= 2 &&
       [...params].every(([key, value]) => page[1].includes(key) &&
         params.getAll(key).length === 1 && /^[a-z0-9_.:+-]{1,100}$/i.test(value));
@@ -65,7 +84,8 @@ function allowedConsoleRedirect(source: string, location: string) {
     ));
 }
 const orderRoutes = [
-  new RegExp(`^/api/v1/payments/simulator/${orderId}$`),
+  hostedAttempt,
+  new RegExp(`^/api/v1/payments/simulator/${orderId}/session$`),
   new RegExp(`^/api/v1/account/orders/${orderId}(?:/(?:cancel|cancel-request|reorder|payment))?$`),
   new RegExp(`^/api/v1/workspace/orders/${orderId}/(?:accept|decline|stage)$`),
   new RegExp(`^/api/v1/staff/console/orders/${orderId}/timeline$`),
@@ -88,6 +108,7 @@ async function forward(request: NextRequest) {
   }
 
   const headers = new Headers();
+  if (hostedAttempt.test(pathname)) headers.set("X-BloomBite-Proxy", "web");
   for (const key of ["accept", "content-type", "origin", "referer", "x-csrftoken", "x-identity-id"]) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);
@@ -132,7 +153,7 @@ async function forward(request: NextRequest) {
         return Response.json({ error: "unavailable" }, { status: 503, headers: responseHeaders });
       }
       responseHeaders.set("Location", location);
-      responseHeaders.set("Referrer-Policy", "same-origin");
+      responseHeaders.set("Referrer-Policy", hostedAttempt.test(pathname) ? "no-referrer" : "same-origin");
       responseHeaders.set("Vary", "Accept, Cookie");
       responseHeaders.set("X-Content-Type-Options", "nosniff");
       return new Response(null, { status: 302, headers: responseHeaders });
@@ -140,7 +161,7 @@ async function forward(request: NextRequest) {
     for (const cookie of result.headers.getSetCookie()) responseHeaders.append("Set-Cookie", cookie);
     responseHeaders.set("Content-Type", result.headers.get("content-type") || "application/json");
     responseHeaders.set("X-Content-Type-Options", "nosniff");
-    if (pathname.startsWith("/api/v1/staff/console") || pathname === "/api/v1/workspace/statements") {
+    if (pathname.startsWith("/api/v1/staff/console") || Object.hasOwn(extraPages, pathname)) {
       for (const name of ["content-security-policy", "x-frame-options", "referrer-policy"]) {
         const value = result.headers.get(name);
         if (value) responseHeaders.set(name, value);

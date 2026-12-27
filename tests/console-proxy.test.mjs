@@ -26,3 +26,28 @@ test("the browser proxy returns safe console redirects only on reads", async t =
     assert.equal((await GET(request("GET"))).status, 503);
   }
 });
+
+test("promotion redirects keep campaign context on the correct surface and reject writes", async t => {
+  let location;
+  t.mock.method(globalThis, "fetch", async () => new Response(null, {
+    status: 302, headers: { location },
+  }));
+  for (const [from, to] of [
+    ["workspace/promotions/dashboard", "/workspace/promotions?status=draft&page=2"],
+    ["workspace/promotions/monitor", "/workspace/promotions?view=usage&campaign_id=1"],
+    ["staff/console/promotions", "/admin/promotions?campaign_id=2"],
+    ["staff/console/promotions/usage", "/admin/promotions?view=usage"],
+    ["staff/console/banners", "/admin/banners"],
+  ]) {
+    const request = {
+      method: "GET", nextUrl: new URL("/api/v1/" + from, "https://example.test"),
+      headers: new Headers(), cookies: new Map(),
+    };
+    location = to;
+    assert.equal((await GET(request)).headers.get("location"), to);
+    assert.equal((await POST({ ...request, method: "POST" })).status, 503);
+    for (location of [to + "&token=secret", "/admin/promotions?view=invalid", "//outside.test"]) {
+      assert.equal((await GET(request)).status, 503);
+    }
+  }
+});
