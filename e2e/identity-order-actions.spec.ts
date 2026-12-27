@@ -161,7 +161,8 @@ test("operations agent resolves delivery case, authorizes cash exception, cancel
 
   await expect(page.getByRole("alert").getByText("State changed")).toBeVisible();
   await button(page, "Reload latest state").click();
-  await expect(page.getByText("Concurrent tab cancelled first")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Lifecycle events" })
+    .getByText("Concurrent tab cancelled first", { exact: true })).toBeVisible();
   await expect(page.getByText("No operations actions are available")).toBeVisible();
 
   // Legacy fallback link stays reachable.

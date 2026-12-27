@@ -126,7 +126,8 @@ test("operations agent searches orders, inspects timeline and case reports, retu
 
   // Timeline shows events, stages, actors, and embedded case report.
   await expect(page.getByText(withCase.cases[0].details)).toBeVisible();
-  await expect(page.getByText(withCase.cases[0].reported_by_email)).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: withCase.cases[0].details })
+    .getByText(withCase.cases[0].reported_by_email, { exact: true })).toBeVisible();
 
   // Reload timeline and confirm persistence.
   await page.reload();
