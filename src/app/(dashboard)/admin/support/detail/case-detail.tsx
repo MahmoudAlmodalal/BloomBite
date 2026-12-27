@@ -174,6 +174,7 @@ export function CaseDetail() {
       );
       if (signal.aborted || epoch !== epochRef.current) return;
       setFailure(null);
+      setUncertain(false);
       setLoaded({ scopeKey, reference, data });
     },
     [reads, reference, scopeKey, session.id],
@@ -213,15 +214,15 @@ export function CaseDetail() {
   const isLoading = canSupport && Boolean(reference) && !detail && !activeError;
 
   const recheckCase = () => {
-    setUncertain(false);
     setLinkNotice(null);
+    setLoaded(null);
     reads.invalidate(scopeKey, `support-case-detail:${reference}`);
     setRefreshTick(tick => tick + 1);
   };
 
   const handleLinkOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!detail || linking) return;
+    if (!detail || linking || uncertain) return;
 
     const trimmed = orderSelector.trim();
     const isUuid = UUID_RE.test(trimmed);
@@ -573,8 +574,6 @@ export function CaseDetail() {
                       ? "Verify the latest case state before resending the link request."
                       : "تحقق من أحدث حالة للتذكرة قبل إعادة إرسال طلب الربط."
                   }
-                  actionLabel={en ? "Recheck case" : "إعادة التحقق من التذكرة"}
-                  onAction={recheckCase}
                 />
               )}
               {linkNotice && (
@@ -584,7 +583,7 @@ export function CaseDetail() {
           }
           actions={
             <>
-              <Button type="submit" variant="primary" size="md" width="content" loading={linking}>
+              <Button type="submit" variant="primary" size="md" width="content" loading={linking} disabled={uncertain}>
                 {en ? "Link order" : "ربط الطلب"}
               </Button>
               <Button
@@ -593,6 +592,7 @@ export function CaseDetail() {
                 size="md"
                 width="content"
                 onClick={recheckCase}
+                disabled={linking}
               >
                 {en ? "Recheck case" : "إعادة التحقق من التذكرة"}
               </Button>

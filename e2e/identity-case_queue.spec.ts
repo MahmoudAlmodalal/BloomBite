@@ -131,9 +131,11 @@ test("support agent filters, sorts, preserves queue position across detail, link
       );
       await orderInput.fill(alternateOrderRef);
       await button(page, "Link order").click();
-      await expect(page.getByRole("button", { name: "Recheck case" })).toBeVisible();
+      await expect(button(page, "Link order")).toBeDisabled();
+      await expect(button(page, "Recheck case")).toHaveCount(1);
       await page.unroute("**/api/v1/staff/support-cases/link-order");
       await button(page, "Recheck case").click();
+      await expect(button(page, "Link order")).toBeEnabled();
       await orderInput.fill(alternateOrderRef);
 
       await button(page, "Link order").click();
