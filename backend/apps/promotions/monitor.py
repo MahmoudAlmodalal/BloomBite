@@ -9,6 +9,7 @@ from django.urls import path
 
 from apps.accounts.console import render_console
 from apps.accounts.core import endpoint, error, require_scope
+from apps.accounts.rollout import maybe_redirect_console
 
 from .models import Campaign
 from .redemptions import ZERO, usage
@@ -92,6 +93,8 @@ def _usage_row(campaign, *, language="en"):
 
 def _load_rows(request, queryset):
     keys = set(request.GET)
+    if request.resolver_match.url_name == "promotionMonitor" and request.GET.get("legacy") == "1":
+        keys.discard("legacy")
     if keys not in ({"grant_id"}, {"grant_id", "campaign_id"}):
         return None, error("invalid")
     if "campaign_id" in keys:
@@ -144,6 +147,12 @@ def _response(request, rows):
         return JsonResponse({"campaigns": rows})
     if request.login_session.native:
         return error("forbidden", 403)
+    root = "/admin" if request.login_session.grant.role == "platform" else "/workspace"
+    redirect = maybe_redirect_console(
+        request, "promotions", f"{root}/promotions?view=usage", ("campaign_id",)
+    )
+    if redirect is not None:
+        return redirect
     return render_console(request, "promotions/monitor.html", {"campaigns": rows})
 
 

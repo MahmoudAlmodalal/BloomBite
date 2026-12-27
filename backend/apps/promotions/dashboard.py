@@ -12,6 +12,7 @@ from django.utils import timezone
 from apps.accounts import audit, core
 from apps.accounts.console import console_denial, render_console
 from apps.accounts.models import Grant
+from apps.accounts.rollout import maybe_redirect_console
 from apps.catalog.models import MenuItem, Restaurant
 
 from .eligibility import promotions_enabled
@@ -311,12 +312,11 @@ def _managed_options(actor, restaurant, idx):
     return restaurants, items
 
 
-def _render_dashboard(
+def board_context(
     request,
     *,
     mode,
     selected=None,
-    status=200,
     error_msg=None,
     completed_msg=None,
     form_values=None,
@@ -388,6 +388,17 @@ def _render_dashboard(
             }
         )
 
+    return context
+
+
+def _render_dashboard(request, *, status=200, **kwargs):
+    target = "/workspace/promotions" if kwargs["mode"] == "owner" else "/admin/promotions"
+    redirect = maybe_redirect_console(
+        request, "promotions", target, ("campaign_id", "status", "page")
+    )
+    if redirect is not None:
+        return redirect
+    context = board_context(request, **kwargs)
     return render_console(request, "promotions/dashboard.html", context, status=status)
 
 
@@ -505,6 +516,20 @@ def owner_dashboard(request):
     return _render_dashboard(request, mode="owner", restaurant=restaurant, selected=selected)
 
 
+def record_review(request, campaign, action, revision, reason):
+    before = {"state": campaign.status, "revision": campaign.revision}
+    review_campaign(request.identity, campaign, action, revision, reason)
+    audit.record(
+        request,
+        f"promotion_{action}",
+        restaurant_id=campaign.restaurant_id,
+        before=before,
+        after={"state": campaign.status, "revision": campaign.revision},
+        reason=reason,
+        status=200,
+    )
+
+
 @core.endpoint(method=("GET", "POST"), access="platform")
 @transaction.atomic
 def reviewer_dashboard(request):
@@ -540,9 +565,8 @@ def reviewer_dashboard(request):
             campaign = Campaign.objects.select_for_update().filter(pk=pk).first()
             if campaign is None:
                 return core.error("not_found", 404)
-            before = {"state": campaign.status, "revision": campaign.revision}
             try:
-                review_campaign(request.identity, campaign, action, revision, reason)
+                record_review(request, campaign, action, revision, reason)
             except PromotionError as exc:
                 selected = _load_detail(campaign.pk)
                 return _render_dashboard(
@@ -552,15 +576,6 @@ def reviewer_dashboard(request):
                     status=exc.status,
                     error_msg=ERRORS.get(exc.code, ERRORS["invalid"])[idx],
                 )
-            audit.record(
-                request,
-                f"promotion_{action}",
-                restaurant_id=campaign.restaurant_id,
-                before=before,
-                after={"state": campaign.status, "revision": campaign.revision},
-                reason=reason,
-                status=200,
-            )
             selected = _load_detail(campaign.pk)
         return _render_dashboard(
             request,

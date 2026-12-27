@@ -184,6 +184,9 @@ def change_fixture(request, action):
     if action in {"simulator-on", "simulator-off"}:
         settings.DASHBOARD_ROLLOUT_GROUPS = "payment_simulator" if action == "simulator-on" else ""
         return HttpResponse(status=204)
+    if action in {"promotions-on", "promotions-off"}:
+        settings.DASHBOARD_ROLLOUT_GROUPS = "promotions" if action == "promotions-on" else ""
+        return HttpResponse(status=204)
 
     if action in {"payments-mixed", "payments-off", "quote-reset"}:
         settings.CASH_ON_DELIVERY_ENABLED = action != "payments-off"
@@ -482,6 +485,7 @@ def main():
             dispatcher.grants.create(role="platform", operations=True)
         for name, capability in (
             ("budget-reviewer", "operations"), ("budget-stale", "operations"),
+            ("promo-agent", "operations"),
             ("budget-ar", "operations"), ("drafts-reviewer", "operations"),
             ("drafts-ar", "operations"), ("drafts-locked", "operations"),
             ("drafts-support", "support"), ("audit-admin", "can_manage"),

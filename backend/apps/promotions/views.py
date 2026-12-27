@@ -80,12 +80,8 @@ def _version_json(version):
         "per_account_limit": version.per_account_limit,
         "platform_funding_percent": str(version.platform_funding_percent),
         "restaurant_funding_percent": str(version.restaurant_funding_percent),
-        "eligible_restaurant_ids": sorted(
-            str(pk) for pk in version.eligible_restaurants.values_list("pk", flat=True)
-        ),
-        "eligible_item_ids": sorted(
-            str(pk) for pk in version.eligible_items.values_list("pk", flat=True)
-        ),
+        "eligible_restaurant_ids": sorted(str(r.pk) for r in version.eligible_restaurants.all()),
+        "eligible_item_ids": sorted(str(i.pk) for i in version.eligible_items.all()),
     }
 
 
