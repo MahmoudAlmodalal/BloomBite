@@ -67,13 +67,15 @@ Legacy HTML retained until cutover **#163**.
 - Enabled (`DASHBOARD_ROLLOUT_GROUPS=finance_core`): safe `GET`/`HEAD` HTML requests to `/api/v1/staff/console/adjustments` issue `302` (`Cache-Control: private, no-store`, `Vary: Accept, Cookie`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`) to `/admin/finance/adjustments` preserving only allowlisted query params; `?format=json`, `Accept: application/json`, `?legacy=1`, and `POST` never redirect.
 - Revert by removing `finance_core` from `DASHBOARD_ROLLOUT_GROUPS` (no DB rollback; both views share `LedgerEntry`, `OrderClearance`, `Refund`, `CashReimbursement`, and `AuditEvent`).
 
-## Missing Parity / Limitations
+## Posting policy and audit history
 
-- No separate draft/pending staff-adjustment approval workflow exists in the current Django backend (`backend/apps/finance/adjustments.py`); staff adjustments post directly as balanced immutable `LedgerEntry(kind="adjustment")` records with idempotent `adjustment_ref`. Unresolved processor refunds and cash reimbursements are displayed read-only as held exceptions (actioned in `/admin/refunds` and `/admin/cash-reimbursements`).
+- A finance operator reviews and confirms the balanced adjustment before posting. Confirmation posts an immutable ledger entry directly. Keep the adjustment reference stable on retries and check the audit history before retrying an uncertain response. A second reviewer is not required for manual adjustments. Settlement approval and payout reconciliation keep their separate roles.
 - `actor_email` is retained in entry/history JSON payloads for accountability parity with `adjustments.py` and #155's actor history verification requirement.
-- Existing `order_links` (`order_timeline`, `payment_timeline`, `ledger_order`) still point to `/api/v1/staff/console/...` until #153/#154 migrate those destinations.
+- Use the order timeline, payment timeline and ledger links available to the active grant. Verify these links before retiring the legacy console.
 
 ## Acceptance Tests
+
+- `e2e/identity-dashboard-actions.spec.ts` confirms a balanced correction and checks the posted reason after reload. `test_adjustments_contract.py` verifies authorization, exact amounts, actor history, conflicting references and concurrent retries.
 
 - Django + PostgreSQL + OpenAPI contract suite: `backend/apps/finance/tests/test_adjustments_contract.py`.
 - Playwright E2E suite: `e2e/identity-adjustments.spec.ts`.
