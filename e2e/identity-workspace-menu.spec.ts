@@ -333,12 +333,19 @@ test("AR/EN themes, phone/tablet/desktop viewports have zero overflow and keyboa
       for (const theme of ["light", "dark"] as const) {
         await setPreferences(language, theme);
         await page.reload();
+        await expect(page.getByRole("heading", {
+          name: language === "en" ? "Menu and service operations" : "إدارة القائمة والتشغيل",
+        })).toBeVisible();
         for (const width of [390, 768, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
           expect(overflow, `${language}/${theme}/${width}`).toBe(false);
         }
+        const skip = page.locator('a[href="#bb-dashboard-main"]');
+        await skip.focus();
+        await expect(skip).toBeFocused();
         await page.keyboard.press("Tab");
+        await expect(skip).not.toBeFocused();
         await expect(page.locator(":focus")).toBeVisible();
       }
     }
