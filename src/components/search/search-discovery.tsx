@@ -768,13 +768,6 @@ function SearchContent({
   );
 }
 
-const defaultFilters: Filters = {
-  minPrice: "",
-  maxPrice: "",
-  sort: "relevance",
-  coverage: "serviceable",
-};
-
 function SearchFromUrl(props: Props) {
   const params = useSearchParams();
   const minPrice = readPrice(params.get("min_price"));
@@ -797,8 +790,16 @@ function SearchFromUrl(props: Props) {
 }
 
 export function SearchDiscovery(props: Props) {
+  const en = props.locale === "en";
+  // A second, temporary form would discard text entered before URL hydration.
+  const loading = (
+    <main className={styles.screen} dir={en ? "ltr" : "rtl"} lang={props.locale ?? "ar"}
+      data-theme={props.theme ?? "light"} aria-busy="true">
+      <p className={styles.state} role="status">{en ? "Loading search…" : "جارٍ تحميل البحث…"}</p>
+    </main>
+  );
   return (
-    <Suspense fallback={<SearchContent {...props} query="" filters={defaultFilters} />}>
+    <Suspense fallback={loading}>
       <SearchFromUrl {...props} />
     </Suspense>
   );
