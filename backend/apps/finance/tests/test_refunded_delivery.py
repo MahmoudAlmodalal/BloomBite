@@ -20,8 +20,9 @@ def test_prepaid_partial_refund_before_handoff_reduces_earnings_only_at_delivery
     approve_terms_via_http(finance, grant, seeded)
     trip = deliver_order_via_http(settings, seeded, payment_method="electronic", complete=False)
     query = {"reference": trip["order"]["reference"], "format": "json"}
-    result = finance.post(
-        "/api/v1/staff/console/refunds",
+    result = post_json(
+        finance,
+        "/api/v1/staff/refunds/issue",
         {
             "grant_id": grant.pk,
             "reference": query["reference"],

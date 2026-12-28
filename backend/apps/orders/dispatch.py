@@ -6,7 +6,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from apps.accounts import core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import maybe_redirect_console
 from apps.delivery.models import Driver, fleet_enabled
 from apps.rollout.policy import enabled
 
@@ -78,8 +79,13 @@ def _queue(mode, restaurant_id=None):
     return {"trips": rows, "drivers": drivers if enabled("dispatch") else []}
 
 
+def _legacy_html_retired():
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @core.endpoint(method=("GET", "POST"), access="platform")
-@transaction.atomic
 def platform_dispatch(request):
     denial = console_denial(request, "operations")
     if denial is not None:
@@ -88,16 +94,12 @@ def platform_dispatch(request):
         return core.error("dispatch_disabled", 403)
     if request.GET and not (request.method == "GET" and request.GET.urlencode() == "legacy=1"):
         return core.error("invalid")
-
-    status = 200
     if request.method == "POST":
-        status = dispatch_action(request, "platform")
-    return render_console(
-        request,
-        "orders/dispatch.html",
-        {**_queue("platform"), "failed": status != 200},
-        status=status,
-    )
+        return _legacy_html_retired()
+    redirect = maybe_redirect_console(request, "delivery", "/admin/delivery")
+    if redirect is not None:
+        return redirect
+    return _legacy_html_retired()
 
 
 @core.endpoint(method=("GET", "POST"), access="restaurant")

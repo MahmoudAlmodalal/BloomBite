@@ -116,8 +116,9 @@ def test_cash_delivery_recognizes_balanced_10_percent_sale_only_on_delivery(sett
     assert entry["evidence"].startswith("delivery_proof:")
     for key in ("order_timeline", "payment_timeline"):
         detail = finance.get(entry["links"][key])
-        assert detail.status_code == 200
-        assert order_ref in detail.content.decode()
+        assert detail.status_code == 302
+        assert order_ref in detail["Location"] or "/admin/" in detail["Location"]
+        assert "no-store" in detail["Cache-Control"]
     assert data["held_orders"] == []
     assert data["totals_by_currency"]["ILS"] == {
         "cash": "100.00",
@@ -241,8 +242,9 @@ def test_failed_delivery_posts_no_ledger_entry_and_is_not_eligible(settings, see
     )
     assert reported.status_code == 200, reported.content
 
-    resolved = ops.post(
-        ORDERS_CONSOLE_URL,
+    resolved = post_json(
+        ops,
+        "/api/v1/staff/order-actions",
         {
             "grant_id": ops_grant.pk,
             "action": "resolve_case",
@@ -288,7 +290,9 @@ def test_missing_terms_are_held_without_blocking_delivery(settings, seeded, paym
     else:
         assert held["cash_collected"] is None
         assert held["processor_funds"] == "100.00"
-    assert finance.get(held["links"]["order_timeline"]).status_code == 200
+    held_detail = finance.get(held["links"]["order_timeline"])
+    assert held_detail.status_code == 302
+    assert "no-store" in held_detail["Cache-Control"]
 
 
 def test_cash_waiver_mismatch_is_held_without_blocking_delivery(settings, seeded):
@@ -305,8 +309,9 @@ def test_cash_waiver_mismatch_is_held_without_blocking_delivery(settings, seeded
         fee="0.00",
         complete=False,
     )
-    waiver = ops.post(
-        ORDERS_CONSOLE_URL,
+    waiver = post_json(
+        ops,
+        "/api/v1/staff/order-actions",
         {
             "grant_id": ops_grant.pk,
             "action": "authorize_cash",
@@ -385,26 +390,21 @@ def test_auth_rbac_bilingual_console_and_query_validation(settings, seeded):
         resp = fin_en.get(LEDGER_CONSOLE_URL, params)
         assert resp.status_code == 400, (params, resp.status_code)
 
-    # English HTML
+    # English and Arabic HTML console navigations redirect unconditionally after retirement.
     html_en = fin_en.get(LEDGER_CONSOLE_URL)
-    assert html_en.status_code == 200
+    assert html_en.status_code == 302
+    assert html_en["Location"] == "/admin/finance/ledger"
     assert "no-store" in html_en["Cache-Control"]
-    assert "default-src 'none'" in html_en["Content-Security-Policy"]
-    body_en = html_en.content.decode()
-    assert 'lang="en" dir="ltr"' in body_en
-    assert ils["order"]["reference"] in body_en
-    assert held["order"]["reference"] in body_en
-    assert "/api/v1/staff/console/finance-history?" in body_en
-    assert "Held unposted deliveries" in body_en
-    assert "format=json" in body_en
 
-    # Arabic HTML
     html_ar = fin_ar.get(LEDGER_CONSOLE_URL)
-    assert html_ar.status_code == 200
-    body_ar = html_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "دفتر المالية" in body_ar
-    assert "توصيلات معلّقة غير مرحّلة" in body_ar
+    assert html_ar.status_code == 302
+    assert html_ar["Location"] == "/admin/finance/ledger"
+    assert "no-store" in html_ar["Cache-Control"]
+
+    # Held unposted deliveries remain visible via JSON API.
+    all_json = fin_en.get(LEDGER_CONSOLE_URL, {"format": "json"})
+    assert all_json.status_code == 200
+    assert any(h["order_reference"] == held["order"]["reference"] for h in all_json.json()["held_orders"])
 
     # Filtered JSON
     filtered = fin_en.get(

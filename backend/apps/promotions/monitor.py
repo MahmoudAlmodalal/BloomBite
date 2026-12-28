@@ -7,7 +7,6 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.urls import path
 
-from apps.accounts.console import render_console
 from apps.accounts.core import endpoint, error, require_scope
 from apps.accounts.rollout import maybe_redirect_console
 
@@ -153,7 +152,9 @@ def _response(request, rows):
     )
     if redirect is not None:
         return redirect
-    return render_console(request, "promotions/monitor.html", {"campaigns": rows})
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 urlpatterns = [

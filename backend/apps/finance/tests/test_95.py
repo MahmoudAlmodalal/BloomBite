@@ -29,9 +29,9 @@ pytestmark = pytest.mark.django_db
 seeded = catalog_conftest.seeded
 
 ADJUSTMENTS_URL = "/api/v1/staff/console/adjustments"
-REFUNDS_URL = "/api/v1/staff/console/refunds"
-CASH_URL = "/api/v1/staff/console/cash-reimbursements"
-PAYMENTS_CONSOLE_URL = "/api/v1/staff/console/payments"
+REFUNDS_URL = "/api/v1/staff/refunds/issue"
+CASH_URL = "/api/v1/staff/cash-reimbursements/actions"
+PAYMENTS_CONSOLE_URL = "/api/v1/staff/payments/reconcile"
 HANDOVERS_URL = "/api/v1/staff/console/handovers"
 PROVIDER_URL = "/api/v1/staff/console/provider"
 
@@ -190,7 +190,8 @@ def test_partial_and_full_processor_refund_allocate_with_frozen_terms_and_invali
         payout_evidence_ref="EVD-95-NEW",
     )
 
-    first = finance.post(
+    first = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": grant.pk,
@@ -216,7 +217,8 @@ def test_partial_and_full_processor_refund_allocate_with_frozen_terms_and_invali
     assert sale_after_first["hold_reason"] == "provider_unverified"
 
     # Retry identical claim must not duplicate ledger entry.
-    retry = finance.post(
+    retry = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": grant.pk,
@@ -230,7 +232,8 @@ def test_partial_and_full_processor_refund_allocate_with_frozen_terms_and_invali
     assert retry.status_code == 200, retry.content
 
     # Excess cumulative refund rejected.
-    excess = finance.post(
+    excess = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": grant.pk,
@@ -244,7 +247,8 @@ def test_partial_and_full_processor_refund_allocate_with_frozen_terms_and_invali
     assert excess.status_code == 409
 
     # Remaining 60.00 closes the order cleanly to 0.00.
-    second = finance.post(
+    second = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": grant.pk,
@@ -335,7 +339,8 @@ def test_exact_rounding_policies_govern_partial_refund_allocations(
         settings, seeded, payment_method="electronic", mode="merchant", price="100.00", fee="0.00"
     )
     order_ref = journey["order"]["reference"]
-    resp = finance.post(
+    resp = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": grant.pk,
@@ -372,7 +377,8 @@ def test_uneven_partial_refunds_with_driver_fee_close_to_exact_zero(settings, se
     )
     order_ref = journey["order"]["reference"]
     for idx in (1, 2, 3):
-        posted = finance.post(
+        posted = post_json(
+            finance,
             REFUNDS_URL,
             {
                 "grant_id": grant.pk,
@@ -431,7 +437,8 @@ def test_cash_reimbursement_lifecycle_distinguishes_channel_and_holds_until_comp
     )
 
     # Approve -> pending (unresolved exception, held outside payout eligibility).
-    approved = finance.post(
+    approved = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": grant.pk,
@@ -458,13 +465,14 @@ def test_cash_reimbursement_lifecycle_distinguishes_channel_and_holds_until_comp
     assert mid_sale["hold_reason"] == "unresolved_refund"
 
     # Fail -> still unresolved; excess cumulative cash claim rejected.
-    failed = finance.post(
+    failed = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": grant.pk,
             "action": "fail",
             "claim": "CASH-1",
-            "revision": "1",
+            "revision": 1,
             "evidence": "No answer",
         },
     )
@@ -472,7 +480,8 @@ def test_cash_reimbursement_lifecycle_distinguishes_channel_and_holds_until_comp
     failed_data = finance.get(ADJUSTMENTS_URL, {"format": "json", "reference": order_ref}).json()
     assert failed_data["exceptions"][0]["status"] == "failed"
     assert failed_data["balances_by_order"][0]["unresolved_refund"] is True
-    excess = finance.post(
+    excess = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": grant.pk,
@@ -487,13 +496,14 @@ def test_cash_reimbursement_lifecycle_distinguishes_channel_and_holds_until_comp
     assert excess.status_code == 409
 
     # Retry -> still unresolved.
-    retried = finance.post(
+    retried = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": grant.pk,
             "action": "retry",
             "claim": "CASH-1",
-            "revision": "2",
+            "revision": 2,
             "evidence": "Customer reachable",
         },
     )
@@ -503,13 +513,14 @@ def test_cash_reimbursement_lifecycle_distinguishes_channel_and_holds_until_comp
     assert retried_data["balances_by_order"][0]["unresolved_refund"] is True
 
     # Complete -> posts balanced cash entry; clearance flags untouched; exceptions cleared.
-    completed = finance.post(
+    completed = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": grant.pk,
             "action": "complete",
             "claim": "CASH-1",
-            "revision": "3",
+            "revision": 3,
             "evidence": "Slip-77",
         },
     )
@@ -517,13 +528,14 @@ def test_cash_reimbursement_lifecycle_distinguishes_channel_and_holds_until_comp
 
     # Stale duplicate completion rejected.
     assert (
-        finance.post(
+        post_json(
+            finance,
             CASH_URL,
             {
                 "grant_id": grant.pk,
                 "action": "complete",
                 "claim": "CASH-1",
-                "revision": "3",
+                "revision": 3,
                 "evidence": "Slip-77",
             },
         ).status_code
@@ -592,7 +604,8 @@ def test_processor_refund_timeout_holds_exception_until_reconciled(settings, see
     assert before_sale["payout_eligible"] is True
 
     settings.SIMULATOR_REFUND_OUTCOME = "timeout"
-    timed = finance.post(
+    timed = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": grant.pk,
@@ -624,7 +637,8 @@ def test_processor_refund_timeout_holds_exception_until_reconciled(settings, see
     assert pending_data["balances_by_order"][0]["unresolved_refund"] is True
 
     # Reconciling resolves the pending reversal and posts exactly one balanced refund entry.
-    reconciled = ops.post(
+    reconciled = post_json(
+        ops,
         PAYMENTS_CONSOLE_URL,
         {
             "grant_id": ops_grant.pk,
@@ -637,7 +651,8 @@ def test_processor_refund_timeout_holds_exception_until_reconciled(settings, see
 
     # Replaying the same refund claim must stay idempotent.
     assert (
-        finance.post(
+        post_json(
+            finance,
             REFUNDS_URL,
             {
                 "grant_id": grant.pk,
@@ -759,22 +774,23 @@ def test_staff_adjustment_reallocation_discrepancy_idempotency_and_guards(settin
     )
     assert excess.status_code == 409
 
-    # Form-encoded short-cash discrepancy works and renders HTML.
-    disc = finance.post(
-        ADJUSTMENTS_URL,
-        {
-            **base,
-            "adjustment_ref": "ADJ-CASH-DISC",
-            "cash": "-5.00",
-            "restaurant": "-5.00",
-            "platform": "0.00",
-            "commission": "0.00",
-            "reason": "Short cash handover",
-            "evidence": "Vault log 8",
-        },
-    )
+    # Non-JSON legacy HTML form POST returns 410 without mutating DB; JSON POST records adjustment.
+    disc_payload = {
+        **base,
+        "adjustment_ref": "ADJ-CASH-DISC",
+        "cash": "-5.00",
+        "restaurant": "-5.00",
+        "platform": "0.00",
+        "commission": "0.00",
+        "reason": "Short cash handover",
+        "evidence": "Vault log 8",
+    }
+    retired_disc = finance.post(ADJUSTMENTS_URL, disc_payload)
+    assert retired_disc.status_code == 410
+    assert retired_disc.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in retired_disc["Cache-Control"]
+    disc = post_json(finance, ADJUSTMENTS_URL, disc_payload)
     assert disc.status_code == 201
-    assert "Balanced adjustment recorded." in disc.content.decode()
 
     # Staff adjustments never mutate clearance or dispute flags.
     after_ledger = _ledger_order(finance, order_ref)
@@ -864,7 +880,8 @@ def test_auth_rbac_bilingual_utc_window_and_prior_period_correction(settings, se
     order_ref = journey["order"]["reference"]
     t_split = timezone.now()
     assert (
-        fin_en.post(
+        post_json(
+            fin_en,
             REFUNDS_URL,
             {
                 "grant_id": grant.pk,
@@ -908,21 +925,13 @@ def test_auth_rbac_bilingual_utc_window_and_prior_period_correction(settings, se
     assert len(incl["entries"]) == 1
 
     html_en = fin_en.get(ADJUSTMENTS_URL, {"reference": order_ref})
-    assert html_en.status_code == 200
+    assert html_en.status_code == 302
+    assert html_en["Location"] == f"/admin/finance/adjustments?reference={order_ref}"
     assert "no-store" in html_en["Cache-Control"]
-    assert "default-src 'none'" in html_en["Content-Security-Policy"]
-    body_en = html_en.content.decode()
-    assert 'lang="en" dir="ltr"' in body_en
-    assert order_ref in body_en
-    assert "Late-1" in body_en
-    assert "Processor refund" in body_en
 
     html_ar = fin_ar.get(ADJUSTMENTS_URL, {"reference": order_ref})
-    assert html_ar.status_code == 200
-    body_ar = html_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "التسويات والمبالغ المستردة" in body_ar
-    assert "استرداد إلكتروني" in body_ar
+    assert html_ar.status_code == 302
+    assert html_ar["Location"] == f"/admin/finance/adjustments?reference={order_ref}"
 
 
 @pytest.mark.parametrize("timeout_first", [False, True])
@@ -933,12 +942,16 @@ def test_pre_delivery_reversal_shows_zero_earnings_impact_and_holds_when_pending
     ops, _, ops_grant = staff_cookie_client("ops-pre-95@example.test", operations=True)
     _approve_terms(finance, grant, seeded, commission_rate_percent="10.00")
     enable_payment_simulator(settings, currency="ILS")
+    settings.DASHBOARD_ROLLOUT_GROUPS = "payment_simulator"
     _, item = setup_delivery_and_item(seeded, price="100.00", fee="0.00", mode="merchant")
     customer_client, _, address = make_customer("pre-cancel@example.test")
     order_data = place_order_http(
         customer_client, seeded, item, address=address, payment_method="electronic"
     )
-    assert Client().post(order_data["payment_url"], {"action": "approve"}).status_code == 200
+    assert (
+        post_json(Client(), f"{order_data['payment_url']}/session", {"action": "approve"}).status_code
+        == 200
+    )
     order_ref = order_data["reference"]
 
     if timeout_first:
@@ -959,7 +972,8 @@ def test_pre_delivery_reversal_shows_zero_earnings_impact_and_holds_when_pending
         assert mid["balances_by_order"][0]["unresolved_refund"] is True
 
         assert (
-            ops.post(
+            post_json(
+                ops,
                 PAYMENTS_CONSOLE_URL,
                 {
                     "grant_id": ops_grant.pk,

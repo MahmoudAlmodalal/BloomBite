@@ -585,85 +585,36 @@ def test_committed_public_reply_delivers_inbox_entry_via_on_commit(case_setup):
 
 
 def test_staff_console_html_renders_queue_detail_and_processes_forms(case_setup):
-    _, customer, _, case = case_setup
+    _, _, _, case = case_setup
     agent, agent_grant, agent_client = _platform_client("case-agent@example.test", support=True)
-    peer, _, _ = _platform_client("case-peer@example.test", support=True)
 
-    queue = agent_client.get(STAFF_CONSOLE_QUEUE)
-    assert queue.status_code == 200
-    assert "Content-Security-Policy" in queue
-    assert "no-store" in queue["Cache-Control"]
-    assert case.reference in queue.content.decode()
+    queue = agent_client.get(STAFF_CONSOLE_QUEUE, {"status": "resolved", "escalated": "1"})
+    assert queue.status_code == 302
+    assert queue["Location"] == "/admin/support?status=resolved&escalated=1"
+    assert {"private", "no-store"} <= {d.strip() for d in queue["Cache-Control"].split(",")}
+    assert "Accept" in queue["Vary"] and "Cookie" in queue["Vary"]
 
     detail = agent_client.get(STAFF_CONSOLE_DETAIL, {"reference": case.reference})
-    assert detail.status_code == 200
-    assert case.reference in detail.content.decode()
-    assert f"Customer #{customer.pk}" in detail.content.decode()
-    assert customer.email not in detail.content.decode()
+    assert detail.status_code == 302
+    assert detail["Location"] == f"/admin/support/detail?reference={case.reference}"
+    assert {"private", "no-store"} <= {d.strip() for d in detail["Cache-Control"].split(",")}
 
-    def form_post(action, key, **extra):
-        current_rev = SupportCase.objects.get(pk=case.pk).revision
-        return agent_client.post(
-            STAFF_CONSOLE_DETAIL,
-            {
-                "grant_id": agent_grant.pk,
-                "reference": case.reference,
-                "revision": current_rev,
-                "action": action,
-                "submission_key": key,
-                **extra,
-            },
-        )
-
-    assert form_post("assign", "html-assign-1", assignee_id=agent.pk).status_code == 200
-    assert form_post("investigate", "html-inv-1").status_code == 200
-    assert (
-        form_post("note", "html-note-1", body="HTML-INTERNAL-ONLY").status_code == 200
+    legacy_post = agent_client.post(
+        STAFF_CONSOLE_DETAIL,
+        {
+            "grant_id": agent_grant.pk,
+            "reference": case.reference,
+            "revision": case.revision,
+            "action": "assign",
+            "submission_key": "html-assign-1",
+            "assignee_id": agent.pk,
+        },
     )
-    assert (
-        form_post("reply", "html-reply-1", body="HTML-PUBLIC-REPLY").status_code == 200
-    )
-    assert (
-        form_post(
-            "escalate",
-            "html-esc-1",
-            escalated_to="finance",
-            reason="HTML-INTERNAL-ESC",
-        ).status_code
-        == 200
-    )
-    assert form_post("reassign", "html-reassign-1", assignee_id=peer.pk).status_code == 200
-    assert (
-        form_post(
-            "resolve",
-            "html-res-1",
-            outcome="resolved_with_info",
-            summary="Explained next steps.",
-        ).status_code
-        == 200
-    )
-
-    final_html = agent_client.get(STAFF_CONSOLE_DETAIL, {"reference": case.reference}).content.decode()
-    for expected in (
-        "HTML-INTERNAL-ONLY",
-        "HTML-PUBLIC-REPLY",
-        "HTML-INTERNAL-ESC",
-        "Explained next steps.",
-        peer.email,
-    ):
-        assert expected in final_html
-
-    # Queue filters work.
-    assert case.reference in agent_client.get(STAFF_CONSOLE_QUEUE, {"status": "resolved"}).content.decode()
-    assert case.reference not in agent_client.get(STAFF_CONSOLE_QUEUE, {"status": "open"}).content.decode()
-    assert (
-        case.reference
-        in agent_client.get(STAFF_CONSOLE_QUEUE, {"escalated": "1"}).content.decode()
-    )
-    assert (
-        case.reference
-        not in agent_client.get(STAFF_CONSOLE_QUEUE, {"assignment": "mine"}).content.decode()
-    )
+    assert legacy_post.status_code == 410
+    assert legacy_post.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in legacy_post["Cache-Control"]
+    case.refresh_from_db()
+    assert case.assigned_to_id is None
 
 
 def test_rolled_back_case_transition_creates_no_notification(case_setup, monkeypatch):

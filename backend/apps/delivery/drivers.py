@@ -8,8 +8,9 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial, legacy_html_retired
 from apps.accounts.models import Grant, LoginSession
+from apps.accounts.rollout import maybe_redirect_console
 from apps.catalog.models import Restaurant
 from apps.orders.driver_history import driver_history
 from apps.orders.offers import driver_trips
@@ -96,31 +97,18 @@ def roster(request):
     denial = console_denial(request, "operations")
     if denial is not None:
         return denial
-    candidates = _drivers().select_related("user", "driver").order_by("user__email")
+    if request.method == "POST":
+        return legacy_html_retired()
     fleet = request.GET.get("fleet", "")
-    if fleet == "platform":
-        candidates = candidates.filter(driver__isnull=False, driver__restaurant=None)
-    elif fleet == "pending":
-        candidates = candidates.filter(driver__isnull=True)
-    elif fleet:
+    if fleet and fleet not in ("platform", "pending"):
         try:
-            candidates = candidates.filter(driver__restaurant_id=UUID(fleet))
+            UUID(fleet)
         except ValueError:
             return core.error("invalid")
-    status = _update(request) if request.method == "POST" else None
-    return render_console(
-        request,
-        "delivery/drivers.html",
-        {
-            "candidates": candidates,
-            "restaurants": Restaurant.objects.order_by("slug"),
-            "fleet": fleet,
-            "status": status,
-            "platform_enabled": fleet_enabled("platform"),
-            "merchant_enabled": fleet_enabled("merchant"),
-        },
-        status=status or 200,
-    )
+    redirect = maybe_redirect_console(request, "delivery", "/admin/drivers", ("fleet",))
+    if redirect is not None:
+        return redirect
+    return legacy_html_retired()
 
 
 @core.endpoint(method=("GET", "POST"), access="driver")

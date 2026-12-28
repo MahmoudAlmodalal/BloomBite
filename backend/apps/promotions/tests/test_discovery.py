@@ -386,9 +386,9 @@ def test_staff_banner_console_auth_validation_preview_and_toggle():
         assert staff.get(console_url).status_code == 403
 
         page = staff.get(console_url, {"grant_id": grant.pk})
-        assert page.status_code == 200
-        assert "img-src https:" in page["Content-Security-Policy"]
-        assert "Harbor Cafe" in page.content.decode()
+        assert page.status_code == 302
+        assert page["Location"] == "/admin/banners"
+        assert "no-store" in page["Cache-Control"]
 
         base = {
             "grant_id": grant.pk,
@@ -406,30 +406,35 @@ def test_staff_banner_console_auth_validation_preview_and_toggle():
             "is_active": "on",
         }
 
-        # Reject insecure media URL, paused campaign, hidden restaurant, hidden item, mismatched item, reversed window.
+        retired = staff.post(console_url, base)
+        assert retired.status_code == 410
+        assert retired.json() == {"error": "legacy_html_retired"}
+        assert "no-store" in retired["Cache-Control"]
+        assert Banner.objects.count() == 0
+
+        # JSON banner board API preserves validation, creation, and toggle behavior.
+        board_url = "/api/v1/staff/banners"
+        json_base = {**base, "is_active": True}
+
         invalid_cases = [
-            {**base, "image_url_en": "http://cdn.example.test/insecure.jpg"},
-            {**base, "campaign_id": str(paused.pk)},
-            {**base, "restaurant_id": str(hidden.pk), "item_id": ""},
-            {**base, "item_id": str(hidden_dish.pk)},
-            {**base, "item_id": str(other_dish.pk)},
+            {**json_base, "image_url_en": "http://cdn.example.test/insecure.jpg"},
+            {**json_base, "campaign_id": str(paused.pk)},
+            {**json_base, "restaurant_id": str(hidden.pk), "item_id": ""},
+            {**json_base, "item_id": str(hidden_dish.pk)},
+            {**json_base, "item_id": str(other_dish.pk)},
             {
-                **base,
+                **json_base,
                 "starts_at": (now + timedelta(days=2)).isoformat(),
                 "ends_at": (now + timedelta(days=1)).isoformat(),
             },
         ]
         for payload in invalid_cases:
-            resp = staff.post(console_url, payload)
+            resp = staff.post(board_url, payload, content_type="application/json")
             assert resp.status_code == 400, payload
         assert Banner.objects.count() == 0
 
-        # Valid creation renders preview and exposes banner publicly.
-        created = staff.post(console_url, base)
+        created = staff.post(board_url, json_base, content_type="application/json")
         assert created.status_code == 200, created.content
-        html = created.content.decode()
-        assert "https://cdn.example.test/latte-en.jpg" in html
-        assert "https://cdn.example.test/latte-ar.jpg" in html
         banner = Banner.objects.get()
         assert banner.item_id == dish.pk
         assert banner.is_active is True
@@ -439,8 +444,14 @@ def test_staff_banner_console_auth_validation_preview_and_toggle():
 
         # Pause banner removes it from public endpoint.
         toggled = staff.post(
-            console_url,
-            {"grant_id": grant.pk, "action": "toggle", "banner_id": str(banner.pk)},
+            board_url,
+            {
+                "grant_id": grant.pk,
+                "action": "toggle",
+                "banner_id": str(banner.pk),
+                "updated_at": created.json()["banners"][0]["updated_at"],
+            },
+            content_type="application/json",
         )
         assert toggled.status_code == 200
         banner.refresh_from_db()

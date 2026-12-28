@@ -253,18 +253,14 @@ def test_access_denial_and_query_validation(settings, seeded):
         assert cashier_en.get(HANDOVERS_CONSOLE_URL, params).status_code == 400, params
 
     html_en = cashier_en.get(HANDOVERS_CONSOLE_URL)
-    assert html_en.status_code == 200
+    assert html_en.status_code == 302
+    assert html_en["Location"] == "/admin/finance/reconcile/handovers"
     assert "no-store" in html_en["Cache-Control"]
-    assert "default-src 'none'" in html_en["Content-Security-Policy"]
-    body_en = html_en.content.decode()
-    assert 'lang="en" dir="ltr"' in body_en
-    assert "Cash handovers" in body_en
 
     html_ar = cashier_ar.get(HANDOVERS_CONSOLE_URL)
-    assert html_ar.status_code == 200
-    body_ar = html_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "تسليمات النقد" in body_ar
+    assert html_ar.status_code == 302
+    assert html_ar["Location"] == "/admin/finance/reconcile/handovers"
+    assert "no-store" in html_ar["Cache-Control"]
 
     as_json = cashier_en.get(HANDOVERS_CONSOLE_URL, {"format": "json"})
     assert as_json.status_code == 200
@@ -818,20 +814,12 @@ def test_bilingual_html_console_forms_and_missing_terms_trip(settings, seeded):
     )
 
     page_en = cashier_en.get(HANDOVERS_CONSOLE_URL, {"reference": order_ref})
-    assert page_en.status_code == 200
-    body_en = page_en.content.decode()
-    assert order_ref in body_en
-    assert 'name="action" value="record_handover"' in body_en
-    assert 'name="action" value="open_dispute"' in body_en
-    assert "Pending terms" in body_en
+    assert page_en.status_code == 302
+    assert page_en["Location"] == f"/admin/finance/reconcile/handovers?reference={order_ref}"
+    assert "no-store" in page_en["Cache-Control"]
     order_id = held["order"]["id"]
     order_timeline = f"/api/v1/staff/console/finance-history?order={order_id}#order"
     payment_timeline = f"/api/v1/staff/console/finance-history?order={order_id}#payments"
-    ledger_order = f"/api/v1/staff/console/ledger?reference={order_ref}"
-    assert order_timeline not in body_en
-    assert payment_timeline not in body_en
-    assert ledger_order not in body_en
-    assert "format=json" in body_en
 
     finance, _, _ = finance_staff_client("fin-96-html@example.test")
     held_ledger = finance.get(LEDGER_CONSOLE_URL, {"format": "json", "reference": order_ref})
@@ -842,9 +830,10 @@ def test_bilingual_html_console_forms_and_missing_terms_trip(settings, seeded):
     assert held_rows[0]["order_reference"] == order_ref
     assert held_rows[0]["payout_eligible"] is False
     assert held_rows[0]["hold_reason"] == "no_approved_terms"
-    assert finance.get(order_timeline).status_code == 200
-    assert finance.get(payment_timeline).status_code == 200
+    assert finance.get(order_timeline).status_code == 302
+    assert finance.get(payment_timeline).status_code == 302
 
+    # Non-JSON legacy HTML form writes return 410 without mutating DB.
     posted = cashier_en.post(
         HANDOVERS_CONSOLE_URL,
         {
@@ -857,11 +846,9 @@ def test_bilingual_html_console_forms_and_missing_terms_trip(settings, seeded):
             "evidence": "envelope:HTML-1",
         },
     )
-    assert posted.status_code == 201, posted.content
-    posted_body = posted.content.decode()
-    assert "Handover recorded." in posted_body
-    assert "HOV-HTML-1" in posted_body
-    assert "25.00" in posted_body  # shortage visible
+    assert posted.status_code == 410, posted.content
+    assert posted.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in posted["Cache-Control"]
 
     opened = cashier_en.post(
         HANDOVERS_CONSOLE_URL,
@@ -875,18 +862,12 @@ def test_bilingual_html_console_forms_and_missing_terms_trip(settings, seeded):
             "evidence": "photo:html-1",
         },
     )
-    assert opened.status_code == 201, opened.content
-    opened_body = opened.content.decode()
-    assert "Dispute opened." in opened_body
-    assert "DSP-HTML-1" in opened_body
-    assert 'name="action" value="resolve_dispute"' in opened_body
+    assert opened.status_code == 410, opened.content
+    assert opened.json() == {"error": "legacy_html_retired"}
 
     page_ar = cashier_ar.get(HANDOVERS_CONSOLE_URL, {"reference": order_ref})
-    assert page_ar.status_code == 200
-    body_ar = page_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "تسليمات النقد" in body_ar
-    assert "متنازع عليه" in body_ar
+    assert page_ar.status_code == 302
+    assert page_ar["Location"] == f"/admin/finance/reconcile/handovers?reference={order_ref}"
 
     # CSRF enforced on browser POST without token.
     csrf_client = Client(enforce_csrf_checks=True)

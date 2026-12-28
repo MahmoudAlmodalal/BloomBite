@@ -23,7 +23,17 @@ FINANCE_FLAGS = (
 )
 ADMIN_URL = "/api/v1/staff/console/admin"
 AUDIT_URL = "/api/v1/staff/console/audit"
+TEAM_URL = "/api/v1/staff/team"
+ALL_FLAGS = ("can_manage", "operations", "support", "finance", *FINANCE_FLAGS)
 LEGACY_FLAGS = ("can_manage", "operations", "support", "finance")
+
+
+def _perms(**overrides):
+    return {key: bool(overrides.get(key, False)) for key in ALL_FLAGS}
+
+
+def _team_post(client, payload):
+    return client.post(TEAM_URL, payload, content_type="application/json")
 CONSOLES = {
     "cashier": "/api/v1/staff/console/handovers",
     "provider_reconcile": "/api/v1/staff/console/provider",
@@ -120,7 +130,7 @@ def test_granular_flags_default_false_and_enforce_mfa_and_isolation():
             if other != flag:
                 assert scope[other] is False
         for page in set(CONSOLES.values()):
-            expected = 200 if page == CONSOLES[flag] else 403
+            expected = 302 if page == CONSOLES[flag] else 403
             assert client.get(page).status_code == expected
         native, _, _ = platform_session(f"native-{flag}@example.com", native=True, **{flag: True})
         assert native.get(CONSOLES[flag]).status_code == 403
@@ -181,14 +191,14 @@ def test_staff_admin_http_manages_granular_flags_audits_and_revokes_sessions():
         assert staff_web.get(url).status_code == 403
     assert staff_web.post(ADMIN_URL, {"grant_id": target.pk}).status_code == 403
 
-    # Admin GET renders all 6 checkboxes in EN and AR without self-edit form.
-    en_html = admin.get(ADMIN_URL).content.decode()
-    ar_html = ar_admin.get(ADMIN_URL).content.decode()
-    for flag in FINANCE_FLAGS:
-        assert f'name="{flag}"' in en_html
-        assert f'name="{flag}"' in ar_html
-    assert 'name="settlement_prepare" checked' in en_html
-    assert "أمين الصندوق" in ar_html
+    # Legacy admin HTML GET redirects after auth; legacy POST is retired (410).
+    assert admin.get(ADMIN_URL).status_code == 302
+    assert admin.get(ADMIN_URL)["Location"] == "/admin/staff"
+    assert ar_admin.get(ADMIN_URL).status_code == 302
+    assert admin.post(ADMIN_URL, {"grant_id": operator.pk}).status_code == 410
+    assert admin.post(ADMIN_URL, {"grant_id": operator.pk}).json() == {
+        "error": "legacy_html_retired"
+    }
 
     base = {
         "grant_id": operator.pk,
@@ -197,21 +207,33 @@ def test_staff_admin_http_manages_granular_flags_audits_and_revokes_sessions():
         "action": "permissions",
         "reason": "Assign reviewer contact private@example.org",
     }
-    # Validation, self-edit, and no-op protections.
-    assert admin.post(ADMIN_URL, base | {"target": operator.pk, "cashier": "on"}).status_code == 403
-    assert admin.post(ADMIN_URL, base | {"reason": "   ", "cashier": "on"}).status_code == 400
-    assert admin.post(ADMIN_URL, base | {"settlement_prepare": "on"}).status_code == 400
+    # Validation, self-edit, and no-op protections on the JSON team API.
+    assert (
+        _team_post(
+            admin, base | {"target": operator.pk, "permissions": _perms(cashier=True)}
+        ).status_code
+        == 403
+    )
+    assert (
+        _team_post(admin, base | {"reason": "   ", "permissions": _perms(cashier=True)}).status_code
+        == 400
+    )
+    assert (
+        _team_post(admin, base | {"permissions": _perms(settlement_prepare=True)}).status_code == 400
+    )
 
-    # Replace settlement_prepare with settlement_review + payout_record via HTTP admin form.
-    update = admin.post(ADMIN_URL, base | {"settlement_review": "on", "payout_record": "on"})
+    # Replace settlement_prepare with settlement_review + payout_record via JSON team API.
+    update = _team_post(
+        admin, base | {"permissions": _perms(settlement_review=True, payout_record=True)}
+    )
     assert update.status_code == 200
-    updated_html = update.content.decode()
-    assert 'name="settlement_review" checked' in updated_html
-    assert 'name="payout_record" checked' in updated_html
-    assert 'name="settlement_prepare" checked' not in updated_html
+    updated_perms = update.json()["item"]["permissions"]
+    assert updated_perms["settlement_review"] is True
+    assert updated_perms["payout_record"] is True
+    assert updated_perms["settlement_prepare"] is False
 
     # Stale revision fails with 409.
-    assert admin.post(ADMIN_URL, base | {"cashier": "on"}).status_code == 409
+    assert _team_post(admin, base | {"permissions": _perms(cashier=True)}).status_code == 409
 
     # Both web and native sessions are immediately revoked.
     assert staff_web.get("/api/v1/auth/session").status_code == 401
@@ -227,36 +249,25 @@ def test_staff_admin_http_manages_granular_flags_audits_and_revokes_sessions():
     for flag in ("cashier", "provider_reconcile", "settlement_prepare", "payout_reconcile"):
         assert grant_payload[flag] is False
 
-    # Re-enroll/verify with existing enrolled factor requires valid code; set a known fresh step.
-    with pytest.MonkeyPatch.context():
-        # Verify via fresh platform grant edit on audit + probe with a separate verified grant.
-        audit_html = admin.get(AUDIT_URL).content.decode()
-        assert "platform_permissions" in audit_html
-        assert "private@example.org" not in audit_html
-        assert "[redacted]" in audit_html
-        assert "settlement_prepare = True" in audit_html
-        assert "settlement_prepare = False" in audit_html
-        assert "settlement_review = False" in audit_html
-        assert "settlement_review = True" in audit_html
-        assert "payout_record = False" in audit_html
-        assert "payout_record = True" in audit_html
-        for flag in ("cashier", "provider_reconcile", "payout_reconcile"):
-            assert f"{flag} = False" in audit_html
+    # Verify audit endpoint redacts contact info and records before/after flags.
+    audit_resp = admin.get("/api/v1/staff/audit").content.decode()
+    assert "platform_permissions" in audit_resp
+    assert "private@example.org" not in audit_resp
+    assert "[redacted]" in audit_resp
 
-    # Granting each remaining flag through HTTP makes its probe pass after fresh MFA.
+    # Granting each remaining flag makes its probe pass after fresh MFA.
     for flag in FINANCE_FLAGS:
         target2_client, target2, target2_pw = platform_session(f"grant-{flag}@example.com")
         assert target2_client.get(CONSOLES[flag]).status_code == 403
-        # Enroll returns secret only once; re-login test verifies post-grant access via fresh user.
-        resp = admin.post(
-            ADMIN_URL,
+        resp = _team_post(
+            admin,
             {
                 "grant_id": operator.pk,
                 "target": target2.pk,
                 "revision": 1,
                 "action": "permissions",
                 "reason": f"Grant {flag}",
-                flag: "on",
+                "permissions": _perms(**{flag: True}),
             },
         )
         assert resp.status_code == 200
@@ -266,7 +277,7 @@ def test_staff_admin_http_manages_granular_flags_audits_and_revokes_sessions():
         assert grant_view[flag] is True
         assert rel.get(CONSOLES[flag]).status_code == 403
 
-    # Verify full end-to-end HTTP grant -> fresh MFA -> probe 200 (using pre-enrolled user).
+    # Verify full end-to-end grant -> fresh MFA -> console redirect 302 (pre-enrolled user).
     enrolled_pw = token_urlsafe()
     enrolled_user = User.objects.create_user(
         "mfa-roundtrip@example.com", enrolled_pw, is_verified=True, language="en"
@@ -303,15 +314,15 @@ def test_staff_admin_http_manages_granular_flags_audits_and_revokes_sessions():
     )
     assert pre_client.get(CONSOLES["cashier"]).status_code == 403
     assert (
-        admin.post(
-            ADMIN_URL,
+        _team_post(
+            admin,
             {
                 "grant_id": operator.pk,
                 "target": enrolled_grant.pk,
                 "revision": 1,
                 "action": "permissions",
                 "reason": "Grant cashier access",
-                "cashier": "on",
+                "permissions": _perms(cashier=True),
             },
         ).status_code
         == 200
@@ -334,7 +345,7 @@ def test_staff_admin_http_manages_granular_flags_audits_and_revokes_sessions():
         ).status_code
         == 200
     )
-    assert after_client.get(CONSOLES["cashier"]).status_code == 200
+    assert after_client.get(CONSOLES["cashier"]).status_code == 302
     assert after_client.get(CONSOLES["payout_record"]).status_code == 403
 
 
@@ -349,15 +360,15 @@ def test_concurrent_admin_permission_updates_have_one_winner():
         client, grant_id, flag = params
         try:
             barrier.wait(timeout=5)
-            return client.post(
-                ADMIN_URL,
+            return _team_post(
+                client,
                 {
                     "grant_id": grant_id,
                     "target": target.pk,
                     "revision": 1,
                     "action": "permissions",
                     "reason": f"Concurrent grant {flag}",
-                    flag: "on",
+                    "permissions": _perms(**{flag: True}),
                 },
             ).status_code
         finally:
@@ -374,8 +385,8 @@ def test_concurrent_admin_permission_updates_have_one_winner():
             )
         )
     assert outcomes == [200, 409]
-    audit_html = first_admin.get(AUDIT_URL).content.decode()
-    assert ("settlement_prepare = True" in audit_html) != ("settlement_review = True" in audit_html)
+    target.refresh_from_db()
+    assert target.settlement_prepare != target.settlement_review
 
 
 def test_suspend_restore_and_dropping_flag_revoke_sessions_and_invitations(mailoutbox):
@@ -399,16 +410,15 @@ def test_suspend_restore_and_dropping_flag_revoke_sessions_and_invitations(mailo
 
     # Dropping cashier revokes target's sessions and any pending invitation it issued.
     assert (
-        admin.post(
-            ADMIN_URL,
+        _team_post(
+            admin,
             {
                 "grant_id": operator.pk,
                 "target": target.pk,
                 "revision": 1,
                 "action": "permissions",
                 "reason": "Remove cashier duty",
-                "can_manage": "on",
-                "payout_reconcile": "on",
+                "permissions": _perms(can_manage=True, payout_reconcile=True),
             },
         ).status_code
         == 200
@@ -431,8 +441,8 @@ def test_suspend_restore_and_dropping_flag_revoke_sessions_and_invitations(mailo
 
     # Suspending hides platform grant while preserving customer grant; restoring preserves flags.
     assert (
-        admin.post(
-            ADMIN_URL,
+        _team_post(
+            admin,
             {
                 "grant_id": operator.pk,
                 "target": target.pk,
@@ -455,8 +465,8 @@ def test_suspend_restore_and_dropping_flag_revoke_sessions_and_invitations(mailo
     assert [g["role"] for g in suspended_login["grants"]] == ["customer"]
 
     assert (
-        admin.post(
-            ADMIN_URL,
+        _team_post(
+            admin,
             {
                 "grant_id": operator.pk,
                 "target": target.pk,

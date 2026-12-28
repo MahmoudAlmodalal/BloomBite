@@ -801,8 +801,8 @@ def test_legacy_console_writes_preserved():
             "reason": "Legacy fallback cancel",
         },
     )
-    assert resp.status_code == 200
-    assert "text/html" in resp["Content-Type"]
+    assert resp.status_code == 410
+    assert resp.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in resp["Cache-Control"]
     order.refresh_from_db()
-    assert order.order_status == "cancelled"
-    assert Order.objects.filter(pk=order.pk, cancellation_reason="Legacy fallback cancel").exists()
+    assert order.order_status != "cancelled"

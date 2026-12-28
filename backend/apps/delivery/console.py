@@ -4,7 +4,8 @@ from django import forms
 from django.db import IntegrityError, transaction
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial, legacy_html_retired
+from apps.accounts.rollout import maybe_redirect_console
 from apps.catalog.models import Restaurant
 
 from .models import MODES, DeliveryOption, DeliveryZone
@@ -103,32 +104,15 @@ def delivery_console(request):
     denial = console_denial(request, "operations")
     if denial is not None:
         return denial
-    data = request.data if request.method == "POST" else request.GET
-    if request.method == "POST" and not request.POST:
-        return core.error("invalid")
+    if request.method == "POST":
+        return legacy_html_retired()
     try:
-        restaurant = Restaurant.objects.get(pk=UUID(str(data.get("restaurant_id"))))
+        Restaurant.objects.get(pk=UUID(str(request.GET.get("restaurant_id"))))
     except (ValueError, Restaurant.DoesNotExist):
         return core.error("not_found", 404)
-    status = None
-    duplicate = False
-    if request.method == "POST":
-        zone = DeliveryZone(restaurant=restaurant)
-        if "zone_id" in data:
-            try:
-                zone = DeliveryZone.objects.select_for_update().get(
-                    restaurant=restaurant, pk=int(data["zone_id"])
-                )
-            except (ValueError, DeliveryZone.DoesNotExist):
-                return core.error("not_found", 404)
-        status, duplicate = save_zone(request, zone, data)
-
-    zones = DeliveryZone.objects.filter(restaurant=restaurant).prefetch_related("options")
-    editors = [_editor(zone) for zone in zones]
-    editors.append(_editor(DeliveryZone(restaurant=restaurant)))
-    return render_console(
-        request,
-        "delivery/console.html",
-        {"restaurant": restaurant, "editors": editors, "status": status, "duplicate": duplicate},
-        status=status or 200,
+    redirect = maybe_redirect_console(
+        request, "delivery", "/admin/delivery", ("restaurant_id",)
     )
+    if redirect is not None:
+        return redirect
+    return legacy_html_retired()

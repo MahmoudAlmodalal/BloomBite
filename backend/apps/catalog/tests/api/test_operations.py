@@ -39,8 +39,10 @@ def test_kitchen_changes_live_stock_without_republishing(client, seeded):
 
     operator = Client()
     admin_login(operator)
-    history = operator.get("/api/v1/staff/console/audit").text
-    assert "sold_out" in history and "restock" in history and dish["id"] in history
+    sold_out = operator.get("/api/v1/staff/audit", {"action": "sold_out"}).json()["items"]
+    restock = operator.get("/api/v1/staff/audit", {"action": "restock"}).json()["items"]
+    assert any(row["action"] == "sold_out" and row["outcome"] == "success" for row in sold_out)
+    assert any(row["action"] == "restock" and row["outcome"] == "success" for row in restock)
 
 
 def test_stock_is_scoped_and_survives_a_pending_menu_change(client, seeded, cafe):

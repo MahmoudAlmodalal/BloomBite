@@ -193,11 +193,7 @@ def maybe_redirect_console(
     target_path: str,
     allowed_params: Iterable[str] = (),
 ) -> HttpResponse | None:
-    """Return a private 302 redirect for safe GET/HEAD navigations when ``group`` is active."""
-    if request.GET.get("legacy") == "1":
-        return None
-    if not is_rollout_enabled(group):
-        return None
+    """Return a private 302 redirect for safe GET/HEAD navigations to retired consoles."""
     if request.method not in ("GET", "HEAD"):
         return None
     if wants_json_or_csv(request):

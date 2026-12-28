@@ -74,7 +74,14 @@ def test_payment_decline_releases_hold_and_retry_reserves_again(
         ][0]["reserved_count"]
 
     assert held() == 1
-    assert Client().post(order["payment_url"], {"action": "decline"}).status_code == 200
+    assert (
+        Client().post(
+            order["payment_url"] + "/session",
+            {"action": "decline"},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
     assert held() == 0
     payment = f"{ORDERS}/{order['id']}/payment"
     assert (

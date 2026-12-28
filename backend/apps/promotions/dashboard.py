@@ -6,11 +6,12 @@ from uuid import UUID
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, When
+from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
 from apps.accounts.models import Grant
 from apps.accounts.rollout import maybe_redirect_console
 from apps.catalog.models import MenuItem, Restaurant
@@ -398,8 +399,9 @@ def _render_dashboard(request, *, status=200, **kwargs):
     )
     if redirect is not None:
         return redirect
-    context = board_context(request, **kwargs)
-    return render_console(request, "promotions/dashboard.html", context, status=status)
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method=("GET", "POST"), access="restaurant")
@@ -408,102 +410,12 @@ def owner_dashboard(request):
     denial = _owner_denial(request)
     if denial is not None:
         return denial
-    idx = _locale(request)
     restaurant = request.login_session.grant.restaurant
 
     if request.method == "POST":
-        if not request.POST:
-            return core.error("invalid")
-        action, ok_action = _single(request.data, "action")
-        if not ok_action or action not in ("create", "save", "submit"):
-            return _render_dashboard(
-                request,
-                mode="owner",
-                restaurant=restaurant,
-                status=400,
-                error_msg=ERRORS["invalid"][idx],
-            )
-        if action == "create":
-            payload = _extract_offer_payload(request.data)
-            if payload is None:
-                return _render_dashboard(
-                    request,
-                    mode="owner",
-                    restaurant=restaurant,
-                    status=400,
-                    error_msg=ERRORS["invalid"][idx],
-                )
-            with transaction.atomic():
-                try:
-                    campaign = create_campaign(request.identity, restaurant, payload)
-                except PromotionError as exc:
-                    return _render_dashboard(
-                        request,
-                        mode="owner",
-                        restaurant=restaurant,
-                        status=exc.status,
-                        error_msg=ERRORS.get(exc.code, ERRORS["invalid"])[idx],
-                        form_values=payload,
-                    )
-                selected = _load_detail(campaign.pk, restaurant=restaurant)
-            return _render_dashboard(
-                request,
-                mode="owner",
-                restaurant=restaurant,
-                selected=selected,
-                completed_msg=COMPLETED["create"][idx],
-            )
-
-        raw_id, ok_id = _single(request.data, "campaign_id")
-        raw_rev, ok_rev = _single(request.data, "revision")
-        pk = _parse_uuid(raw_id) if ok_id else None
-        if pk is None:
-            return core.error("not_found", 404)
-        revision = _parse_revision(raw_rev) if ok_rev else None
-        payload = _extract_offer_payload(request.data) if action == "save" else None
-        if action == "save" and payload is None:
-            selected = _load_detail(pk, restaurant=restaurant)
-            if selected is None:
-                return core.error("not_found", 404)
-            return _render_dashboard(
-                request,
-                mode="owner",
-                restaurant=restaurant,
-                selected=selected,
-                status=400,
-                error_msg=ERRORS["invalid"][idx],
-            )
-
-        with transaction.atomic():
-            campaign = (
-                Campaign.objects.select_for_update().filter(pk=pk, restaurant=restaurant).first()
-            )
-            if campaign is None:
-                return core.error("not_found", 404)
-            try:
-                if action == "save":
-                    save_draft(request.identity, campaign, payload, revision)
-                else:
-                    submit_campaign(request.identity, campaign, revision)
-            except PromotionError as exc:
-                selected = _load_detail(campaign.pk, restaurant=restaurant)
-                return _render_dashboard(
-                    request,
-                    mode="owner",
-                    restaurant=restaurant,
-                    selected=selected,
-                    status=exc.status,
-                    error_msg=ERRORS.get(exc.code, ERRORS["invalid"])[idx],
-                    form_values=payload if action == "save" else None,
-                )
-            selected = _load_detail(campaign.pk, restaurant=restaurant)
-        return _render_dashboard(
-            request,
-            mode="owner",
-            restaurant=restaurant,
-            selected=selected,
-            completed_msg=COMPLETED[action][idx],
-        )
+        response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+        response["Cache-Control"] = "no-store"
+        return response
 
     selected = None
     if "campaign_id" in request.GET:
@@ -536,53 +448,11 @@ def reviewer_dashboard(request):
     denial = console_denial(request, "operations")
     if denial is not None:
         return denial
-    idx = _locale(request)
 
     if request.method == "POST":
-        if not request.POST:
-            return core.error("invalid")
-        raw_id, ok_id = _single(request.data, "campaign_id")
-        action, ok_action = _single(request.data, "action")
-        raw_rev, ok_rev = _single(request.data, "revision")
-        reason, ok_reason = _single(request.data, "reason")
-        pk = _parse_uuid(raw_id) if ok_id else None
-        if pk is None:
-            return core.error("not_found", 404)
-        if not (ok_action and ok_rev and ok_reason):
-            selected = _load_detail(pk)
-            if selected is None:
-                return core.error("not_found", 404)
-            return _render_dashboard(
-                request,
-                mode="reviewer",
-                selected=selected,
-                status=400,
-                error_msg=ERRORS["invalid"][idx],
-            )
-        revision = _parse_revision(raw_rev)
-
-        with transaction.atomic():
-            campaign = Campaign.objects.select_for_update().filter(pk=pk).first()
-            if campaign is None:
-                return core.error("not_found", 404)
-            try:
-                record_review(request, campaign, action, revision, reason)
-            except PromotionError as exc:
-                selected = _load_detail(campaign.pk)
-                return _render_dashboard(
-                    request,
-                    mode="reviewer",
-                    selected=selected,
-                    status=exc.status,
-                    error_msg=ERRORS.get(exc.code, ERRORS["invalid"])[idx],
-                )
-            selected = _load_detail(campaign.pk)
-        return _render_dashboard(
-            request,
-            mode="reviewer",
-            selected=selected,
-            completed_msg=COMPLETED.get(action, COMPLETED["approve"])[idx],
-        )
+        response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+        response["Cache-Control"] = "no-store"
+        return response
 
     selected = None
     if "campaign_id" in request.GET:

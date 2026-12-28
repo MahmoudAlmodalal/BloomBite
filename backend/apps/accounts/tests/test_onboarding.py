@@ -124,14 +124,15 @@ def test_concurrent_review_has_one_winner(client):
         try:
             start.wait(timeout=5)
             return browser.post(
-                "/api/v1/staff/console",
+                "/api/v1/staff/restaurants/review",
                 {
                     "action": action,
                     "grant_id": grant,
-                    "restaurant_id": listing.pk,
+                    "restaurant_id": str(listing.pk),
                     "revision": submitted["revision"],
                     "reason": "Review decision",
                 },
+                content_type="application/json",
             ).status_code
         finally:
             connections.close_all()
@@ -151,33 +152,33 @@ def test_concurrent_review_has_one_winner(client):
 def test_edit_history_records_changed_fields_and_redacts_private_data(client):
     admin = admin_login(client)
     listing = restaurant("private")
-    form = {"grant_id": admin.grants.get().pk, "restaurant_id": listing.pk}
-    url = "/api/v1/staff/console"
+    form = {"grant_id": admin.grants.get().pk, "restaurant_id": str(listing.pk)}
     assert (
         client.post(
-            url,
+            "/api/v1/staff/restaurants/drafts/save",
             {
                 **form,
-                "action": "save",
                 "revision": 1,
                 "email": "case@example.org",
                 "phone": "+123456789",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
     assert (
         client.post(
-            url,
+            "/api/v1/staff/restaurants/visibility",
             {
                 **form,
                 "action": "suspend",
                 "revision": 2,
                 "reason": "Verify case@example.org or +123456789",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
-    history = client.get(url + "/audit").content.decode()
+    history = client.get("/api/v1/staff/audit").content.decode()
     assert "email" in history and "phone" in history and "Verify" in history
     assert "case@example.org" not in history and "123456789" not in history

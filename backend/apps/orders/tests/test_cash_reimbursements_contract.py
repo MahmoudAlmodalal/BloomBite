@@ -21,7 +21,7 @@ from apps.finance.terms import snapshot_order_terms
 from apps.finance.tests.fixtures import approve_terms_via_http
 from apps.orders.cash_models import CashReimbursement
 from apps.orders.tests import test_delivery
-from apps.orders.tests.test_cash_reimbursements import CASH as LEGACY_CASH_URL
+LEGACY_CASH_URL = "/api/v1/staff/console/cash-reimbursements"
 from apps.orders.tests.test_delivery import deliver
 from apps.orders.tests.test_expiry_and_console import (
     ORDERS_CONSOLE_URL,
@@ -646,7 +646,7 @@ def test_legacy_html_console_and_csrf_guards_preserved(finance_actor, dispatch, 
     ops, _, other = _platform_cookie_client("cr-leg-ops@example.test", operations=True)
     assert (
         ops.post(
-            ORDERS_CONSOLE_URL,
+            "/api/v1/staff/order-actions",
             {
                 "grant_id": other.pk,
                 "action": "authorize_cash",
@@ -654,15 +654,17 @@ def test_legacy_html_console_and_csrf_guards_preserved(finance_actor, dispatch, 
                 "amount": "20.00",
                 "reason": "Service adjustment",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
     assert deliver(*assigned, picked_up, cash_collected="20.00").status_code == 200
 
-    html = fin_client.get(LEGACY_CASH_URL)
-    assert html.status_code == 200
-    assert "text/html" in html["Content-Type"]
-    assert "Content-Security-Policy" in html
+    html = fin_client.get(LEGACY_CASH_URL, HTTP_ACCEPT="text/html")
+    assert html.status_code == 302
+    assert html["Location"] == "/admin/cash-reimbursements"
+    assert {"private", "no-store"} <= {d.strip() for d in html["Cache-Control"].split(",")}
+    assert "Accept" in html["Vary"] and "Cookie" in html["Vary"]
 
     csrf_client = Client(enforce_csrf_checks=True)
     csrf_client.cookies = fin_client.cookies

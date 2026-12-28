@@ -17,7 +17,8 @@ from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.orders.models import Order, PaymentAttempt, PaymentEvent, Refund
 
 from .dates import as_utc
@@ -1429,31 +1430,12 @@ def _render_view(
         ("unresolved", ("Unresolved", "غير محلول")[locale]),
         ("resolved", ("Resolved", "محلول")[locale]),
     ]
-    return render_console(
-        request,
-        "finance/provider.html",
-        {
-            "filters": filters,
-            "reports": serialized_reports,
-            "records": serialized_records,
-            "unreported": unreported,
-            "totals_rows": totals_rows,
-            "page": page,
-            "error": error_text,
-            "notice": notice,
-            "json_query": _build_query(filters, format="json"),
-            "prev_query": _build_query(filters, page=page.previous_page_number())
-            if page.has_previous()
-            else "",
-            "next_query": _build_query(filters, page=page.next_page_number())
-            if page.has_next()
-            else "",
-            "status_options": status_options,
-            "type_options": [(val, labels[locale]) for val, labels in _TYPE_LABELS.items()],
-            "decision_options": [(val, labels[locale]) for val, labels in _DECISION_LABELS.items()],
-        },
-        status=status,
-    )
+    redirect = redirect_product_page(request, "finance/provider.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method=("GET", "POST"), access="platform")
@@ -1467,6 +1449,19 @@ def provider_console(request):
         if denial is not None:
             return denial
         return _render_view(request, filters)
+
+    wants_json = (
+        filters["format"] == "json"
+        or request.GET.get("format") == "json"
+        or request.content_type == "application/json"
+    )
+    if not wants_json:
+        denial = console_denial(request, "provider_reconcile")
+        if denial is not None:
+            return denial
+        response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+        response["Cache-Control"] = "no-store"
+        return response
 
     action, action_ok = _single(request.data, "action")
     if not action_ok or action not in ("import", "resolve"):

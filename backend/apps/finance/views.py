@@ -12,7 +12,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.catalog.models import Restaurant
 from apps.orders.models import Order
 
@@ -628,86 +629,21 @@ _ACTIONS = {
 
 @core.endpoint(method=("GET", "POST"), access="platform")
 def terms_console(request):
-    status = 200
-    error_key = None
-    success_action = None
+    denial = console_denial(request, "finance")
+    if denial is not None:
+        return denial
 
     if request.method == "POST":
-        try:
-            with transaction.atomic():
-                denial = console_denial(request, "finance")
-                if denial is not None:
-                    return denial
-                action, ok = _single(request.data, "action")
-                handler = _ACTIONS.get(action) if ok else None
-                if handler is None:
-                    status, error_key = 400, "invalid"
-                else:
-                    _, status, error_key = handler(request)
-                    if error_key is None:
-                        success_action = action
-        except IntegrityError:
-            status, error_key = 409, "terms_conflict"
-        except OperationalError as exc:
-            if getattr(exc.__cause__, "sqlstate", None) in _CONFLICT_SQLSTATES:
-                status, error_key = 409, "terms_conflict"
-            else:
-                raise
-    else:
-        denial = console_denial(request, "finance")
-        if denial is not None:
-            return denial
+        response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+        response["Cache-Control"] = "no-store"
+        return response
 
-    locale = 0 if request.identity.language == "en" else 1
-    raw_restaurant, ok_r = _single(request.GET, "restaurant_id")
-    raw_ref, ok_ref = _single(request.GET, "reference")
-    selected_restaurant_id = ""
-    agreements = FinanceTerms.objects.select_related("restaurant").order_by(
-        "-effective_from", "-created_at", "id"
-    )
-    snapshots = OrderTermsSnapshot.objects.select_related("order", "terms").order_by(
-        "-captured_at", "-id"
-    )
-    if ok_r and raw_restaurant:
-        parsed_restaurant = _parse_uuid(raw_restaurant)
-        if parsed_restaurant is not None:
-            selected_restaurant_id = str(parsed_restaurant)
-            agreements = agreements.filter(restaurant_id=parsed_restaurant)
-            snapshots = snapshots.filter(order__restaurant_id=parsed_restaurant)
-    reference_filter = ""
-    if ok_ref and raw_ref:
-        cleaned = raw_ref.strip().upper()
-        if len(cleaned) <= 24 and "\x00" not in cleaned:
-            reference_filter = cleaned
-            snapshots = snapshots.filter(order__reference=cleaned)
-
-    success_labels = {
-        "create": ("Draft agreement saved.", "تم حفظ مسودة الاتفاقية."),
-        "update": (
-            "Draft updated; re-sign payout evidence before activation.",
-            "تم تحديث المسودة؛ يرجى إعادة توقيع الإثبات قبل التفعيل.",
-        ),
-        "sign_off": ("Payout evidence signed off.", "تم توقيع إثبات الدفع."),
-        "approve": ("Agreement approved and activated.", "تم اعتماد الاتفاقية وتفعيلها."),
-    }
-    context = {
-        "restaurants": Restaurant.objects.order_by("slug"),
-        "currencies": settings.CATALOG_CURRENCIES,
-        "commission_bases": CommissionBasis.choices,
-        "delivery_responsibilities": DeliveryResponsibility.choices,
-        "fee_allocations": FeeAllocation.choices,
-        "discount_fundings": DiscountFunding.choices,
-        "rounding_policies": RoundingPolicy.choices,
-        "selected_restaurant_id": selected_restaurant_id,
-        "reference_filter": reference_filter,
-        "agreements": agreements[:100],
-        "snapshots": snapshots[:100],
-        "error_message": _MESSAGES.get(error_key, _MESSAGES["invalid"])[locale]
-        if error_key
-        else None,
-        "success_message": success_labels[success_action][locale] if success_action else None,
-    }
-    return render_console(request, "finance/terms.html", context, status=status)
+    redirect = redirect_product_page(request, "finance/terms.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method="GET", access="platform")

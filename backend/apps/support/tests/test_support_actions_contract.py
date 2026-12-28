@@ -92,6 +92,11 @@ def test_role_checked_safe_rollout_no_replayed_writes():
         response = client.get(legacy, {"reference": "SC-AABBCCDD", "email": "secret"})
         assert response.status_code == 302
         assert response["Location"] == f"/admin/support/{path}?reference=SC-AABBCCDD"
-        assert client.get(legacy, {"legacy": "1"})["Content-Type"].startswith("text/html")
-        assert "Location" not in client.post(legacy, {"grant_id": grant.pk})
+        legacy_bypass = client.get(legacy, {"legacy": "1"})
+        assert legacy_bypass.status_code == 302
+        assert legacy_bypass["Location"] == f"/admin/support/{path}"
+        legacy_post = client.post(legacy, {"grant_id": grant.pk})
+        assert legacy_post.status_code == 410
+        assert legacy_post.json() == {"error": "legacy_html_retired"}
+        assert "no-store" in legacy_post["Cache-Control"]
         assert Client().get(legacy).status_code == 401

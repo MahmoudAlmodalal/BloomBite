@@ -19,7 +19,7 @@ from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import core
-from apps.accounts.console import render_console
+from apps.accounts.rollout import redirect_product_page
 from apps.orders.models import (
     CashReimbursement,
     Order,
@@ -849,23 +849,12 @@ def _order_detail_response(request, restaurant, parsed):
     hold_label = (
         _HOLD_LABELS.get(hold_reason, (hold_reason, hold_reason))[locale] if hold_reason else ""
     )
-    return render_console(
-        request,
-        "finance/statements.html",
-        {
-            "mode": "detail",
-            "restaurant": restaurant_data,
-            "order": order_data,
-            "terms_snapshot": snapshot_data,
-            "clearance": clearance_data,
-            "hold_label": hold_label,
-            "totals": totals,
-            "entries": serialized_rows,
-            "order_timeline": timeline,
-            "payment_history": payment_history,
-            "links": links,
-        },
-    )
+    redirect = redirect_product_page(request, "finance/statements.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method="GET", access="restaurant")
@@ -988,30 +977,12 @@ def statements(request):
         )[locale]
         item["detail_query"] = _query(grant_id, **period_params, order_id=item["order_id"])
 
-    return render_console(
-        request,
-        "finance/statements.html",
-        {
-            "mode": "list",
-            "restaurant": restaurant_data,
-            "period": period_data,
-            "start_input": start_input,
-            "end_input": end_input,
-            "currency": currency,
-            "available_currencies": available,
-            "totals": totals,
-            "rows": serialized_rows,
-            "unposted_held_orders": serialized_held,
-            "page": page,
-            "links": links,
-            "prev_query": _query(grant_id, **period_params, page=page.previous_page_number())
-            if page.has_previous()
-            else "",
-            "next_query": _query(grant_id, **period_params, page=page.next_page_number())
-            if page.has_next()
-            else "",
-        },
-    )
+    redirect = redirect_product_page(request, "finance/statements.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 urlpatterns = [path("workspace/statements", statements)]

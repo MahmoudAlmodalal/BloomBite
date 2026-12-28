@@ -502,10 +502,12 @@ def test_review_reports_retain_and_hide_update_public_views_audit_and_reject_rep
     assert [event.action for event in events] == ["review_report_retained", "review_report_hidden"]
     assert all(event.operator_id == mod_user.pk and event.restaurant_id == cafe.pk for event in events)
 
-    # Legacy HTML console remains intact and shows identical audit history.
+    # Legacy HTML console redirects to Next.js instead of serving retired HTML.
     legacy = mod.get(f"{MODERATION_CONSOLE}?status=resolved")
-    assert legacy.status_code == 200
-    assert "Confirmed harassment violation." in legacy.content.decode()
+    assert legacy.status_code == 302
+    assert legacy["Location"] == "/admin/reports?status=resolved"
+    assert {"private", "no-store"} <= {d.strip() for d in legacy["Cache-Control"].split(",")}
+    assert "Accept" in legacy["Vary"] and "Cookie" in legacy["Vary"]
 
 
 @pytest.mark.django_db(transaction=True)

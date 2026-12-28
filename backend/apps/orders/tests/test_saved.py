@@ -28,7 +28,10 @@ def test_save_after_success_then_remove_across_devices(devices, payment):
     assert phone.get(METHODS).json() == {"supported": True, "methods": []}
     order = post(web, ORDERS, save_method=True, **payment).json()
     assert not phone.get(METHODS).json()["methods"]
-    assert Client().post(order["payment_url"], {"action": "approve"}).status_code == 200
+    assert (
+        Client().post(order["payment_url"] + "/session", {"action": "approve"}, content_type="application/json").status_code
+        == 200
+    )
     (method,) = phone.get(METHODS).json()["methods"]
     assert method == {"id": method["id"], "masked_reference": "•••• 4242"}
     browser = Client(enforce_csrf_checks=True)
@@ -44,7 +47,7 @@ def test_save_after_success_then_remove_across_devices(devices, payment):
 def test_only_owner_may_reuse_or_delete_a_current_reference(devices, checkout, payment):
     web, phone = devices
     first = post(web, ORDERS, save_method=True, **payment).json()
-    Client().post(first["payment_url"], {"action": "approve"})
+    Client().post(first["payment_url"] + "/session", {"action": "approve"}, content_type="application/json")
     (method,) = phone.get(METHODS).json()["methods"]
     key = method["id"]
     other = _make_user("other@example.test")
@@ -93,11 +96,11 @@ def test_only_owner_may_reuse_or_delete_a_current_reference(devices, checkout, p
         saved_method_id=key,
     ).json()
     url = second["payment_url"]
-    assert "•••• 4242" in Client().get(url).content.decode()
+    assert Client().get(url + "/session").json()["masked_reference"] == "•••• 4242"
     retry = f"{ORDERS}/{second['id']}/payment"
     assert web.delete(f"{METHODS}/{key}").status_code == 204
     assert post(web, retry).json()["order"]["payment_status"] == "failed"
-    assert Client().post(url, {"action": "approve"}).status_code == 409
+    assert Client().post(url + "/session", {"action": "approve"}, content_type="application/json").status_code == 409
     result = post(
         phone, retry, payment_method="electronic", submission_key="old", saved_method_id=key
     )

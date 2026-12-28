@@ -18,6 +18,7 @@ from apps.reviews.models import Review
 
 REPORT_SUBMIT = "/api/v1/account/review-reports"
 MODERATION_CONSOLE = "/api/v1/staff/console/review-reports"
+REVIEW_REPORTS = "/api/v1/staff/review-reports"
 PUBLIC_RATINGS = "/api/v1/account/public-ratings"
 PUBLIC_REVIEWS = "/api/v1/account/public-reviews"
 
@@ -25,6 +26,7 @@ urlpatterns = [
     path("api/v1/", include("apps.accounts.urls")),
     path("api/v1/", include("apps.reviews.urls")),
     path("api/v1/", include("apps.reports.urls")),
+    path("api/v1/", include("apps.reports.review_reports_api")),
 ]
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls(__name__)]
@@ -424,24 +426,28 @@ def test_only_mfa_support_moderators_can_inspect_and_decide_reports():
         == 403
     )
 
-    # Authorized GET succeeds with strict headers and hides raw reporter contact info.
-    page = mod.get(MODERATION_CONSOLE)
+    # Legacy console GET redirects unconditionally after auth/MFA/permission checks.
+    redirect = mod.get(MODERATION_CONSOLE)
+    assert redirect.status_code == 302
+    assert redirect["Location"] == "/admin/reports"
+    assert {"private", "no-store"} <= {d.strip() for d in redirect["Cache-Control"].split(",")}
+    assert "Accept" in redirect["Vary"] and "Cookie" in redirect["Vary"]
+
+    # Authorized JSON GET succeeds with strict headers and hides raw reporter contact info.
+    page = mod.get(REVIEW_REPORTS)
     assert page.status_code == 200
     assert "no-store" in page.headers["Cache-Control"]
-    assert "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
-    assert page.headers["X-Frame-Options"] == "DENY"
-    assert page.headers["Referrer-Policy"] == "same-origin"
-    html = page.content.decode()
-    assert "Questionable wording" in html
-    assert "Needs review" in html
-    assert f"User #{reporter.pk}" in html
+    body = page.content.decode()
+    assert "Questionable wording" in body
+    assert "Needs review" in body
+    assert '"reporter_type": "registered"' in body
     for secret_value in (
         "auth-reporter@example.test",
         "Hidden Reporter",
         "+970599888777",
         "auth-author@example.test",
     ):
-        assert secret_value not in html
+        assert secret_value not in body
 
     assert Review.objects.get(pk=review.pk).status == "published"
     assert ModerationDecision.objects.count() == 0
@@ -477,37 +483,40 @@ def test_moderation_retain_and_hide_update_public_ratings_and_audit_history():
     # Validation errors.
     assert (
         mod.post(
-            MODERATION_CONSOLE,
+            REVIEW_REPORTS,
             {
                 "grant_id": mod_grant.pk,
                 "report_id": retained_report_id,
                 "decision": "delete",
                 "rationale": "Invalid decision",
             },
+            content_type="application/json",
         ).status_code
         == 400
     )
     assert (
         mod.post(
-            MODERATION_CONSOLE,
+            REVIEW_REPORTS,
             {
                 "grant_id": mod_grant.pk,
                 "report_id": retained_report_id,
                 "decision": "retain",
                 "rationale": "   ",
             },
+            content_type="application/json",
         ).status_code
         == 400
     )
     assert (
         mod.post(
-            MODERATION_CONSOLE,
+            REVIEW_REPORTS,
             {
                 "grant_id": mod_grant.pk,
                 "report_id": str(uuid4()),
                 "decision": "retain",
                 "rationale": "Missing report",
             },
+            content_type="application/json",
         ).status_code
         == 404
     )
@@ -519,18 +528,18 @@ def test_moderation_retain_and_hide_update_public_ratings_and_audit_history():
 
     # Retain five-star review: stays visible, totals unchanged, audit recorded.
     retain_resp = mod.post(
-        MODERATION_CONSOLE,
+        REVIEW_REPORTS,
         {
             "grant_id": mod_grant.pk,
             "report_id": retained_report_id,
             "decision": "retain",
             "rationale": "Relevant feedback about food quality.",
         },
+        content_type="application/json",
     )
     assert retain_resp.status_code == 200
-    retain_html = retain_resp.content.decode()
-    assert "Relevant feedback about food quality." in retain_html
-    assert f"User #{mod_user.pk}" in retain_html
+    assert "Relevant feedback about food quality." in retain_resp.content.decode()
+    assert retain_resp.json()["decision"]["actor_id"] == mod_user.pk
     five_star.refresh_from_db()
     assert five_star.status == "published"
     after_retain = visitor.get(PUBLIC_REVIEWS, {"slug": "decision-cafe"}).json()
@@ -540,30 +549,31 @@ def test_moderation_retain_and_hide_update_public_ratings_and_audit_history():
 
     # Repeated decision on the retained report returns 409 without duplicating audit.
     repeat_retain = mod.post(
-        MODERATION_CONSOLE,
+        REVIEW_REPORTS,
         {
             "grant_id": mod_grant.pk,
             "report_id": retained_report_id,
             "decision": "retain",
             "rationale": "Duplicate submit.",
         },
+        content_type="application/json",
     )
     assert repeat_retain.status_code == 409
     assert ModerationDecision.objects.count() == 1
 
     # Hide one-star review: hidden publicly, filters/counts/averages updated, all open resolved.
     hide_resp = mod.post(
-        MODERATION_CONSOLE,
+        REVIEW_REPORTS,
         {
             "grant_id": mod_grant.pk,
             "report_id": hidden_report_id,
             "decision": "hide",
             "rationale": "Confirmed harassment policy violation.",
         },
+        content_type="application/json",
     )
     assert hide_resp.status_code == 200
-    hide_html = hide_resp.content.decode()
-    assert "Confirmed harassment policy violation." in hide_html
+    assert "Confirmed harassment policy violation." in hide_resp.content.decode()
 
     one_star.refresh_from_db()
     assert one_star.status == "hidden"
@@ -575,13 +585,14 @@ def test_moderation_retain_and_hide_update_public_ratings_and_audit_history():
     # Repeated hide on either resolved report returns 409 and never skews totals.
     assert (
         mod.post(
-            MODERATION_CONSOLE,
+            REVIEW_REPORTS,
             {
                 "grant_id": mod_grant.pk,
                 "report_id": second_hidden_report_id,
                 "decision": "hide",
                 "rationale": "Stale second click.",
             },
+            content_type="application/json",
         ).status_code
         == 409
     )
@@ -636,17 +647,14 @@ def test_moderation_retain_and_hide_update_public_ratings_and_audit_history():
     assert [e.action for e in events] == ["review_report_retained", "review_report_hidden"]
     assert all(e.operator_id == mod_user.pk and e.restaurant_id == cafe.pk for e in events)
 
-    # Arabic + dark theme console renders cleanly.
+    # Arabic moderator sees resolved audit history via JSON API; legacy console redirects.
     ar_mod, _, _ = _platform_client("ar-mod@example.test", lang="ar", support=True)
-    ar_mod_user = User.objects.get(email="ar-mod@example.test")
-    ar_mod_user.theme = "dark"
-    ar_mod_user.save(update_fields=["theme"])
-    ar_page = ar_mod.get(MODERATION_CONSOLE + "?status=resolved")
+    ar_redirect = ar_mod.get(MODERATION_CONSOLE + "?status=resolved")
+    assert ar_redirect.status_code == 302
+    assert ar_redirect["Location"] == "/admin/reports?status=resolved"
+    ar_page = ar_mod.get(REVIEW_REPORTS + "?status=resolved")
     assert ar_page.status_code == 200
-    ar_html = ar_page.content.decode()
-    assert 'dir="rtl"' in ar_html
-    assert 'data-theme="dark"' in ar_html
-    assert "Confirmed harassment policy violation." in ar_html
+    assert "Confirmed harassment policy violation." in ar_page.content.decode()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -664,13 +672,14 @@ def test_concurrent_moderation_decisions_record_once():
         barrier.wait()
         try:
             resp = client.post(
-                MODERATION_CONSOLE,
+                REVIEW_REPORTS,
                 {
                     "grant_id": grant_id,
                     "report_id": str(report.pk),
                     "decision": decision,
                     "rationale": rationale,
                 },
+                content_type="application/json",
             )
             return resp.status_code
         finally:

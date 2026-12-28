@@ -16,6 +16,7 @@ from apps.finance.tests.fixtures import (
     TERMS_ORDERS_URL,
     approve_terms_via_http,
     finance_staff_client,
+    post_json,
     staff_cookie_client,
 )
 from apps.finance.tests.journeys import (
@@ -32,8 +33,8 @@ seeded = conftest.seeded
 
 STATEMENTS_URL = "/api/v1/workspace/statements"
 PROMO_ORDERS_URL = "/api/v1/staff/console/promotions/orders"
-REFUNDS_URL = "/api/v1/staff/console/refunds"
-CASH_URL = "/api/v1/staff/console/cash-reimbursements"
+REFUNDS_URL = "/api/v1/staff/refunds/issue"
+CASH_URL = "/api/v1/staff/cash-reimbursements/actions"
 
 
 @pytest.mark.django_db(transaction=True)
@@ -60,8 +61,9 @@ def test_reviewed_campaign_through_delivery_edit_and_partial_refund(
             owner, grant, {}, action="submit", campaign_id=campaign_id, revision=revision
         )
         assert submitted.status_code == 200
-        approved = reviewer.post(
-            "/api/v1/staff/console/promotions",
+        approved = post_json(
+            reviewer,
+            "/api/v1/staff/promotions",
             {
                 "action": "approve",
                 "grant_id": operations.pk,
@@ -90,7 +92,8 @@ def test_reviewed_campaign_through_delivery_edit_and_partial_refund(
         revision=current["revision"],
     )
     approve(edit.json()["revision"])
-    response = finance.post(
+    response = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": staff.pk,
@@ -459,10 +462,10 @@ def test_affected_line_partial_refund_electronic_reverses_exact_shares_and_is_id
         "evidence": "Ticket-0",
         "line_allocations": json.dumps([{"index": 0, "amount": "6.66"}]),
     }
-    resp = finance.post(REFUNDS_URL, payload_0)
+    resp = post_json(finance, REFUNDS_URL, payload_0)
     assert resp.status_code == 200, resp.content
     # Idempotent retry does not duplicate ledger entry.
-    resp_dup = finance.post(REFUNDS_URL, payload_0)
+    resp_dup = post_json(finance, REFUNDS_URL, payload_0)
     assert resp_dup.status_code == 200, resp_dup.content
 
     ledger = finance.get(
@@ -483,7 +486,8 @@ def test_affected_line_partial_refund_electronic_reverses_exact_shares_and_is_id
     assert totals["driver_amount"] == "5.00"
 
     # Refund line 1 (net paid 13.34)
-    resp1 = finance.post(
+    resp1 = post_json(
+        finance,
         REFUNDS_URL,
         {
             "grant_id": f_grant.pk,
@@ -546,7 +550,8 @@ def test_affected_line_partial_refund_cash_reverses_exact_shares(settings, seede
         finance_grant=f_grant,
     )
 
-    approved = finance.post(
+    approved = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": f_grant.pk,
@@ -561,13 +566,14 @@ def test_affected_line_partial_refund_cash_reverses_exact_shares(settings, seede
     )
     assert approved.status_code == 200, approved.content
 
-    completed = finance.post(
+    completed = post_json(
+        finance,
         CASH_URL,
         {
             "grant_id": f_grant.pk,
             "action": "complete",
             "claim": "CASH-L0",
-            "revision": "1",
+            "revision": 1,
             "evidence": "Paid-0",
         },
     )
@@ -606,10 +612,10 @@ def test_platform_fee_refund_and_replay_keep_exact_line_shares(settings, seeded)
         "reason": "Late delivery",
         "evidence": "Ticket",
     }
-    assert finance.post(REFUNDS_URL, payload).status_code == 400
+    assert post_json(finance, REFUNDS_URL, payload).status_code == 400
     for value in ("2", "2.00"):
         payload["line_allocations"] = '[{"index":"fee","amount":"' + value + '"}]'
-        assert finance.post(REFUNDS_URL, payload).status_code == 200
+        assert post_json(finance, REFUNDS_URL, payload).status_code == 200
     ledger = finance.get(
         LEDGER_CONSOLE_URL, {"reference": order.reference, "format": "json"}
     ).json()
@@ -642,7 +648,8 @@ def test_invalid_line_allocations_rejected(settings, seeded):
         ("BAD-CAP", "7.00", [{"index": 0, "amount": "7.00"}]),
     ]
     for claim, amount, allocs in bad_cases:
-        resp = finance.post(
+        resp = post_json(
+            finance,
             REFUNDS_URL,
             {
                 "grant_id": f_grant.pk,

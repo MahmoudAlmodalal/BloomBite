@@ -4,6 +4,16 @@ Tracking issue: **#125** (parent: **#121**). Cutover retirement issue: **#163**.
 
 This document defines the screen-group rollout switch used to migrate legacy Django-rendered dashboard pages to Next.js safely and reversibly, without losing saved work or replaying mutations.
 
+## Post-Retirement Status (#163)
+
+All **36 legacy Django HTML templates** and the inline Python payment simulator HTML (`backend/apps/orders/hosted_simulator.py`) have been retired.
+
+- `backend/django_html_legacy_exceptions.yaml` has `exceptions: []`.
+- `backend/scripts/legacy_html_allowlist.json` has `templates: {}` and `python_html_calls: {}`.
+- `backend/apps/accounts/rollout.py` redirects safe `GET`/`HEAD` browser navigations unconditionally to Next.js routes (ignoring `?legacy=1` and `DASHBOARD_ROLLOUT_GROUPS`), while preserving auth/MFA/scope checks, JSON/CSV/download responses, and `private, no-store` headers.
+- Non-JSON legacy HTML form writes (`POST`/`PUT`/`PATCH`/`DELETE`) return HTTP `410` (`{"error": "legacy_html_retired"}`, `Cache-Control: no-store`) without mutating state or replaying.
+- **Release recovery:** Because legacy Django HTML templates are retired, rollback is performed by redeploying the previous known-good Next.js / Django release (or reverting the release commit). Database schemas and shared PostgreSQL tables remain untouched during UI rollbacks.
+
 ## Configuration Syntax
 
 Backend helper: `backend/apps/accounts/rollout.py`.

@@ -11,7 +11,8 @@ from django.db.models import Sum
 from django.http import JsonResponse
 
 from apps.accounts import core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.orders.models import Order
 from apps.orders.payment_models import PaymentEvent
 
@@ -231,25 +232,12 @@ def ledger_console(request):
         )[locale]
 
     totals_rows = [{"currency": currency, **amounts} for currency, amounts in totals.items()]
-    return render_console(
-        request,
-        "finance/ledger.html",
-        {
-            "filters": filters,
-            "entries": serialized_entries,
-            "held_orders": held_orders,
-            "totals_rows": totals_rows,
-            "page": page,
-            "json_query": _page_query(filters, format="json"),
-            "prev_query": _page_query(filters, page=page.previous_page_number())
-            if page.has_previous()
-            else "",
-            "next_query": _page_query(filters, page=page.next_page_number())
-            if page.has_next()
-            else "",
-            "kind_options": [(kind, labels[locale]) for kind, labels in _KIND_LABELS.items()],
-        },
-    )
+    redirect = redirect_product_page(request, "finance/ledger.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method="GET", access="platform")
@@ -266,13 +254,9 @@ def history(request):
     order = Order.objects.filter(pk=key).first()
     if order is None:
         return core.error("order_not_found", 404)
-    payments = PaymentEvent.objects.filter(attempt__order=order).select_related("attempt", "refund")
-    return render_console(
-        request,
-        "finance/history.html",
-        {
-            "order": order,
-            "events": order.events.order_by("created_at", "pk"),
-            "payments": payments.order_by("created_at", "pk"),
-        },
-    )
+    redirect = redirect_product_page(request, "finance/history.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response

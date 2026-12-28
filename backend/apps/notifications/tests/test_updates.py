@@ -14,14 +14,22 @@ from apps.accounts.models import User
 from apps.accounts.tests.test_addresses import post
 from apps.orders.models import CashReimbursement, OrderEvent, Refund
 from apps.orders.tests import test_cash_reimbursements, test_delivery, test_hosted, test_refunds
-from apps.orders.tests.test_cash_reimbursements import CASH as CASH_URL
 from apps.orders.tests.test_cash_reimbursements import approval
 from apps.orders.tests.test_delivery import deliver
 from apps.orders.tests.test_expiry_and_console import _platform_cookie_client
 from apps.orders.tests.test_pickup import collect
 from apps.orders.tests.test_placement import ORDERS
-from apps.orders.tests.test_reconcile import CONSOLE as RECONCILE_URL
 from apps.orders.tests.test_refunds import FINANCE_URL, finance_request
+
+CASH_URL = "/api/v1/staff/cash-reimbursements/actions"
+RECONCILE_URL = "/api/v1/staff/payments/reconcile"
+
+
+def _post_json(client, url, data):
+    payload = dict(data)
+    if "revision" in payload:
+        payload["revision"] = int(payload["revision"])
+    return client.post(url, payload, content_type="application/json")
 
 INBOX_URL = "/api/v1/account/inbox"
 CUSTOMER_ORDERS_URL = "/api/v1/account/orders"
@@ -187,7 +195,7 @@ def test_electronic_refund_only_notifies_when_confirmed_and_deduplicates(
 
     web, phone = devices
     order_url = f"{ORDERS}/{placed['id']}"
-    assert Client().post(placed["payment_url"], {"action": "approve"}).status_code == 200
+    assert Client().post(placed["payment_url"] + "/session", {"action": "approve"}, content_type="application/json").status_code == 200
 
     # Timeout leaves refund pending even though provider_status is completed -> no alert.
     settings.SIMULATOR_REFUND_OUTCOME = "timeout"
@@ -201,7 +209,8 @@ def test_electronic_refund_only_notifies_when_confirmed_and_deduplicates(
     # Reconciling resolves pending -> completed and emits one localized refund_confirmed alert.
     ops, _, grant = _platform_cookie_client("ops@example.test", operations=True)
     assert (
-        ops.post(
+        _post_json(
+            ops,
             RECONCILE_URL,
             {
                 "grant_id": grant.pk,
@@ -248,19 +257,19 @@ def test_failed_and_multiple_partial_electronic_refunds(
 
     # Failed electronic refund emits nothing.
     settings.SIMULATOR_REFUND_OUTCOME = "failed"
-    assert staff.post(FINANCE_URL, data).status_code == 200
+    assert _post_json(staff, FINANCE_URL, data).status_code == 200
     assert NotificationEvent.objects.filter(kind="refund_confirmed").count() == 0
     assert web.get(INBOX_URL).json() == {"entries": []}
 
     # Retrying the same claim to completion emits once; duplicate submit emits nothing extra.
     settings.SIMULATOR_REFUND_OUTCOME = "completed"
-    assert staff.post(FINANCE_URL, data).status_code == 200
-    assert staff.post(FINANCE_URL, data).status_code == 200
+    assert _post_json(staff, FINANCE_URL, data).status_code == 200
+    assert _post_json(staff, FINANCE_URL, data).status_code == 200
     assert NotificationEvent.objects.filter(kind="refund_confirmed").count() == 1
 
     # A second distinct confirmed refund produces a second entry; no internal claim/evidence leaks.
     second = dict(data, claim="CASE-43", amount="57.50")
-    assert staff.post(FINANCE_URL, second).status_code == 200
+    assert _post_json(staff, FINANCE_URL, second).status_code == 200
     assert NotificationEvent.objects.filter(kind="refund_confirmed").count() == 2
     assert InboxEntry.objects.filter(kind="refund_confirmed").count() == 2
     en = web.get(INBOX_URL + "?locale=en").json()["entries"]
@@ -284,16 +293,16 @@ def test_cash_refund_only_notifies_when_completed_and_deduplicates(
 
     # Approve (pending), fail, and retry (pending) never emit refund_confirmed.
     data = dict(approval(grant, order), amount="10.00")
-    assert staff.post(CASH_URL, data).status_code == 200
+    assert _post_json(staff, CASH_URL, data).status_code == 200
     assert NotificationEvent.objects.filter(kind="refund_confirmed").count() == 0
 
     payout = {"grant_id": grant.pk, "claim": "CASE-542", "revision": "1"}
-    assert staff.post(CASH_URL, dict(payout, action="fail", evidence="No recipient")).status_code == 200
+    assert _post_json(staff, CASH_URL, dict(payout, action="fail", evidence="No recipient")).status_code == 200
     assert NotificationEvent.objects.filter(kind="refund_confirmed").count() == 0
 
     assert (
-        staff.post(
-            CASH_URL, dict(payout, action="retry", revision="2", evidence="Recipient available")
+        _post_json(
+            staff, CASH_URL, dict(payout, action="retry", revision="2", evidence="Recipient available")
         ).status_code
         == 200
     )
@@ -301,8 +310,8 @@ def test_cash_refund_only_notifies_when_completed_and_deduplicates(
 
     # Complete emits one localized cash refund_confirmed entry.
     assert (
-        staff.post(
-            CASH_URL, dict(payout, action="complete", revision="3", evidence="Payout slip 114")
+        _post_json(
+            staff, CASH_URL, dict(payout, action="complete", revision="3", evidence="Payout slip 114")
         ).status_code
         == 200
     )
@@ -336,9 +345,10 @@ def test_cash_refund_only_notifies_when_completed_and_deduplicates(
 
     # Second distinct completed cash reimbursement produces a second entry.
     second = dict(approval(grant, order), claim="CASE-543", amount="25.00")
-    assert staff.post(CASH_URL, second).status_code == 200
+    assert _post_json(staff, CASH_URL, second).status_code == 200
     assert (
-        staff.post(
+        _post_json(
+            staff,
             CASH_URL,
             {
                 "grant_id": grant.pk,
@@ -377,7 +387,7 @@ def test_rollback_and_enqueue_failure_never_corrupt_order_or_refund_state(
 
     # Rollback after Refund(completed) leaves no notification.
     web, _ = devices
-    assert Client().post(placed["payment_url"], {"action": "approve"}).status_code == 200
+    assert Client().post(placed["payment_url"] + "/session", {"action": "approve"}, content_type="application/json").status_code == 200
     attempt = apps.get_model("orders", "PaymentAttempt").objects.get(order_id=placed["id"])
     with pytest.raises(RuntimeError, match="refund rollback"), transaction.atomic():
         Refund.objects.create(
@@ -417,13 +427,14 @@ def test_rollback_and_enqueue_failure_never_corrupt_order_or_refund_state(
     customer = _customer_client(order.customer)
     delivery_code = customer.get(f"{CUSTOMER_ORDERS_URL}/{order.pk}").json()["delivery_code"]
     assert deliver(*assigned, delivery_code, cash_collected="35.00").status_code == 200
-    assert staff.post(CASH_URL, dict(approval(grant, order), amount="10.00")).status_code == 200
+    assert _post_json(staff, CASH_URL, dict(approval(grant, order), amount="10.00")).status_code == 200
     with patch(
         "apps.notifications.order_updates.enqueue_event",
         side_effect=RuntimeError("outbox down"),
     ):
         assert (
-            staff.post(
+            _post_json(
+                staff,
                 CASH_URL,
                 {
                     "grant_id": grant.pk,
@@ -445,7 +456,7 @@ def test_delayed_update_event_recovers_on_refresh_preserving_chronology(
     from apps.notifications.models import InboxEntry, NotificationEvent
 
     web, _ = devices
-    assert Client().post(placed["payment_url"], {"action": "approve"}).status_code == 200
+    assert Client().post(placed["payment_url"] + "/session", {"action": "approve"}, content_type="application/json").status_code == 200
     with patch(
         "apps.notifications.services._write_inbox_entry",
         side_effect=RuntimeError("secret-outage"),
@@ -483,7 +494,7 @@ def test_register_is_idempotent_and_raw_signals_are_ignored(
     updates_registered.register()
     updates_registered.register()
 
-    assert Client().post(placed["payment_url"], {"action": "approve"}).status_code == 200
+    assert Client().post(placed["payment_url"] + "/session", {"action": "approve"}, content_type="application/json").status_code == 200
     assert post(devices[0], f"{ORDERS}/{placed['id']}/cancel").status_code == 200
     refund = Refund.objects.get(attempt__order_id=placed["id"])
     assert NotificationEvent.objects.filter(kind="refund_confirmed").count() == 1
@@ -546,9 +557,10 @@ def test_alert_order_link_rechecks_auth_fetches_latest_status_and_blocks_foreign
     # After delivery and completed cash refund, the same alert link fetches the latest state.
     assert deliver(*assigned, delivery_code, cash_collected="35.00").status_code == 200
     staff, _, grant = finance
-    assert staff.post(CASH_URL, dict(approval(grant, order), amount="10.00")).status_code == 200
+    assert _post_json(staff, CASH_URL, dict(approval(grant, order), amount="10.00")).status_code == 200
     assert (
-        staff.post(
+        _post_json(
+            staff,
             CASH_URL,
             {
                 "grant_id": grant.pk,

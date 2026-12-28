@@ -129,14 +129,21 @@ def test_rollout_preserves_legacy_fallback_without_redirecting_actions():
     ]:
         path = f"/api/v1/{source}"
         params = {"grant_id": active.pk}
-        assert client.get(path, params)["Location"] == destination
-        assert client.get(path, {**params, "legacy": "1"})["Content-Type"].startswith("text/html")
+        redirect = client.get(path, params)
+        assert redirect.status_code == 302
+        assert redirect["Location"] == destination
+        assert "no-store" in redirect["Cache-Control"]
+        legacy = client.get(path, {**params, "legacy": "1"})
+        assert legacy.status_code == 302
+        assert legacy["Location"] == destination
+        assert "no-store" in legacy["Cache-Control"]
     create = owner.post(
         "/api/v1/workspace/promotions/dashboard",
         {"grant_id": grant.pk, "action": "create", **offer()},
     )
-    assert create.status_code == 200
-    assert create["Content-Type"].startswith("text/html")
+    assert create.status_code == 410
+    assert create.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in create["Cache-Control"]
 
 
 @pytest.mark.parametrize("path", [OWNER, STAFF, BANNERS])

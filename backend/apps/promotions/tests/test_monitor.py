@@ -276,29 +276,16 @@ def test_html_monitor_renders_usage_and_distinguishes_unlimited_from_zero():
     admin_user.save(update_fields=["language"])
 
     owner_page = owner.get(OWNER_MONITOR_URL, {"grant_id": grant.pk})
-    assert owner_page.status_code == 200, owner_page.content
-    assert "text/html" in owner_page["Content-Type"]
-    assert "default-src 'none'" in owner_page["Content-Security-Policy"]
-    assert owner_page["X-Frame-Options"] == "DENY"
-    html = owner_page.content.decode()
-    assert 'dir="ltr"' in html
-    assert "EXHAUSTED1" in html
-    assert "UNLIM1" in html
-    assert "Reserved" in html
-    assert "Consumed" in html
-    assert "Unlimited" in html
-    assert "0.00 ILS" in html
-    assert "100.00 ILS" in html
+    assert owner_page.status_code == 302, owner_page.content
+    assert owner_page["Location"] == "/workspace/promotions?view=usage"
+    assert "no-store" in owner_page["Cache-Control"]
 
     staff_page = admin_ar.get(PLATFORM_MONITOR_URL, {"grant_id": admin_grant.pk})
-    assert staff_page.status_code == 200, staff_page.content
-    ar_html = staff_page.content.decode()
-    assert 'dir="rtl"' in ar_html
-    assert "غير محدود" in ar_html
-    assert "محجوز" in ar_html
-    assert "مستهلك" in ar_html
+    assert staff_page.status_code == 302, staff_page.content
+    assert staff_page["Location"] == "/admin/promotions?view=usage"
+    assert "no-store" in staff_page["Cache-Control"]
 
-    # Cross-restaurant campaign_id denied on HTML route too
+    # Cross-restaurant campaign_id denied before redirect on legacy route too
     other = make_restaurant("html-beta")
     owner_b, _, grant_b = workspace_client(restaurant=other, member_role="owner")
     camp_b = _create_active_campaign(owner_b, grant_b, code="OTHERB")

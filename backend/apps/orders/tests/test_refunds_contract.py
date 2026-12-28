@@ -50,7 +50,14 @@ def placed(devices, payment):
 
 @pytest.fixture
 def captured(placed):
-    assert Client().post(placed["payment_url"], {"action": "approve"}).status_code == 200
+    assert (
+        Client().post(
+            placed["payment_url"] + "/session",
+            {"action": "approve"},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
     return placed
 
 

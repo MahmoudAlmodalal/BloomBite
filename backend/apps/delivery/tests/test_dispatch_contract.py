@@ -442,13 +442,13 @@ def test_delivery_zones_contract_optimistic_conflict_audit_and_legacy_fallback(s
     assert OperatorEvent.objects.filter(action="delivery_zone", restaurant_id=restaurant.pk).count() == 2
     assert DeliveryZone.objects.filter(restaurant=restaurant, name="Central").exists()
 
-    # Legacy HTML consoles stay intact
+    # Legacy HTML consoles redirect to Next.js after authorization.
     settings.PLATFORM_DRIVERS_ENABLED = True
     legacy_dispatch = ops.get(LEGACY_DISPATCH_URL)
-    assert legacy_dispatch.status_code == 200
-    assert "text/html" in legacy_dispatch["Content-Type"]
+    assert legacy_dispatch.status_code == 302
+    assert legacy_dispatch["Location"] == "/admin/delivery"
     assert "no-store" in legacy_dispatch["Cache-Control"]
     legacy_delivery = ops.get(LEGACY_DELIVERY_URL, {"restaurant_id": str(restaurant.pk)})
-    assert legacy_delivery.status_code == 200
-    assert "text/html" in legacy_delivery["Content-Type"]
-    assert "frame-ancestors 'none'" in legacy_delivery["Content-Security-Policy"]
+    assert legacy_delivery.status_code == 302
+    assert legacy_delivery["Location"] == f"/admin/delivery?restaurant_id={restaurant.pk}"
+    assert "no-store" in legacy_delivery["Cache-Control"]

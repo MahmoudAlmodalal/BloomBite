@@ -15,7 +15,7 @@ from apps.catalog.tests.api.helpers import SPEC
 from apps.orders.tests import test_hosted
 from apps.orders.tests.test_expiry_and_console import _platform_cookie_client
 from apps.orders.tests.test_placement import ORDERS
-from apps.orders.tests.test_reconcile import CONSOLE as LEGACY_CONSOLE
+LEGACY_CONSOLE = "/api/v1/staff/console/payments"
 
 devices = test_hosted.devices
 checkout = test_hosted.checkout
@@ -175,7 +175,10 @@ def test_timeout_delayed_confirmation_and_support_privacy(placed, devices, opera
     staff, _, _, body = operator
     url = placed["payment_url"]
     full_attempt_id = url.split("/")[-1]
-    assert Client().post(url, {"action": "timeout"}).status_code == 200
+    assert (
+        Client().post(url + "/session", {"action": "timeout"}, content_type="application/json").status_code
+        == 200
+    )
 
     # Recheck while provider still reports timeout -> 200 with result="open"
     first = validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 200)
@@ -198,7 +201,10 @@ def test_timeout_delayed_confirmation_and_support_privacy(placed, devices, opera
     assert full_attempt_id not in json.dumps(pending)
 
     # Provider settles delayed capture; reconcile resolves once
-    assert Client().post(url, {"action": "delay"}).status_code == 200
+    assert (
+        Client().post(url + "/session", {"action": "delay"}, content_type="application/json").status_code
+        == 200
+    )
     second = validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 200)
     assert second["result"] == "resolved"
     assert second["resolved"] is True
@@ -210,7 +216,7 @@ def test_timeout_delayed_confirmation_and_support_privacy(placed, devices, opera
     validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 409)
     assert validate_response(staff.get(LIST_URL), SPEC_LIST, "get", 200)["total_count"] == 0
     assert [row["reference"] for row in kitchen()] == [placed["reference"]]
-    assert b"Net: 107.50 ILS" in Client().get(url).content
+    assert Client().get(url + "/session").json()["net"] == "107.50"
     assert "Provider ticket ABC" not in str(devices[0].get(f"{ORDERS}/{placed['id']}").json())
 
     # Support lookup with lowercase reference hides audit notes and session URL
@@ -234,7 +240,10 @@ def test_timeout_delayed_confirmation_and_support_privacy(placed, devices, opera
 def test_delayed_callbacks_and_repeat_reconciliation_single_effect(placed, operator, kitchen):
     staff, _, _, body = operator
     url = placed["payment_url"]
-    assert Client().post(url, {"action": "delay"}).status_code == 200
+    assert (
+        Client().post(url + "/session", {"action": "delay"}, content_type="application/json").status_code
+        == 200
+    )
     for status in ("paid", "paid", "pending"):
         assert test_hosted.callback(url, status=status).status_code == 200
     assert test_hosted.callback(url, status="failed").status_code == 409
@@ -248,19 +257,22 @@ def test_delayed_callbacks_and_repeat_reconciliation_single_effect(placed, opera
     validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 409)
     assert validate_response(staff.get(LIST_URL), SPEC_LIST, "get", 200)["total_count"] == 0
     assert [row["reference"] for row in kitchen()] == [placed["reference"]]
-    assert b"Net: 107.50 ILS" in Client().get(url).content
+    assert Client().get(url + "/session").json()["net"] == "107.50"
 
 
 def test_decline_review_preserves_failure_and_hides_notes(placed, operator, kitchen):
     staff, _, _, body = operator
     url = placed["payment_url"]
-    assert Client().post(url, {"action": "decline"}).status_code == 200
+    assert (
+        Client().post(url + "/session", {"action": "decline"}, content_type="application/json").status_code
+        == 200
+    )
     assert validate_response(staff.get(LIST_URL), SPEC_LIST, "get", 200)["total_count"] == 1
     res = validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 200)
     assert res["result"] == "resolved"
     assert res["payment_status"] == "failed"
     assert kitchen() == []
-    assert b"Net: 0.00 ILS" in Client().get(url).content
+    assert Client().get(url + "/session").json()["net"] == "0.00"
 
     support, _, _ = _platform_cookie_client("support-decline@example.test", support=True)
     detail = validate_response(
@@ -280,7 +292,10 @@ def test_recheck_reverses_once_without_second_capture(
     url = placed["payment_url"]
     receipt = f"{ORDERS}/{placed['id']}"
     settings.SIMULATOR_REFUND_OUTCOME = outcome
-    assert Client().post(url, {"action": "approve"}).status_code == 200
+    assert (
+        Client().post(url + "/session", {"action": "approve"}, content_type="application/json").status_code
+        == 200
+    )
     assert post(devices[0], receipt + "/cancel").status_code == 200
     assert validate_response(staff.get(LIST_URL), SPEC_LIST, "get", 200)["total_count"] == 1
 
@@ -288,7 +303,7 @@ def test_recheck_reverses_once_without_second_capture(
     res = validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 200)
     assert res["result"] == "resolved"
     validate_response(_post_json(staff, RECONCILE_URL, body), SPEC_RECONCILE, "post", 409)
-    assert b"Net: 0.00 ILS" in Client().get(url).content
+    assert Client().get(url + "/session").json()["net"] == "0.00"
     assert len(devices[1].get(receipt).json()["returns"]) == 1
     assert kitchen() == []
 
@@ -296,9 +311,16 @@ def test_recheck_reverses_once_without_second_capture(
 def test_partial_refund_shows_own_amount_without_adjustments(placed):
     from apps.orders.tests.test_refunds import FINANCE_URL, finance_request
 
-    assert Client().post(placed["payment_url"], {"action": "approve"}).status_code == 200
+    assert (
+        Client().post(
+            placed["payment_url"] + "/session",
+            {"action": "approve"},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
     finance, data = finance_request(placed)
-    assert finance.post(FINANCE_URL, data).status_code == 200
+    assert finance.post(FINANCE_URL, data, content_type="application/json").status_code == 200
 
     support, _, _ = _platform_cookie_client("support-partial@example.test", support=True)
     detail = validate_response(
@@ -312,8 +334,13 @@ def test_partial_refund_shows_own_amount_without_adjustments(placed):
 
 
 def test_legacy_html_console_regression(placed, operator):
-    staff, _, _, _ = operator
-    response = staff.get(LEGACY_CONSOLE)
-    assert response.status_code == 200
-    assert "text/html" in response["Content-Type"]
-    assert placed["reference"] in response.content.decode()
+    staff, _, _, body = operator
+    response = staff.get(LEGACY_CONSOLE, HTTP_ACCEPT="text/html")
+    assert response.status_code == 302
+    assert response["Location"] == "/admin/payments"
+    assert {"private", "no-store"} <= {d.strip() for d in response["Cache-Control"].split(",")}
+    assert "Accept" in response["Vary"] and "Cookie" in response["Vary"]
+    legacy_post = staff.post(LEGACY_CONSOLE, body)
+    assert legacy_post.status_code == 410
+    assert legacy_post.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in legacy_post["Cache-Control"]

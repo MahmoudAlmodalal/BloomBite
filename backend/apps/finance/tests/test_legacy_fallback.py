@@ -85,19 +85,21 @@ def test_statements_legacy_fallback_auth_links_and_formats(settings, seeded, cre
         == 403
     )
 
-    # Normal HTML GET redirects when rollout group is enabled.
+    # Normal HTML GET and ?legacy=1 HTML GET both redirect unconditionally after retirement.
     redirected = owner.get(STATEMENTS_URL, base)
     assert redirected.status_code == 302
     assert redirected["Location"].startswith("/workspace/statements")
+    assert "no-store" in redirected["Cache-Control"]
 
-    # legacy=1 HTML GET succeeds without redirecting.
     html = owner.get(STATEMENTS_URL, {**base, "legacy": "1"})
-    assert html.status_code == 200
-    assert html["Content-Type"].startswith("text/html")
+    assert html.status_code == 302
+    assert html["Location"].startswith("/workspace/statements")
+    assert "no-store" in html["Cache-Control"]
 
     explicit_html = owner.get(STATEMENTS_URL, {**base, "format": "html", "legacy": "1"})
-    assert explicit_html.status_code == 200
-    assert explicit_html["Content-Type"].startswith("text/html")
+    assert explicit_html.status_code == 302
+    assert explicit_html["Location"].startswith("/workspace/statements")
+    assert "no-store" in explicit_html["Cache-Control"]
 
     # Strict validation rejects invalid, empty, duplicate, or unknown params.
     for bad in (
@@ -110,31 +112,12 @@ def test_statements_legacy_fallback_auth_links_and_formats(settings, seeded, cre
     ):
         assert owner.get(STATEMENTS_URL, bad).status_code == 400, bad
 
-    # Detail links in the HTML list keep legacy=1 and do not loop.
-    detail_links = [
-        href
-        for href in _hrefs(html)
-        if href.startswith(STATEMENTS_URL) and "order_id=" in href
-    ]
-    assert detail_links, "Expected at least one order detail link in statements HTML"
-    for href in detail_links:
-        assert _qs(href).get("legacy") == ["1"], href
-    detail_resp = owner.get(detail_links[0])
-    assert detail_resp.status_code == 200
-    assert detail_resp["Content-Type"].startswith("text/html")
-
-    # Back link in detail HTML keeps legacy=1 and does not loop.
-    back_links = [
-        href
-        for href in _hrefs(detail_resp)
-        if href.startswith(STATEMENTS_URL)
-        and "order_id=" not in href
-        and "format=json" not in href
-        and "format=csv" not in href
-    ]
-    assert back_links, "Expected back link in statement detail HTML"
-    assert _qs(back_links[0]).get("legacy") == ["1"], back_links[0]
-    assert owner.get(back_links[0]).status_code == 200
+    # Detail HTML GET also redirects without forwarding legacy=1.
+    detail_resp = owner.get(STATEMENTS_URL, {**base, "order_id": order["id"], "legacy": "1"})
+    assert detail_resp.status_code == 302
+    assert detail_resp["Location"].startswith("/workspace/statements")
+    assert f"order_id={order['id']}" in detail_resp["Location"]
+    assert "legacy=" not in detail_resp["Location"]
 
     # JSON and CSV remain preserved (no redirect, canonical JSON links).
     json_resp = owner.get(STATEMENTS_URL, {**base, "format": "json"})
@@ -190,13 +173,15 @@ def test_legacy_statement_pagination_preserves_scope_in_both_directions(settings
         "currency": "ILS",
         "legacy": "1",
     }
-    response = owner.get(STATEMENTS_URL, scope)
-    for page in ("2", "1"):
-        (link,) = [href for href in _hrefs(response) if _qs(href).get("page") == [page]]
-        assert _qs(link) == {key: [value] for key, value in {**scope, "page": page}.items()}
-        response = owner.get(link)
-        assert response.status_code == 200
-        assert response["Content-Type"].startswith("text/html")
+    for page in ("1", "2"):
+        response = owner.get(STATEMENTS_URL, {**scope, "page": page})
+        assert response.status_code == 302
+        assert response["Location"].startswith("/workspace/statements")
+        assert _qs(response["Location"]).get("page") == [page]
+        assert "legacy=" not in response["Location"]
+        json_page = owner.get(STATEMENTS_URL, {**scope, "page": page, "format": "json"})
+        assert json_page.status_code == 200
+        assert json_page["Content-Type"].startswith("application/json")
 
 
 def test_batches_legacy_fallback_auth_links_pagination_and_post(settings, seeded):
@@ -227,15 +212,16 @@ def test_batches_legacy_fallback_auth_links_pagination_and_post(settings, seeded
     assert prep_nomfa.get(BATCHES_URL, {"legacy": "1"}).status_code == 403
     assert prep_native.get(BATCHES_URL, {"legacy": "1"}, **native_headers).status_code == 403
 
-    # Normal HTML GET redirects when rollout group is enabled.
+    # Normal HTML GET and ?legacy=1 HTML GET both redirect unconditionally after retirement.
     redirected = prep.get(BATCHES_URL, base)
     assert redirected.status_code == 302
     assert redirected["Location"].startswith("/admin/finance/settlements/batches")
+    assert "no-store" in redirected["Cache-Control"]
 
-    # legacy=1 HTML GET succeeds without redirecting.
     html = prep.get(BATCHES_URL, {**base, "legacy": "1"})
-    assert html.status_code == 200
-    assert html["Content-Type"].startswith("text/html")
+    assert html.status_code == 302
+    assert html["Location"].startswith("/admin/finance/settlements/batches")
+    assert "no-store" in html["Cache-Control"]
 
     # Strict validation rejects invalid, empty, duplicate, or unknown params.
     for bad in (
@@ -280,25 +266,18 @@ def test_batches_legacy_fallback_auth_links_pagination_and_post(settings, seeded
     assert prepared.status_code == 201, prepared.content
     batch_id = prepared.json()["batch"]["id"]
 
-    # Detail link preserves legacy=1 and does not loop.
-    listing_html = prep.get(BATCHES_URL, {**base, "legacy": "1"})
-    assert listing_html.status_code == 200
-    detail_links = [h for h in _hrefs(listing_html) if f"batch_id={batch_id}" in h]
-    assert detail_links, "Expected batch detail link in batches HTML"
-    assert _qs(detail_links[0]).get("legacy") == ["1"], detail_links[0]
-    detail_resp = prep.get(BATCHES_URL + detail_links[0])
-    assert detail_resp.status_code == 200
-    assert detail_resp["Content-Type"].startswith("text/html")
+    # Detail HTML GET redirects without forwarding legacy=1; JSON GET still works.
+    detail_resp = prep.get(BATCHES_URL, {**base, "batch_id": batch_id, "legacy": "1"})
+    assert detail_resp.status_code == 302
+    assert detail_resp["Location"].startswith("/admin/finance/settlements/batches")
+    assert f"batch_id={batch_id}" in detail_resp["Location"]
+    assert "legacy=" not in detail_resp["Location"]
 
-    # JSON link stays clean and JSON GET still works.
-    json_links = [h for h in _hrefs(listing_html) if "format=json" in h]
-    assert json_links
-    assert "legacy=" not in json_links[0]
     json_resp = prep.get(BATCHES_URL, {**base, "format": "json"})
     assert json_resp.status_code == 200
     assert json_resp["Content-Type"].startswith("application/json")
 
-    # Pagination links preserve legacy=1.
+    # Pagination preserves page in redirect Location and serves pages via JSON.
     prep_identity = prep_grant.user
     now = timezone.now()
     start_dt = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -323,17 +302,14 @@ def test_batches_legacy_fallback_auth_links_pagination_and_post(settings, seeded
             notes=f"pg-{idx}",
         )
     page1 = prep.get(BATCHES_URL, {**base, "legacy": "1", "page": "1"})
-    assert page1.status_code == 200
-    next_links = [h for h in _hrefs(page1) if "page=2" in h and "batch_id=" not in h]
-    assert next_links
-    assert _qs(next_links[0]).get("legacy") == ["1"], next_links[0]
-    page2 = prep.get(BATCHES_URL + next_links[0])
-    assert page2.status_code == 200
-    assert page2["Content-Type"].startswith("text/html")
-    prev_links = [h for h in _hrefs(page2) if "page=1" in h and "batch_id=" not in h]
-    assert len(prev_links) == 1
-    assert _qs(prev_links[0]).get("legacy") == ["1"]
-    assert prep.get(BATCHES_URL + prev_links[0]).status_code == 200
+    assert page1.status_code == 302
+    assert _qs(page1["Location"]).get("page") == ["1"]
+    assert "legacy=" not in page1["Location"]
+    page2 = prep.get(BATCHES_URL, {**base, "legacy": "1", "page": "2"})
+    assert page2.status_code == 302
+    assert _qs(page2["Location"]).get("page") == ["2"]
+    assert "legacy=" not in page2["Location"]
+    assert prep.get(BATCHES_URL, {**base, "format": "json", "page": "2"}).status_code == 200
 
 
 def test_payouts_legacy_fallback_auth_formats_and_post(settings, seeded):
@@ -384,19 +360,21 @@ def test_payouts_legacy_fallback_auth_formats_and_post(settings, seeded):
     assert finance_only.get(PAYOUTS_URL, {"legacy": "1"}).status_code == 403
     assert prep.get(PAYOUTS_URL, {"legacy": "1"}).status_code == 403
 
-    # Normal HTML GET redirects when rollout group is enabled.
+    # Normal HTML GET and ?legacy=1 HTML GET both redirect unconditionally after retirement.
     redirected = recorder.get(PAYOUTS_URL)
     assert redirected.status_code == 302
     assert redirected["Location"].startswith("/admin/finance/settlements/payouts")
+    assert "no-store" in redirected["Cache-Control"]
 
-    # legacy=1 HTML GET succeeds without redirecting.
     html = recorder.get(PAYOUTS_URL, {"legacy": "1"})
-    assert html.status_code == 200
-    assert html["Content-Type"].startswith("text/html")
+    assert html.status_code == 302
+    assert html["Location"].startswith("/admin/finance/settlements/payouts")
+    assert "no-store" in html["Cache-Control"]
 
     explicit_html = reconciler.get(PAYOUTS_URL, {"legacy": "1", "format": "html", "page": "1"})
-    assert explicit_html.status_code == 200
-    assert explicit_html["Content-Type"].startswith("text/html")
+    assert explicit_html.status_code == 302
+    assert explicit_html["Location"].startswith("/admin/finance/settlements/payouts")
+    assert _qs(explicit_html["Location"]).get("page") == ["1"]
 
     # Strict validation rejects invalid, empty, duplicate, or unknown params.
     for bad in (

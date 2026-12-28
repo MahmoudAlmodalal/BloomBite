@@ -17,7 +17,7 @@ from apps.orders.tests.test_expiry_and_console import (
 devices = test_placement.devices
 seeded = test_placement.seeded
 checkout = test_placement.checkout
-PLATFORM = "/api/v1/staff/console/dispatch"
+PLATFORM = "/api/v1/staff/dispatch"
 MERCHANT = "/api/v1/workspace/dispatch"
 
 
@@ -81,18 +81,18 @@ def test_checkout_mode_survives_coverage_edits_and_independent_rollout(
     queue = ops.get(PLATFORM)
     assert queue.status_code == 200
     assert "no-store" in queue["Cache-Control"]
-    assert 'href="/api/v1/staff/console/drivers"' in queue.content.decode()
-    assert 'href="/api/v1/staff/console/dispatch"' in queue.content.decode()
-    assert platform.reference in queue.content.decode()
+    data = queue.json()
+    assert [row["reference"] for row in data["trips"]] == [platform.reference]
     assert merchant.reference not in queue.content.decode()
     assert "12 Market St" not in queue.content.decode()
 
     settings.MERCHANT_DRIVERS_ENABLED = True
     settings.PLATFORM_DRIVERS_ENABLED = False
     assert ops.get(PLATFORM).status_code == 403
-    console = ops.get("/api/v1/staff/console").content.decode()
-    assert 'href="/api/v1/staff/console/drivers"' in console
-    assert 'href="/api/v1/staff/console/dispatch"' not in console
+    console_resp = ops.get("/api/v1/staff/console")
+    assert console_resp.status_code == 302
+    assert console_resp["Location"] == "/admin/restaurants"
+    assert "no-store" in console_resp["Cache-Control"]
     trips = manager.get(MERCHANT, {"grant_id": grant_id}).json()["trips"]
     assert [trip["reference"] for trip in trips] == [merchant.reference]
     with pytest.raises(IntegrityError), transaction.atomic():
@@ -113,11 +113,7 @@ def test_queues_follow_kitchen_stages_and_operations_cancellation():
     for order in (merchant, platform):
         accept(kitchen, cook_id, order)
 
-    for stage, label in (
-        ("accepted", "Accepted"),
-        ("preparing", "Preparing"),
-        ("ready", "Ready for pickup"),
-    ):
+    for stage in ("accepted", "preparing", "ready"):
         if stage != "accepted":
             for order in (merchant, platform):
                 response = post(
@@ -127,7 +123,7 @@ def test_queues_follow_kitchen_stages_and_operations_cancellation():
                     status=stage,
                 )
                 assert response.status_code == 200
-        assert label in ops.get(PLATFORM).content.decode()
+        assert ops.get(PLATFORM).json()["trips"][0]["order_status"] == stage
         queue = manager.get(MERCHANT, {"grant_id": grant_id})
         assert queue.status_code == 200
         assert "no-store" in queue["Cache-Control"]
@@ -142,13 +138,14 @@ def test_queues_follow_kitchen_stages_and_operations_cancellation():
 
     for order in (merchant, platform):
         cancelled = ops.post(
-            ORDERS_CONSOLE_URL,
+            "/api/v1/staff/order-actions",
             {
                 "action": "cancel",
                 "reason": "Restaurant closed",
                 "grant_id": ops_grant.pk,
                 "order_id": str(order.pk),
             },
+            content_type="application/json",
         )
         assert cancelled.status_code == 200
         assert Trip.objects.get(order=order).status == Trip.Status.CANCELLED

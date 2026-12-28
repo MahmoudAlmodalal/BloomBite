@@ -20,6 +20,9 @@ from apps.orders.expiry import expire_order_if_overdue, expire_overdue_orders
 from apps.orders.models import Order, OrderEvent
 
 ORDERS_CONSOLE_URL = "/api/v1/staff/console/orders"
+ORDERS_API_URL = "/api/v1/staff/orders"
+ORDER_ACTIONS_URL = "/api/v1/staff/order-actions"
+ORDER_TIMELINE_URL = "/api/v1/staff/order-timeline"
 CUSTOMER_ORDERS_URL = "/api/v1/account/orders"
 KITCHEN_ORDERS_URL = "/api/v1/workspace/orders"
 
@@ -416,18 +419,21 @@ def test_operations_console_queues_cancel_audit_and_kitchen_blocks():
     ops_client, ops_user, ops_grant = _platform_cookie_client(
         "ops@example.test", operations=True
     )
-    page = ops_client.get(ORDERS_CONSOLE_URL)
+    page = ops_client.get(ORDERS_API_URL, {"queue": "overdue"})
     assert page.status_code == 200
-    assert "Content-Security-Policy" in page
-    html = page.content.decode()
-    assert overdue.reference in html
-    assert cancel_req.reference in html
-    assert "Customer entered wrong address" in html
-    assert normal.reference not in html
+    assert "no-store" in page["Cache-Control"]
+    cancel_page = ops_client.get(ORDERS_API_URL, {"queue": "cancellation_requests"})
+    assert cancel_page.status_code == 200
+    body = page.content.decode() + cancel_page.content.decode()
+    assert overdue.reference in body
+    assert cancel_req.reference in body
+    assert "Customer entered wrong address" in body
+    assert normal.reference not in body
 
     # Reason is required
-    missing_reason = ops_client.post(
-        ORDERS_CONSOLE_URL,
+    missing_reason = _post_json(
+        ops_client,
+        ORDER_ACTIONS_URL,
         {
             "grant_id": ops_grant.pk,
             "action": "cancel",
@@ -440,8 +446,9 @@ def test_operations_console_queues_cancel_audit_and_kitchen_blocks():
     assert cancel_req.order_status == "preparing"
 
     # Cancel post-acceptance cancellation request
-    cancelled = ops_client.post(
-        ORDERS_CONSOLE_URL,
+    cancelled = _post_json(
+        ops_client,
+        ORDER_ACTIONS_URL,
         {
             "grant_id": ops_grant.pk,
             "action": "cancel",
@@ -450,7 +457,7 @@ def test_operations_console_queues_cancel_audit_and_kitchen_blocks():
         },
     )
     assert cancelled.status_code == 200
-    assert "Content-Security-Policy" in cancelled
+    assert "no-store" in cancelled["Cache-Control"]
 
     cancel_req.refresh_from_db()
     assert cancel_req.order_status == "cancelled"
@@ -477,8 +484,9 @@ def test_operations_console_queues_cancel_audit_and_kitchen_blocks():
     assert audit_ev.reason == "Approved address mistake"
 
     # Cancel overdue order too
-    ops_overdue = ops_client.post(
-        ORDERS_CONSOLE_URL,
+    ops_overdue = _post_json(
+        ops_client,
+        ORDER_ACTIONS_URL,
         {
             "grant_id": ops_grant.pk,
             "action": "cancel",
@@ -493,8 +501,9 @@ def test_operations_console_queues_cancel_audit_and_kitchen_blocks():
     assert overdue.payment_status == "cash_due"
 
     # Repeat cancel on terminal order returns 409
-    repeat = ops_client.post(
-        ORDERS_CONSOLE_URL,
+    repeat = _post_json(
+        ops_client,
+        ORDER_ACTIONS_URL,
         {
             "grant_id": ops_grant.pk,
             "action": "cancel",
@@ -551,31 +560,33 @@ def test_console_permissions_and_timeline_accuracy():
 
     # Operations: allowed everywhere
     ops_client, _, _ = _platform_cookie_client("perm-ops@example.test", operations=True)
-    assert ops_client.get(ORDERS_CONSOLE_URL).status_code == 200
-    ops_tl = ops_client.get(timeline_url)
+    assert ops_client.get(ORDERS_API_URL).status_code == 200
+    ops_tl = ops_client.get(ORDER_TIMELINE_URL, {"order_id": str(order.id)})
     assert ops_tl.status_code == 200
-    assert "Content-Security-Policy" in ops_tl
-    tl_html = ops_tl.content.decode()
-    assert order.reference in tl_html
-    assert "Wait time too long" in tl_html
-    assert "restaurant_owner" in tl_html
-    assert (
-        tl_html.index("<strong>placed</strong>")
-        < tl_html.index("<strong>accepted</strong>")
-        < tl_html.index("<strong>cancellation_requested</strong>")
-    )
+    assert "no-store" in ops_tl["Cache-Control"]
+    tl_data = ops_tl.json()
+    assert tl_data["order"]["reference"] == order.reference
+    events = tl_data["events"]
+    assert [ev["event_type"] for ev in events] == [
+        "placed",
+        "accepted",
+        "cancellation_requested",
+    ]
+    assert events[1]["actor_role"] == "restaurant_owner"
+    assert events[2]["reason"] == "Wait time too long"
 
     # Support-only: allowed on timeline, forbidden on operations queue & cancel
     support_client, _, support_grant = _platform_cookie_client(
         "perm-support@example.test", support=True
     )
-    sup_tl = support_client.get(timeline_url)
+    sup_tl = support_client.get(ORDER_TIMELINE_URL, {"order_id": str(order.id)})
     assert sup_tl.status_code == 200
-    assert "Content-Security-Policy" in sup_tl
-    assert support_client.get(ORDERS_CONSOLE_URL).status_code == 403
+    assert "no-store" in sup_tl["Cache-Control"]
+    assert support_client.get(ORDERS_API_URL).status_code == 403
     assert (
-        support_client.post(
-            ORDERS_CONSOLE_URL,
+        _post_json(
+            support_client,
+            ORDER_ACTIONS_URL,
             {
                 "grant_id": support_grant.pk,
                 "action": "cancel",
@@ -590,11 +601,12 @@ def test_console_permissions_and_timeline_accuracy():
     finance_client, _, finance_grant = _platform_cookie_client(
         "perm-finance@example.test", finance=True
     )
-    assert finance_client.get(ORDERS_CONSOLE_URL).status_code == 403
-    assert finance_client.get(timeline_url).status_code == 403
+    assert finance_client.get(ORDERS_API_URL).status_code == 403
+    assert finance_client.get(ORDER_TIMELINE_URL, {"order_id": str(order.id)}).status_code == 403
     assert (
-        finance_client.post(
-            ORDERS_CONSOLE_URL,
+        _post_json(
+            finance_client,
+            ORDER_ACTIONS_URL,
             {
                 "grant_id": finance_grant.pk,
                 "action": "cancel",
@@ -609,15 +621,27 @@ def test_console_permissions_and_timeline_accuracy():
     no_mfa_client, _, no_mfa_grant = _platform_cookie_client(
         "perm-nomfa@example.test", mfa=False, operations=True
     )
-    assert no_mfa_client.get(ORDERS_CONSOLE_URL).status_code == 403
-    assert no_mfa_client.get(timeline_url).status_code == 403
+    assert no_mfa_client.get(ORDERS_API_URL).status_code == 403
+    assert no_mfa_client.get(ORDER_TIMELINE_URL, {"order_id": str(order.id)}).status_code == 403
     assert (
-        no_mfa_client.post(
-            ORDERS_CONSOLE_URL,
+        _post_json(
+            no_mfa_client,
+            ORDER_ACTIONS_URL,
             {"grant_id": no_mfa_grant.pk, "action": "cancel", "order_id": str(order.id)},
         ).status_code
         == 403
     )
+
+    # Legacy console redirects GET unconditionally after auth/MFA/perm checks
+    legacy_ops = ops_client.get(ORDERS_CONSOLE_URL)
+    assert legacy_ops.status_code == 302
+    assert legacy_ops["Location"] == "/admin/orders"
+    legacy_tl = support_client.get(timeline_url)
+    assert legacy_tl.status_code == 302
+    assert f"/admin/orders?order_id={order.id}" in legacy_tl["Location"]
+    assert support_client.get(ORDERS_CONSOLE_URL).status_code == 403
+    assert finance_client.get(timeline_url).status_code == 403
+    assert no_mfa_client.get(ORDERS_CONSOLE_URL).status_code == 403
 
     # Native platform token: denied (browser-only console)
     native_ops_pw = token_urlsafe()
@@ -651,18 +675,33 @@ def test_console_permissions_and_timeline_accuracy():
         ).status_code
         == 200
     )
-    assert native_ops_client.get(ORDERS_CONSOLE_URL, **native_headers).status_code == 403
-    assert native_ops_client.get(timeline_url, **native_headers).status_code == 403
+    assert native_ops_client.get(ORDERS_API_URL, **native_headers).status_code == 403
+    assert (
+        native_ops_client.get(
+            ORDER_TIMELINE_URL, {"order_id": str(order.id)}, **native_headers
+        ).status_code
+        == 403
+    )
 
     # Restaurant owner, customer, and anonymous: denied
     owner_client, owner_headers = _native_client(owner, owner_grant)
-    assert owner_client.get(ORDERS_CONSOLE_URL, **owner_headers).status_code == 403
-    assert owner_client.get(timeline_url, **owner_headers).status_code == 403
+    assert owner_client.get(ORDERS_API_URL, **owner_headers).status_code == 403
+    assert (
+        owner_client.get(
+            ORDER_TIMELINE_URL, {"order_id": str(order.id)}, **owner_headers
+        ).status_code
+        == 403
+    )
 
     cust_client, cust_headers = _native_client(cust, cust_grant)
-    assert cust_client.get(ORDERS_CONSOLE_URL, **cust_headers).status_code == 403
-    assert cust_client.get(timeline_url, **cust_headers).status_code == 403
+    assert cust_client.get(ORDERS_API_URL, **cust_headers).status_code == 403
+    assert (
+        cust_client.get(
+            ORDER_TIMELINE_URL, {"order_id": str(order.id)}, **cust_headers
+        ).status_code
+        == 403
+    )
 
     anon = Client()
-    assert anon.get(ORDERS_CONSOLE_URL).status_code == 401
-    assert anon.get(timeline_url).status_code == 401
+    assert anon.get(ORDERS_API_URL).status_code == 401
+    assert anon.get(ORDER_TIMELINE_URL, {"order_id": str(order.id)}).status_code == 401

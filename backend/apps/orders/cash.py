@@ -1,11 +1,12 @@
 import re
 
-from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Sum
+from django.http import JsonResponse
 
 from apps.accounts import core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import maybe_redirect_console
 
 from .cash_models import CashReimbursement
 from .delivery import parse_cash
@@ -109,30 +110,22 @@ def submit_cash_action(data, actor):
     return 200
 
 
+def _legacy_html_retired():
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @core.endpoint(("GET", "POST"), access="platform")
-@transaction.atomic
 def cash_console(request):
     denial = console_denial(request, "finance")
     if denial is not None:
         return denial
-    status = 200
     if request.method == "POST":
-        try:
-            with transaction.atomic():
-                status = submit_cash_action(request.data, request.identity)
-        except IntegrityError:
-            status = 409
-    history = (
-        CashReimbursement.objects.select_related("order")
-        .prefetch_related("events__actor")
-        .order_by("-created_at", "-pk")
+        return _legacy_html_retired()
+    redirect = maybe_redirect_console(
+        request, "payments_ops", "/admin/cash-reimbursements", ("page",)
     )
-    return render_console(
-        request,
-        "orders/cash_reimbursements.html",
-        {
-            "page": Paginator(history, 25).get_page(request.GET.get("page")),
-            "result": status if request.method == "POST" else None,
-        },
-        status=status,
-    )
+    if redirect is not None:
+        return redirect
+    return _legacy_html_retired()

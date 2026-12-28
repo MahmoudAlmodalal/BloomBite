@@ -168,20 +168,22 @@ def test_owner_transfer_requires_acceptance_and_revokes_old_invites(mailoutbox):
     _, (previous, old_grant) = member("owner@example.com", place, "owner")
     admin = Client()
     operator = admin_login(admin)
-    console = "/api/v1/staff/console"
+    owners = "/api/v1/staff/restaurants/owners"
     data = {"grant_id": operator.grants.get().pk, "restaurant_id": str(place.pk)}
     replacement = employee("new@example.com")
     new = Client()
     login(new, replacement.email)
     assert (
         admin.post(
-            console, {**data, "action": "invite_owner", "email": replacement.email}
+            owners,
+            {**data, "action": "invite_owner", "email": replacement.email},
+            content_type="application/json",
         ).status_code
         == 200
     )
     owner_token = mailoutbox[-1].body.splitlines()[-1]
     remove = {**data, "action": "remove_owner", "member_id": old_grant, "member_revision": 1}
-    assert admin.post(console, remove).status_code == 409
+    assert admin.post(owners, remove, content_type="application/json").status_code == 409
     assert (
         post(
             previous,
@@ -194,7 +196,7 @@ def test_owner_transfer_requires_acceptance_and_revokes_old_invites(mailoutbox):
     )
     cook_token = mailoutbox[-1].body.splitlines()[-1]
     assert post(new, "auth/invite/accept", token=owner_token).status_code == 200
-    assert admin.post(console, remove).status_code == 200
+    assert admin.post(owners, remove, content_type="application/json").status_code == 200
     assert previous.get("/api/v1/workspace").status_code == 401
     assert (
         post(
@@ -244,13 +246,14 @@ def test_operator_can_invite_existing_kitchen_staff_to_accept_ownership(mailoutb
     admin = Client()
     operator = admin_login(admin)
     response = admin.post(
-        "/api/v1/staff/console",
+        "/api/v1/staff/restaurants/owners",
         {
             "grant_id": operator.grants.get().pk,
-            "restaurant_id": listing.pk,
+            "restaurant_id": str(listing.pk),
             "action": "invite_owner",
             "email": person.email,
         },
+        content_type="application/json",
     )
     assert response.status_code == 200
     assert staff.get("/api/v1/workspace").json()["member_role"] == "kitchen"

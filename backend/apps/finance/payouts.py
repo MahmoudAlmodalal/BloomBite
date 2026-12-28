@@ -10,7 +10,8 @@ from django.http import JsonResponse
 from django.urls import path
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 
 from .batch_models import BatchStatus, SettlementBatch
 from .batches import recheck_batch_eligibility
@@ -72,6 +73,10 @@ def _submit(request):
     denial = console_denial(request, f"payout_{action}")
     if denial is not None:
         return denial
+    if request.GET.get("format") != "json" and request.content_type != "application/json":
+        response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+        response["Cache-Control"] = "no-store"
+        return response
     allowed = {"grant_id", "batch_id", "action", "reference", "evidence", "csrfmiddlewaretoken"}
     if action == "reconcile":
         allowed.add("amount")
@@ -158,17 +163,12 @@ def _listing(request, status=200, selected=None):
         return JsonResponse(
             {"batches": rows, "page": page.number, "has_next": page.has_next()}, status=status
         )
-    return render_console(
-        request,
-        "finance/payouts.html",
-        {
-            "batches": rows,
-            "page": page,
-            "saved": bool(selected),
-            "actor_id": request.identity.pk,
-        },
-        status=status,
-    )
+    redirect = redirect_product_page(request, "finance/payouts.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method=("GET", "POST"), access="platform")

@@ -103,7 +103,14 @@ def cod_case_setup(devices, seeded):
 def electronic_case_setup(devices, payment):
     web, native = devices
     order = post(web, ORDERS, **payment).json()
-    assert Client().post(order["payment_url"], {"action": "approve"}).status_code == 200
+    assert (
+        Client().post(
+            order["payment_url"] + "/session",
+            {"action": "approve"},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
     customer = User.objects.get(email="sam@example.test")
     case = _make_case(customer, order["id"], submission_key="elec-case-1")
     return web, native, customer, order, case
@@ -277,9 +284,11 @@ def test_authorization_matrix_enforces_support_finance_mfa_and_customer_boundari
         == 403
     )
 
-    # Support can submit and read support console, NOT finance console or decisions.
+    # Support can submit and read API; legacy support console redirects, finance console denied.
     assert agent_client.get(STAFF_REFUNDS_URL).status_code == 200
-    assert agent_client.get(SUPPORT_CONSOLE_URL).status_code == 200
+    sup_redir = agent_client.get(SUPPORT_CONSOLE_URL)
+    assert sup_redir.status_code == 302
+    assert sup_redir["Location"] == "/admin/support/refunds"
     assert agent_client.get(FINANCE_CONSOLE_URL).status_code == 403
 
     created = post(
@@ -311,9 +320,11 @@ def test_authorization_matrix_enforces_support_finance_mfa_and_customer_boundari
             == 403
         )
 
-    # Finance CANNOT submit requests or open support console, CAN read API & finance console.
+    # Finance CANNOT submit requests or open support console, CAN read API; finance console redirects.
     assert fin_client.get(STAFF_REFUNDS_URL).status_code == 200
-    assert fin_client.get(FINANCE_CONSOLE_URL).status_code == 200
+    fin_redir = fin_client.get(FINANCE_CONSOLE_URL)
+    assert fin_redir.status_code == 302
+    assert fin_redir["Location"] == "/admin/support/finance-refunds"
     assert fin_client.get(SUPPORT_CONSOLE_URL).status_code == 403
     assert (
         post(
@@ -603,7 +614,7 @@ def test_rejection_and_electronic_partial_full_refund_lifecycle_and_privacy(
     assert app_data["confirmed_at"] is not None
     assert len(app_data["events"]) == 2
     assert [e["event_type"] for e in app_data["events"]] == ["requested", "completed"]
-    assert b"Net: 57.50 ILS" in Client().get(order["payment_url"]).content
+    assert Client().get(order["payment_url"] + "/session").json()["net"] == "57.50"
 
     # Reusing the same escalation_key with a new submission_key is blocked even after completion.
     assert (
@@ -693,7 +704,7 @@ def test_rejection_and_electronic_partial_full_refund_lifecycle_and_privacy(
     assert final_app.status_code == 200
     assert final_app.json()["order_payment_status"] == "refunded"
     assert final_app.json()["remaining_refundable"] == "0.00"
-    assert b"Net: 0.00 ILS" in Client().get(order["payment_url"]).content
+    assert Client().get(order["payment_url"] + "/session").json()["net"] == "0.00"
 
     cust_full = web.get(CUSTOMER_REFUNDS_URL, {"reference": case.reference}).json()
     assert cust_full["confirmed_refund_total"] == "107.50"
@@ -824,7 +835,7 @@ def test_electronic_pending_and_failed_never_appear_completed_until_reconciled(
     assert resolved.json()["status"] == "completed"
     assert Refund.objects.filter(claim=req.json()["claim"]).count() == 1
     settings.PILOT_APPROVED = False
-    assert b"Net: 67.50 ILS" in Client().get(order["payment_url"]).content
+    assert Client().get(order["payment_url"] + "/session").json()["net"] == "67.50"
 
     cust_done = web.get(CUSTOMER_REFUNDS_URL, {"reference": case.reference}).json()
     assert cust_done["confirmed_refund_total"] == "40.00"
@@ -851,10 +862,10 @@ def test_direct_orders_refund_console_reconciles_with_support_request(
     assert req.status_code == 201
     claim = req.json()["claim"]
 
-    # Finance uses the existing orders refund console directly with the claim ID.
+    # Finance uses the orders refund JSON API directly with the claim ID.
     assert (
         fin_client.post(
-            ORDERS_REFUNDS_CONSOLE,
+            "/api/v1/staff/refunds/issue",
             {
                 "grant_id": fin_grant.pk,
                 "reference": order["reference"],
@@ -863,6 +874,7 @@ def test_direct_orders_refund_console_reconciles_with_support_request(
                 "reason": f"Support case {case.reference}: Direct console reconciliation test",
                 "evidence": "Issued via orders console",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
@@ -911,7 +923,7 @@ def test_cash_reimbursement_limits_retry_reconciliation_and_privacy(
     # Operations approves lower cash waiver (20.00), then driver delivers and collects 20.00.
     assert (
         ops_client.post(
-            ORDERS_CONSOLE_URL,
+            "/api/v1/staff/order-actions",
             {
                 "grant_id": ops_grant.pk,
                 "action": "authorize_cash",
@@ -919,6 +931,7 @@ def test_cash_reimbursement_limits_retry_reconciliation_and_privacy(
                 "amount": "20.00",
                 "reason": "Waiver",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
@@ -1011,18 +1024,19 @@ def test_cash_reimbursement_limits_retry_reconciliation_and_privacy(
         == 409
     )
 
-    # Confirm cash paid directly through existing cash-reimbursements console!
+    # Confirm cash paid directly through cash-reimbursements JSON API.
     cash_row = CashReimbursement.objects.get(claim=claim)
     assert (
         fin_client.post(
-            ORDERS_CASH_CONSOLE,
+            "/api/v1/staff/cash-reimbursements/actions",
             {
                 "grant_id": fin_grant.pk,
                 "action": "complete",
                 "claim": claim,
-                "revision": str(cash_row.revision),
+                "revision": cash_row.revision,
                 "evidence": "CASH-SLIP-99",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
@@ -1100,7 +1114,7 @@ def test_concurrent_submissions_and_approvals_prevent_duplicates_and_overdraw(
             submission_key="race-fin-approve",
         ),
         lambda: fin_client.post(
-            ORDERS_REFUNDS_CONSOLE,
+            "/api/v1/staff/refunds/issue",
             {
                 "grant_id": fin_grant.pk,
                 "reference": order["reference"],
@@ -1109,6 +1123,7 @@ def test_concurrent_submissions_and_approvals_prevent_duplicates_and_overdraw(
                 "reason": "Direct race",
                 "evidence": "Direct race evidence",
             },
+            content_type="application/json",
         ),
     )
     assert sorted(app_results) == [200, 409]
@@ -1155,7 +1170,7 @@ def test_concurrent_cash_approvals_cannot_exceed_collected_cash(
             submission_key="cash-race-app",
         ),
         lambda: fin_client.post(
-            ORDERS_CASH_CONSOLE,
+            "/api/v1/staff/cash-reimbursements/actions",
             {
                 "grant_id": fin_grant.pk,
                 "action": "approve",
@@ -1165,6 +1180,7 @@ def test_concurrent_cash_approvals_cannot_exceed_collected_cash(
                 "reason": "Direct cash approve",
                 "evidence": "Direct cash evidence",
             },
+            content_type="application/json",
         ),
     )
     assert sorted(results) == [200, 409]
@@ -1176,18 +1192,15 @@ def test_html_consoles_render_bilingual_with_csp_and_process_forms(
 ):
     from apps.support.finance_models import SupportRefundRequest
 
-    _, _, _, order, case = electronic_case_setup
+    _, _, _, _, case = electronic_case_setup
     _, agent_grant, agent_client = _platform_client("case-agent-ar@example.test", support=True, language="ar")
     _, fin_grant, fin_client = _platform_client("case-fin-en@example.test", finance=True, language="en")
 
     sup_get = agent_client.get(SUPPORT_CONSOLE_URL, {"reference": case.reference})
-    assert sup_get.status_code == 200
-    assert "Content-Security-Policy" in sup_get
-    assert "no-store" in sup_get["Cache-Control"]
-    sup_html = sup_get.content.decode()
-    assert 'dir="rtl"' in sup_html
-    assert case.reference in sup_html
-    assert order["reference"] in sup_html
+    assert sup_get.status_code == 302
+    assert sup_get["Location"] == f"/admin/support/refunds?reference={case.reference}"
+    assert {"private", "no-store"} <= {d.strip() for d in sup_get["Cache-Control"].split(",")}
+    assert "Accept" in sup_get["Vary"] and "Cookie" in sup_get["Vary"]
 
     case.events.create(actor_role="support", event_type="escalated", escalated_to="finance")
     sup_post = agent_client.post(
@@ -1201,42 +1214,31 @@ def test_html_consoles_render_bilingual_with_csp_and_process_forms(
             "escalation_key": "",
         },
     )
-    assert sup_post.status_code == 201
-    assert "HTML-SUPPORT-RATIONALE" in sup_post.content.decode()
-    req = SupportRefundRequest.objects.get(case=case)
+    assert sup_post.status_code == 410
+    assert sup_post.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in sup_post["Cache-Control"]
+    assert SupportRefundRequest.objects.filter(case=case).count() == 0
 
     fin_get = fin_client.get(FINANCE_CONSOLE_URL, {"status": "requested"})
-    assert fin_get.status_code == 200
-    assert "Content-Security-Policy" in fin_get
-    assert "no-store" in fin_get["Cache-Control"]
-    fin_html = fin_get.content.decode()
-    assert 'dir="ltr"' in fin_html
-    assert case.reference in fin_html
-    assert "HTML-SUPPORT-RATIONALE" in fin_html
-    assert "/api/v1/staff/console/refunds" in fin_html
-    assert "/api/v1/staff/console/cash-reimbursements" in fin_html
+    assert fin_get.status_code == 302
+    assert fin_get["Location"] == "/admin/support/finance-refunds?status=requested"
+    assert {"private", "no-store"} <= {d.strip() for d in fin_get["Cache-Control"].split(",")}
+    assert "Accept" in fin_get["Vary"] and "Cookie" in fin_get["Vary"]
 
     fin_post = fin_client.post(
         FINANCE_CONSOLE_URL,
         {
             "grant_id": fin_grant.pk,
-            "request_id": str(req.pk),
-            "revision": str(req.revision),
+            "request_id": "00000000-0000-0000-0000-000000000000",
+            "revision": "1",
             "action": "approve",
             "evidence": "HTML-FIN-EVIDENCE",
             "submission_key": "html-fin-key-1",
         },
     )
-    assert fin_post.status_code == 200
-    assert "HTML-FIN-EVIDENCE" in fin_post.content.decode()
-    req.refresh_from_db()
-    assert req.status == "completed"
-    duplicate = agent_client.post(SUPPORT_CONSOLE_URL, {
-        "grant_id": agent_grant.pk, "reference": case.reference, "amount": "15.00",
-        "rationale": "HTML-SUPPORT-RATIONALE", "submission_key": "second-tab",
-        "escalation_key": "different-client-key",
-    })
-    assert duplicate.status_code == 409
+    assert fin_post.status_code == 410
+    assert fin_post.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in fin_post["Cache-Control"]
 
 
 def test_rolled_back_approval_leaves_no_refund_or_notification(
@@ -1301,8 +1303,8 @@ def test_finance_reviewer_can_reach_oldest_of_101_pending_requests(electronic_ca
             request_fingerprint="c" * 64,
         )
     page = reviewer.get(FINANCE_CONSOLE_URL, {"status": "requested", "page": 5})
-    assert page.status_code == 200
-    assert "Request number 0" in page.content.decode()
+    assert page.status_code == 302
+    assert page["Location"] == "/admin/support/finance-refunds?status=requested&page=5"
 
 
 @pytest.mark.django_db(transaction=True)

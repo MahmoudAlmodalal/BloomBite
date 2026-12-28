@@ -12,7 +12,7 @@ from apps.delivery.models import Driver
 from apps.orders.models import Trip, TripOffer
 from apps.orders.tests.test_dispatch import MERCHANT, PLATFORM, workspace
 from apps.orders.tests.test_expiry_and_console import (
-    ORDERS_CONSOLE_URL,
+    ORDER_ACTIONS_URL,
     _make_order,
     _make_restaurant,
     _make_user,
@@ -182,13 +182,14 @@ def test_reassignment_and_cancellation_revoke_access(dispatch):
     ops, _, grant = _platform_cookie_client("ops@example.test", operations=True)
     assert (
         ops.post(
-            ORDERS_CONSOLE_URL,
+            ORDER_ACTIONS_URL,
             {
                 "grant_id": grant.pk,
                 "action": "cancel",
                 "order_id": str(trip.order_id),
                 "reason": "Closed",
             },
+            content_type="application/json",
         ).status_code
         == 200
     )
@@ -207,19 +208,25 @@ def test_ready_platform_trip_and_pickup_boundary(dispatch):
     first = driver(None)
     second = driver(None, "two")
     assert (
-        ops.post(PLATFORM, {**scope, "action": "offer", "driver_id": first[0].pk}).status_code
+        ops.post(
+            PLATFORM,
+            {**scope, "action": "offer", "driver_id": first[0].pk},
+            content_type="application/json",
+        ).status_code
         == 200
     )
-    assert "Offered until" in ops.get(PLATFORM).content.decode()
+    assert ops.get(PLATFORM).json()["trips"][0]["offers"]
     key = inbox(first)[0]["offer_id"]
     assert answer(first, key).status_code == 200
-    assert "Release and offer" in ops.get(PLATFORM).content.decode()
+    assert ops.get(PLATFORM).json()["trips"][0]["assignment"]
     trip.order.refresh_from_db()
     trip.order.delivery_status = "picked_up"
     trip.order.save()
     assert (
         ops.post(
-            PLATFORM, {**scope, "action": "reassign", "offer_id": key, "driver_id": second[0].pk}
+            PLATFORM,
+            {**scope, "action": "reassign", "offer_id": key, "driver_id": second[0].pk},
+            content_type="application/json",
         ).status_code
         == 404
     )

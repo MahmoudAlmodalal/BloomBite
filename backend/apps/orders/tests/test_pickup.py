@@ -14,7 +14,7 @@ from apps.orders.tests.test_dispatch import MERCHANT, PLATFORM, workspace
 from apps.orders.tests.test_expiry_and_console import (
     CUSTOMER_ORDERS_URL,
     KITCHEN_ORDERS_URL,
-    ORDERS_CONSOLE_URL,
+    ORDER_ACTIONS_URL,
     _platform_cookie_client,
 )
 from apps.orders.tests.test_offers import answer, driver, inbox, offer
@@ -172,9 +172,9 @@ def test_operations_cancellation_revokes_pickup(dispatch, assigned, ready, after
     }
     if after_pickup:
         assert collect(*assigned, ready[2]).status_code == 200
-        assert ops.post(ORDERS_CONSOLE_URL, data).status_code == 409
+        assert ops.post(ORDER_ACTIONS_URL, data, content_type="application/json").status_code == 409
         data["after_pickup"] = "yes"
-    assert ops.post(ORDERS_CONSOLE_URL, data).status_code == 200
+    assert ops.post(ORDER_ACTIONS_URL, data, content_type="application/json").status_code == 200
     assert collect(*assigned, ready[2]).status_code == 404
     assert not inbox(assigned[0])
     trip.refresh_from_db()
@@ -192,7 +192,7 @@ def test_platform_pickup_after_ending_availability(dispatch):
     device = driver(None)
     rider, _ = device
     scope.update(grant_id=grant.pk, action="offer", driver_id=rider.pk)
-    assert ops.post(PLATFORM, scope).status_code == 200
+    assert ops.post(PLATFORM, scope, content_type="application/json").status_code == 200
     key = inbox(device)[0]["offer_id"]
     assert answer(device, key).status_code == 200
     rider.available = False
@@ -221,7 +221,9 @@ def test_pickup_race(dispatch, assigned, ready, change):
         try:
             barrier.wait()
             if action == "cancel":
-                return ops.post(ORDERS_CONSOLE_URL, cancel).status_code
+                return ops.post(
+                    ORDER_ACTIONS_URL, cancel, content_type="application/json"
+                ).status_code
             if action == "reassign":
                 return post(
                     manager,
@@ -247,7 +249,7 @@ def test_pickup_race(dispatch, assigned, ready, change):
         assert trip.status == trip.order.delivery_status == "picked_up"
         assert trip.order.order_status == "out_for_delivery"
         assert collect(device, key, code).status_code == 200
-        assert ops.post(ORDERS_CONSOLE_URL, cancel).status_code == 409
+        assert ops.post(ORDER_ACTIONS_URL, cancel, content_type="application/json").status_code == 409
     else:
         assert pickup in (404, 409) and competing == 200
         assert not events.exists()

@@ -60,15 +60,22 @@ def test_legacy_financial_bookmarks(settings, group, permission, route, destinat
     assert redirect["Location"] == f"/admin/{destination}?{query}"
     assert "no-store" in redirect["Cache-Control"]
     fallback = client.get(url + "&legacy=1")
-    assert fallback.status_code == 200
-    assert fallback["Content-Type"].startswith("text/html")
-    assert client.post(url, {}).status_code in (400, 403, 405)
+    assert fallback.status_code == 302
+    assert fallback["Location"] == f"/admin/{destination}?{query}"
+    assert "no-store" in fallback["Cache-Control"]
+    retired = client.post(url, {})
+    assert retired.status_code in (400, 403, 405, 410)
+    if retired.status_code == 410:
+        assert retired.json() == {"error": "legacy_html_retired"}
+        assert "no-store" in retired["Cache-Control"]
     if route not in ("payments", "terms"):
         data = client.get(url + "&format=json")
         assert data.status_code == 200
         assert data["Content-Type"] == "application/json"
     settings.DASHBOARD_ROLLOUT_GROUPS = ""
-    assert client.get(url)["Content-Type"].startswith("text/html")
+    disabled = client.get(url)
+    assert disabled.status_code == 302
+    assert disabled["Location"] == f"/admin/{destination}?{query}"
 
 
 def test_history_uses_the_same_order_on_cutover_and_fallback(settings, seeded):
@@ -82,6 +89,10 @@ def test_history_uses_the_same_order_on_cutover_and_fallback(settings, seeded):
     assert Client().get(url, query).status_code == 401
     assert client.get(url, query)["Location"] == f"/admin/finance/history?order={order['id']}"
     fallback = client.get(url, {**query, "legacy": "1"})
-    assert fallback.status_code == 200
-    assert order["reference"] in fallback.content.decode()
+    assert fallback.status_code == 302
+    assert fallback["Location"] == f"/admin/finance/history?order={order['id']}"
+    assert "no-store" in fallback["Cache-Control"]
+    data = client.get("/api/v1/staff/finance-history", query)
+    assert data.status_code == 200
+    assert order["reference"] in data.content.decode()
     assert client.post(url, query).status_code == 405

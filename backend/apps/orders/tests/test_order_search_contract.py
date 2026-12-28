@@ -540,22 +540,22 @@ def test_legacy_console_html_and_csrf_guards_preserved():
 
     ops_client, _, ops_grant = _platform_cookie_client("os-leg-ops@example.test", operations=True)
     html_list = ops_client.get(ORDERS_CONSOLE_URL)
-    assert html_list.status_code == 200
-    assert "text/html" in html_list["Content-Type"]
-    assert "Content-Security-Policy" in html_list
-    assert "Legacy private note 1122" in html_list.content.decode()
+    assert html_list.status_code == 302
+    assert html_list["Location"] == "/admin/orders"
+    assert {"private", "no-store"} <= {d.strip() for d in html_list["Cache-Control"].split(",")}
+    assert "Accept" in html_list["Vary"] and "Cookie" in html_list["Vary"]
 
     html_tl = ops_client.get(f"{ORDERS_CONSOLE_URL}/{order.id}/timeline")
-    assert html_tl.status_code == 200
-    assert "text/html" in html_tl["Content-Type"]
-    assert "Legacy private note 1122" in html_tl.content.decode()
+    assert html_tl.status_code == 302
+    assert f"/admin/orders?order_id={order.id}" in html_tl["Location"]
+    assert {"private", "no-store"} <= {d.strip() for d in html_tl["Cache-Control"].split(",")}
 
-    # Support still sees timeline HTML without private case details, and 403 on orders console
+    # Support still gets redirect on timeline, and 403 on orders console
     sup_client, _, _ = _platform_cookie_client("os-leg-sup@example.test", support=True)
     assert sup_client.get(ORDERS_CONSOLE_URL).status_code == 403
     sup_tl = sup_client.get(f"{ORDERS_CONSOLE_URL}/{order.id}/timeline")
-    assert sup_tl.status_code == 200
-    assert "Legacy private note 1122" not in sup_tl.content.decode()
+    assert sup_tl.status_code == 302
+    assert f"/admin/orders?order_id={order.id}" in sup_tl["Location"]
 
     # CSRF enforced on legacy console mutations (cancel / authorize_cash)
     csrf_client = Client(enforce_csrf_checks=True)

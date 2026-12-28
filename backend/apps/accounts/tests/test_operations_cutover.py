@@ -35,14 +35,25 @@ def test_legacy_operator_cutover(settings, seeded, group, permission, source, de
     assert Client().get(path).status_code == 401
     denied, _, _ = staff_cookie_client("denied@example.test", mfa=False, **{permission: True})
     assert denied.get(path).status_code == 403
-    operator, _, _ = staff_cookie_client("operator@example.test", **{permission: True})
+    operator, _, grant = staff_cookie_client("operator@example.test", **{permission: True})
     response = operator.get(path)
     assert response.status_code == 302
     assert response["Location"] == "/admin/" + destination
     assert "no-store" in response["Cache-Control"]
     fallback = operator.get(path + ("&" if "?" in source else "?") + "legacy=1")
-    assert fallback.status_code == 200
-    assert fallback["Content-Type"].startswith("text/html")
-    assert not operator.post(path, {}).has_header("Location")
+    assert fallback.status_code == 302
+    assert fallback["Location"] == "/admin/" + destination
+    assert "no-store" in fallback["Cache-Control"]
+    csrf = operator.get("/api/v1/auth/csrf").json()["csrfToken"]
+    retired = operator.post(path, {"grant_id": grant.pk}, HTTP_X_CSRFTOKEN=csrf)
+    if source.startswith("cases"):
+        assert retired.status_code == 405
+    else:
+        assert retired.status_code == 410, (source, retired.content)
+        assert retired.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in retired["Cache-Control"]
+    assert not retired.has_header("Location")
     settings.DASHBOARD_ROLLOUT_GROUPS = ""
-    assert operator.get(path)["Content-Type"].startswith("text/html")
+    still_redirected = operator.get(path)
+    assert still_redirected.status_code == 302
+    assert still_redirected["Location"] == "/admin/" + destination

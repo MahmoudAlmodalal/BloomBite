@@ -130,16 +130,31 @@ def download(request):
 
 
 def test_simulator_exception_does_not_allow_another_response(backend):
-    root = CHECK.parents[1]
+    import ast
+    import hashlib
+
     path = "apps/orders/hosted_simulator.py"
-    exceptions = yaml.safe_load((root / MANIFEST).read_text())["exceptions"]
-    simulator = [entry for entry in exceptions if entry["path"] == path]
-    if not simulator:
-        pytest.skip("Legacy simulator retired")
-    (backend / MANIFEST).write_text(yaml.safe_dump({"exceptions": simulator}))
+    original = 'def legacy(request): return HttpResponse("<b>Old</b>")\n'
+    tree = ast.parse(original)
+    call = next(node for node in ast.walk(tree) if isinstance(node, ast.Call))
+    digest = hashlib.sha256(ast.dump(call, include_attributes=False).encode()).hexdigest()
+    (backend / MANIFEST).write_text(
+        yaml.safe_dump(
+            {
+                "exceptions": [
+                    {
+                        "path": path,
+                        "sha256": digest,
+                        "kind": "python",
+                        "reason": "Synthetic legacy HTML call fixture",
+                        "migration": "Next.js",
+                    }
+                ]
+            }
+        )
+    )
     source = backend / path
     source.parent.mkdir()
-    original = (root / path).read_text()
     source.write_text(original)
     assert check(backend).returncode == 0
     source.write_text(original + '\ndef extra(request): return HttpResponse("<b>New</b>")\n')

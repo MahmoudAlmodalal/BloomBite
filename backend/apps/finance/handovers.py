@@ -16,7 +16,8 @@ from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.delivery.models import Driver
 from apps.orders.models import DeliveryProof, Order, Trip, TripOffer
 
@@ -1050,27 +1051,12 @@ def _render_console_response(request, filters, *, status=200, error_code=None, s
         _ERROR_LABELS.get(error_code, _ERROR_LABELS["invalid"])[locale] if error_code else None
     )
     totals_rows = [{"currency": cur, **amounts} for cur, amounts in totals_by_currency.items()]
-    return render_console(
-        request,
-        "finance/handovers.html",
-        {
-            "filters": filters,
-            "orders": page_orders,
-            "totals_rows": totals_rows,
-            "page": page,
-            "error": error_msg,
-            "success": success_msg,
-            "filter_query": _page_query(filters),
-            "json_query": _page_query(filters, format="json"),
-            "prev_query": _page_query(filters, page=page.previous_page_number())
-            if page.has_previous()
-            else "",
-            "next_query": _page_query(filters, page=page.next_page_number())
-            if page.has_next()
-            else "",
-        },
-        status=status,
-    )
+    redirect = redirect_product_page(request, "finance/handovers.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(method=("GET", "POST"), access="platform")
@@ -1085,6 +1071,10 @@ def handovers_console(request):
         return core.error(err, 400)
 
     if request.method == "POST":
+        if not _wants_json(request):
+            response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+            response["Cache-Control"] = "no-store"
+            return response
         action, act_ok = _data_single(request.data, "action")
         if not act_ok or not isinstance(action, str):
             return (

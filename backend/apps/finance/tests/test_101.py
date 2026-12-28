@@ -194,8 +194,9 @@ def test_query_validation_and_utc_half_open_period_boundaries(settings, seeded):
 
 def _refund_half(finance, grant, journey):
     reference = journey["order"]["reference"]
-    result = finance.post(
-        REFUNDS_URL,
+    result = post_json(
+        finance,
+        "/api/v1/staff/refunds/issue",
         {
             "grant_id": grant.pk,
             "reference": reference,
@@ -485,8 +486,9 @@ def test_cancellations_failed_deliveries_exceptions_and_late_refund_period(setti
         },
     )
     assert reported.status_code == 200, reported.content
-    resolved = ops.post(
-        ORDERS_CONSOLE_URL,
+    resolved = post_json(
+        ops,
+        "/api/v1/staff/order-actions",
         {
             "grant_id": ops_grant.pk,
             "action": "resolve_case",
@@ -761,36 +763,22 @@ def test_bilingual_html_console_drilldown_and_security_headers(settings, seeded,
     params = {"start": start.isoformat(), "end": end.isoformat()}
 
     html_en = admin_en.get(PERFORMANCE_URL, params)
-    assert html_en.status_code == 200, html_en.content
+    assert html_en.status_code == 302, html_en.content
+    assert html_en["Location"].startswith("/admin/finance/reports?")
     assert "no-store" in html_en["Cache-Control"]
-    assert "default-src 'none'" in html_en["Content-Security-Policy"]
-    assert html_en["X-Frame-Options"] == "DENY"
-    assert html_en["Referrer-Policy"] == "same-origin"
-    body_en = html_en.content.decode()
-    assert 'lang="en" dir="ltr"' in body_en
-    assert "Restaurant performance" in body_en
-    assert "Samboro Ramen" in body_en
-    assert "Olive Cafe" in body_en
-    assert "ILS" in body_en and "USD" in body_en
-    assert "format=json" in body_en
-    assert f"restaurant_id={seeded.pk}" in body_en
-    assert buyer_email not in body_en
+    assert buyer_email not in html_en["Location"]
 
     html_ar = admin_ar.get(PERFORMANCE_URL, params)
-    assert html_ar.status_code == 200, html_ar.content
-    body_ar = html_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "أداء المطاعم" in body_ar
-    assert "مقهى الزيتون" in body_ar
+    assert html_ar.status_code == 302, html_ar.content
+    assert html_ar["Location"].startswith("/admin/finance/reports?")
 
     order_html = admin_en.get(
         PERFORMANCE_URL,
         {**params, "restaurant_id": str(seeded.pk), "order_id": ord_s["order"]["id"]},
     )
-    assert order_html.status_code == 200, order_html.content
-    order_body = order_html.content.decode()
-    assert ord_s["order"]["reference"] in order_body
-    assert buyer_email not in order_body
-    assert ord_s["order"]["payment_url"] not in order_body
-    assert "Order timeline" in order_body
-    assert "Ledger entries" in order_body
+    assert order_html.status_code == 302, order_html.content
+    assert order_html["Location"].startswith("/admin/finance/reports?")
+    assert f"restaurant_id={seeded.pk}" in order_html["Location"]
+    assert f"order_id={ord_s['order']['id']}" in order_html["Location"]
+    assert buyer_email not in order_html["Location"]
+    assert ord_s["order"]["payment_url"] not in order_html["Location"]

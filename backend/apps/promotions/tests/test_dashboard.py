@@ -23,11 +23,21 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 OWNER_URL = "/api/v1/workspace/promotions/dashboard"
 REVIEWER_URL = "/api/v1/staff/console/promotions"
+OWNER_BOARD = "/api/v1/workspace/promotions/board"
+REVIEWER_BOARD = "/api/v1/staff/promotions"
 
 
 def _form(grant, payload, **extra):
     data = {"grant_id": str(grant.pk), **payload, **extra}
     return data
+
+
+def _json_post(client, url, grant, payload, **extra):
+    return client.post(
+        url,
+        {"grant_id": grant.pk, **payload, **extra},
+        content_type="application/json",
+    )
 
 
 def test_dashboard_permissions_enforce_role_mfa_and_tenant_scope():
@@ -57,18 +67,28 @@ def test_dashboard_permissions_enforce_role_mfa_and_tenant_scope():
     support_grant.save(update_fields=["support"])
     assert support_only.get(REVIEWER_URL, {"grant_id": support_grant.pk}).status_code == 403
 
-    # Platform operator with operations permission can access reviewer dashboard but not owner one.
+    # Platform operator with operations permission is redirected from retired console and denied owner one.
     ops, _, ops_grant = reviewer_client(email="ops@example.test", can_manage=False)
     ops_grant.operations = True
     ops_grant.save(update_fields=["operations"])
-    assert ops.get(REVIEWER_URL, {"grant_id": ops_grant.pk}).status_code == 200
+    ops_page = ops.get(REVIEWER_URL, {"grant_id": ops_grant.pk})
+    assert ops_page.status_code == 302
+    assert ops_page["Location"] == "/admin/promotions"
+    assert "no-store" in ops_page["Cache-Control"]
     assert ops.get(OWNER_URL, {"grant_id": ops_grant.pk}).status_code == 403
 
     owner_a, _, grant_a = workspace_client(restaurant=alpha)
     owner_b, _, grant_b = workspace_client(restaurant=beta)
     assert owner_a.get(REVIEWER_URL, {"grant_id": grant_a.pk}).status_code == 403
 
-    created = owner_a.post(OWNER_URL, _form(grant_a, offer(), action="create"))
+    # Retired form POST returns 410 with zero DB mutation.
+    retired_create = owner_a.post(OWNER_URL, _form(grant_a, offer(), action="create"))
+    assert retired_create.status_code == 410
+    assert retired_create.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in retired_create["Cache-Control"]
+    assert not Campaign.objects.filter(code="WELCOME10").exists()
+
+    created = _json_post(owner_a, OWNER_BOARD, grant_a, offer(), action="create")
     assert created.status_code == 200
     campaign = Campaign.objects.get(code="WELCOME10")
 
@@ -80,16 +100,15 @@ def test_dashboard_permissions_enforce_role_mfa_and_tenant_scope():
         == 404
     )
     assert (
-        owner_b.post(
-            OWNER_URL,
-            _form(
-                grant_b,
-                {
-                    "action": "submit",
-                    "campaign_id": str(campaign.pk),
-                    "revision": campaign.revision,
-                },
-            ),
+        _json_post(
+            owner_b,
+            OWNER_BOARD,
+            grant_b,
+            {
+                "action": "submit",
+                "campaign_id": str(campaign.pk),
+                "revision": campaign.revision,
+            },
         ).status_code
         == 404
     )
@@ -101,112 +120,104 @@ def test_owner_draft_submit_and_reviewer_approve_pause_resume_lifecycle():
     owner, _, owner_grant = workspace_client(restaurant=alpha)
     reviewer, _, reviewer_grant = reviewer_client()
 
-    # Dashboard shows live promotions disabled by default.
+    # Retired HTML dashboard redirects to Next.js; live promotions remain disabled by default.
     initial = owner.get(OWNER_URL, {"grant_id": owner_grant.pk})
-    assert initial.status_code == 200
-    assert b"disabled" in initial.content.lower()
+    assert initial.status_code == 302
+    assert initial["Location"] == "/workspace/promotions"
     assert promotions_enabled() is False
 
-    # Owner creates a bilingual draft via dashboard form.
-    created = owner.post(
-        OWNER_URL,
-        _form(
-            owner_grant,
-            offer(
-                code="SAVE20",
-                benefit_type="percentage",
-                benefit_value="20.00",
-                benefit_cap="25.00",
-                budget="400.00",
-                platform_funding_percent="30.00",
-                restaurant_funding_percent="70.00",
-                eligible_restaurant_ids=[str(alpha.pk)],
-                eligible_item_ids=[str(item.pk)],
-            ),
-            action="create",
+    # Owner creates a bilingual draft via JSON board API.
+    created = _json_post(
+        owner,
+        OWNER_BOARD,
+        owner_grant,
+        offer(
+            code="SAVE20",
+            benefit_type="percentage",
+            benefit_value="20.00",
+            benefit_cap="25.00",
+            budget="400.00",
+            platform_funding_percent="30.00",
+            restaurant_funding_percent="70.00",
+            eligible_restaurant_ids=[str(alpha.pk)],
+            eligible_item_ids=[str(item.pk)],
         ),
+        action="create",
     )
     assert created.status_code == 200
     campaign = Campaign.objects.get(code="SAVE20")
     assert campaign.status == Campaign.Status.DRAFT
     assert b"SAVE20" in created.content
-    assert b"Shawarma" in created.content
-    assert b"30.00%" in created.content
-    assert b"70.00%" in created.content
+    assert b"30.00" in created.content
+    assert b"70.00" in created.content
 
-    # Invalid save keeps previous draft unchanged and renders 400 error banner.
-    bad_save = owner.post(
-        OWNER_URL,
-        _form(
-            owner_grant,
-            offer(
-                code="SAVE20",
-                platform_funding_percent="30.00",
-                restaurant_funding_percent="60.00",
-            ),
-            action="save",
-            campaign_id=str(campaign.pk),
-            revision=str(campaign.revision),
+    # Invalid save keeps previous draft unchanged and returns 400.
+    bad_save = _json_post(
+        owner,
+        OWNER_BOARD,
+        owner_grant,
+        offer(
+            code="SAVE20",
+            platform_funding_percent="30.00",
+            restaurant_funding_percent="60.00",
         ),
+        action="save",
+        campaign_id=str(campaign.pk),
+        revision=campaign.revision,
     )
     assert bad_save.status_code == 400
-    assert b'role="alert"' in bad_save.content
     campaign.refresh_from_db()
     assert campaign.revision == 1
 
     # Owner submits draft for review.
-    submitted = owner.post(
-        OWNER_URL,
-        _form(
-            owner_grant,
-            {
-                "action": "submit",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-            },
-        ),
+    submitted = _json_post(
+        owner,
+        OWNER_BOARD,
+        owner_grant,
+        {
+            "action": "submit",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+        },
     )
     assert submitted.status_code == 200
     campaign.refresh_from_db()
     assert campaign.status == Campaign.Status.SUBMITTED
 
     # Owner cannot edit while under review.
-    blocked_edit = owner.post(
-        OWNER_URL,
-        _form(
-            owner_grant,
-            offer(code="SAVE20", terms_en="Sneaky bypass"),
-            action="save",
-            campaign_id=str(campaign.pk),
-            revision=str(campaign.revision),
-        ),
+    blocked_edit = _json_post(
+        owner,
+        OWNER_BOARD,
+        owner_grant,
+        offer(code="SAVE20", terms_en="Sneaky bypass"),
+        action="save",
+        campaign_id=str(campaign.pk),
+        revision=campaign.revision,
     )
     assert blocked_edit.status_code == 409
     assert campaign.versions.get().terms_en == "10 off orders over 50"
 
-    # Reviewer sees the submission in queue and detail view.
+    # Retired reviewer HTML routes redirect to Next.js.
     queue = reviewer.get(REVIEWER_URL, {"grant_id": reviewer_grant.pk, "status": "submitted"})
-    assert queue.status_code == 200
-    assert b"SAVE20" in queue.content
+    assert queue.status_code == 302
+    assert queue["Location"] == "/admin/promotions?status=submitted"
     detail = reviewer.get(
         REVIEWER_URL, {"grant_id": reviewer_grant.pk, "campaign_id": str(campaign.pk)}
     )
-    assert detail.status_code == 200
-    assert b"10 off orders over 50" in detail.content
-    assert "خصم ١٠ على الطلبات فوق ٥٠".encode() in detail.content
+    assert detail.status_code == 302
+    assert detail["Location"] == f"/admin/promotions?campaign_id={campaign.pk}"
 
-    # Reviewer approves.
-    approved = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "approve",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-                "reason": "Funding verified",
-            },
-        ),
+    # Reviewer approves via JSON API.
+    approved = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "approve",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+            "reason": "Funding verified",
+        },
     )
     assert approved.status_code == 200
     campaign.refresh_from_db()
@@ -220,17 +231,16 @@ def test_owner_draft_submit_and_reviewer_approve_pause_resume_lifecycle():
         assert list(live_campaigns(restaurant=alpha, item=item)) == [campaign]
 
     # Reviewer pauses.
-    paused = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "pause",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-                "reason": "Temporary hold",
-            },
-        ),
+    paused = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "pause",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+            "reason": "Temporary hold",
+        },
     )
     assert paused.status_code == 200
     campaign.refresh_from_db()
@@ -239,17 +249,16 @@ def test_owner_draft_submit_and_reviewer_approve_pause_resume_lifecycle():
         assert list(live_campaigns(restaurant=alpha)) == []
 
     # Reviewer resumes active non-expired campaign.
-    resumed = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "resume",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-                "reason": "Hold cleared",
-            },
-        ),
+    resumed = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "resume",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+            "reason": "Hold cleared",
+        },
     )
     assert resumed.status_code == 200
     campaign.refresh_from_db()
@@ -285,33 +294,30 @@ def test_reviewer_reject_requires_reason_and_preserves_prior_approved_version():
     campaign = Campaign.objects.get(pk=body["id"])
 
     # Reject without reason fails with 400.
-    missing_reason = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "reject",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-                "reason": "   ",
-            },
-        ),
+    missing_reason = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "reject",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+            "reason": "   ",
+        },
     )
     assert missing_reason.status_code == 400
-    assert b'role="alert"' in missing_reason.content
 
     # Reject with reason succeeds.
-    rejected = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "reject",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-                "reason": "Terms need clarification",
-            },
-        ),
+    rejected = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "reject",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+            "reason": "Terms need clarification",
+        },
     )
     assert rejected.status_code == 200
     campaign.refresh_from_db()
@@ -336,17 +342,16 @@ def test_reviewer_reject_requires_reason_and_preserves_prior_approved_version():
         revision=saved.json()["revision"],
     )
     assert submitted.status_code == 200
-    approved = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "approve",
-                "campaign_id": str(campaign.pk),
-                "revision": str(submitted.json()["revision"]),
-                "reason": "Looks good",
-            },
-        ),
+    approved = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "approve",
+            "campaign_id": str(campaign.pk),
+            "revision": submitted.json()["revision"],
+            "reason": "Looks good",
+        },
     )
     assert approved.status_code == 200
     campaign.refresh_from_db()
@@ -372,17 +377,16 @@ def test_reviewer_reject_requires_reason_and_preserves_prior_approved_version():
         campaign_id=str(campaign.pk),
         revision=v3_saved.json()["revision"],
     )
-    v3_rej = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "reject",
-                "campaign_id": str(campaign.pk),
-                "revision": str(v3_sub.json()["revision"]),
-                "reason": "Budget too high",
-            },
-        ),
+    v3_rej = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "reject",
+            "campaign_id": str(campaign.pk),
+            "revision": v3_sub.json()["revision"],
+            "reason": "Budget too high",
+        },
     )
     assert v3_rej.status_code == 200
     campaign.refresh_from_db()
@@ -418,26 +422,25 @@ def test_reviewer_cannot_approve_or_resume_expired_offer():
     detail = reviewer.get(
         REVIEWER_URL, {"grant_id": reviewer_grant.pk, "campaign_id": str(campaign.pk)}
     )
-    assert detail.status_code == 200
-    assert b"Expired" in detail.content
+    assert detail.status_code == 302
+    assert detail["Location"] == f"/admin/promotions?campaign_id={campaign.pk}"
 
-    approve_expired = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "approve",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-            },
-        ),
+    approve_expired = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "approve",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+        },
     )
     assert approve_expired.status_code == 400
     campaign.refresh_from_db()
     assert campaign.status == Campaign.Status.SUBMITTED
     assert campaign.active_version_id is None
 
-    # Simulate an expired paused campaign; dashboard omits Resume and POST rejects it.
+    # Simulate an expired paused campaign; JSON API rejects resume.
     version = campaign.versions.get()
     CampaignVersion.objects.filter(pk=version.pk).update(status=CampaignVersion.Status.APPROVED)
     campaign.active_version = version
@@ -447,19 +450,17 @@ def test_reviewer_cannot_approve_or_resume_expired_offer():
     paused_detail = reviewer.get(
         REVIEWER_URL, {"grant_id": reviewer_grant.pk, "campaign_id": str(campaign.pk)}
     )
-    assert paused_detail.status_code == 200
-    assert b'value="resume"' not in paused_detail.content
+    assert paused_detail.status_code == 302
 
-    resume_expired = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "resume",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision),
-            },
-        ),
+    resume_expired = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "resume",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision,
+        },
     )
     assert resume_expired.status_code == 400
     campaign.refresh_from_db()
@@ -472,9 +473,9 @@ def test_arabic_dashboard_renders_rtl():
     alpha = make_restaurant("alpha")
     owner, _, owner_grant = workspace_client(restaurant=alpha, language="ar")
     response = owner.get(OWNER_URL, {"grant_id": owner_grant.pk})
-    assert response.status_code == 200
-    assert b'dir="rtl"' in response.content
-    assert "العروض الترويجية".encode() in response.content
+    assert response.status_code == 302
+    assert response["Location"] == "/workspace/promotions"
+    assert "no-store" in response["Cache-Control"]
 
 
 def test_reviewer_stale_revision_is_rejected_without_state_change():
@@ -495,19 +496,17 @@ def test_reviewer_stale_revision_is_rejected_without_state_change():
     assert submitted.status_code == 200
     campaign = Campaign.objects.get(pk=body["id"])
 
-    stale = reviewer.post(
-        REVIEWER_URL,
-        _form(
-            reviewer_grant,
-            {
-                "action": "approve",
-                "campaign_id": str(campaign.pk),
-                "revision": str(campaign.revision - 1),
-            },
-        ),
+    stale = _json_post(
+        reviewer,
+        REVIEWER_BOARD,
+        reviewer_grant,
+        {
+            "action": "approve",
+            "campaign_id": str(campaign.pk),
+            "revision": campaign.revision - 1,
+        },
     )
     assert stale.status_code == 409
-    assert b'role="alert"' in stale.content
     campaign.refresh_from_db()
     assert campaign.status == Campaign.Status.SUBMITTED
     assert campaign.active_version_id is None

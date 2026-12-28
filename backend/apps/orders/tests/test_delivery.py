@@ -13,7 +13,7 @@ from apps.orders.models import DeliveryProof, OrderEvent
 from apps.orders.tests import test_pickup
 from apps.orders.tests.test_expiry_and_console import (
     CUSTOMER_ORDERS_URL,
-    ORDERS_CONSOLE_URL,
+    ORDER_ACTIONS_URL,
     _platform_cookie_client,
 )
 from apps.orders.tests.test_offers import driver, inbox
@@ -164,11 +164,26 @@ def test_documented_operations_waiver_only(dispatch, assigned, picked_up):
         "amount": "30.25",
         "reason": "Approved service adjustment",
     }
-    assert support.post(ORDERS_CONSOLE_URL, dict(data, grant_id=other.pk)).status_code == 403
-    assert ops.post(ORDERS_CONSOLE_URL, dict(data, reason=" ")).status_code == 400
-    assert ops.post(ORDERS_CONSOLE_URL, dict(data, amount="36")).status_code == 400
-    assert ops.post(ORDERS_CONSOLE_URL, data).status_code == 200
-    assert ops.post(ORDERS_CONSOLE_URL, data).status_code == 409
+    assert (
+        support.post(
+            ORDER_ACTIONS_URL, dict(data, grant_id=other.pk), content_type="application/json"
+        ).status_code
+        == 403
+    )
+    assert (
+        ops.post(
+            ORDER_ACTIONS_URL, dict(data, reason=" "), content_type="application/json"
+        ).status_code
+        == 400
+    )
+    assert (
+        ops.post(
+            ORDER_ACTIONS_URL, dict(data, amount="36"), content_type="application/json"
+        ).status_code
+        == 400
+    )
+    assert ops.post(ORDER_ACTIONS_URL, data, content_type="application/json").status_code == 200
+    assert ops.post(ORDER_ACTIONS_URL, data, content_type="application/json").status_code == 409
     assert (
         trip.cash_exception.authorized_by == actor and trip.cash_exception.reason == data["reason"]
     )
@@ -216,7 +231,9 @@ def test_racing_http_proofs_and_operations(dispatch, assigned, picked_up, compet
                     data["after_pickup"] = "yes"
                 else:
                     data["amount"] = "30.00"
-                return ops.post(ORDERS_CONSOLE_URL, data).status_code
+                return ops.post(
+                    ORDER_ACTIONS_URL, data, content_type="application/json"
+                ).status_code
             (rider, client), key = assigned
             device = rider, Client(**client.defaults)
             return deliver(device, key, picked_up, cash_collected="35.00").status_code

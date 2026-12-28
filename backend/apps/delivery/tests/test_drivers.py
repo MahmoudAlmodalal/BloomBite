@@ -12,7 +12,8 @@ from apps.catalog.models import Restaurant
 from ..models import Driver
 
 pytestmark = pytest.mark.django_db
-ROSTER = "/api/v1/staff/console/drivers"
+ROSTER = "/api/v1/staff/drivers"
+LEGACY_ROSTER = "/api/v1/staff/console/drivers"
 SHIFT = "/api/v1/delivery/driver"
 
 
@@ -40,9 +41,13 @@ def action(admin, driver, fleet="platform", action="approve"):
         "grant_id": admin,
         "driver_id": driver.pk,
         "revision": driver.revision,
-        "fleet": fleet,
+        "fleet": str(fleet),
         "action": action,
     }
+
+
+def _roster_post(client, payload):
+    return client.post(ROSTER, payload, content_type="application/json")
 
 
 def sign_in(device, driver):
@@ -59,31 +64,41 @@ def test_pending_role_and_unauthorized_operators(client, driver, cafe):
     assert post(client, "workspace/select", grant_id=driver.pk).status_code == 403
     assert client.get(SHIFT, {"grant_id": driver.pk}).status_code == 403
     assert post(client, "delivery/driver", grant_id=driver.pk, available=True).status_code == 403
-    assert client.post(ROSTER, action(driver.pk, driver)).status_code == 403
+    assert _roster_post(client, action(driver.pk, driver)).status_code == 403
 
     owner = employee("owner@example.org", "restaurant", restaurant=cafe, member_role="owner")
     grant = login(client, owner.email)["grants"][0]
     post(client, "workspace/select", grant_id=grant["id"])
-    assert client.post(ROSTER, action(grant["id"], driver, cafe.pk)).status_code == 403
+    assert _roster_post(client, action(grant["id"], driver, cafe.pk)).status_code == 403
     staff = admin_login(client, can_manage=False).grants.get()
     assert client.get(ROSTER).status_code == 403
-    assert client.post(ROSTER, action(staff.pk, driver)).status_code == 403
+    assert client.get(LEGACY_ROSTER).status_code == 403
+    assert _roster_post(client, action(staff.pk, driver)).status_code == 403
     assert not Driver.objects.exists()
 
 
 def test_roster_permissions_scope_and_conflicts(client, admin, driver, cafe):
+    legacy = client.get(LEGACY_ROSTER, {"fleet": "pending"})
+    assert legacy.status_code == 302
+    assert legacy["Location"] == "/admin/drivers?fleet=pending"
+    retired = client.post(LEGACY_ROSTER, action(admin, driver, cafe.pk))
+    assert retired.status_code == 410
+    assert retired.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in retired.headers["Cache-Control"]
+
     assert driver.user.email in client.get(ROSTER, {"fleet": "pending"}).content.decode()
     change = action(admin, driver, cafe.pk)
-    assert client.post(ROSTER, {**change, "grant_id": driver.pk}).status_code == 403
-    assert client.post(ROSTER, {**change, "driver_id": admin}).status_code == 400
-    assert client.post(ROSTER, {**change, "fleet": "invalid"}).status_code == 400
-    assert client.post(ROSTER, {**change, "available": True}).status_code == 400
-    assert client.post(ROSTER, change).status_code == 200
-    assert client.post(ROSTER, change).status_code == 409
+    assert _roster_post(client, {**change, "grant_id": driver.pk}).status_code == 403
+    assert _roster_post(client, {**change, "driver_id": admin}).status_code == 400
+    assert _roster_post(client, {**change, "fleet": "invalid"}).status_code == 400
+    assert _roster_post(client, {**change, "available": True}).status_code == 400
+    assert _roster_post(client, change).status_code == 200
+    assert _roster_post(client, change).status_code == 409
     assert driver.user.email not in client.get(ROSTER, {"fleet": "platform"}).content.decode()
-    html = client.get(ROSTER, {"fleet": cafe.pk}).content.decode()
-    assert driver.user.email in html and f'value="{cafe.pk}" selected' in html
-    assert "Approved · Unavailable" in html
+    cafe_roster = client.get(ROSTER, {"fleet": str(cafe.pk)}).json()
+    assert [item["email"] for item in cafe_roster["items"]] == [driver.user.email]
+    assert cafe_roster["items"][0]["approved"] is True
+    assert cafe_roster["items"][0]["available"] is False
     event = OperatorEvent.objects.get(action="driver_approve")
     assert event.restaurant_id == cafe.pk and event.target_user_id == driver.user_id
     assert event.before == {"state": "pending"}
@@ -94,7 +109,7 @@ def test_availability_reconnect_switches_and_suspension(
     client, admin, driver, cafe, settings, merchant
 ):
     fleet = cafe.pk if merchant else "platform"
-    assert client.post(ROSTER, action(admin, driver, fleet)).status_code == 200
+    assert _roster_post(client, action(admin, driver, fleet)).status_code == 200
     device = Client()
     assert sign_in(device, driver).json()["grant_id"] == driver.pk
     scope = {"grant_id": driver.pk}
@@ -127,14 +142,14 @@ def test_availability_reconnect_switches_and_suspension(
     assert not device.get(SHIFT, scope).json()["available"]
     assert post(device, "delivery/driver", **scope, available=True).json()["eligible"]
 
-    assert client.post(ROSTER, action(admin, driver, fleet, "suspend")).status_code == 200
+    assert _roster_post(client, action(admin, driver, fleet, "suspend")).status_code == 200
     assert not Driver.objects.eligible_for(current["mode"], cafe.pk).exists()
     assert device.get(SHIFT, scope).status_code == 401
     assert post(native, "delivery/driver", **scope, available=True).status_code == 401
     assert sign_in(Client(), driver).status_code == 403
     login(device, driver.user.email)
     assert post(device, "workspace/select", grant_id=driver.pk).status_code == 403
-    assert client.post(ROSTER, action(admin, driver, fleet)).status_code == 200
+    assert _roster_post(client, action(admin, driver, fleet)).status_code == 200
     assert native.get(SHIFT, scope).status_code == 401
     assert sign_in(device, driver).status_code == 200
     assert not device.get(SHIFT, scope).json()["available"]
@@ -146,11 +161,11 @@ def test_reassignment_revokes_driver_only(client, admin, driver, cafe, settings)
     customer = Client()
     login(customer, driver.user.email)
     assert customer.get(SHIFT, {"grant_id": driver.pk}).status_code == 403
-    assert client.post(ROSTER, action(admin, driver)).status_code == 200
+    assert _roster_post(client, action(admin, driver)).status_code == 200
     device = Client()
     sign_in(device, driver)
     assert post(device, "delivery/driver", grant_id=driver.pk, available=True).json()["eligible"]
-    assert client.post(ROSTER, action(admin, driver, cafe.pk)).status_code == 200
+    assert _roster_post(client, action(admin, driver, cafe.pk)).status_code == 200
     assert device.get(SHIFT, {"grant_id": driver.pk}).status_code == 401
     assert customer.get("/api/v1/auth/session").status_code == 200
     assert not Driver.objects.eligible_for("platform", cafe.pk).exists()
@@ -160,7 +175,7 @@ def test_reassignment_revokes_driver_only(client, admin, driver, cafe, settings)
 @pytest.mark.django_db(transaction=True)
 def test_suspension_cannot_be_undone_by_in_flight_availability(client, admin, driver, settings):
     settings.PLATFORM_DRIVERS_ENABLED = True
-    assert client.post(ROSTER, action(admin, driver)).status_code == 200
+    assert _roster_post(client, action(admin, driver)).status_code == 200
     device = Client()
     assert sign_in(device, driver).status_code == 200
     suspend = action(admin, driver, action="suspend")
@@ -170,7 +185,7 @@ def test_suspension_cannot_be_undone_by_in_flight_availability(client, admin, dr
         try:
             start.wait(timeout=10)
             if suspending:
-                return client.post(ROSTER, suspend).status_code
+                return _roster_post(client, suspend).status_code
             return post(device, "delivery/driver", grant_id=driver.pk, available=True).status_code
         finally:
             connections.close_all()
@@ -180,7 +195,7 @@ def test_suspension_cannot_be_undone_by_in_flight_availability(client, admin, dr
     assert availability in (200, 401, 403, 409)
     # A serialization conflict requires a fresh transaction before claiming success.
     if suspension == 409:
-        suspension = client.post(ROSTER, suspend).status_code
+        suspension = _roster_post(client, suspend).status_code
     assert suspension == 200
     assert not Driver.objects.eligible_for("platform", None).exists()
     assert not Driver.objects.get(grant=driver).available

@@ -8,7 +8,6 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from apps.accounts.console import render_console
 from apps.accounts.core import endpoint, error, require_scope
 from apps.accounts.rollout import maybe_redirect_console
 from apps.catalog.selectors.restaurants import published_items, visible_restaurants
@@ -249,20 +248,17 @@ def banner_console(request):
     if denied is not None:
         return denied
 
+    if request.method == "POST":
+        response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+        response["Cache-Control"] = "no-store"
+        return response
+
     redirect = maybe_redirect_console(request, "promotions", "/admin/banners")
     if redirect is not None:
         return redirect
-    status_code = 200
-    saved = None
-    error_code = None
-    if request.method == "POST":
-        try:
-            saved = _apply_banner_action(request)
-        except _BannerError as exc:
-            error_code = exc.code
-            status_code = exc.status
-
-    return _banner_response(request, saved, error_code, status_code)
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @endpoint(method=("GET", "POST"), access="platform", json_csrf=True)
@@ -339,22 +335,6 @@ def _banner_response(request, saved=None, error_code=None, status_code=200, *, a
                 ],
             }
         )
-    error_message = ERRORS[error_code][0 if en else 1] if error_code else None
-
-    response = render_console(
-        request,
-        "promotions/banners.html",
-        {
-            "banners": banners,
-            "campaigns": campaigns,
-            "restaurants": restaurants,
-            "items": items,
-            "saved": saved,
-            "error_message": error_message,
-        },
-        status=status_code,
-    )
-    # Allow previewing validated HTTPS banner media without relaxing scripts or frames.
-    csp = response["Content-Security-Policy"]
-    response["Content-Security-Policy"] = f"{csp}; img-src https:"
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
     return response

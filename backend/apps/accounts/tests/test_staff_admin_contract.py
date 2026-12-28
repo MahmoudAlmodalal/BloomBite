@@ -450,7 +450,7 @@ def test_permission_change_revokes_existing_session_updates_nav_and_records_audi
     after_keys = {s["key"] for s in staff_client.get(OVERVIEW).json()["sections"]}
     assert "cases" in after_keys
     assert "ledger" not in after_keys
-    assert staff_client.get("/api/v1/staff/console/support").status_code == 200
+    assert staff_client.get("/api/v1/staff/console/support").status_code == 302
     assert staff_client.get("/api/v1/staff/console/ledger").status_code == 403
 
 

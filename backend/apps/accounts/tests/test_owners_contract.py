@@ -511,17 +511,20 @@ def test_concurrent_owner_removals_leave_one_active_owner():
 
 
 @pytest.mark.django_db
-def test_rollout_fallback_keeps_legacy_post_active():
+def test_rollout_fallback_redirects_and_legacy_post_returns_410():
     listing = _make_restaurant("owners-fallback")
     op, op_grant = _make_operator("ow-fb@example.test", can_manage=True)
     client = _session_client(op, op_grant)
     path = "/api/v1/staff/console"
     response = client.get(path, {"restaurant_id": listing.pk, "legacy": "1"})
-    assert response.status_code == 200
-    assert response["Content-Type"].startswith("text/html")
+    assert response.status_code == 302
+    assert response["Location"] == f"/admin/restaurants/{listing.pk}"
+    assert "no-store" in response["Cache-Control"]
     response = client.post(path, {
         "restaurant_id": listing.pk, "grant_id": op_grant.pk,
         "action": "invite_owner", "email": "legacy-owner@example.test",
     })
-    assert response.status_code == 200
+    assert response.status_code == 410
+    assert response.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in response["Cache-Control"]
     assert "Location" not in response

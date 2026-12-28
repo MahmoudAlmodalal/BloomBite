@@ -43,14 +43,26 @@ def test_hosted_link_redirects_after_validation_and_keeps_legacy_fallback(placed
     )
     assert "no-store" in redirect["Cache-Control"]
     assert "private" in redirect["Cache-Control"]
-    assert b"Payment simulator" in client.get(url + "?legacy=1").content
-    assert client.post(url, {"action": "timeout"}).status_code == 200
+    legacy_get = client.get(url + "?legacy=1")
+    assert legacy_get.status_code == 410
+    assert legacy_get.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in legacy_get["Cache-Control"]
+    legacy_post = client.post(url, {"action": "timeout"})
+    assert legacy_post.status_code == 410
+    assert legacy_post.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in legacy_post["Cache-Control"]
     settings.CSRF_TRUSTED_ORIGINS = ["https://*.example.test"]
-    assert b"Payment simulator" in client.get(url).content
+    wildcard = client.get(url)
+    assert wildcard.status_code == 410
+    assert wildcard.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in wildcard["Cache-Control"]
     proxied = client.get(url + "?lang=x&theme=dark", HTTP_X_BLOOMBITE_PROXY="web")
     assert proxied["Location"] == f"/payments/simulator/{attempt}?theme=dark"
     settings.DASHBOARD_ROLLOUT_GROUPS = ""
-    assert b"Payment simulator" in client.get(url).content
+    disabled = client.get(url)
+    assert disabled.status_code == 410
+    assert disabled.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in disabled["Cache-Control"]
     assert client.get(url + "/session").status_code == 404
 
 

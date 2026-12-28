@@ -17,7 +17,7 @@ from apps.finance.tests.fixtures import (
 )
 
 DISPATCH_MERCHANT_URL = "/api/v1/workspace/dispatch"
-DISPATCH_PLATFORM_URL = "/api/v1/staff/console/dispatch"
+DISPATCH_PLATFORM_URL = "/api/v1/staff/dispatch"
 KITCHEN_ORDERS_URL = "/api/v1/workspace/orders"
 DRIVER_INBOX_URL = "/api/v1/delivery/driver"
 DRIVER_OFFERS_URL = "/api/v1/delivery/offers"
@@ -248,7 +248,11 @@ def deliver_order_via_http(
         coupon_code=coupon_code,
     )
     if payment_method in ("electronic", "apple_pay"):
-        paid = Client().post(order["payment_url"], {"action": "approve"})
+        paid = Client().post(
+            order["payment_url"] + "/session",
+            {"action": "approve"},
+            content_type="application/json",
+        )
         assert paid.status_code == 200, paid.content
 
     accepted = post_json(
@@ -265,13 +269,9 @@ def deliver_order_via_http(
         else disp_client.get(dispatch_url, {"grant_id": disp_grant.pk})
     )
     assert trips.status_code == 200, trips.content
-    if mode == "platform":
-        panel = trips.content.decode().split(order["reference"], 1)[1]
-        trip_id = panel.split('name="trip_id" value="', 1)[1].split('"', 1)[0]
-    else:
-        trip_id = next(
-            row["id"] for row in trips.json()["trips"] if row["reference"] == order["reference"]
-        )
+    trip_id = next(
+        row["id"] for row in trips.json()["trips"] if row["reference"] == order["reference"]
+    )
 
     offered = post_json(
         disp_client,

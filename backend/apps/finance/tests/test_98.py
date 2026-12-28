@@ -142,8 +142,9 @@ def _import_provider(recon, grant, order_ref, *, currency="ILS", status="settled
 def _issue_refund(
     finance, grant, order_ref, amount, *, claim, reason="Partial return", evidence="RF-98"
 ):
-    resp = finance.post(
-        REFUNDS_URL,
+    resp = post_json(
+        finance,
+        "/api/v1/staff/refunds/issue",
         {
             "grant_id": grant.pk,
             "reference": order_ref,
@@ -669,7 +670,7 @@ def test_order_drilldown_payment_history_privacy_and_cross_restaurant_denial(
         response = owner.get(
             STATEMENTS_URL, {"grant_id": owner_grant.pk, "order_id": order_id, "format": fmt}
         )
-        assert response.status_code == 200
+        assert response.status_code == (302 if fmt == "html" else 200)
         for private in (b"RF-98-ITEM", b"RF-ITEM-1", b"Item unavailable", b"EVD-ILS"):
             assert private not in response.content
 
@@ -938,44 +939,24 @@ def test_bilingual_html_statement_drilldown_and_query_validation(settings, seede
         resp = owner_en.get(STATEMENTS_URL, params)
         assert resp.status_code == 400, (params, resp.status_code)
 
-    # English HTML statement view
+    # English HTML statement view redirects unconditionally after retirement.
     html_en = owner_en.get(STATEMENTS_URL, base_en)
-    assert html_en.status_code == 200, html_en.content
-    assert html_en["Content-Type"].startswith("text/html")
+    assert html_en.status_code == 302, html_en.content
+    assert html_en["Location"].startswith("/workspace/statements")
     assert "no-store" in html_en["Cache-Control"]
-    assert "default-src 'none'" in html_en["Content-Security-Policy"]
-    assert html_en["X-Frame-Options"] == "DENY"
-    body_en = html_en.content.decode()
-    assert 'lang="en" dir="ltr"' in body_en
-    assert "Restaurant statement" in body_en
-    assert "[start, end)" in body_en
-    assert "UTC" in body_en
-    assert "100.00" in body_en
-    assert "10.00" in body_en
-    assert "90.00" in body_en
-    assert order_ref in body_en
-    assert "format=csv" in body_en
-    assert "format=json" in body_en
-    assert f"order_id={order_id}" in body_en
+    assert "start=" in html_en["Location"] and "end=" in html_en["Location"]
+    assert "currency=ILS" in html_en["Location"]
 
-    # Arabic HTML statement view
+    # Arabic HTML statement view redirects to the same Next.js route.
     html_ar = owner_ar.get(
         STATEMENTS_URL,
         {"grant_id": ar_grant.pk, "start": start_date, "end": end_date, "currency": "ILS"},
     )
-    assert html_ar.status_code == 200, html_ar.content
-    body_ar = html_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "كشف حساب المطعم" in body_ar
-    assert order_ref in body_ar
+    assert html_ar.status_code == 302, html_ar.content
+    assert html_ar["Location"].startswith("/workspace/statements")
 
-    # English HTML drill-down view
+    # English HTML drill-down view redirects with order_id preserved.
     detail_en = owner_en.get(STATEMENTS_URL, {"grant_id": en_grant.pk, "order_id": order_id})
-    assert detail_en.status_code == 200, detail_en.content
-    assert detail_en["Content-Type"].startswith("text/html")
-    detail_body = detail_en.content.decode()
-    assert order_ref in detail_body
-    assert "Payment history" in detail_body
-    assert "Order timeline" in detail_body
-    assert "format=csv" in detail_body
-    assert "format=json" in detail_body
+    assert detail_en.status_code == 302, detail_en.content
+    assert detail_en["Location"] == f"/workspace/statements?order_id={order_id}"
+    assert "no-store" in detail_en["Cache-Control"]

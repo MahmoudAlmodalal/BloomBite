@@ -207,18 +207,14 @@ def test_access_mfa_native_query_validation_and_bilingual_empty_state(seeded):
         assert prep_en.get(BATCHES_URL, params).status_code == 400, params
 
     html_en = prep_en.get(BATCHES_URL)
-    assert html_en.status_code == 200
+    assert html_en.status_code == 302
+    assert html_en["Location"] == "/admin/finance/settlements/batches"
     assert "no-store" in html_en["Cache-Control"]
-    assert "default-src 'none'" in html_en["Content-Security-Policy"]
-    body_en = html_en.content.decode()
-    assert 'lang="en" dir="ltr"' in body_en
-    assert "Settlement batches" in body_en
 
     html_ar = prep_ar.get(BATCHES_URL)
-    assert html_ar.status_code == 200
-    body_ar = html_ar.content.decode()
-    assert 'lang="ar" dir="rtl"' in body_ar
-    assert "دفعات التسوية" in body_ar
+    assert html_ar.status_code == 302
+    assert html_ar["Location"] == "/admin/finance/settlements/batches"
+    assert "no-store" in html_ar["Cache-Control"]
 
     empty_json = rev_en.get(BATCHES_URL, {"format": "json", "start": start, "end": end})
     assert empty_json.status_code == 200
@@ -836,19 +832,26 @@ def verified_cash_sale(settings, seeded):
 
 def test_html_preparation_review_and_overlap(verified_cash_sale):
     prep, payload, _, _, reference = verified_cash_sale
-    preview = prep.get(BATCHES_URL).content.decode()
-    assert reference in preview and 'value="prepare"' in preview
-    created = prep.post(BATCHES_URL, payload)
+    preview = prep.get(BATCHES_URL)
+    assert preview.status_code == 302
+    assert preview["Location"] == "/admin/finance/settlements/batches"
+    assert "no-store" in preview["Cache-Control"]
+    retired = prep.post(BATCHES_URL, payload)
+    assert retired.status_code == 410
+    assert retired.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in retired["Cache-Control"]
+    created = post_json(prep, BATCHES_URL, payload)
     assert created.status_code == 201
-    assert "90.00" in created.content.decode()
+    assert created.json()["batch"]["total_amount"] == "90.00"
     batch = prep.get(BATCHES_URL, {"format": "json"}).json()["batches"][0]
     overlap = {**payload, "start": (timezone.now().date() - timedelta(days=1)).isoformat()}
     assert post_json(prep, BATCHES_URL, overlap).status_code == 409
     reviewer, _, grant = _review_client(language="ar")
-    details = reviewer.get(BATCHES_URL, {"batch_id": batch["id"]}).content.decode()
-    assert reference in details and 'value="approve"' in details and 'value="return"' in details
-    assert 'value="prepare"' not in details
-    response = reviewer.post(
+    details = reviewer.get(BATCHES_URL, {"batch_id": batch["id"]})
+    assert details.status_code == 302
+    assert details["Location"] == f"/admin/finance/settlements/batches?batch_id={batch['id']}"
+    response = post_json(
+        reviewer,
         BATCHES_URL,
         {
             "grant_id": grant.pk,
@@ -867,10 +870,11 @@ def test_late_pending_and_completed_refund_block_stale_approval(verified_cash_sa
     batch = post_json(prep, BATCHES_URL, payload).json()["batch"]
     reviewer, _, rev = _review_client()
     approve = {"grant_id": rev.pk, "action": "approve", "batch_id": batch["id"], "revision": 1}
-    cash = "/api/v1/staff/console/cash-reimbursements"
+    cash = "/api/v1/staff/cash-reimbursements/actions"
     claim = {"grant_id": grant.pk, "claim": "LATE-99", "evidence": "Receipt 99"}
     assert (
-        finance.post(
+        post_json(
+            finance,
             cash,
             {
                 **claim,
@@ -885,7 +889,7 @@ def test_late_pending_and_completed_refund_block_stale_approval(verified_cash_sa
     pending = post_json(reviewer, BATCHES_URL, approve)
     assert pending.status_code == 409
     assert pending.json()["error"] == "unresolved_refund"
-    assert finance.post(cash, {**claim, "action": "complete", "revision": 1}).status_code == 200
+    assert post_json(finance, cash, {**claim, "action": "complete", "revision": 1}).status_code == 200
     stale = post_json(reviewer, BATCHES_URL, approve)
     assert stale.status_code == 409
     assert stale.json()["recheck"]["missing_negative_entries"][0]["amount"] == "-18.00"

@@ -15,7 +15,8 @@ from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.catalog.models import Restaurant
 from apps.delivery.models import Driver
 from apps.orders.models import DeliveryProof, Order, Trip, TripOffer
@@ -1376,23 +1377,12 @@ def _render_response(
             request.login_session.grant.settlement_review
             and request.identity.pk not in (selected["prepared_by_id"], selected["submitted_by_id"])
         )
-    return render_console(
-        request,
-        "finance/batches.html",
-        {
-            **payload,
-            "error": _ERROR_LABELS.get(error_code, _ERROR_LABELS["invalid"])[locale]
-            if error_code
-            else None,
-            "notice": notice,
-            "json_query": _page_query(
-                filters, format="json", batch_id=filters["batch_id"], page=page.number
-            ),
-            "previous_query": _page_query(filters, page=page.number - 1),
-            "next_query": _page_query(filters, page=page.number + 1),
-        },
-        status=status,
-    )
+    redirect = redirect_product_page(request, "finance/batches.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 _ACTIONS = {
@@ -1415,6 +1405,15 @@ def batches_console(request):
                 return denial
             return core.error("invalid", 400)
         cap, handler, notice = spec
+        if not _wants_json(request, filters):
+            denial = console_denial(request, cap)
+            if denial is not None:
+                return denial
+            if err is not None:
+                return core.error(err, 400)
+            response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+            response["Cache-Control"] = "no-store"
+            return response
         try:
             with transaction.atomic():
                 denial = console_denial(request, cap)

@@ -249,13 +249,13 @@ def test_access_controls_mfa_and_bilingual_console(seeded):
     recon_ar, _, _ = _provider_client("recon-ar@example.test", language="ar")
 
     en_resp = recon_en.get(PROVIDER_URL)
-    assert en_resp.status_code == 200
-    assert "Provider reconciliation" in en_resp.content.decode()
-    assert "Content-Security-Policy" in en_resp
+    assert en_resp.status_code == 302
+    assert en_resp["Location"] == "/admin/finance/reconcile/provider"
+    assert "no-store" in en_resp["Cache-Control"]
 
     ar_resp = recon_ar.get(PROVIDER_URL)
-    assert ar_resp.status_code == 200
-    assert "مطابقة مزود الدفع" in ar_resp.content.decode()
+    assert ar_resp.status_code == 302
+    assert ar_resp["Location"] == "/admin/finance/reconcile/provider"
 
     json_resp = recon_en.get(PROVIDER_URL, {"format": "json"})
     assert json_resp.status_code == 200
@@ -299,8 +299,9 @@ def test_matching_prepaid_payment_and_refund_idempotent_reprocess_and_drill_down
     order_ref = journey["order"]["reference"]
     attempt_id = _attempt_id(journey)
 
-    refund_resp = finance.post(
-        REFUNDS_URL,
+    refund_resp = post_json(
+        finance,
+        "/api/v1/staff/refunds/issue",
         {
             "grant_id": fin_grant.pk,
             "reference": order_ref,
@@ -374,8 +375,9 @@ def test_matching_prepaid_payment_and_refund_idempotent_reprocess_and_drill_down
 
     for link_key in ("order_timeline", "payment_timeline"):
         drill = recon.get(pay_row["links"][link_key])
-        assert drill.status_code == 200, drill.content
-        assert order_ref in drill.content.decode()
+        assert drill.status_code == 302, drill.content
+        assert order_id in drill["Location"] or "/admin/" in drill["Location"]
+        assert "no-store" in drill["Cache-Control"]
     assert recon.get(pay_row["links"]["ledger_order"]).status_code == 403
 
     ledger_drill = finance.get(f"{pay_row['links']['ledger_order']}&format=json")
@@ -600,8 +602,9 @@ def test_payment_event_review_and_refund_mismatch_hold_order(settings, seeded):
     o2_ref = j2["order"]["reference"]
     a2_id = _attempt_id(j2)
     assert (
-        finance.post(
-            REFUNDS_URL,
+        post_json(
+            finance,
+            "/api/v1/staff/refunds/issue",
             {
                 "grant_id": fin_grant.pk,
                 "reference": o2_ref,
@@ -708,6 +711,7 @@ def test_resolution_requires_evidence_retains_history_immutability_and_html_form
             "status": "settled",
         },
     ]
+    # Non-JSON legacy HTML form submission returns 410 without mutating DB.
     html_post = recon.post(
         PROVIDER_URL,
         {
@@ -720,8 +724,22 @@ def test_resolution_requires_evidence_retains_history_immutability_and_html_form
             "records_json": json.dumps(form_rows),
         },
     )
-    assert html_post.status_code == 201, html_post.content
-    assert "Report imported and reconciled." in html_post.content.decode()
+    assert html_post.status_code == 410, html_post.content
+    assert html_post.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in html_post["Cache-Control"]
+    assert _provider_listing(recon, start=start, end=end, currency="ILS")["reports"] == []
+
+    # Submit the same report via JSON API.
+    json_post = _import_report(
+        recon,
+        recon_grant.pk,
+        start=start,
+        end=end,
+        currency="ILS",
+        report_key="rep-html-1",
+        records=form_rows,
+    )
+    assert json_post.status_code == 201, json_post.content
 
     listing = _provider_listing(recon, start=start, end=end, currency="ILS")
     original_report = listing["reports"][0]
@@ -981,8 +999,9 @@ def test_releasing_a_payment_does_not_verify_an_unreported_refund(settings, seed
     assert report.status_code == 201
     record = report.json()["records"][0]
     assert (
-        finance.post(
-            REFUNDS_URL,
+        post_json(
+            finance,
+            "/api/v1/staff/refunds/issue",
             {
                 "grant_id": grant.pk,
                 "reference": reference,

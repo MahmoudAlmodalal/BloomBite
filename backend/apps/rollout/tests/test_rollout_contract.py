@@ -208,10 +208,10 @@ def test_active_capture_and_refund_reconcile_while_all_intake_paused(
     placed = post(web, test_placement.ORDERS, **payment).json()
     url = placed["payment_url"]
     receipt = f"{test_placement.ORDERS}/{placed['id']}"
-    assert Client().post(url, {"action": "delay"}).status_code == 200
+    assert Client().post(url + "/session", {"action": "delay"}, content_type="application/json").status_code == 200
     settings.PILOT_APPROVED = True
     assert change(operator).status_code == 200
-    assert Client().post(url, {"action": "approve"}).status_code == 404
+    assert Client().post(url + "/session", {"action": "approve"}, content_type="application/json").status_code == 404
     assert test_hosted.callback(url).status_code == 200
     assert phone.get(receipt).json()["payment_status"] == "paid"
     settings.SIMULATOR_REFUND_OUTCOME = "timeout"

@@ -16,7 +16,8 @@ from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.catalog.models import Restaurant
 from apps.orders.models import (
     DeliveryProof,
@@ -1106,33 +1107,12 @@ def _performance(request, *, dashboard):
         hr = order_detail["order"]["hold_reason"]
         order_detail["hold_label"] = _HOLD_LABELS.get(hr, (hr, hr))[locale] if hr else ""
 
-    return render_console(
-        request,
-        "finance/performance.html",
-        {
-            "filters": filters,
-            "form_start": filters["start"] or start.isoformat(),
-            "form_end": filters["end"] or end.isoformat(),
-            "period": payload["period"],
-            "rows": rows,
-            "totals_rows": totals_rows,
-            "exceptions": exceptions,
-            "restaurant_detail": payload.get("restaurant_detail"),
-            "order_detail": order_detail,
-            "json_url": _build_query_url(
-                start,
-                end,
-                currency=filters["currency"],
-                restaurant_id=filters["restaurant_uuid"],
-                order_id=filters["order_uuid"],
-                fmt="json",
-            )
-            + (
-                f"&{urlencode({'reference': filters['reference']})}" if filters["reference"] else ""
-            ),
-            "all_restaurants_url": _build_query_url(start, end, currency=filters["currency"]),
-        },
-    )
+    redirect = redirect_product_page(request, "finance/performance.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 urlpatterns = [

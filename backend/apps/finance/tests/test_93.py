@@ -826,20 +826,13 @@ def test_fee_allocation_and_basis_through_checkout_http(
 
 
 def test_staff_html_terms_console_supports_workflow_bilingual_and_csrf(seeded):
-    from apps.delivery.tests.test_coverage import area
-    from apps.finance.tests.fixtures import place_order_via_http
-
     finance, _, grant = finance_staff_client(language="en")
     page = finance.get(TERMS_CONSOLE_URL)
-    assert page.status_code == 200
-    assert "text/html" in page["Content-Type"]
-    assert "DENY" == page["X-Frame-Options"]
+    assert page.status_code == 302
+    assert page["Location"] == "/admin/finance/terms"
     assert "no-store" in page["Cache-Control"]
-    assert "nonce-" in page["Content-Security-Policy"]
-    html = page.content.decode()
-    assert "Commercial terms" in html
-    assert str(seeded.pk) in html
 
+    # Non-JSON legacy HTML form writes return 410 without mutating DB.
     create_resp = finance.post(
         TERMS_CONSOLE_URL,
         {
@@ -860,86 +853,21 @@ def test_staff_html_terms_console_supports_workflow_bilingual_and_csrf(seeded):
             "reason": "Draft from console",
         },
     )
-    assert create_resp.status_code == 201, create_resp.content
-    assert "EVD-HTML-1" in create_resp.content.decode()
-    terms_id = finance.get(TERMS_LIST_URL, {"restaurant_id": str(seeded.pk)}).json()["terms"][0][
-        "id"
-    ]
+    assert create_resp.status_code == 410, create_resp.content
+    assert create_resp.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in create_resp["Cache-Control"]
+    assert finance.get(TERMS_LIST_URL, {"restaurant_id": str(seeded.pk)}).json()["terms"] == []
 
-    early_approve = finance.post(
-        TERMS_CONSOLE_URL,
-        {
-            "grant_id": grant.pk,
-            "action": "approve",
-            "terms_id": terms_id,
-            "revision": "1",
-            "reason": "Before sign-off",
-        },
-    )
-    assert early_approve.status_code == 409
-    assert "evidence" in early_approve.content.decode().lower()
+    # Query filter is preserved on redirect for both English and Arabic staff.
+    filtered = finance.get(TERMS_CONSOLE_URL, {"reference": "BB-TEST1234"})
+    assert filtered.status_code == 302
+    assert filtered["Location"] == "/admin/finance/terms?reference=BB-TEST1234"
+    assert "no-store" in filtered["Cache-Control"]
 
-    signed = finance.post(
-        TERMS_CONSOLE_URL,
-        {
-            "grant_id": grant.pk,
-            "action": "sign_off",
-            "terms_id": terms_id,
-            "revision": "1",
-            "payout_evidence_ref": "EVD-HTML-1",
-            "payout_evidence_note": "Verified IBAN",
-            "reason": "Sign off in console",
-        },
-    )
-    assert signed.status_code == 200
-    assert "Verified IBAN" in signed.content.decode()
-
-    approved = finance.post(
-        TERMS_CONSOLE_URL,
-        {
-            "grant_id": grant.pk,
-            "action": "approve",
-            "terms_id": terms_id,
-            "revision": "2",
-            "reason": "Approve in console",
-        },
-    )
-    assert approved.status_code == 200
-    approved_html = approved.content.decode()
-    assert "Immutable" in approved_html
-    assert f'name="terms_id" value="{terms_id}"' not in approved_html
-
-    retro = finance.post(
-        TERMS_CONSOLE_URL,
-        {
-            "grant_id": grant.pk,
-            "action": "update",
-            "terms_id": terms_id,
-            "revision": "3",
-            "commission_rate_percent": "5.00",
-            "reason": "Try retroactive edit",
-        },
-    )
-    assert retro.status_code == 409
-    assert "immutable" in retro.content.decode().lower()
-
-    customer, home = _customer_with_address()
-    area(seeded, fee="0.00")
-    item = _make_priced_item(seeded, "100.00")
-    placed = place_order_via_http(customer, seeded, item, address=home, quantity=1)
-    assert placed.status_code == 201
-    ref = placed.json()["reference"]
-
-    filtered = finance.get(TERMS_CONSOLE_URL, {"reference": ref})
-    assert filtered.status_code == 200
-    filtered_html = filtered.content.decode()
-    for text in (ref, "Eligible", "EVD-HTML-1", "10.00", "90.00"):
-        assert text in filtered_html
-
-    # Arabic finance staff sees RTL Arabic console
     ar_finance, _, _ = finance_staff_client("fin-ar@example.test", language="ar")
-    ar_html = ar_finance.get(TERMS_CONSOLE_URL).content.decode()
-    assert 'lang="ar" dir="rtl"' in ar_html
+    ar_redirect = ar_finance.get(TERMS_CONSOLE_URL)
+    assert ar_redirect.status_code == 302
+    assert ar_redirect["Location"] == "/admin/finance/terms"
 
     # Enforced CSRF rejects state-changing POST without token
     csrf_client = Client(enforce_csrf_checks=True)

@@ -135,7 +135,7 @@ def test_maybe_redirect_console_methods_and_content_negotiation():
 
 
 @override_settings(DASHBOARD_ROLLOUT_GROUPS="platform_admin")
-def test_platform_reads_redirect_after_authorization_and_keep_fallback(client, operator):
+def test_platform_reads_redirect_after_authorization_and_retire_legacy_html(client, operator):
     from apps.accounts.models import Grant
 
     Grant.objects.filter(pk=operator).update(support=True)
@@ -150,19 +150,28 @@ def test_platform_reads_redirect_after_authorization_and_keep_fallback(client, o
         assert response.status_code == 302
         assert response["Location"] == destination
         fallback = client.get(path, {"legacy": "1"})
-        assert fallback.status_code == 200
-        assert fallback["Content-Type"].startswith("text/html")
-        assert "Location" not in client.post(path, {"grant_id": operator})
+        assert fallback.status_code == 302
+        assert fallback["Location"] == destination.split("?")[0]
+        retired = client.post(path, {"grant_id": operator})
+        if route == "audit":
+            assert retired.status_code == 405
+        else:
+            assert retired.status_code == 410
+            assert retired.json() == {"error": "legacy_html_retired"}
+        assert "no-store" in retired.headers["Cache-Control"]
+        assert "Location" not in retired
 
 
-def test_default_off_renders_legacy_html(client):
+def test_default_off_still_redirects_retired_html(client):
     admin_login(client)
-    response = client.get(CONSOLE)
-    assert response.status_code == 200
-    assert "text/html" in response.headers["Content-Type"]
-    body = response.content.decode()
-    assert 'dir="rtl"' in body
-    assert 'name="csrfmiddlewaretoken"' in body
+    with override_settings(DASHBOARD_ROLLOUT_GROUPS=""):
+        response = client.get(CONSOLE)
+    assert response.status_code == 302
+    assert response["Location"] == "/admin/restaurants"
+    assert "private" in response.headers["Cache-Control"]
+    assert "no-store" in response.headers["Cache-Control"]
+    vary = {part.strip() for part in response.headers["Vary"].split(",")}
+    assert {"Accept", "Cookie"} <= vary
 
 
 def test_enabled_onboarding_redirects_queue_and_detail_safely(client, operator):
@@ -295,94 +304,65 @@ def test_auth_and_mfa_enforced_before_redirect(client):
 
 def test_json_and_csv_requests_never_redirect(client, operator):
     with override_settings(DASHBOARD_ROLLOUT_GROUPS="onboarding"):
-        json_param = client.get(CONSOLE, {"format": "json"})
-        assert json_param.status_code == 200
-        assert "Location" not in json_param.headers
-
-        csv_param = client.get(CONSOLE, {"format": "csv"})
-        assert csv_param.status_code == 200
-        assert "Location" not in csv_param.headers
-
-        accept_json = client.get(CONSOLE, HTTP_ACCEPT="application/json")
-        assert accept_json.status_code == 200
-        assert "Location" not in accept_json.headers
-
-        accept_json_multi = client.get(CONSOLE, HTTP_ACCEPT="application/json, text/plain, */*")
-        assert accept_json_multi.status_code == 200
-        assert "Location" not in accept_json_multi.headers
+        for response in (
+            client.get(CONSOLE, {"format": "json"}),
+            client.get(CONSOLE, {"format": "csv"}),
+            client.get(CONSOLE, HTTP_ACCEPT="application/json"),
+            client.get(CONSOLE, HTTP_ACCEPT="application/json, text/plain, */*"),
+        ):
+            assert response.status_code == 410
+            assert response.json() == {"error": "legacy_html_retired"}
+            assert "no-store" in response.headers["Cache-Control"]
+            assert "Location" not in response.headers
 
 
-def test_write_then_toggle_reads_once_without_redirect_or_replay(client, operator):
+def test_legacy_writes_return_410_without_mutation_regardless_of_toggle(client, operator):
     session_before = client.get("/api/v1/auth/session").json()
+    restaurant = Restaurant.objects.create(
+        slug="rollout-cafe",
+        name_ar="مقهى الإطلاق",
+        name_en="Rollout Cafe",
+        description_ar="وصف",
+        description_en="Saved once",
+    )
 
-    # Step 1: Create draft while onboarding flag is OFF (legacy mode).
-    with override_settings(DASHBOARD_ROLLOUT_GROUPS=""):
-        created = client.post(
-            CONSOLE,
-            {"action": "create", "slug": "rollout-cafe", "grant_id": operator},
-        )
-        assert created.status_code == 200
-        assert Restaurant.objects.filter(slug="rollout-cafe").count() == 1
-        restaurant = Restaurant.objects.get(slug="rollout-cafe")
+    for groups in ("", "onboarding", ""):
+        with override_settings(DASHBOARD_ROLLOUT_GROUPS=groups):
+            session_now = client.get("/api/v1/auth/session").json()
+            assert session_now["id"] == session_before["id"]
+            assert session_now["grant_id"] == session_before["grant_id"]
 
-    # Step 2: Toggle ON -> GET redirects to Next.js, POST runs normally without redirect/replay.
-    with override_settings(DASHBOARD_ROLLOUT_GROUPS="onboarding"):
-        session_on = client.get("/api/v1/auth/session").json()
-        assert session_on["id"] == session_before["id"]
-        assert session_on["grant_id"] == session_before["grant_id"]
+            created = client.post(
+                CONSOLE,
+                {"action": "create", "slug": "new-rollout-cafe", "grant_id": operator},
+            )
+            assert created.status_code == 410
+            assert created.json() == {"error": "legacy_html_retired"}
+            assert "no-store" in created.headers["Cache-Control"]
+            assert "Location" not in created.headers
+            assert not Restaurant.objects.filter(slug="new-rollout-cafe").exists()
 
-        redirected = client.get(CONSOLE, {"restaurant_id": str(restaurant.pk)})
-        assert redirected.status_code == 302
-        assert redirected["Location"] == f"/admin/restaurants/{restaurant.pk}"
-        assert Restaurant.objects.filter(slug="rollout-cafe").count() == 1
+            saved = client.post(
+                CONSOLE,
+                {
+                    "action": "save",
+                    "grant_id": operator,
+                    "restaurant_id": str(restaurant.pk),
+                    "revision": 1,
+                    "name_ar": "تعديل",
+                    "name_en": "Mutated",
+                },
+            )
+            assert saved.status_code == 410
+            assert saved.json() == {"error": "legacy_html_retired"}
+            assert "Location" not in saved.headers
+            restaurant.refresh_from_db()
+            assert restaurant.name_en == "Rollout Cafe"
 
-        saved = client.post(
-            CONSOLE,
-            {
-                "action": "save",
-                "grant_id": operator,
-                "restaurant_id": str(restaurant.pk),
-                "revision": 1,
-                "name_ar": "مقهى الإطلاق",
-                "name_en": "Rollout Cafe",
-                "description_ar": "وصف",
-                "description_en": "Saved once",
-                "phone": "0123456789",
-                "email": "rollout@example.com",
-            },
-        )
-        assert saved.status_code == 200
-        assert "Location" not in saved.headers
+            detail = client.get(CONSOLE, {"restaurant_id": str(restaurant.pk)})
+            assert detail.status_code == 302
+            assert detail["Location"] == f"/admin/restaurants/{restaurant.pk}"
 
-        duplicate = client.post(
-            CONSOLE,
-            {"action": "create", "slug": "rollout-cafe", "grant_id": operator},
-        )
-        assert duplicate.status_code == 409
-        assert "Location" not in duplicate.headers
-        assert Restaurant.objects.filter(slug="rollout-cafe").count() == 1
-
-    # Step 3: Toggle OFF -> legacy GET reads the single saved record without losing work.
-    with override_settings(DASHBOARD_ROLLOUT_GROUPS=""):
-        session_off = client.get("/api/v1/auth/session").json()
-        assert session_off["id"] == session_before["id"]
-        assert session_off["grant_id"] == session_before["grant_id"]
-
-        detail = client.get(CONSOLE, {"restaurant_id": str(restaurant.pk)})
-        assert detail.status_code == 200
-        detail_html = detail.content.decode()
-        assert "Rollout Cafe" in detail_html
-        assert "rollout-cafe" in detail_html
-        assert Restaurant.objects.filter(slug="rollout-cafe").count() == 1
-
-        queue = client.get(CONSOLE)
-        assert queue.status_code == 200
-        assert queue.content.decode().count("rollout-cafe") >= 1
-        assert Restaurant.objects.filter(slug="rollout-cafe").count() == 1
-
-    # Step 4: Toggle ON again -> queue GET safely redirects back to Next.js.
-    with override_settings(DASHBOARD_ROLLOUT_GROUPS="onboarding"):
-        back_on = client.get(CONSOLE)
-        assert back_on.status_code == 302
-        assert back_on["Location"] == "/admin/restaurants"
-        assert Restaurant.objects.filter(slug="rollout-cafe").count() == 1
+            queue = client.get(CONSOLE)
+            assert queue.status_code == 302
+            assert queue["Location"] == "/admin/restaurants"

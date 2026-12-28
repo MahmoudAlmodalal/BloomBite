@@ -1,17 +1,15 @@
 """Platform-only pages for staff administration, customer support and audit."""
 
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import F, Q
 from django.urls import path
 from django.utils import timezone
 
 from . import audit, core
-from .console import console_denial, render_console
-from .models import Grant, Invitation, OperatorEvent, User
+from .console import console_denial, legacy_html_retired
+from .models import Grant, Invitation, User
 from .models.core import FINANCE_PERMISSIONS
 from .rollout import maybe_redirect_console
-from .validators import account_email
 
 _PERMISSIONS = ("can_manage", "operations", "support", "finance", *FINANCE_PERMISSIONS)
 
@@ -81,27 +79,12 @@ def administration(request):
     denial = console_denial(request, "admin")
     if denial is not None:
         return denial
+    if request.method == "POST":
+        return legacy_html_retired()
     redirect = maybe_redirect_console(request, "platform_admin", "/admin/staff", ("page",))
     if redirect is not None:
         return redirect
-    status = _update_staff(request) if request.method == "POST" else 200
-    staff = (
-        Grant.objects.filter(role="platform", user__is_active=True, user__closed_at=None)
-        .select_related("user")
-        .only("user__email", "active", "revision", *_PERMISSIONS)
-        .order_by("user__email")
-    )
-    return render_console(
-        request,
-        "accounts/platform_admin.html",
-        {
-            "staff": staff,
-            "saved": request.method == "POST" and status == 200,
-            "failure": status >= 400,
-            "conflict": status == 409,
-        },
-        status=status,
-    )
+    return legacy_html_retired()
 
 
 @core.endpoint(access="platform", method=("GET", "POST"))
@@ -110,39 +93,12 @@ def support(request):
     denial = console_denial(request, "support")
     if denial is not None:
         return denial
-    template = "accounts/platform_support.html"
-    if request.method == "GET":
-        redirect = maybe_redirect_console(request, "platform_admin", "/admin/customers")
-        if redirect is not None:
-            return redirect
-        return render_console(request, template, {})
-
-    query = request.POST.get("query", "").strip()
-    user_id, email = _identifier(query), account_email(query)
-    if not (user_id or email):
-        audit.record(request, "customer_lookup", status=400)
-        return render_console(request, template, {"invalid": True}, status=400)
-
-    customers = User.objects.only("email", "phone", "is_active").filter(
-        grants__role="customer", grants__active=True, closed_at=None, is_verified=True
-    )
-    customer = (customers.filter(pk=user_id) if user_id else customers.filter(email=email)).first()
-    if not customer:
-        audit.record(request, "customer_lookup", status=404)
-        return render_console(request, template, {"missing": True}, status=404)
-
-    audit.record(request, "customer_lookup", target_user_id=customer.pk)
-    digits = "".join(char for char in customer.phone if char.isdigit())
-    return render_console(
-        request,
-        template,
-        {
-            "customer_id": customer.pk,
-            "active": customer.is_active,
-            "masked_email": customer.email[:1] + "***@***",
-            "masked_phone": "***" + digits[-2:] if len(digits) > 2 else "—",
-        },
-    )
+    if request.method == "POST":
+        return legacy_html_retired()
+    redirect = maybe_redirect_console(request, "platform_admin", "/admin/customers")
+    if redirect is not None:
+        return redirect
+    return legacy_html_retired()
 
 
 @core.endpoint(access="platform", method="GET")
@@ -153,9 +109,7 @@ def history(request):
     redirect = maybe_redirect_console(request, "platform_admin", "/admin/audit", ("page",))
     if redirect is not None:
         return redirect
-    events = OperatorEvent.objects.order_by("-created_at", "-id")
-    page = Paginator(events, 30).get_page(request.GET.get("page"))
-    return render_console(request, "accounts/platform_audit.html", {"events": page})
+    return legacy_html_retired()
 
 
 urlpatterns = [

@@ -15,7 +15,8 @@ from django.urls import path
 from django.utils import timezone
 
 from apps.accounts import audit, core
-from apps.accounts.console import console_denial, render_console
+from apps.accounts.console import console_denial
+from apps.accounts.rollout import redirect_product_page
 from apps.orders.cash_models import CashReimbursement
 from apps.orders.models import Order
 from apps.orders.payment_models import PaymentEvent
@@ -1114,39 +1115,27 @@ def _render_response(request, filters, *, status=200, post_result=None):
         {"currency": currency, "net": amounts, **breakdown[currency]}
         for currency, amounts in totals.items()
     ]
-    return render_console(
-        request,
-        "finance/adjustments.html",
-        {
-            "filters": filters,
-            "entries": serialized_entries,
-            "totals_rows": totals_rows,
-            "balances": balances,
-            "exceptions": exceptions,
-            "pre_delivery": pre_delivery,
-            "page": page,
-            "post_result": post_result,
-            "status_code": status,
-            "json_query": _page_query(filters, format="json"),
-            "prev_query": _page_query(filters, page=page.previous_page_number())
-            if page.has_previous()
-            else "",
-            "next_query": _page_query(filters, page=page.next_page_number())
-            if page.has_next()
-            else "",
-            "kind_options": [
-                (LedgerEntryKind.REFUND, ("Refund", "استرداد")[locale]),
-                (LedgerEntryKind.ADJUSTMENT, ("Adjustment", "تسوية")[locale]),
-            ],
-        },
-        status=status,
-    )
+    redirect = redirect_product_page(request, "finance/adjustments.html")
+    if redirect is not None:
+        return redirect
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @core.endpoint(("GET", "POST"), access="platform")
 def adjustments_console(request):
     filters, err = _parse_filters(request.GET)
     if request.method == "POST":
+        if not _wants_json(request, filters):
+            denial = console_denial(request, "finance")
+            if denial is not None:
+                return denial
+            if err is not None:
+                return core.error(err, 400)
+            response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+            response["Cache-Control"] = "no-store"
+            return response
         try:
             with transaction.atomic():
                 denial = console_denial(request, "finance")

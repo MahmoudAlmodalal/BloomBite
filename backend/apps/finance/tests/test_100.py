@@ -17,7 +17,7 @@ from .test_99 import BATCHES_URL, _record_handover_http, _today_window
 
 seeded = conftest.seeded
 PAYOUTS = "/api/v1/staff/console/payouts"
-CASH = "/api/v1/staff/console/cash-reimbursements"
+CASH = "/api/v1/staff/cash-reimbursements/actions"
 
 
 def _post(staff, data, url=PAYOUTS):
@@ -127,7 +127,9 @@ def test_payout_requires_approval_and_separate_permissions(settings, seeded, tea
     (row,) = _listing(team)["batches"]
     assert not row["discrepancy"] and row["reconciled"] == "90.00"
     assert [check["amount"] for check in row["checks"]] == ["89.00", "90.00"]
-    assert "BANK-100" in auditor[0].get(PAYOUTS).content.decode()
+    assert auditor[0].get(PAYOUTS).status_code == 302
+    assert auditor[0].get(PAYOUTS)["Location"] == "/admin/finance/settlements/payouts"
+    assert "no-store" in auditor[0].get(PAYOUTS)["Cache-Control"]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -170,7 +172,8 @@ def test_paid_history_survives_partial_refund_in_next_period(settings, seeded, t
     tomorrow = timezone.now() + timedelta(days=1)
     with patch("django.utils.timezone.now", return_value=tomorrow):
         assert (
-            finance.post(
+            post_json(
+                finance,
                 CASH,
                 {
                     **claim,
@@ -182,7 +185,7 @@ def test_paid_history_survives_partial_refund_in_next_period(settings, seeded, t
             ).status_code
             == 200
         )
-        assert finance.post(CASH, {**claim, "action": "complete", "revision": 1}).status_code == 200
+        assert post_json(finance, CASH, {**claim, "action": "complete", "revision": 1}).status_code == 200
         start, end = _today_window()
         negative = _post(
             team["settlement_prepare"],
@@ -225,7 +228,8 @@ def test_unpaid_approved_batch_can_be_returned_when_refund_invalidates_it(settin
     finance, _, grant = team["finance"]
     claim = {"grant_id": grant.pk, "claim": "INVALIDATE", "evidence": "Check"}
     assert (
-        finance.post(
+        post_json(
+            finance,
             CASH,
             {
                 **claim,
@@ -250,6 +254,6 @@ def test_unpaid_approved_batch_can_be_returned_when_refund_invalidates_it(settin
     )
     assert result.status_code == 200
     assert result.json()["batch"]["status"] == "returned"
-    assert finance.post(CASH, {**claim, "action": "complete", "revision": 1}).status_code == 200
+    assert post_json(finance, CASH, {**claim, "action": "complete", "revision": 1}).status_code == 200
     corrected = _prepare(seeded, team)
     assert corrected["total_amount"] == "85.50"

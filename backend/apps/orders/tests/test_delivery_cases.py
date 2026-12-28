@@ -14,7 +14,9 @@ from apps.orders.tests import test_delivery
 from apps.orders.tests.test_delivery import deliver
 from apps.orders.tests.test_expiry_and_console import (
     CUSTOMER_ORDERS_URL,
-    ORDERS_CONSOLE_URL,
+    ORDER_ACTIONS_URL,
+    ORDER_TIMELINE_URL,
+    ORDERS_API_URL,
     _platform_cookie_client,
 )
 from apps.orders.tests.test_offers import driver, inbox
@@ -55,7 +57,7 @@ def resolve(ops, case_id, decision, **overrides):
         "reason": "Internal decision note",
         "after_pickup": "yes",
     }
-    return client.post(ORDERS_CONSOLE_URL, data | overrides)
+    return client.post(ORDER_ACTIONS_URL, data | overrides, content_type="application/json")
 
 
 def test_driver_scope_and_evidence(dispatch, assigned, ready, settings):
@@ -101,13 +103,17 @@ def test_report_pauses_handoff_and_requires_operations(
         assert view["order_status"] == "delivery_review" and view["payment_status"] == "cash_due"
         assert case.details not in str(view) and "delivery_code" not in view
         assert [e["event_type"] for e in view["timeline"]].count("delivery_reported") == 1
-    assert case.details in ops[0].get(ORDERS_CONSOLE_URL).content.decode()
+    assert case.details in ops[0].get(ORDERS_API_URL).content.decode()
     support = _platform_cookie_client("support@example.test", support=True)
-    timeline = f"{ORDERS_CONSOLE_URL}/{trip.order_id}/timeline"
-    assert case.details not in support[0].get(timeline).content.decode()
+    assert case.details not in support[0].get(ORDER_TIMELINE_URL, {"order_id": str(trip.order_id)}).content.decode()
     assert resolve(support, case_id, "fail").status_code == 403
     for client in (manager, device[1]):
-        assert client.post(ORDERS_CONSOLE_URL, {"action": "resolve_case"}).status_code == 403
+        assert (
+            client.post(
+                ORDER_ACTIONS_URL, {"action": "resolve_case"}, content_type="application/json"
+            ).status_code
+            == 403
+        )
     for bad in [{"reason": " "}, {"after_pickup": "no"}, {"amount": "20"}]:
         assert resolve(ops, case_id, "fail", **bad).status_code == 400
     assert resolve(ops, case_id, "deliver").status_code == 400
@@ -122,7 +128,10 @@ def test_report_pauses_handoff_and_requires_operations(
             "reason": "Stale form",
             "action": action,
         }
-        assert ops[0].post(ORDERS_CONSOLE_URL, data | extra).status_code == 409
+        assert (
+            ops[0].post(ORDER_ACTIONS_URL, data | extra, content_type="application/json").status_code
+            == 409
+        )
     assert not CashException.objects.exists() and not DeliveryProof.objects.exists()
     assert resolve(ops, case_id, "retry").status_code == 200
     assert report(*assigned).json()["case_id"] == case_id
@@ -136,7 +145,10 @@ def test_report_pauses_handoff_and_requires_operations(
     assert resolve(ops, case_id, "cancel").status_code == 409
     assert receipt()["order_status"] == "delivery_review"
     assert DeliveryCase.objects.filter(resolved_at=None).get().attempt == 2
-    assert "Internal decision note" in ops[0].get(timeline).content.decode()
+    assert (
+        "Internal decision note"
+        in ops[0].get(ORDER_TIMELINE_URL, {"order_id": str(trip.order_id)}).content.decode()
+    )
 
 
 @pytest.mark.parametrize("decision,status", [("fail", "failed"), ("cancel", "cancelled")])
@@ -164,7 +176,7 @@ def test_terminal_decision_releases_and_revokes(
         ).status_code
         == 200
     )
-    assert "Please cancel" in ops[0].get(ORDERS_CONSOLE_URL).content.decode()
+    assert "Please cancel" in ops[0].get(ORDERS_API_URL, {"queue": "exceptions"}).content.decode()
     for _ in range(2):
         assert resolve(ops, case_id, decision).status_code == 200
     assert resolve(ops, case_id, decision, reason="New reason").status_code == 409

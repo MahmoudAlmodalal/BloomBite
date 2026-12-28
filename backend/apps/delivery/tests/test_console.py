@@ -1,9 +1,10 @@
-import re
-
 import pytest
 
-from apps.accounts.tests.test_console import CONSOLE, fields
+from apps.accounts.tests.test_console import CONSOLE
 from apps.accounts.tests.test_lifecycle import admin_login, employee, login
+from apps.catalog.models import Restaurant
+
+from ..models import DeliveryZone
 
 pytestmark = pytest.mark.django_db
 DELIVERY = CONSOLE + "/delivery"
@@ -15,10 +16,9 @@ def zone(client):
     user.language = "en"
     user.save()
     grant_id = client.get("/api/v1/auth/session").json()["grant_id"]
-    detail = client.post(CONSOLE, {"action": "create", "slug": "pie", "grant_id": grant_id})
-    restaurant_id = fields(detail)["restaurant_id"]
+    restaurant = Restaurant.objects.create(slug="pie", is_visible=False)
     return {
-        "restaurant_id": restaurant_id,
+        "restaurant_id": str(restaurant.pk),
         "grant_id": grant_id,
         "name": "City centre",
         "south": "31.9",
@@ -34,51 +34,44 @@ def zone(client):
     }
 
 
-def test_operator_configures_merchant_delivery(client, zone):
+def test_legacy_delivery_redirects_and_post_returns_410(client, zone):
     query = {"restaurant_id": zone["restaurant_id"]}
-    detail = client.get(CONSOLE, query).content.decode()
-    assert f"{DELIVERY}?restaurant_id={zone['restaurant_id']}" in detail
-    assert client.post(DELIVERY, zone).status_code == 200
+    detail = client.get(CONSOLE, query)
+    assert detail.status_code == 302
+    assert detail["Location"] == f"/admin/restaurants/{zone['restaurant_id']}"
+    retired = client.post(DELIVERY, zone)
+    assert retired.status_code == 410
+    assert retired.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in retired.headers["Cache-Control"]
+    assert not DeliveryZone.objects.filter(restaurant_id=zone["restaurant_id"]).exists()
     response = client.get(DELIVERY, query)
-    assert response.status_code == 200
+    assert response.status_code == 302
+    assert response["Location"] == f"/admin/delivery?restaurant_id={zone['restaurant_id']}"
     assert "no-store" in response.headers["Cache-Control"]
-    html = response.content.decode()
-    for value in ("City centre", "31.900000", "35.300000", "10", "12.50", "50.00", "ILS"):
-        assert f'value="{value}"' in html
-    assert 'name="merchant-enabled" checked' in html
-    assert 'name="platform-enabled" checked' not in html
-    assert "required" not in re.search(r'<input [^>]*name="platform-fee"[^>]*>', html)[0]
 
 
-def test_disable_and_replace_one_mode_without_stale_overwrites(client, zone):
-    response = client.post(DELIVERY, zone)
-    html = response.content.decode()
-    edit = {
-        **zone,
-        "zone_id": re.search(r'name="zone_id" value="([0-9]+)"', html)[1],
-        "revision": "1",
-        "name": "Central",
-        "north": "32.5",
-        "platform-enabled": "on",
-        "platform-fee": "9.50",
-        "platform-minimum_subtotal": "0",
-        "platform-currency": "ILS",
-    }
-    del edit["merchant-enabled"]
-    assert client.post(DELIVERY, edit).status_code == 200
-    assert client.post(DELIVERY, edit).status_code == 409
-    html = client.get(DELIVERY, {"restaurant_id": zone["restaurant_id"]}).content.decode()
-    assert "Central" in html and "City centre" not in html
-    assert 'value="32.500000"' in html
-    assert 'name="platform-enabled" checked' in html and 'value="9.50"' in html
-    assert 'name="merchant-enabled" checked' not in html
-    del edit["enabled"]
-    result = client.post(DELIVERY, {**edit, "revision": "2"})
-    assert result.status_code == 200
-    assert 'name="enabled" checked' not in result.content.decode()
-    audit = client.get(CONSOLE + "/audit").content.decode()
-    assert "delivery_zone" in audit and "Central" not in audit
-    assert "revision = 3" in audit
+def test_legacy_delivery_edit_returns_410_without_mutation(client, zone):
+    existing = DeliveryZone.objects.create(
+        restaurant_id=zone["restaurant_id"],
+        name="City centre",
+        priority=10,
+        enabled=True,
+        south="31.900000",
+        north="32.100000",
+        west="35.100000",
+        east="35.300000",
+    )
+    edit = {**zone, "zone_id": str(existing.pk), "revision": "1", "name": "Central"}
+    result = client.post(DELIVERY, edit)
+    assert result.status_code == 410
+    assert result.json() == {"error": "legacy_html_retired"}
+    assert "no-store" in result.headers["Cache-Control"]
+    existing.refresh_from_db()
+    assert existing.name == "City centre"
+    assert existing.revision == 1
+    audit = client.get(CONSOLE + "/audit")
+    assert audit.status_code == 302
+    assert audit["Location"] == "/admin/audit"
 
 
 def test_only_staff_with_operations_permission_and_current_grant(client, zone):
@@ -91,40 +84,6 @@ def test_only_staff_with_operations_permission_and_current_grant(client, zone):
     assert client.post(DELIVERY, zone).status_code == 403
 
 
-def test_incomplete_or_unapproved_terms_and_invalid_areas_cannot_be_saved(client, zone):
-    for invalid in (
-        {"merchant-fee": "-0.01"},
-        {"merchant-fee": "0.001"},
-        {"merchant-minimum_subtotal": ""},
-        {"merchant-currency": "BAD"},
-        {"merchant-currency": "ils"},
-        {"platform-enabled": "on"},
-        {"enabled": "false"},
-        {"name": "  "},
-        {"south": "32.1"},
-        {"north": "90.01"},
-        {"west": "35.4"},
-        {"east": "180.01"},
-        {"priority": ""},
-        {"priority": "-1"},
-    ):
-        assert client.post(DELIVERY, {**zone, **invalid}).status_code == 400, invalid
-    html = client.get(DELIVERY, {"restaurant_id": zone["restaurant_id"]}).content.decode()
-    assert "City centre" not in html
-
-
-def test_overlapping_zones_require_distinct_priorities(client, zone):
-    assert client.post(DELIVERY, zone).status_code == 200
-    inner = {**zone, "name": "Old town", "west": "35.2"}
-    conflict = client.post(DELIVERY, inner)
-    assert conflict.status_code == 409
-    assert "different priority" in conflict.content.decode()
-    response = client.post(DELIVERY, {**inner, "priority": 11})
-    assert response.status_code == 200
-    html = response.content.decode()
-    assert html.index("Old town") < html.index("City centre")
-
-
 def test_invalid_identifiers_are_rejected(client, zone):
     assert client.get(DELIVERY, {"restaurant_id": "bad"}).status_code == 404
-    assert client.post(DELIVERY, {**zone, "zone_id": "bad"}).status_code == 404
+    assert client.post(DELIVERY, {**zone, "zone_id": "bad"}).status_code == 410

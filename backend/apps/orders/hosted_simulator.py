@@ -7,9 +7,8 @@ from uuid import UUID
 
 from django.conf import settings
 from django.db.models import F
-from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
-from django.utils.html import format_html
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
@@ -96,13 +95,17 @@ def _json_action(request):
     return body["action"] if isinstance(body, dict) and set(body) == {"action"} else None
 
 
+def _legacy_html_retired():
+    response = JsonResponse({"error": "legacy_html_retired"}, status=410)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @csrf_exempt
 @never_cache
 @require_http_methods(["GET", "POST"])
 @payment_transaction
 def simulator(request, attempt_id, *, api=False):
-    if api and not is_rollout_enabled("payment_simulator"):
-        return error("payment_unavailable", 404)
     try:
         order, attempt = _locked_session(attempt_id)
     except Http404:
@@ -119,7 +122,7 @@ def simulator(request, attempt_id, *, api=False):
         and attempt.provider_status in ("pending", "failed")
         and not validate_saved(order.customer, attempt.saved_method_id)
     ):
-        if request.method == "POST" and attempt.status == "pending":
+        if request.method == "POST" and api and attempt.status == "pending":
             recheck(order)
         return error("payment_unavailable", 409)
     if request.method == "GET":
@@ -128,24 +131,10 @@ def simulator(request, attempt_id, *, api=False):
         redirect = _web_redirect(request, attempt_id)
         if redirect:
             return redirect
-        return HttpResponse(
-            format_html(
-                '<!doctype html><meta name="viewport" content="width=device-width">'
-                "<title>Payment simulator</title><h1>Payment simulator</h1>"
-                '<p>{} {} · {} {}</p><p>Net: {} {}</p><form method="post">'
-                '<button name="action" value="approve">Approve</button>'
-                '<button name="action" value="decline">Decline</button>'
-                '<button name="action" value="delay">Delay</button>'
-                '<button name="action" value="timeout">Timeout</button></form>',
-                attempt.amount,
-                attempt.currency,
-                attempt.method,
-                attempt.masked_reference,
-                net_amount(attempt),
-                attempt.currency,
-            )
-        )
-    action = _json_action(request) if api else request.POST.get("action")
+        return _legacy_html_retired()
+    if not api:
+        return _legacy_html_retired()
+    action = _json_action(request)
     if action not in ("approve", "decline", "delay", "timeout"):
         return error("invalid_action")
     if attempt.provider_status not in ("paid", "failed"):
@@ -154,9 +143,7 @@ def simulator(request, attempt_id, *, api=False):
         attempt.save(update_fields=["provider_status", "masked_reference"])
     if action != "delay" and attempt.status == "pending":
         recheck(order)
-    if api:
-        return _snapshot(attempt)
-    return HttpResponse("Return to BloomBite to check your payment.")
+    return _snapshot(attempt)
 
 
 @csrf_exempt
