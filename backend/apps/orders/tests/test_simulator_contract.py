@@ -63,6 +63,8 @@ def test_hosted_link_redirects_after_validation_and_keeps_legacy_fallback(placed
     assert disabled.status_code == 410
     assert disabled.json() == {"error": "legacy_html_retired"}
     assert "no-store" in disabled["Cache-Control"]
+    assert client.get(url + "/session").status_code == 200
+    settings.PAYMENT_SANDBOX_APPROVED = False
     assert client.get(url + "/session").status_code == 404
 
 
